@@ -63,6 +63,7 @@ body.vault-tokens {
   --shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 26px 50px -30px rgba(0, 0, 0, 0.34);
   --ring: 0 0 0 3px rgba(0, 145, 108, 0.28);
+  --sheen: rgba(255, 255, 255, 0.26);
 
   --gap-block: 56px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -161,6 +162,7 @@ body.vault-tokens {
   --shadow: 0 16px 32px -22px rgba(0, 0, 0, 0.9);
   --shadow-lg: 0 28px 54px -26px rgba(0, 0, 0, 0.94);
   --ring: 0 0 0 3px rgba(0, 255, 194, 0.35);
+  --sheen: rgba(255, 255, 255, 0.26);
 }
 
 /* ---------- Base（限定在作用域内） ----------
