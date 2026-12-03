@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.ProseMirror code) {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: hsl(var(--muted));
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
   font-size: 0.875rem;
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.ProseMirror pre) {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: hsl(var(--accent));
   padding: 1rem;
   border-radius: 0.5rem;
   margin-top: 1rem;
@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(15, 118, 110, 0.2);
+  background: hsl(var(--primary) / 0.2);
   pointer-events: none;
 }
 
