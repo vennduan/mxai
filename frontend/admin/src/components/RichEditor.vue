@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.ProseMirror code) {
-  background-color: hsl(var(--muted));
+  background-color: hsl(var(--code-surface));
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
   font-size: 0.875rem;
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
 }
 
 :deep(.ProseMirror pre) {
-  background-color: hsl(var(--accent));
+  background-color: hsl(var(--code-surface));
   padding: 1rem;
   border-radius: 0.5rem;
   margin-top: 1rem;

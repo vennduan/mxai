@@ -33,6 +33,7 @@
     --ring: 167 100% 50%;
     --radius: 0.25rem;
     --grid-line: 0 0% 100% / 0.06;
+    --code-surface: 0 0% 100% / 0.07;
     --glow-accent: 0 0 0 1px hsl(167 100% 50% / 0.45), 0 0 28px -6px hsl(167 100% 50% / 0.55);
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -68,6 +69,7 @@
     --chart-3: 194 82% 62%;
     --chart-4: 122 72% 50%;
     --chart-5: 3 100% 67%;
+    --code-surface: 0 0% 100% / 0.07;
   }
 }
 
@@ -93,6 +95,7 @@
   --color-info: hsl(var(--info));
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
+  --color-code-surface: hsl(var(--code-surface));
   --color-ring: hsl(var(--ring));
   --color-chart-1: hsl(var(--chart-1));
   --color-chart-2: hsl(var(--chart-2));

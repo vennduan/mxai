@@ -110,10 +110,10 @@ const authStore = useAdminAuthStore()
 
 // 导航项状态样式：激活 = 薄荷描边 + 辉光 + 左侧高亮条；未激活 = 发丝边框 + 弱化文字
 const NAV_ACTIVE =
-  'border-primary/60 border-l-2 border-l-primary bg-primary/10 text-primary shadow-[var(--glow-accent)]'
+  'border-primary/60 border-l-2 border-l-primary bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
 // 折叠态只有图标，去掉左侧高亮条避免挤压居中
 const NAV_ACTIVE_ICON =
-  'border-primary/60 bg-primary/10 text-primary shadow-[var(--glow-accent)]'
+  'border-primary/60 bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
 const NAV_INACTIVE =
   'border-transparent text-muted-foreground hover:border-border hover:bg-primary/5 hover:text-foreground'
 const isDark = ref(false)
