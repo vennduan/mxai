@@ -70,3 +70,15 @@ func TestRepeatLikeArgs(t *testing.T) {
 		}
 	}
 }
+
+func TestJSONArrayContainsConditionBindsSingleArgument(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres"} {
+		condition := JSONArrayContainsConditionByDialect(dialect, "products.tags")
+		if strings.Count(condition, "?") != 1 {
+			t.Fatalf("dialect=%s condition must expose exactly one bound placeholder: %s", dialect, condition)
+		}
+		if !strings.Contains(condition, "products.tags") {
+			t.Fatalf("dialect=%s condition must reference the column: %s", dialect, condition)
+		}
+	}
+}

@@ -38,6 +38,18 @@
 
       <!-- 商品区 -->
       <section>
+        <ProductFilterBar
+          :sort-key="sortKey"
+          :price-min="priceMin"
+          :price-max="priceMax"
+          :tag="tag"
+          :has-active-filters="hasActiveFilters"
+          @update:sort-key="setSort"
+          @update:price-range="setPriceRange"
+          @update:tag="setTag"
+          @clear="clearExtraFilters"
+        />
+
         <div v-if="loading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <div v-for="i in 9" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
         </div>
@@ -67,9 +79,9 @@
         </template>
 
         <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
-          <component :is="searchQuery || selectedCategory ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
-          <p>{{ (searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty') }}</p>
-          <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
+          <component :is="(searchQuery || selectedCategory || hasActiveFilters) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
+          <p>{{ (searchQuery || selectedCategory || hasActiveFilters) ? t('products.emptyFiltered') : t('products.empty') }}</p>
+          <Button v-if="searchQuery || selectedCategory || hasActiveFilters" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
         </div>
       </section>
     </div>
@@ -96,6 +108,7 @@ import { useLocalized } from '../../composables/useProduct'
 import type { PublicCategory } from '../../utils/category'
 import VaultProductCard from './components/VaultProductCard.vue'
 import VaultCategorySidebar from './components/VaultCategorySidebar.vue'
+import ProductFilterBar from '../../components/ProductFilterBar.vue'
 import ProductQuickBuy from '../../components/ProductQuickBuy.vue'
 
 const { t } = useI18n()
@@ -119,10 +132,19 @@ const {
   expandedParentIds,
   categoryGroups,
   categoryMap,
+  sortKey,
+  priceMin,
+  priceMax,
+  tag,
+  hasActiveFilters,
   selectCategory,
   toggleParentCategory,
   changePage,
   clearSearch,
+  clearExtraFilters,
+  setSort,
+  setPriceRange,
+  setTag,
   initialize,
   cleanup,
 } = useProductList({ pageSize: 12, homeRouteName: 'products' })
@@ -155,6 +177,7 @@ const pageWindow = computed(() => {
 const resetFilters = () => {
   clearSearch()
   selectCategory(null)
+  clearExtraFilters()
 }
 
 usePageSeo({

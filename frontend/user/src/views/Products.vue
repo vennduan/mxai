@@ -28,6 +28,18 @@
 
         <!-- Main Content - Products Grid -->
         <main class="flex-1">
+          <ProductFilterBar
+            :sort-key="sortKey"
+            :price-min="priceMin"
+            :price-max="priceMax"
+            :tag="tag"
+            :has-active-filters="hasActiveFilters"
+            @update:sort-key="setSort"
+            @update:price-range="setPriceRange"
+            @update:tag="setTag"
+            @clear="clearExtraFilters"
+          />
+
           <!-- Loading Skeleton -->
           <div v-if="loading" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4">
             <div v-for="i in 6" :key="i"
@@ -78,11 +90,11 @@
             v-else
             variant="soft"
             size="lg"
-            :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
-            :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
+            :icon="(searchQuery || selectedCategory || hasActiveFilters) ? 'search' : 'package'"
+            :title="(searchQuery || selectedCategory || hasActiveFilters) ? t('products.emptyFiltered') : t('products.empty')"
           >
-            <template v-if="searchQuery || selectedCategory" #action>
-              <Button variant="outline" @click="clearSearch(); selectCategory(null)">
+            <template v-if="searchQuery || selectedCategory || hasActiveFilters" #action>
+              <Button variant="outline" @click="clearSearch(); selectCategory(null); clearExtraFilters()">
                 {{ t('products.clearFilters') }}
               </Button>
             </template>
@@ -110,6 +122,7 @@ import { useLocalized } from '../composables/useProduct'
 import ProductCard from '../components/ProductCard.vue'
 import ProductQuickBuy from '../components/ProductQuickBuy.vue'
 import CategorySidebar from '../components/CategorySidebar.vue'
+import ProductFilterBar from '../components/ProductFilterBar.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { Button } from '@/components/ui/button'
@@ -128,10 +141,19 @@ const {
   expandedParentIds,
   categoryGroups,
   categoryMap,
+  sortKey,
+  priceMin,
+  priceMax,
+  tag,
+  hasActiveFilters,
   selectCategory,
   toggleParentCategory,
   changePage,
   clearSearch,
+  clearExtraFilters,
+  setSort,
+  setPriceRange,
+  setTag,
   initialize,
   cleanup,
 } = useProductList({ pageSize: 12, homeRouteName: 'products' })

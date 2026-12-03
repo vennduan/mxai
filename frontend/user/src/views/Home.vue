@@ -96,6 +96,19 @@
                 </button>
               </div>
 
+              <!-- 排序 / 价格区间 / 标签筛选 -->
+              <ProductFilterBar
+                :sort-key="listSortKey"
+                :price-min="listPriceMin"
+                :price-max="listPriceMax"
+                :tag="listTag"
+                :has-active-filters="listHasActiveFilters"
+                @update:sort-key="listSetSort"
+                @update:price-range="listSetPriceRange"
+                @update:tag="listSetTag"
+                @clear="listClearExtraFilters"
+              />
+
               <!-- Loading Skeleton -->
               <div v-if="listLoading" class="space-y-6">
                 <div v-for="i in 3" :key="i">
@@ -154,7 +167,18 @@
               </div>
 
               <!-- Empty State -->
-              <EmptyState v-else variant="soft" icon="package" :title="t('products.empty')" />
+              <EmptyState
+                v-else
+                variant="soft"
+                :icon="(listSearchQuery || listSelectedCategory || listHasActiveFilters) ? 'search' : 'package'"
+                :title="(listSearchQuery || listSelectedCategory || listHasActiveFilters) ? t('products.emptyFiltered') : t('products.empty')"
+              >
+                <template v-if="listSearchQuery || listSelectedCategory || listHasActiveFilters" #action>
+                  <Button variant="outline" @click="listClearSearch(); listSelectCategory(null); listClearExtraFilters()">
+                    {{ t('products.clearFilters') }}
+                  </Button>
+                </template>
+              </EmptyState>
             </main>
           </div>
         </div>
@@ -363,10 +387,12 @@ import { usePageSeo } from '../composables/usePageSeo'
 import { useAppStore } from '../stores/app'
 import ProductCard from '../components/ProductCard.vue'
 import ProductListItem from '../components/ProductListItem.vue'
+import ProductFilterBar from '../components/ProductFilterBar.vue'
 import ProductQuickBuy from '../components/ProductQuickBuy.vue'
 import CategorySidebar from '../components/CategorySidebar.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import EmptyState from '../components/EmptyState.vue'
+import { Button } from '@/components/ui/button'
 import AnnouncementModal from '../components/AnnouncementModal.vue'
 import { useAnnouncement, type HomeAnnouncement } from '../composables/useAnnouncement'
 
@@ -434,10 +460,19 @@ const {
   expandedParentIds: listExpandedParentIds,
   categoryGroups: listCategoryGroups,
   categoryMap: listCategoryMap,
+  sortKey: listSortKey,
+  priceMin: listPriceMin,
+  priceMax: listPriceMax,
+  tag: listTag,
+  hasActiveFilters: listHasActiveFilters,
   selectCategory: listSelectCategory,
   toggleParentCategory: listToggleParentCategory,
   changePage: listChangePage,
   clearSearch: listClearSearch,
+  clearExtraFilters: listClearExtraFilters,
+  setSort: listSetSort,
+  setPriceRange: listSetPriceRange,
+  setTag: listSetTag,
   onSearch: listOnSearch,
   initialize: listInitialize,
   cleanup: listCleanup,

@@ -113,6 +113,17 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
 			query = query.Where(expr + " = 0")
 		}
 	}
+	// 价格区间：decimal 值走参数绑定，不参与 SQL 拼接。
+	if filter.PriceMin != nil {
+		query = query.Where("products.price_amount >= ?", *filter.PriceMin)
+	}
+	if filter.PriceMax != nil {
+		query = query.Where("products.price_amount <= ?", *filter.PriceMax)
+	}
+	// 标签：按 tags JSON 数组中的一个元素精确匹配；值走参数绑定。
+	if tag := strings.TrimSpace(filter.Tag); tag != "" {
+		query = query.Where(gormutil.JSONArrayContainsCondition(r.db, "products.tags"), tag)
+	}
 
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
@@ -121,11 +132,27 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
 
 	query = gormutil.ApplyPagination(query, filter.Page, filter.PageSize)
 
-	if err := query.Order("sort_order DESC, created_at DESC").Find(&products).Error; err != nil {
+	if err := query.Order(resolvePublicOrderClause(filter.Sort)).Find(&products).Error; err != nil {
 		return nil, 0, err
 	}
 
 	return products, total, nil
+}
+
+// resolvePublicOrderClause 把前台排序键映射为固定的 ORDER BY 子句。
+//
+// 白名单之外（含注入尝试）一律回退默认排序且不报错，SQL 片段从不来自请求参数。
+func resolvePublicOrderClause(sort string) string {
+	switch strings.ToLower(strings.TrimSpace(sort)) {
+	case "price_asc":
+		return "price_amount ASC, id ASC"
+	case "price_desc":
+		return "price_amount DESC, id ASC"
+	case "newest", "created_at":
+		return "created_at DESC, id DESC"
+	default:
+		return "sort_order DESC, created_at DESC"
+	}
 }
 
 func applyStockStatusFilter(query *gorm.DB, status string, lowStockThreshold int) *gorm.DB {

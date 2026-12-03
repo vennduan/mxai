@@ -62,17 +62,31 @@ func NewService(options Options) *Service {
 
 // ListPublic 获取公开商品列表
 func (s *Service) ListPublic(categoryID, search string, page, pageSize int) ([]productdomain.Product, int64, error) {
-	categoryIDs, err := expandPublicCategoryIDs(s.categories, categoryID)
+	return s.ListPublicWithQuery(productcontract.PublicListQuery{
+		CategoryID: categoryID,
+		Search:     search,
+		Page:       page,
+		PageSize:   pageSize,
+	})
+}
+
+// ListPublicWithQuery 按前台筛选、排序与分页参数获取公开商品列表。
+func (s *Service) ListPublicWithQuery(query productcontract.PublicListQuery) ([]productdomain.Product, int64, error) {
+	categoryIDs, err := expandPublicCategoryIDs(s.categories, query.CategoryID)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	filter := productcontract.ListFilter{
-		Page:         page,
-		PageSize:     pageSize,
-		CategoryID:   categoryID,
+		Page:         query.Page,
+		PageSize:     query.PageSize,
+		CategoryID:   query.CategoryID,
 		CategoryIDs:  categoryIDs,
-		Search:       search,
+		Search:       query.Search,
+		Sort:         query.Sort,
+		PriceMin:     query.PriceMin,
+		PriceMax:     query.PriceMax,
+		Tag:          query.Tag,
 		OnlyActive:   true,
 		WithCategory: true,
 	}
@@ -81,13 +95,23 @@ func (s *Service) ListPublic(categoryID, search string, page, pageSize int) ([]p
 
 // ListPublicForTenant 获取当前租户上下文的公开商品列表。
 func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRepo HiddenProductRepository, categoryID, search string, page, pageSize int) ([]productdomain.Product, int64, error) {
+	return s.ListPublicForTenantWithQuery(tenant, resellerRepo, productcontract.PublicListQuery{
+		CategoryID: categoryID,
+		Search:     search,
+		Page:       page,
+		PageSize:   pageSize,
+	})
+}
+
+// ListPublicForTenantWithQuery 按前台筛选、排序与分页参数获取当前租户上下文的公开商品列表。
+func (s *Service) ListPublicForTenantWithQuery(tenant reseller.TenantContext, resellerRepo HiddenProductRepository, query productcontract.PublicListQuery) ([]productdomain.Product, int64, error) {
 	if !tenant.IsReseller() {
-		return s.ListPublic(categoryID, search, page, pageSize)
+		return s.ListPublicWithQuery(query)
 	}
 	if tenant.ResellerID == nil || resellerRepo == nil {
 		return nil, 0, productcontract.ErrResellerProductNotListed
 	}
-	categoryIDs, err := expandPublicCategoryIDs(s.categories, categoryID)
+	categoryIDs, err := expandPublicCategoryIDs(s.categories, query.CategoryID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -96,11 +120,15 @@ func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRep
 		return nil, 0, err
 	}
 	filter := productcontract.ListFilter{
-		Page:              page,
-		PageSize:          pageSize,
-		CategoryID:        categoryID,
+		Page:              query.Page,
+		PageSize:          query.PageSize,
+		CategoryID:        query.CategoryID,
 		CategoryIDs:       categoryIDs,
-		Search:            search,
+		Search:            query.Search,
+		Sort:              query.Sort,
+		PriceMin:          query.PriceMin,
+		PriceMax:          query.PriceMax,
+		Tag:               query.Tag,
 		OnlyActive:        true,
 		WithCategory:      true,
 		ExcludeProductIDs: hiddenIDs,

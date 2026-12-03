@@ -12,6 +12,7 @@ import (
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
 
 	"github.com/dujiao-next/internal/constants"
+	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
 	productpresenter "github.com/dujiao-next/internal/modules/catalog/product/transport/presenter"
@@ -31,7 +32,7 @@ type staticPublicProductQueries struct {
 	product productdomain.Product
 }
 
-func (s staticPublicProductQueries) ListPublicForTenant(reseller.TenantContext, string, string, int, int) ([]productdomain.Product, int64, error) {
+func (s staticPublicProductQueries) ListPublicForTenantWithQuery(reseller.TenantContext, productcontract.PublicListQuery) ([]productdomain.Product, int64, error) {
 	return []productdomain.Product{s.product}, 1, nil
 }
 
