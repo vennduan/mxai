@@ -349,31 +349,32 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.resellerSiteConfigs.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.resellerSiteConfigs.subtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.resellerSiteConfigs') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerSiteConfigs.title') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('admin.resellerSiteConfigs.subtitle') }}</p>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-60">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerSiteConfigs.filters.keyword')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerSiteConfigs.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-36">
-          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerSiteConfigs.filters.resellerId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerSiteConfigs.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
           {{ t('admin.common.refresh') }}
         </Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1120px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.resellerSiteConfigs.table.id') }}</TableHead>
             <TableHead class="min-w-[190px] px-6 py-3">{{ t('admin.resellerSiteConfigs.table.reseller') }}</TableHead>
@@ -405,20 +406,20 @@ onMounted(() => {
                 <span class="text-sm text-foreground">{{ item.site_name || '-' }}</span>
               </TableCell>
               <TableCell class="px-6 py-4">
-                <img v-if="item.logo" :src="getImageUrl(item.logo)" class="h-9 w-9 rounded border border-border bg-muted/30 object-contain" alt="logo" />
+                <img v-if="item.logo" :src="getImageUrl(item.logo)" class="h-9 w-9 rounded-sm border border-border bg-muted/30 object-contain" alt="logo" />
                 <span v-else class="text-xs text-muted-foreground">-</span>
               </TableCell>
               <TableCell class="px-6 py-4">
-                <img v-if="item.favicon" :src="getImageUrl(item.favicon)" class="h-9 w-9 rounded border border-border bg-muted/30 object-contain" alt="favicon" />
+                <img v-if="item.favicon" :src="getImageUrl(item.favicon)" class="h-9 w-9 rounded-sm border border-border bg-muted/30 object-contain" alt="favicon" />
                 <span v-else class="text-xs text-muted-foreground">-</span>
               </TableCell>
               <TableCell class="px-6 py-4 text-sm text-muted-foreground">{{ formatDate(item.updated_at) }}</TableCell>
               <TableCell class="px-6 py-4">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" :disabled="operatingId === item.reseller_id || !canEditResellerSiteConfig(item.profile)" @click="openEditor(item)">
+                  <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingId === item.reseller_id || !canEditResellerSiteConfig(item.profile)" @click="openEditor(item)">
                     {{ t('admin.resellerSiteConfigs.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
+                  <Button size="sm" variant="outline" class="rounded-none text-destructive" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
                     {{ t('admin.resellerSiteConfigs.actions.reset') }}
                   </Button>
                 </div>
@@ -426,8 +427,8 @@ onMounted(() => {
             </TableRow>
           </template>
           <TableRow v-else>
-            <TableCell colspan="7" class="px-6 py-12 text-center text-sm text-muted-foreground">
-              {{ t('admin.resellerSiteConfigs.empty') }}
+            <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.resellerSiteConfigs.empty') }}</span>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -445,13 +446,15 @@ onMounted(() => {
     />
 
     <Dialog v-model:open="showEditor" @update:open="(value) => { if (!value) selectedRow = null }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.resellerSiteConfigs.editor.title', { id: selectedRow?.reseller_id || '-' }) }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ t('admin.resellerSiteConfigs.editor.title', { id: selectedRow?.reseller_id || '-' }) }}
+          </DialogTitle>
         </DialogHeader>
 
         <Tabs v-model="activeTab" class="mt-2">
-          <TabsList class="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/40 p-1">
+          <TabsList class="flex h-auto w-full flex-wrap justify-start gap-1 rounded-sm border border-border bg-card p-1">
             <TabsTrigger value="brand" class="flex-none">{{ t('admin.resellerSiteConfigs.editor.sections.brand') }}</TabsTrigger>
             <TabsTrigger value="announcement" class="flex-none">{{ t('admin.resellerSiteConfigs.editor.sections.announcement') }}</TabsTrigger>
             <TabsTrigger value="support" class="flex-none">{{ t('admin.resellerSiteConfigs.editor.sections.support') }}</TabsTrigger>
@@ -463,16 +466,16 @@ onMounted(() => {
           <!-- 品牌 -->
           <TabsContent value="brand" class="mt-4 space-y-4">
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.siteName') }}</Label>
-              <Input v-model="form.site_name" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.siteName') }}</Label>
+              <Input v-model="form.site_name"  class="rounded-none"/>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="grid gap-2">
-                <Label>{{ t('admin.resellerSiteConfigs.fields.logo') }}</Label>
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.logo') }}</Label>
                 <MediaPicker v-model="form.logo" scene="reseller" />
               </div>
               <div class="grid gap-2">
-                <Label>{{ t('admin.resellerSiteConfigs.fields.favicon') }}</Label>
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.favicon') }}</Label>
                 <MediaPicker v-model="form.favicon" scene="reseller" />
               </div>
             </div>
@@ -480,15 +483,15 @@ onMounted(() => {
 
           <!-- 公告 -->
           <TabsContent value="announcement" class="mt-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-muted/20 p-3">
               <div class="flex items-center gap-2">
                 <Switch v-model="form.announcement.enabled" />
-                <span class="text-sm text-muted-foreground">{{ t('admin.resellerSiteConfigs.fields.announcementEnabled') }}</span>
+                <span class="mx-label-dim">{{ t('admin.resellerSiteConfigs.fields.announcementEnabled') }}</span>
               </div>
               <div class="grid gap-1">
-                <span class="text-xs text-muted-foreground">{{ t('admin.resellerSiteConfigs.fields.announcementType') }}</span>
+                <span class="mx-label-dim">{{ t('admin.resellerSiteConfigs.fields.announcementType') }}</span>
                 <Select v-model="form.announcement.type">
-                  <SelectTrigger class="h-9 w-44"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="rounded-none h-9 w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem v-for="opt in announcementTypeOptions" :key="opt.value" :value="opt.value">
                       <span class="flex items-center gap-2">
@@ -501,15 +504,15 @@ onMounted(() => {
               </div>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <Label>{{ t('admin.resellerSiteConfigs.editor.language') }}</Label>
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.editor.language') }}</Label>
               <ResellerLocaleSwitch v-model="activeLocale" :labels="localeLabels" />
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.announcementTitle') }}</Label>
-              <Input v-model="form.announcement.title[activeLocale]" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.announcementTitle') }}</Label>
+              <Input v-model="form.announcement.title[activeLocale]"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.announcementContent') }}</Label>
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.announcementContent') }}</Label>
               <RichEditor :key="`ann-${activeLocale}`" v-model="form.announcement.content[activeLocale]" />
             </div>
           </TabsContent>
@@ -517,43 +520,43 @@ onMounted(() => {
           <!-- 联系方式 -->
           <TabsContent value="support" class="mt-4 grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.telegram') }}</Label>
-              <Input v-model="form.support.telegram" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.telegram') }}</Label>
+              <Input v-model="form.support.telegram"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.whatsapp') }}</Label>
-              <Input v-model="form.support.whatsapp" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.whatsapp') }}</Label>
+              <Input v-model="form.support.whatsapp"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.email') }}</Label>
-              <Input v-model="form.support.email" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.email') }}</Label>
+              <Input v-model="form.support.email"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.supportUrl') }}</Label>
-              <Input v-model="form.support.support_url" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.supportUrl') }}</Label>
+              <Input v-model="form.support.support_url"  class="rounded-none"/>
             </div>
           </TabsContent>
 
           <!-- SEO -->
           <TabsContent value="seo" class="mt-4 space-y-4">
             <div class="flex items-center justify-between gap-3">
-              <Label>{{ t('admin.resellerSiteConfigs.editor.language') }}</Label>
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.editor.language') }}</Label>
               <ResellerLocaleSwitch v-model="activeLocale" :labels="localeLabels" />
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.seoTitle') }}</Label>
-              <Input v-model="form.seo.title[activeLocale]" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoTitle') }}</Label>
+              <Input v-model="form.seo.title[activeLocale]"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.seoKeywords') }}</Label>
-              <Input v-model="form.seo.keywords[activeLocale]" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoKeywords') }}</Label>
+              <Input v-model="form.seo.keywords[activeLocale]"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.seoDescription') }}</Label>
-              <Textarea v-model="form.seo.description[activeLocale]" rows="3" />
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoDescription') }}</Label>
+              <Textarea v-model="form.seo.description[activeLocale]" rows="3"  class="rounded-none"/>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('admin.resellerSiteConfigs.fields.ogImage') }}</Label>
+              <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.ogImage') }}</Label>
               <MediaPicker v-model="form.seo.default_og_image" scene="reseller" />
             </div>
           </TabsContent>
@@ -562,21 +565,21 @@ onMounted(() => {
           <TabsContent value="footer" class="mt-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <ResellerLocaleSwitch v-model="activeLocale" :labels="localeLabels" />
-              <Button type="button" size="sm" variant="outline" @click="addFooterLink">
+              <Button type="button" size="sm" variant="outline" class="rounded-none" @click="addFooterLink">
                 {{ t('admin.resellerSiteConfigs.actions.addLink') }}
               </Button>
             </div>
             <div v-if="form.footer_links.length" class="space-y-3">
-              <div v-for="(link, index) in form.footer_links" :key="index" class="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <div v-for="(link, index) in form.footer_links" :key="index" class="grid gap-3 rounded-sm border border-border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div class="grid gap-1">
-                  <Label>{{ t('admin.resellerSiteConfigs.fields.linkName') }} · {{ localeLabels[activeLocale] }}</Label>
-                  <Input v-model="link.name[activeLocale]" />
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.linkName') }} · {{ localeLabels[activeLocale] }}</Label>
+                  <Input v-model="link.name[activeLocale]"  class="rounded-none"/>
                 </div>
                 <div class="grid gap-1">
-                  <Label>{{ t('admin.resellerSiteConfigs.fields.linkUrl') }}</Label>
-                  <Input v-model="link.url" />
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.linkUrl') }}</Label>
+                  <Input v-model="link.url"  class="rounded-none"/>
                 </div>
-                <Button type="button" size="sm" variant="outline" class="text-destructive" @click="removeFooterLink(index)">
+                <Button type="button" size="sm" variant="outline" class="rounded-none text-destructive" @click="removeFooterLink(index)">
                   {{ t('admin.resellerSiteConfigs.actions.removeLink') }}
                 </Button>
               </div>
@@ -586,23 +589,23 @@ onMounted(() => {
 
           <!-- 导航 -->
           <TabsContent value="nav" class="mt-4 space-y-3">
-            <div v-for="key in navBuiltinKeys" :key="key" class="flex items-center justify-between rounded-md border border-border px-3 py-2">
-              <span class="text-sm text-foreground">{{ t(`admin.resellerSiteConfigs.navItems.${key}`) }}</span>
+            <div v-for="key in navBuiltinKeys" :key="key" class="flex items-center justify-between rounded-sm border border-border px-3 py-2">
+              <span class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t(`admin.resellerSiteConfigs.navItems.${key}`) }}</span>
               <Switch v-model="form.nav_config.builtin[key]" />
             </div>
           </TabsContent>
         </Tabs>
 
         <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" :disabled="saving" @click="showEditor = false">
+          <Button variant="outline" class="rounded-none" :disabled="saving" @click="showEditor = false">
             {{ t('admin.common.cancel') }}
           </Button>
-          <Button :disabled="saving" @click="saveConfig">
+          <Button class="mx-action" :disabled="saving" @click="saveConfig">
             {{ saving ? t('admin.resellerSiteConfigs.actions.saving') : t('admin.resellerSiteConfigs.actions.save') }}
           </Button>
         </div>
 
-        <div v-if="selectedRow" class="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
+        <div v-if="selectedRow" class="rounded-sm border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
           {{ t('admin.resellerSiteConfigs.previewLabel') }}:
           {{ selectedRow.site_name || localized(selectedRow.seo?.title) || userLabel(selectedRow) }}
         </div>
@@ -610,3 +613,19 @@ onMounted(() => {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

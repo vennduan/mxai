@@ -1,9 +1,9 @@
 <template>
   <Card
-    class="group relative overflow-hidden flex flex-col h-full rounded-2xl transition-all theme-slide-up"
+    class="group relative overflow-hidden flex flex-col h-full rounded-md border border-border transition-all theme-slide-up"
     :class="isSoldOut(product)
       ? 'cursor-default opacity-85 grayscale-[0.25] saturate-50 border-destructive/30'
-      : 'cursor-pointer hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg'"
+      : 'cursor-pointer hover:border-primary/60 hover:shadow-[0_0_28px_-14px_rgba(0,255,194,0.75)]'"
     :style="{ animationDelay: `${index * animationStep}ms` }"
     @click="$emit('click', product.slug)">
     <!-- Image Area -->
@@ -29,7 +29,7 @@
         v-if="isSoldOut(product)"
         variant="destructive"
         size="xs"
-        class="absolute left-2 top-2 md:left-4 md:top-4 z-30 tracking-wider shadow-sm"
+        class="absolute left-2 top-2 md:left-4 md:top-4 z-30"
       >
         {{ t('products.stockStatus.outOfStock') }}
       </Badge>
@@ -38,7 +38,7 @@
       <div v-if="!isSoldOut(product) && product.tags && product.tags.length > 0"
         class="absolute top-2 right-2 md:top-4 md:right-4 z-20 flex flex-wrap gap-1 md:gap-2 justify-end">
         <span v-for="(tag, tagIndex) in product.tags.slice(0, maxTags)" :key="tagIndex"
-          class="inline-flex items-center rounded-md border border-white/25 bg-black/55 px-2 md:px-3 py-0.5 md:py-1 text-xs font-medium text-white backdrop-blur-sm">
+          class="inline-flex items-center rounded-sm border border-white/25 bg-black/65 px-2 md:px-3 py-0.5 md:py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur-sm">
           {{ tag }}
         </span>
       </div>
@@ -46,7 +46,7 @@
 
     <!-- Content Area -->
     <div class="p-3 md:p-4 relative z-20 flex flex-col flex-1">
-      <div v-if="product.category?.name" class="text-xs text-muted-foreground uppercase tracking-wider mb-1 md:mb-2 truncate">
+      <div v-if="product.category?.name" class="font-mono text-[10px] uppercase tracking-[0.18em] text-primary mb-1 md:mb-2 truncate">
         {{ t('products.categoryLabel') }} · {{ getLocalizedText(product.category.name) }}
       </div>
       <h3 class="text-sm md:text-lg font-bold text-foreground mb-1 md:mb-2 transition-colors line-clamp-1">

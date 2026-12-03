@@ -1,7 +1,7 @@
 <template>
   <section v-if="showHeroSection" class="mx-auto w-full max-w-[1180px] px-4 pt-6 sm:px-6">
     <div
-      class="relative overflow-hidden rounded-lg border bg-card shadow-[var(--shadow)]"
+      class="mx-panel relative overflow-hidden rounded-md border border-border bg-card"
       @touchstart="onBannerTouchStart"
       @touchend="onBannerTouchEnd"
     >
@@ -18,8 +18,8 @@
 
       <!-- Loading skeleton -->
       <div v-if="bannerLoading" class="relative flex min-h-[180px] flex-col justify-end gap-3 p-5 sm:min-h-[240px] sm:p-7 md:min-h-[300px] md:p-9">
-        <div class="h-6 w-24 animate-pulse rounded-full bg-white/30"></div>
-        <div class="h-8 w-3/4 max-w-[520px] animate-pulse rounded-lg bg-white/30"></div>
+        <div class="h-6 w-24 animate-pulse rounded-sm bg-white/30"></div>
+        <div class="h-8 w-3/4 max-w-[520px] animate-pulse rounded-sm bg-white/30"></div>
         <div class="h-4 w-1/2 max-w-[360px] animate-pulse rounded bg-white/25"></div>
       </div>
 
@@ -28,7 +28,7 @@
         <div v-if="bannerCount > 1" class="flex items-center justify-end gap-2">
           <button
             type="button"
-            class="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45"
+            class="grid h-9 w-9 place-items-center rounded-sm border border-white/30 bg-black/40 text-white transition hover:border-primary/70 hover:bg-black/60"
             :aria-label="t('common.previousBanner')"
             @click="handlePrevHeroBanner"
           >
@@ -36,7 +36,7 @@
           </button>
           <button
             type="button"
-            class="grid h-9 w-9 place-items-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45"
+            class="grid h-9 w-9 place-items-center rounded-sm border border-white/30 bg-black/40 text-white transition hover:border-primary/70 hover:bg-black/60"
             :aria-label="t('common.nextBanner')"
             @click="handleNextHeroBanner"
           >
@@ -45,16 +45,16 @@
         </div>
 
         <div class="mt-auto max-w-[640px] space-y-2.5">
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/45 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.04em] text-white backdrop-blur-sm">
+          <span class="inline-flex items-center gap-1.5 rounded-sm border border-primary/50 bg-black/65 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-primary backdrop-blur-sm">
             <Zap class="h-3.5 w-3.5" /> {{ heroBadge }}
           </span>
-          <h2 class="text-xl font-extrabold leading-tight text-white sm:text-2xl md:text-[2rem]">{{ heroTitle }}</h2>
+          <h2 class="text-xl font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[2rem]">{{ heroTitle }}</h2>
           <p class="line-clamp-2 max-w-[52ch] text-sm leading-relaxed text-white/85 sm:text-base">{{ heroSubtitle }}</p>
 
           <div class="flex flex-wrap items-center gap-3 pt-1.5">
             <button
               type="button"
-              class="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[color:var(--ink)] transition hover:scale-[1.03]"
+              class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-sm bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
               @click="goToHeroLink"
             >
               {{ heroPrimaryButtonText }}
@@ -68,8 +68,8 @@
             v-for="(_, idx) in banners"
             :key="`vault-banner-dot-${idx}`"
             type="button"
-            class="h-2 rounded-full transition-all"
-            :class="idx === currentBannerIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/70'"
+            class="h-2 transition-all"
+            :class="idx === currentBannerIndex ? 'w-6 bg-primary' : 'w-2 bg-white/45 hover:bg-white/70'"
             :aria-label="t('common.switchBanner', { n: idx + 1 })"
             @click="selectHeroBanner(idx)"
           ></button>

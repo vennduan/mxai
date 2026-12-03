@@ -11,11 +11,11 @@
         role="dialog"
         aria-modal="true"
         :aria-label="t('auth.invite.dialogTitle')"
-        class="relative z-10 grid w-full max-w-sm gap-4 rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl"
+        class="mx-panel mx-corner relative z-10 grid w-full max-w-sm gap-4 p-6"
         @submit.prevent="submit"
       >
         <div>
-          <h3 class="text-lg font-bold text-foreground">{{ t('auth.invite.dialogTitle') }}</h3>
+          <h3 class="text-lg font-bold tracking-tight text-foreground">{{ t('auth.invite.dialogTitle') }}</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ t('auth.invite.dialogMessage') }}</p>
         </div>
         <FormField :label="t('auth.invite.codeLabel')" required>
@@ -30,11 +30,11 @@
           </template>
         </FormField>
         <Alert v-if="error" variant="destructive" class="text-center">
-          <AlertDescription>{{ error }}</AlertDescription>
+          <AlertDescription class="font-mono text-[11px] tracking-tight">{{ error }}</AlertDescription>
         </Alert>
         <div class="flex items-center justify-end gap-3">
-          <Button type="button" variant="secondary" @click="cancel">{{ t('common.cancel') }}</Button>
-          <Button type="submit" :disabled="userAuthStore.loading || !code.trim()">
+          <Button type="button" variant="outline" @click="cancel">{{ t('common.cancel') }}</Button>
+          <Button type="submit" class="mx-action" :disabled="userAuthStore.loading || !code.trim()">
             {{ userAuthStore.loading ? t('auth.invite.submitting') : t('auth.invite.submit') }}
           </Button>
         </div>

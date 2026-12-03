@@ -312,18 +312,18 @@ defineExpose({ save, submitting })
 
 <template>
   <div class="space-y-6">
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.notification.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.notification.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.notification.subtitle') }}</p>
       </div>
 
       <div class="space-y-6 p-6">
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.defaultLocale') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.defaultLocale') }}</label>
             <Select v-model="form.default_locale">
-              <SelectTrigger class="h-10">
+              <SelectTrigger class="h-10 rounded-none shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -334,35 +334,36 @@ defineExpose({ save, submitting })
             </Select>
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.dedupeTTLSeconds') }}</label>
-            <Input v-model.number="form.dedupe_ttl_seconds" type="number" min="30" max="86400" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.dedupeTTLSeconds') }}</label>
+            <Input v-model.number="form.dedupe_ttl_seconds" type="number" min="30" max="86400" class="rounded-none" />
           </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.inventory.title') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label">{{ t('admin.settings.notification.inventory.title') }}</h3>
           <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.inventory.intervalSeconds') }}</label>
-              <Input v-model.number="form.inventory_alert_interval_seconds" type="number" min="60" max="604800" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.inventory.intervalSeconds') }}</label>
+              <Input v-model.number="form.inventory_alert_interval_seconds" type="number" min="60" max="604800" class="rounded-none" />
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.inventory.intervalHint') }}</p>
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.inventory.ignoredProducts') }}</label>
-              <div class="rounded-lg border border-border bg-background/80 p-3">
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.inventory.ignoredProducts') }}</label>
+              <div class="rounded-sm border border-border bg-background/80 p-3">
                 <div class="flex flex-col gap-2 sm:flex-row">
                   <Input
                     v-model="productKeyword"
                     :placeholder="t('admin.settings.notification.inventory.searchPlaceholder')"
                     @keyup.enter="searchProducts"
+                    class="rounded-none"
                   />
-                  <Button variant="outline" class="sm:w-auto" :disabled="productOptionsLoading" @click="searchProducts">
+                  <Button variant="outline" class="rounded-none sm:w-auto" :disabled="productOptionsLoading" @click="searchProducts">
                     {{ productOptionsLoading ? t('admin.common.loading') : t('admin.settings.notification.inventory.searchAction') }}
                   </Button>
                 </div>
                 <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Select v-model="selectedIgnoredProductValue">
-                    <SelectTrigger class="h-10">
+                    <SelectTrigger class="h-10 rounded-none shadow-none">
                       <SelectValue :placeholder="t('admin.settings.notification.inventory.selectPlaceholder')" />
                     </SelectTrigger>
                     <SelectContent>
@@ -371,7 +372,7 @@ defineExpose({ save, submitting })
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button variant="secondary" class="sm:w-auto" @click="addIgnoredProduct">
+                  <Button variant="secondary" class="rounded-none sm:w-auto" @click="addIgnoredProduct">
                     {{ t('admin.settings.notification.inventory.addAction') }}
                   </Button>
                 </div>
@@ -380,7 +381,7 @@ defineExpose({ save, submitting })
                     v-for="product in ignoredProducts"
                     :key="product.id"
                     type="button"
-                    class="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-xs text-foreground"
+                    class="inline-flex items-center gap-2 rounded-sm border border-border bg-muted px-3 py-1 font-mono text-xs text-foreground"
                     @click="removeIgnoredProduct(product.id)"
                   >
                     <span>{{ product.label }}</span>
@@ -396,89 +397,89 @@ defineExpose({ save, submitting })
           </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.paymentOrder.title') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label">{{ t('admin.settings.notification.paymentOrder.title') }}</h3>
           <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.paymentOrder.checkIntervalSeconds') }}</label>
-              <Input v-model.number="form.payment_order_alert_check_interval_seconds" type="number" min="60" max="604800" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.paymentOrder.checkIntervalSeconds') }}</label>
+              <Input v-model.number="form.payment_order_alert_check_interval_seconds" type="number" min="60" max="604800" class="rounded-none" />
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.paymentOrder.checkIntervalHint') }}</p>
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.paymentOrder.intervalSeconds') }}</label>
-              <Input v-model.number="form.payment_order_alert_interval_seconds" type="number" min="60" max="604800" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.paymentOrder.intervalSeconds') }}</label>
+              <Input v-model.number="form.payment_order_alert_interval_seconds" type="number" min="60" max="604800" class="rounded-none" />
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.paymentOrder.intervalHint') }}</p>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.channels.email.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.notification.channels.email.title') }}</h3>
             </div>
             <div class="space-y-3 p-4">
               <div class="flex items-center gap-2">
                 <Switch v-model="form.channels.email.enabled" />
-                <Label class="text-sm">{{ t('admin.settings.notification.channels.email.enabled') }}</Label>
+                <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.channels.email.enabled') }}</Label>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.email.recipients') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.email.recipients') }}</label>
                 <Textarea
                   v-model="form.channels.email.recipients_text"
                   rows="5"
-                  :placeholder="t('admin.settings.notification.channels.email.recipientsPlaceholder')"
-                />
+                  :placeholder="t('admin.settings.notification.channels.email.recipientsPlaceholder')" class="rounded-none shadow-none" />
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.channels.telegram.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.notification.channels.telegram.title') }}</h3>
             </div>
             <div class="space-y-3 p-4">
               <div class="flex items-center gap-2">
                 <Switch v-model="form.channels.telegram.enabled" />
-                <Label class="text-sm">{{ t('admin.settings.notification.channels.telegram.enabled') }}</Label>
+                <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.channels.telegram.enabled') }}</Label>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.telegram.recipients') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.telegram.recipients') }}</label>
                 <Textarea
                   v-model="form.channels.telegram.recipients_text"
                   rows="5"
-                  :placeholder="t('admin.settings.notification.channels.telegram.recipientsPlaceholder')"
-                />
+                  :placeholder="t('admin.settings.notification.channels.telegram.recipientsPlaceholder')" class="rounded-none shadow-none" />
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border md:col-span-2">
+          <div class="rounded-sm border border-border md:col-span-2">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.channels.feishu.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.notification.channels.feishu.title') }}</h3>
               <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.subtitle') }}</p>
             </div>
             <div class="space-y-4 p-4">
               <div class="flex items-center gap-2">
                 <Switch v-model="form.channels.feishu.enabled" />
-                <Label class="text-sm">{{ t('admin.settings.notification.channels.feishu.enabled') }}</Label>
+                <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.channels.feishu.enabled') }}</Label>
               </div>
               <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="space-y-2">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.appID') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.feishu.appID') }}</label>
                   <Input
                     v-model="form.channels.feishu.app_id"
                     :placeholder="t('admin.settings.notification.channels.feishu.appIDPlaceholder')"
                     autocomplete="off"
+                    class="rounded-none"
                   />
                 </div>
                 <div class="space-y-2">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.appSecret') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.feishu.appSecret') }}</label>
                   <Input
                     v-model="form.channels.feishu.app_secret"
                     type="password"
                     :placeholder="t('admin.settings.notification.channels.feishu.appSecretPlaceholder')"
                     autocomplete="new-password"
+                    class="rounded-none"
                   />
                   <p class="text-xs text-muted-foreground">
                     {{ t(form.channels.feishu.has_app_secret
@@ -489,9 +490,9 @@ defineExpose({ save, submitting })
               </div>
               <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="space-y-2">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.receiveIDType') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.feishu.receiveIDType') }}</label>
                   <Select v-model="form.channels.feishu.receive_id_type">
-                    <SelectTrigger class="h-10">
+                    <SelectTrigger class="h-10 rounded-none shadow-none">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -504,12 +505,11 @@ defineExpose({ save, submitting })
                   </Select>
                 </div>
                 <div class="space-y-2">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.recipients') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.feishu.recipients') }}</label>
                   <Textarea
                     v-model="form.channels.feishu.recipients_text"
                     rows="4"
-                    :placeholder="t('admin.settings.notification.channels.feishu.recipientsPlaceholder')"
-                  />
+                    :placeholder="t('admin.settings.notification.channels.feishu.recipientsPlaceholder')" class="rounded-none shadow-none" />
                 </div>
               </div>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.channels.feishu.permissionHint') }}</p>
@@ -517,64 +517,64 @@ defineExpose({ save, submitting })
           </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.scenes.title') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label">{{ t('admin.settings.notification.scenes.title') }}</h3>
           <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.wallet_recharge_success" />
-              <Label class="text-sm">{{ t('admin.settings.notification.scenes.walletRechargeSuccess') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.scenes.walletRechargeSuccess') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.order_paid_success" />
-              <Label class="text-sm">{{ t('admin.settings.notification.scenes.orderPaidSuccess') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.scenes.orderPaidSuccess') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.manual_fulfillment_pending" />
-              <Label class="text-sm">{{ t('admin.settings.notification.scenes.manualFulfillmentPending') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.scenes.manualFulfillmentPending') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.exception_alert" />
-              <Label class="text-sm">{{ t('admin.settings.notification.scenes.exceptionAlert') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.notification.scenes.exceptionAlert') }}</Label>
             </div>
           </div>
           <p class="mt-3 text-xs text-muted-foreground">{{ t('admin.settings.notification.scenes.exceptionThresholdHint') }}</p>
         </div>
 
-        <div class="rounded-xl border border-border">
+        <div class="rounded-sm border border-border">
           <div class="flex flex-col gap-2 border-b border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 class="text-sm font-semibold">{{ t('admin.settings.notification.templates.title') }}</h3>
-            <span class="w-fit rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+            <h3 class="mx-label">{{ t('admin.settings.notification.templates.title') }}</h3>
+            <span class="w-fit rounded-sm border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
           </div>
           <div class="space-y-4 p-4">
-            <div class="rounded-lg border border-border bg-muted/10 p-4">
-              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.walletRechargeSuccess') }}</h4>
+            <div class="rounded-sm border border-border bg-muted/10 p-4">
+              <h4 class="mx-label-dim">{{ t('admin.settings.notification.scenes.walletRechargeSuccess') }}</h4>
               <div class="mt-3 space-y-2">
-                <Input v-model="form.templates.wallet_recharge_success[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
-                <Textarea v-model="form.templates.wallet_recharge_success[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+                <Input v-model="form.templates.wallet_recharge_success[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" class="rounded-none" />
+                <Textarea v-model="form.templates.wallet_recharge_success[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" class="rounded-none shadow-none" />
               </div>
             </div>
 
-            <div class="rounded-lg border border-border bg-muted/10 p-4">
-              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.orderPaidSuccess') }}</h4>
+            <div class="rounded-sm border border-border bg-muted/10 p-4">
+              <h4 class="mx-label-dim">{{ t('admin.settings.notification.scenes.orderPaidSuccess') }}</h4>
               <div class="mt-3 space-y-2">
-                <Input v-model="form.templates.order_paid_success[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
-                <Textarea v-model="form.templates.order_paid_success[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+                <Input v-model="form.templates.order_paid_success[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" class="rounded-none" />
+                <Textarea v-model="form.templates.order_paid_success[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" class="rounded-none shadow-none" />
               </div>
             </div>
 
-            <div class="rounded-lg border border-border bg-muted/10 p-4">
-              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.manualFulfillmentPending') }}</h4>
+            <div class="rounded-sm border border-border bg-muted/10 p-4">
+              <h4 class="mx-label-dim">{{ t('admin.settings.notification.scenes.manualFulfillmentPending') }}</h4>
               <div class="mt-3 space-y-2">
-                <Input v-model="form.templates.manual_fulfillment_pending[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
-                <Textarea v-model="form.templates.manual_fulfillment_pending[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+                <Input v-model="form.templates.manual_fulfillment_pending[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" class="rounded-none" />
+                <Textarea v-model="form.templates.manual_fulfillment_pending[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" class="rounded-none shadow-none" />
               </div>
             </div>
 
-            <div class="rounded-lg border border-border bg-muted/10 p-4">
-              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.exceptionAlert') }}</h4>
+            <div class="rounded-sm border border-border bg-muted/10 p-4">
+              <h4 class="mx-label-dim">{{ t('admin.settings.notification.scenes.exceptionAlert') }}</h4>
               <div class="mt-3 space-y-2">
-                <Input v-model="form.templates.exception_alert[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
-                <Textarea v-model="form.templates.exception_alert[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+                <Input v-model="form.templates.exception_alert[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" class="rounded-none" />
+                <Textarea v-model="form.templates.exception_alert[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" class="rounded-none shadow-none" />
               </div>
               <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.settings.notification.templates.variableHint') }}</p>
             </div>
@@ -584,3 +584,19 @@ defineExpose({ save, submitting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

@@ -310,11 +310,14 @@ watch(
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.banners.title') }}</h1>
-      <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('admin.banners.create') }}</Button>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.banners') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.banners.title') }}</h1>
+      </div>
+      <Button class="mx-action w-full sm:w-auto" @click="openCreateModal">{{ t('admin.banners.create') }}</Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-wrap items-center gap-3">
         <div class="w-full md:w-72">
           <Input v-model="filters.search" :placeholder="t('admin.banners.searchPlaceholder')" @update:modelValue="debouncedSearch" />
@@ -338,16 +341,16 @@ watch(
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[900px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.banners.table.id') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.banners.table.image') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.banners.table.name') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.banners.table.position') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.banners.table.linkType') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.banners.table.sort') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.banners.table.sort') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.banners.table.status') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3 text-right">{{ t('admin.banners.table.action') }}</TableHead>
           </TableRow>
@@ -359,7 +362,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="banners.length === 0">
-            <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.banners.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.banners.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="banner in banners" :key="banner.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -374,9 +377,9 @@ watch(
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground break-words">{{ getPositionLabel(banner.position) }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground break-words">{{ getLinkTypeLabel(banner.link_type) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ banner.sort_order || 0 }}</TableCell>
+            <TableCell class="px-6 py-4 text-xs text-muted-foreground text-right font-mono tabular-nums">{{ banner.sort_order || 0 }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="banner.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
+              <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="banner.is_active ? 'text-success border-success/30 bg-success/10' : 'text-muted-foreground border-border bg-muted/30'">
                 {{ banner.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
             </TableCell>
@@ -402,7 +405,7 @@ watch(
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ isEditing ? t('admin.banners.modal.editTitle') : t('admin.banners.modal.createTitle') }}</DialogTitle>
         </DialogHeader>

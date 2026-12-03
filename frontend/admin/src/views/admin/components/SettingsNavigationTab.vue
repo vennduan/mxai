@@ -158,37 +158,37 @@ defineExpose({ save, submitting })
 <template>
   <div v-if="loaded" class="space-y-6">
     <!-- 内置导航项 -->
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.navigation.builtin.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.navigation.builtin.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.navigation.builtin.subtitle') }}</p>
       </div>
       <div class="divide-y divide-border px-6">
         <div class="flex items-center justify-between py-4">
-          <Label class="text-sm font-medium">{{ t('admin.settings.navigation.builtin.blog') }}</Label>
+          <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.navigation.builtin.blog') }}</Label>
           <Switch v-model="form.builtin.blog" />
         </div>
         <div class="flex items-center justify-between py-4">
-          <Label class="text-sm font-medium">{{ t('admin.settings.navigation.builtin.notice') }}</Label>
+          <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.navigation.builtin.notice') }}</Label>
           <Switch v-model="form.builtin.notice" />
         </div>
         <div class="flex items-center justify-between py-4">
-          <Label class="text-sm font-medium">{{ t('admin.settings.navigation.builtin.about') }}</Label>
+          <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.navigation.builtin.about') }}</Label>
           <Switch v-model="form.builtin.about" />
         </div>
       </div>
     </div>
 
     <!-- 自定义导航项 -->
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.navigation.custom.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.navigation.custom.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.navigation.custom.subtitle', { max: MAX_CUSTOM_ITEMS }) }}</p>
           </div>
           <button
-            class="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+            class="mx-action px-3 py-1.5 text-xs disabled:opacity-50"
             :disabled="form.customItems.length >= MAX_CUSTOM_ITEMS"
             @click="addItem"
           >
@@ -197,21 +197,21 @@ defineExpose({ save, submitting })
         </div>
       </div>
 
-      <div v-if="form.customItems.length === 0" class="px-6 py-8 text-center text-sm text-muted-foreground">
-        {{ t('admin.settings.navigation.custom.empty') }}
+      <div v-if="form.customItems.length === 0" class="px-6 py-8 text-center">
+        <span class="mx-label-dim">{{ t('admin.settings.navigation.custom.empty') }}</span>
       </div>
 
       <div v-else class="divide-y divide-border">
         <div v-for="(item, index) in form.customItems" :key="item.id" class="px-6 py-4 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-muted-foreground">#{{ index + 1 }}</span>
+            <span class="mx-label-dim">#{{ index + 1 }}</span>
             <div class="flex items-center gap-3">
               <div class="flex items-center gap-2 text-xs">
                 <Switch v-model="item.enabled" />
-                <Label class="text-xs">{{ t('admin.settings.navigation.custom.fields.enabled') }}</Label>
+                <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.navigation.custom.fields.enabled') }}</Label>
               </div>
               <button
-                class="text-xs text-destructive hover:underline"
+                class="font-mono text-[11px] uppercase tracking-wider text-destructive hover:underline"
                 @click="removeItem(index)"
               >
                 {{ t('admin.settings.navigation.custom.delete') }}
@@ -222,7 +222,7 @@ defineExpose({ save, submitting })
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <!-- 图标 -->
             <div class="sm:col-span-2">
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.icon') }}
               </label>
               <div class="flex flex-wrap gap-1.5">
@@ -230,7 +230,7 @@ defineExpose({ save, submitting })
                   v-for="preset in presetIcons"
                   :key="preset.key"
                   type="button"
-                  class="flex h-8 w-8 items-center justify-center rounded-md border transition-colors"
+                  class="flex h-8 w-8 items-center justify-center rounded-sm border transition-colors"
                   :class="item.icon === preset.key ? 'border-primary bg-primary/10 text-primary' : 'border-input bg-background text-muted-foreground hover:border-primary/50'"
                   :title="preset.label"
                   @click="item.icon = preset.key"
@@ -244,19 +244,19 @@ defineExpose({ save, submitting })
 
             <!-- 标题 -->
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.title') }} ({{ props.currentLang }})
               </label>
-              <Input v-model="item.title[props.currentLang]" :placeholder="t('admin.settings.navigation.custom.fields.title')" />
+              <Input v-model="item.title[props.currentLang]" :placeholder="t('admin.settings.navigation.custom.fields.title')" class="rounded-none" />
             </div>
 
             <!-- 链接类型 -->
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.linkType') }}
               </label>
               <Select v-model="item.link_type">
-                <SelectTrigger class="h-10">
+                <SelectTrigger class="h-10 rounded-none shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -268,22 +268,23 @@ defineExpose({ save, submitting })
 
             <!-- URL -->
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.url') }}
               </label>
               <Input
                 v-model="item.url"
                 :placeholder="item.link_type === 'internal' ? t('admin.settings.navigation.custom.fields.urlPlaceholderInternal') : t('admin.settings.navigation.custom.fields.urlPlaceholderExternal')"
+                class="rounded-none"
               />
             </div>
 
             <!-- 打开方式 -->
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.target') }}
               </label>
               <Select v-model="item.target">
-                <SelectTrigger class="h-10">
+                <SelectTrigger class="h-10 rounded-none shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -295,10 +296,10 @@ defineExpose({ save, submitting })
 
             <!-- 排序 -->
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.sortOrder') }}
               </label>
-              <Input v-model.number="item.sort_order" type="number" placeholder="0" />
+              <Input v-model.number="item.sort_order" type="number" placeholder="0" class="rounded-none" />
             </div>
           </div>
         </div>
@@ -306,3 +307,19 @@ defineExpose({ save, submitting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

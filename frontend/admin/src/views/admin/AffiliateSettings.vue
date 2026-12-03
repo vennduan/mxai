@@ -101,15 +101,18 @@ onMounted(fetchSettings)
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.settings.affiliate.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.affiliatesSettings') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.settings.affiliate.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
         <p class="text-sm text-muted-foreground">{{ t('admin.settings.affiliate.subtitle') }}</p>
       </div>
       <div class="space-y-6 p-6">
-        <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+        <div class="flex flex-col gap-3 rounded-md border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
           <Switch id="affiliate-enabled" v-model="form.enabled" />
           <Label for="affiliate-enabled" class="text-sm font-medium">{{ t('admin.settings.affiliate.enabled') }}</Label>
         </div>

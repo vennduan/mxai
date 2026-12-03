@@ -160,10 +160,13 @@ watch(
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.orderRefunds.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.orderRefunds') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.orderRefunds.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-32">
           <Input v-model="filters.userId" :placeholder="t('admin.orderRefunds.filterUserId')" @update:modelValue="debouncedSearch" />
@@ -203,16 +206,16 @@ watch(
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1040px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.id') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[140px]">{{ t('admin.orderRefunds.table.orderId') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[200px]">{{ t('admin.orderRefunds.table.productInfo') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[180px]">{{ t('admin.orderRefunds.table.user') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.refundType') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.amount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.orderRefunds.table.amount') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.paymentFeeRefund') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.createdAt') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[90px] text-right">{{ t('admin.orderRefunds.table.action') }}</TableHead>
@@ -225,7 +228,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="refunds.length === 0">
-            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.orderRefunds.empty') }}</TableCell>
+            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.orderRefunds.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in refunds" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -270,11 +273,11 @@ watch(
             <TableCell class="px-6 py-4 text-xs text-foreground">
               {{ refundTypeLabel(item) }}
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">
+            <TableCell class="px-6 py-4 font-mono text-foreground text-right tabular-nums">
               {{ item.amount }} {{ item.currency }}
             </TableCell>
             <TableCell class="px-6 py-4 text-xs text-foreground">
-              <span v-if="item.payment_fee_refunded" class="font-mono text-emerald-700">
+              <span v-if="item.payment_fee_refunded" class="font-mono text-success">
                 {{ item.payment_fee_refunded_amount }} {{ item.currency }}
               </span>
               <span v-else class="text-muted-foreground">{{ t('admin.orderRefunds.paymentFeeNotRefunded') }}</span>

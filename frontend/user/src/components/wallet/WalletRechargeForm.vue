@@ -1,26 +1,26 @@
 <template>
-  <div class="rounded-2xl border bg-card p-7 shadow-sm">
+  <div class="mx-panel p-7">
     <PanelHeading :title="t('personalCenter.wallet.rechargeTitle')" :description="t('personalCenter.wallet.rechargeSubtitle')" :icon="CreditCard" />
     <form class="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_2fr_auto]" @submit.prevent="$emit('submit')">
       <div>
-        <Label class="mb-2 block">{{ t('personalCenter.wallet.amountLabel') }}</Label>
+        <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.wallet.amountLabel') }}</Label>
         <Input
           :model-value="amount"
           @update:model-value="(v) => $emit('update:amount', String(v).trim())"
           type="text"
           inputmode="decimal"
           :placeholder="t('personalCenter.wallet.amountPlaceholder')"
-          class="h-11"
+          class="h-11 rounded-sm font-mono tabular-nums"
         />
       </div>
       <div>
-        <Label class="mb-2 block">{{ t('personalCenter.wallet.channelLabel') }}</Label>
+        <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.wallet.channelLabel') }}</Label>
         <Select
           :model-value="String(channelId)"
           @update:model-value="(v) => $emit('update:channelId', Number(v))"
           :disabled="!hasChannels || channelLoading || recharging"
         >
-          <SelectTrigger class="h-11 w-full">
+          <SelectTrigger class="h-11 w-full rounded-sm">
             <SelectValue :placeholder="t('personalCenter.wallet.channelPlaceholder')" />
           </SelectTrigger>
           <SelectContent>
@@ -32,43 +32,43 @@
         </Select>
       </div>
       <div>
-        <Label class="mb-2 block">{{ t('personalCenter.wallet.remarkLabel') }}</Label>
+        <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.wallet.remarkLabel') }}</Label>
         <Input
           :model-value="remark"
           @update:model-value="(v) => $emit('update:remark', String(v).trim())"
           type="text"
           :placeholder="t('personalCenter.wallet.remarkPlaceholder')"
-          class="h-11"
+          class="h-11 rounded-sm"
         />
       </div>
       <div class="flex items-end">
         <Button
           type="submit"
           :disabled="recharging || channelLoading || !hasChannels"
-          class="h-11 w-full font-bold"
+          class="mx-action h-11 w-full font-bold"
         >
           {{ recharging ? t('personalCenter.wallet.recharging') : t('personalCenter.wallet.rechargeSubmit') }}
         </Button>
       </div>
     </form>
     <div v-if="selectedChannel?.fee_policy === 'customer_surcharge'" class="mt-4 grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
-      <div class="rounded-xl border border-warning/40 p-4">
-        <div class="text-xs text-warning">{{ t('payment.feeRateLabel') }}</div>
-        <div class="mt-1 font-semibold text-foreground">{{ feeRateDisplay }}</div>
+      <div class="rounded-sm border border-warning/40 bg-warning/5 p-4">
+        <div class="mx-label-dim text-warning">{{ t('payment.feeRateLabel') }}</div>
+        <div class="mx-stat-value mt-1 text-base font-semibold text-foreground">{{ feeRateDisplay }}</div>
       </div>
-      <div class="rounded-xl border border-warning/40 p-4">
-        <div class="text-xs text-warning">{{ t('payment.fixedFeeLabel') }}</div>
-        <div class="mt-1 font-semibold text-foreground">{{ fixedFeeDisplay }}</div>
+      <div class="rounded-sm border border-warning/40 bg-warning/5 p-4">
+        <div class="mx-label-dim text-warning">{{ t('payment.fixedFeeLabel') }}</div>
+        <div class="mx-stat-value mt-1 text-base font-semibold text-foreground">{{ fixedFeeDisplay }}</div>
       </div>
-      <div class="rounded-xl border border-warning/40 p-4">
-        <div class="text-xs text-warning">{{ t('payment.feeAmountLabel') }}</div>
-        <div class="mt-1 font-semibold text-foreground">{{ feeAmountDisplay }}</div>
+      <div class="rounded-sm border border-warning/40 bg-warning/5 p-4">
+        <div class="mx-label-dim text-warning">{{ t('payment.feeAmountLabel') }}</div>
+        <div class="mx-stat-value mt-1 text-base font-semibold text-foreground">{{ feeAmountDisplay }}</div>
       </div>
     </div>
     <p v-if="channelLoading" class="mt-3 text-xs text-muted-foreground">
       {{ t('common.loading') }}
     </p>
-    <p v-else-if="!hasChannels" class="mt-3 text-xs text-amber-600">
+    <p v-else-if="!hasChannels" class="mt-3 font-mono text-[11px] tracking-tight text-warning">
       {{ t('payment.channelEmpty') }}
     </p>
   </div>

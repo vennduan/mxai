@@ -1,11 +1,15 @@
 <template>
   <div class="mx-auto w-full max-w-[1180px] px-6 pb-6">
-    <nav class="flex items-center gap-1.5 py-5 pb-1 text-[13.5px] font-semibold text-muted-foreground">
-      <RouterLink to="/" class="flex-none hover:text-primary">{{ t('nav.home') }}</RouterLink>
-      <ChevronRight class="h-4 w-4 flex-none" />
+    <nav class="flex items-center gap-1.5 py-5 pb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+      <RouterLink to="/" class="flex-none transition-colors hover:text-primary">{{ t('nav.home') }}</RouterLink>
+      <ChevronRight class="h-3.5 w-3.5 flex-none" />
       <span class="min-w-0 truncate text-foreground">{{ pageTitle }}</span>
     </nav>
-    <h1 class="mb-3.5 break-words text-3xl font-extrabold">{{ pageTitle }}</h1>
+    <header class="mb-6">
+      <p class="mx-label">{{ t('nav.products') }}</p>
+      <h1 class="mb-3.5 mt-2.5 break-words text-[34px] font-extrabold tracking-[-0.02em]">{{ pageTitle }}</h1>
+      <hr class="mx-divider" />
+    </header>
 
     <div class="grid items-start gap-7 py-1.5 pb-9 lg:grid-cols-[248px_1fr]">
       <!-- 筛选侧栏：桌面竖排 + 移动端横向 chips -->
@@ -13,13 +17,13 @@
         <!-- 搜索框 -->
         <div class="relative">
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             v-model="searchQuery"
-            class="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-10 text-[15px] text-foreground transition-colors placeholder:text-muted-foreground hover:border-hairline-strong"
+            class="h-11 pl-10 pr-10 text-[15px]"
             :placeholder="t('products.searchBoxPlaceholder')"
             :aria-label="t('products.searchLabel')"
           />
-          <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
+          <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
         </div>
 
         <!-- 分类：使用 VaultCategorySidebar，移动端自动变横向 chips -->
@@ -35,7 +39,7 @@
       <!-- 商品区 -->
       <section>
         <div v-if="loading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
-          <div v-for="i in 9" :key="i" class="h-[280px] rounded-lg border bg-card"></div>
+          <div v-for="i in 9" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
         </div>
 
         <template v-else-if="products.length">
@@ -50,22 +54,22 @@
           </div>
 
           <nav v-if="totalPages > 1" class="mt-[30px] flex justify-center gap-2">
-            <button class="grid h-[42px] min-w-[42px] place-items-center rounded-full border bg-card px-3 font-bold text-muted-foreground hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
+            <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
             <button
               v-for="p in pageWindow"
               :key="p"
-              class="grid h-[42px] min-w-[42px] place-items-center rounded-full border px-3 text-sm font-bold"
-              :class="p === currentPage ? 'border-primary bg-primary text-white' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
+              class="grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
+              :class="p === currentPage ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
               @click="changePage(p)"
             >{{ p }}</button>
-            <button class="grid h-[42px] min-w-[42px] place-items-center rounded-full border bg-card px-3 font-bold text-muted-foreground hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
+            <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
           </nav>
         </template>
 
-        <div v-else class="flex flex-col items-center gap-3 rounded-lg border border-dashed py-14 text-center text-muted-foreground">
-          <component :is="searchQuery || selectedCategory ? SearchX : PackageOpen" class="h-12 w-12 opacity-60" />
+        <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
+          <component :is="searchQuery || selectedCategory ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
           <p>{{ (searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty') }}</p>
-          <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2 rounded-full" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
+          <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
         </div>
       </section>
     </div>
@@ -85,6 +89,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useProductList } from '../../composables/useProductList'
 import { usePageSeo } from '../../composables/usePageSeo'
 import { useLocalized } from '../../composables/useProduct'

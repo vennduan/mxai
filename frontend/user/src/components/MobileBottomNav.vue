@@ -1,11 +1,11 @@
 <template>
-  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/90 backdrop-blur-xl border-t theme-safe-bottom">
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border theme-safe-bottom">
     <div class="flex items-stretch h-14">
       <router-link
         v-for="item in navItems"
         :key="item.path"
         :to="item.path"
-        class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors min-h-[44px]"
+        class="flex-1 flex flex-col items-center justify-center gap-0.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors min-h-[44px]"
         :class="isActive(item.path) ? 'text-primary font-semibold' : 'text-muted-foreground'"
       >
         <!-- Home -->
@@ -16,7 +16,7 @@
         <div v-else-if="item.icon === 'cart'" class="relative">
           <ShoppingCart class="w-5 h-5" />
           <span v-if="cartCount > 0"
-            class="absolute -top-1.5 -right-2.5 bg-primary text-primary-foreground font-bold text-[10px] min-w-[16px] h-4 flex items-center justify-center rounded-full px-1">
+            class="absolute -top-1.5 -right-2.5 bg-primary text-primary-foreground font-mono text-[10px] min-w-[16px] h-4 flex items-center justify-center rounded-sm px-1">
             {{ cartCount > 99 ? '99+' : cartCount }}
           </span>
         </div>

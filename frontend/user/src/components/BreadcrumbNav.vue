@@ -1,6 +1,6 @@
 <template>
   <nav
-    class="text-sm text-muted-foreground font-medium"
+    class="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
     :aria-label="t('breadcrumb.label')"
   >
     <!-- Desktop: full breadcrumb trail -->
@@ -9,7 +9,7 @@
         <router-link
           v-if="item.to && idx < items.length - 1"
           :to="item.to"
-          class="text-muted-foreground transition-colors hover:text-foreground"
+          class="text-muted-foreground transition-colors hover:text-primary"
         >{{ item.label }}</router-link>
         <span
           v-else

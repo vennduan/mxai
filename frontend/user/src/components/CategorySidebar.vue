@@ -1,10 +1,12 @@
 <template>
   <!-- Mobile Filter Button -->
-  <Button variant="secondary" @click="$emit('update:showDrawer', true)"
-    class="lg:hidden gap-2 rounded-xl text-sm font-medium min-h-[44px]">
-    <Filter class="w-4 h-4" />
-    {{ t('products.filter') }}
-    <span v-if="selectedCategory" class="w-2 h-2 rounded-full bg-primary"></span>
+  <Button variant="outline" @click="$emit('update:showDrawer', true)"
+    class="lg:hidden w-full justify-between gap-2 rounded-sm text-sm min-h-[44px]">
+    <span class="flex items-center gap-2">
+      <Filter class="w-4 h-4" />
+      {{ t('products.filter') }}
+    </span>
+    <span v-if="selectedCategory" class="mx-dot"></span>
   </Button>
 
   <!-- Mobile Filter Drawer Overlay -->
@@ -15,7 +17,7 @@
     leave-active-class="transition duration-200 ease-in"
     leave-from-class="opacity-100"
     leave-to-class="opacity-0">
-    <div v-if="showDrawer" class="lg:hidden fixed inset-0 z-40 bg-black/50 cursor-pointer"
+    <div v-if="showDrawer" class="lg:hidden fixed inset-0 z-40 bg-black/60 cursor-pointer"
       @click="$emit('update:showDrawer', false)" style="overscroll-behavior: none;"></div>
   </Transition>
 
@@ -28,12 +30,11 @@
     leave-from-class="translate-x-0"
     leave-to-class="-translate-x-full">
     <div v-if="showDrawer"
-      class="lg:hidden fixed left-0 top-0 bottom-0 z-50 w-72 max-w-[80vw] bg-card/95 backdrop-blur-xl border-r overflow-y-auto"
+      class="lg:hidden fixed left-0 top-0 bottom-0 z-50 w-72 max-w-[80vw] bg-card/95 backdrop-blur-xl border-r border-border overflow-y-auto"
       style="overscroll-behavior: none;">
       <div class="p-6">
         <div class="flex items-center justify-between mb-6">
-          <span class="text-sm font-bold text-foreground flex items-center gap-2">
-            <span class="w-1 h-5 bg-primary rounded-full"></span>
+          <span class="mx-label">
             {{ showSearch ? t('products.filter') : t('products.categories') }}
           </span>
           <Button variant="ghost" size="icon" class="min-w-[44px] min-h-[44px] [&_svg]:size-5" @click="$emit('update:showDrawer', false)">
@@ -43,66 +44,66 @@
 
         <!-- Search in drawer (only for Products page mode) -->
         <div v-if="showSearch" class="mb-6">
-          <label class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <label class="mx-label-dim block">
             {{ t('products.searchLabel') }}
           </label>
           <div class="mt-3 flex items-center gap-2">
             <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
               class="min-w-0 flex-1"
               :placeholder="t('products.searchPlaceholder')" />
-            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-xl text-xs" @click="$emit('clearSearch')">
+            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
               {{ t('common.cancel') }}
             </Button>
           </div>
         </div>
 
-        <h2 v-if="showSearch" class="text-lg font-bold mb-4 text-foreground">{{ t('products.categories') }}</h2>
+        <h2 v-if="showSearch" class="text-base font-bold tracking-tight mb-4 text-foreground">{{ t('products.categories') }}</h2>
 
         <!-- Category List -->
-        <ul class="space-y-2">
+        <ul class="space-y-1">
           <li>
             <button @click="$emit('selectCategory', null, true)"
-              class="w-full text-left px-4 py-3 rounded-xl transition-all duration-300 border min-h-[44px]"
+              class="w-full text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border min-h-[44px] font-mono text-[12px] uppercase tracking-[0.12em]"
               :class="selectedCategory === null
-                ? 'bg-primary text-primary-foreground border border-transparent'
+                ? 'border-primary/50 bg-primary/10 text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
               {{ t('products.allCategories') }}
             </button>
           </li>
           <li v-for="group in categories" :key="group.id">
-            <div class="space-y-2">
-              <div class="flex items-stretch gap-2">
+            <div class="space-y-1">
+              <div class="flex items-stretch gap-1.5">
                 <button @click="$emit('selectCategory', group.id, true)"
-                  class="flex-1 min-w-0 text-left px-4 py-3 rounded-xl transition-all duration-300 border flex items-center gap-2 min-h-[44px]"
+                  class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
                   :class="selectedCategory === group.id
-                    ? 'bg-primary text-primary-foreground border border-transparent'
+                    ? 'border-primary/50 bg-primary/10 text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
                   <img v-if="group.icon" :src="getImageUrl(group.icon)"
                     :alt="getLocalizedText(group.name)"
-                    loading="lazy" class="h-5 w-5 rounded object-cover" />
+                    loading="lazy" class="h-4 w-4 object-cover" />
                   <span class="truncate">{{ getLocalizedText(group.name) }}</span>
                 </button>
                 <button
                   v-if="group.children.length > 0"
                   type="button"
-                  class="h-10 w-10 shrink-0 self-center rounded-full border flex items-center justify-center shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                  :class="expandedParentIds.includes(group.id) ? 'bg-primary text-primary-foreground border-transparent' : 'bg-card/70 text-muted-foreground hover:text-foreground'"
+                  class="h-10 w-10 shrink-0 self-center rounded-sm border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
+                  :class="expandedParentIds.includes(group.id) ? 'border-primary/50 text-primary bg-primary/10' : 'text-muted-foreground'"
                   @click.stop="$emit('toggleParent', group.id)"
                 >
                   <ChevronRight class="w-4 h-4 transition-transform duration-200"
                     :class="expandedParentIds.includes(group.id) ? 'rotate-90' : ''" />
                 </button>
               </div>
-              <ul v-if="group.children.length > 0 && expandedParentIds.includes(group.id)" class="space-y-2 pl-4">
+              <ul v-if="group.children.length > 0 && expandedParentIds.includes(group.id)" class="space-y-1 pl-3">
                 <li v-for="child in group.children" :key="child.id">
                   <button @click="$emit('selectCategory', child.id, true)"
-                    class="w-full text-left px-4 py-3 rounded-xl transition-all duration-300 border flex items-center gap-2 min-h-[44px]"
+                    class="w-full text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
                     :class="selectedCategory === child.id
-                      ? 'bg-primary text-primary-foreground border border-transparent'
+                      ? 'border-primary/50 bg-primary/10 text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
                     <img v-if="child.icon" :src="getImageUrl(child.icon)"
                       :alt="getLocalizedText(child.name)"
-                      loading="lazy" class="h-5 w-5 rounded object-cover" />
+                      loading="lazy" class="h-4 w-4 object-cover" />
                     <span class="truncate">{{ getLocalizedText(child.name) }}</span>
                   </button>
                 </li>
@@ -116,65 +117,64 @@
 
   <!-- Desktop Sidebar -->
   <aside class="hidden lg:block flex-shrink-0" :class="compact ? 'lg:w-60' : 'lg:w-64'">
-    <div class="bg-card backdrop-blur-xl border rounded-2xl sticky top-24" :class="compact ? 'p-5' : 'p-6'">
+    <div class="mx-panel sticky top-24" :class="compact ? 'p-5' : 'p-6'">
       <!-- Search (desktop, only for Products page) -->
       <div v-if="showSearch" :class="compact ? 'mb-4' : 'mb-6'">
-        <label class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label class="mx-label-dim block">
           {{ t('products.searchLabel') }}
         </label>
         <div class="mt-3 flex items-center gap-2">
           <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
             class="min-w-0 flex-1"
             :placeholder="t('products.searchPlaceholder')" />
-          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-xl text-xs" @click="$emit('clearSearch')">
+          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
             {{ t('common.cancel') }}
           </Button>
         </div>
       </div>
 
       <h2 :class="compact ? 'text-base font-bold mb-4' : 'text-lg font-bold mb-6'"
-        class="text-foreground flex items-center gap-2">
-        <span class="w-1 h-5 bg-primary rounded-full"></span>
+        class="text-foreground tracking-tight">
         {{ t('products.categories') }}
       </h2>
 
-      <ul :class="compact ? 'space-y-1.5' : 'space-y-2'">
+      <ul :class="compact ? 'space-y-1' : 'space-y-1.5'">
         <li>
           <button @click="$emit('selectCategory', null)"
-            class="w-full text-left rounded-xl transition-all duration-300 border"
+            class="w-full text-left rounded-sm transition-colors duration-200 border font-mono text-[12px] uppercase tracking-[0.12em]"
             :class="[
-              compact ? 'px-3 py-2.5 text-sm' : 'px-4 py-3',
+              compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
               selectedCategory === null
-                ? 'bg-primary text-primary-foreground border border-transparent'
+                ? 'border-primary/50 bg-primary/10 text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'
             ]">
             {{ t('products.allCategories') }}
           </button>
         </li>
         <li v-for="group in categories" :key="group.id">
-          <div :class="compact ? 'space-y-1.5' : 'space-y-2'">
-            <div class="flex items-stretch" :class="compact ? 'gap-1.5' : 'gap-2'">
+          <div :class="compact ? 'space-y-1' : 'space-y-1.5'">
+            <div class="flex items-stretch gap-1.5">
               <button @click="$emit('selectCategory', group.id)"
-                class="flex-1 min-w-0 text-left rounded-xl transition-all duration-300 border flex items-center gap-2"
+                class="flex-1 min-w-0 text-left rounded-sm transition-colors duration-200 border flex items-center gap-2"
                 :class="[
-                  compact ? 'px-3 py-2.5 text-sm' : 'px-4 py-3',
+                  compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                   selectedCategory === group.id
-                    ? 'bg-primary text-primary-foreground border border-transparent'
+                    ? 'border-primary/50 bg-primary/10 text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'
                 ]">
                 <img v-if="group.icon" :src="getImageUrl(group.icon)"
                   :alt="getLocalizedText(group.name)"
                   loading="lazy" :class="compact ? 'h-4 w-4' : 'h-5 w-5'"
-                  class="rounded object-cover" />
+                  class="object-cover" />
                 <span class="truncate">{{ getLocalizedText(group.name) }}</span>
               </button>
               <button
                 v-if="group.children.length > 0"
                 type="button"
-                class="shrink-0 self-center rounded-full border flex items-center justify-center shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                class="shrink-0 self-center rounded-sm border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
                 :class="[
                   compact ? 'h-9 w-9' : 'h-10 w-10',
-                  expandedParentIds.includes(group.id) ? 'bg-primary text-primary-foreground border-transparent' : 'bg-card/70 text-muted-foreground hover:text-foreground'
+                  expandedParentIds.includes(group.id) ? 'border-primary/50 text-primary bg-primary/10' : 'text-muted-foreground'
                 ]"
                 @click.stop="$emit('toggleParent', group.id)"
               >
@@ -186,20 +186,20 @@
               </button>
             </div>
             <ul v-if="group.children.length > 0 && expandedParentIds.includes(group.id)"
-              :class="compact ? 'space-y-1.5 pl-3' : 'space-y-2 pl-4'">
+              class="space-y-1 pl-3">
               <li v-for="child in group.children" :key="child.id">
                 <button @click="$emit('selectCategory', child.id)"
-                  class="w-full text-left rounded-xl transition-all duration-300 border flex items-center gap-2"
+                  class="w-full text-left rounded-sm transition-colors duration-200 border flex items-center gap-2"
                   :class="[
-                    compact ? 'px-3 py-2.5 text-sm' : 'px-4 py-3',
+                    compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                     selectedCategory === child.id
-                      ? 'bg-primary text-primary-foreground border border-transparent'
+                      ? 'border-primary/50 bg-primary/10 text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'
                   ]">
                   <img v-if="child.icon" :src="getImageUrl(child.icon)"
                     :alt="getLocalizedText(child.name)"
                     loading="lazy" :class="compact ? 'h-4 w-4' : 'h-5 w-5'"
-                    class="rounded object-cover" />
+                    class="object-cover" />
                   <span class="truncate">{{ getLocalizedText(child.name) }}</span>
                 </button>
               </li>

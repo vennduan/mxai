@@ -59,14 +59,14 @@ const changePageSize = (value: unknown) => {
     class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4"
   >
     <div class="flex items-center gap-3">
-      <span class="text-xs text-muted-foreground">
+      <span class="mx-label-dim">
         {{ t('admin.common.pageInfo', { total, page, totalPage }) }}
       </span>
       <slot name="actions" />
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <div v-if="normalizedPageSizeOptions.length > 0" class="flex items-center gap-2">
-        <span class="text-xs text-muted-foreground">{{ t('admin.common.pageSize') }}</span>
+        <span class="mx-label-dim">{{ t('admin.common.pageSize') }}</span>
         <Select :model-value="pageSizeValue" @update:modelValue="changePageSize">
           <SelectTrigger class="h-8 w-[92px] text-xs">
             <SelectValue />
@@ -87,7 +87,7 @@ const changePageSize = (value: unknown) => {
           class="h-8 w-20"
           :placeholder="t('admin.common.jumpPlaceholder')"
         />
-        <Button variant="outline" size="sm" class="h-8" @click="jumpToPage">
+        <Button variant="outline" size="sm" class="mx-action-ghost h-8" @click="jumpToPage">
           {{ t('admin.common.jumpTo') }}
         </Button>
       </div>
@@ -95,7 +95,7 @@ const changePageSize = (value: unknown) => {
         <Button
           variant="outline"
           size="sm"
-          class="h-8"
+          class="mx-action-ghost h-8"
           :disabled="page <= 1 || totalPage <= 1"
           @click="emit('changePage', page - 1)"
         >
@@ -104,7 +104,7 @@ const changePageSize = (value: unknown) => {
         <Button
           variant="outline"
           size="sm"
-          class="h-8"
+          class="mx-action-ghost h-8"
           :disabled="page >= totalPage || totalPage <= 1"
           @click="emit('changePage', page + 1)"
         >

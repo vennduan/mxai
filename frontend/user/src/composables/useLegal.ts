@@ -25,6 +25,12 @@ export function useLegal(type: () => 'terms' | 'privacy') {
     return type() === 'terms' ? t('footer.terms') : t('footer.privacy')
   })
 
+  /** 标题区小标签（站点品牌名，展示用）。 */
+  const eyebrow = computed(() => {
+    const siteName = String(appStore.config?.brand?.site_name || '').trim()
+    return siteName !== '' ? siteName : t('common.siteName')
+  })
+
   const content = computed(() => {
     const config = appStore.config
     if (!config?.legal) return ''
@@ -43,6 +49,7 @@ export function useLegal(type: () => 'terms' | 'privacy') {
   return {
     loading,
     title,
+    eyebrow,
     content,
   }
 }

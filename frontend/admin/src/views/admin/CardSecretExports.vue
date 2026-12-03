@@ -418,8 +418,9 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.cardSecretExports.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.cardSecretExports') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.cardSecretExports.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.cardSecretExports.subtitle') }}</p>
       </div>
       <Button class="w-full lg:w-auto" variant="outline" as-child>
@@ -430,7 +431,7 @@ onMounted(async () => {
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="mb-4">
         <h2 class="text-lg font-semibold text-foreground">{{ t('admin.cardSecretExports.selectionTitle') }}</h2>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.cardSecretExports.selectionDescription') }}</p>
@@ -506,9 +507,9 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="!currentProductId" class="rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-8">
+    <div v-if="!currentProductId" class="rounded-md border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-xl space-y-4 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10">
           <PackageCheck class="h-8 w-8 text-primary" />
         </div>
         <h2 class="text-xl font-semibold text-foreground">{{ t('admin.cardSecretExports.emptyTitle') }}</h2>
@@ -517,7 +518,7 @@ onMounted(async () => {
     </div>
 
     <div v-else class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div class="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div class="space-y-4 mx-panel p-4">
         <div>
           <h2 class="text-lg font-semibold text-foreground">{{ t('admin.cardSecretExports.formTitle') }}</h2>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.cardSecretExports.formDescription') }}</p>
@@ -561,7 +562,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+        <div class="flex items-start gap-3 rounded-md border border-destructive/20 bg-destructive/5 p-3">
           <Checkbox
             :model-value="deleteAfterExport"
             @update:model-value="(v) => deleteAfterExport = !!v"
@@ -573,10 +574,10 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-if="successMessage" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div v-if="successMessage" class="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
           {{ successMessage }}
         </div>
-        <div v-if="errorMessage" class="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div v-if="errorMessage" class="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
           {{ errorMessage }}
         </div>
 
@@ -591,18 +592,18 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="rounded-xl border border-primary/20 bg-primary/5 p-4">
+      <div class="rounded-md border border-primary/20 bg-primary/5 p-4">
         <p class="text-sm font-medium text-foreground">{{ t('admin.cardSecretExports.targetTitle') }}</p>
         <p class="mt-2 text-sm text-muted-foreground">{{ currentProductLabel }}</p>
         <p class="mt-1 text-xs text-muted-foreground">
           {{ t('admin.cardSecrets.skuLabel') }}：{{ currentSkuLabel }}
         </p>
         <div class="mt-4 grid grid-cols-2 gap-3">
-          <div class="rounded-lg border border-border bg-background p-3">
+          <div class="rounded-md border border-border bg-background p-3">
             <p class="text-xs text-muted-foreground">{{ t('admin.cardSecrets.stats.available') }}</p>
-            <p class="mt-1 text-2xl font-semibold text-emerald-600">{{ currentAvailableCount }}</p>
+            <p class="mt-1 text-2xl font-semibold text-success">{{ currentAvailableCount }}</p>
           </div>
-          <div class="rounded-lg border border-border bg-background p-3">
+          <div class="rounded-md border border-border bg-background p-3">
             <p class="text-xs text-muted-foreground">{{ t('admin.cardSecretExports.batchCount') }}</p>
             <p class="mt-1 text-2xl font-semibold text-foreground">{{ batches.length }}</p>
           </div>
@@ -617,9 +618,9 @@ onMounted(async () => {
       role="dialog"
       aria-modal="true"
     >
-      <div class="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+      <div class="w-full max-w-md overflow-hidden mx-panel shadow-2xl">
         <div class="flex items-start gap-3 border-b border-border px-5 py-4">
-          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-warning/20 text-warning">
             <AlertTriangle class="h-5 w-5" />
           </div>
           <div class="min-w-0 flex-1">
@@ -628,7 +629,7 @@ onMounted(async () => {
           </div>
           <button
             type="button"
-            class="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            class="rounded-sm p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
             :aria-label="t('admin.common.cancel')"
             @click="confirmExportOpen = false"
           >
@@ -666,7 +667,7 @@ onMounted(async () => {
       role="dialog"
       aria-modal="true"
     >
-      <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+      <div class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden mx-panel shadow-2xl">
         <div class="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div class="min-w-0">
             <h3 class="text-base font-semibold text-foreground">{{ t('admin.cardSecretExports.result.title') }}</h3>
@@ -678,7 +679,7 @@ onMounted(async () => {
               }}
             </p>
           </div>
-          <div class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <div class="rounded-sm border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
             {{ exportResult.format.toUpperCase() }}
           </div>
         </div>
@@ -707,7 +708,7 @@ onMounted(async () => {
             :value="exportResult.content"
             readonly
             spellcheck="false"
-            class="h-[52vh] min-h-[320px] w-full resize-none rounded-xl border border-border bg-background p-4 font-mono text-xs leading-5 text-foreground outline-none focus:border-primary"
+            class="h-[52vh] min-h-[320px] w-full resize-none rounded-md border border-border bg-background p-4 font-mono text-xs leading-5 text-foreground outline-none focus:border-primary"
           />
           <p class="mt-2 text-xs leading-5 text-muted-foreground">
             {{ t('admin.cardSecretExports.result.keepOpenHint') }}

@@ -22,22 +22,23 @@
 
     <template v-else>
       <!-- 状态 stepper -->
-      <Card class="p-5">
-        <p class="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{{ t('resellerConsole.apply.currentStatus') }}: {{ statusText }}</p>
+      <div class="mx-panel p-5">
+        <p class="mx-label mb-4">{{ t('resellerConsole.apply.currentStatus') }}</p>
+        <p class="-mt-2 mb-4 font-mono text-sm text-foreground">{{ statusText }}</p>
         <div class="flex items-start">
           <template v-for="(step, i) in steps" :key="i">
             <div class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center">
-              <span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold" :class="nodeClass(step.state)">
+              <span class="flex h-8 w-8 items-center justify-center border font-mono text-xs font-bold" :class="nodeClass(step.state)">
                 <Check v-if="step.state === 'done'" class="h-4 w-4" />
                 <X v-else-if="step.state === 'failed'" class="h-4 w-4" />
                 <span v-else>{{ i + 1 }}</span>
               </span>
-              <span class="text-xs" :class="step.state === 'pending' ? 'text-muted-foreground' : 'text-foreground'">{{ step.label }}</span>
+              <span class="text-[11px] leading-tight" :class="step.state === 'pending' ? 'text-muted-foreground' : 'text-foreground'">{{ step.label }}</span>
             </div>
             <span v-if="i < steps.length - 1" class="mt-4 h-0.5 flex-1 rounded-full" :class="step.state === 'done' ? 'bg-success/50' : 'bg-muted'"></span>
           </template>
         </div>
-      </Card>
+      </div>
 
       <!-- 拒绝原因 -->
       <Alert v-if="snapshot?.profile?.reject_reason" class="border-warning/40 text-warning">
@@ -46,7 +47,7 @@
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <!-- 权益 -->
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <h2 class="text-sm font-bold text-foreground">{{ t('resellerConsole.apply.benefitsTitle') }}</h2>
           <ul class="mt-3 space-y-2.5">
             <li v-for="(benefit, i) in benefits" :key="i" class="flex items-start gap-2 text-sm text-foreground">
@@ -54,10 +55,10 @@
               <span>{{ benefit }}</span>
             </li>
           </ul>
-        </Card>
+        </div>
 
         <!-- 申请表单 / 不可申请 -->
-        <Card class="p-5 lg:col-span-2">
+        <div class="mx-panel p-5 lg:col-span-2">
           <form v-if="state.modules.apply.enabled" class="space-y-4" @submit.prevent="submit">
             <Label class="block text-sm font-semibold text-foreground">
               {{ t('personalCenter.reseller.applyReasonPlaceholder') }}
@@ -72,7 +73,7 @@
           </form>
 
           <div v-else class="flex h-full flex-col items-center justify-center py-6 text-center">
-            <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <span class="flex h-12 w-12 items-center justify-center border border-border bg-muted text-muted-foreground">
               <BadgeCheck class="h-6 w-6" />
             </span>
             <h3 class="mt-3 text-base font-bold text-foreground">{{ t('resellerConsole.apply.unavailableTitle') }}</h3>
@@ -81,7 +82,7 @@
               <RouterLink to="/reseller">{{ t('resellerConsole.nav.dashboard') }}</RouterLink>
             </Button>
           </div>
-        </Card>
+        </div>
       </div>
     </template>
   </div>
@@ -94,7 +95,6 @@ import { BadgeCheck, Check, CheckCircle2, X } from 'lucide-vue-next'
 import { resellerAPI } from '../../api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import ResellerPageState from '../../components/reseller-console/ResellerPageState.vue'
@@ -139,10 +139,10 @@ const steps = computed<{ label: string; state: StepState }[]>(() => {
 })
 
 const nodeClass = (s: StepState) => {
-  if (s === 'done') return 'bg-success text-white'
-  if (s === 'failed') return 'bg-destructive text-white'
-  if (s === 'current') return 'bg-primary/10 text-primary'
-  return 'bg-muted text-muted-foreground'
+  if (s === 'done') return 'border-success/50 bg-success/15 text-success'
+  if (s === 'failed') return 'border-destructive/50 bg-destructive/15 text-destructive'
+  if (s === 'current') return 'border-primary/50 bg-primary/10 text-primary'
+  return 'border-border bg-muted text-muted-foreground'
 }
 
 const submit = async () => {

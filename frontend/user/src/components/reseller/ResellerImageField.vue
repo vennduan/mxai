@@ -4,7 +4,7 @@
     <div class="flex items-start gap-3">
       <button
         type="button"
-        class="group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-input bg-muted/40 transition-colors hover:border-primary/60 hover:bg-muted disabled:cursor-not-allowed"
+        class="group relative flex shrink-0 items-center justify-center overflow-hidden border border-dashed border-border bg-muted/40 transition-colors hover:border-primary/60 hover:bg-muted disabled:cursor-not-allowed"
         :class="wide ? 'h-20 w-32' : 'h-20 w-20'"
         :disabled="uploading"
         :aria-label="modelValue ? replaceLabel : uploadLabel"

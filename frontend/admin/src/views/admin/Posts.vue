@@ -365,26 +365,31 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.posts.title') }}</h1>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openCreateModal">
-        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        {{ t('admin.posts.create') }}
-      </Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.articleList') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.posts.title') }}</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openCreateModal">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          {{ t('admin.posts.create') }}
+        </Button>
+      </div>
     </div>
 
     <Tabs v-model="currentTab" class="w-full">
-      <TabsList>
-        <TabsTrigger value="blog">{{ t('admin.posts.tabs.blog') }}</TabsTrigger>
-        <TabsTrigger value="notice">{{ t('admin.posts.tabs.notice') }}</TabsTrigger>
+      <TabsList class="rounded-sm border border-border bg-card p-1">
+        <TabsTrigger value="blog" class="rounded-sm font-mono text-xs uppercase tracking-[0.14em] data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">{{ t('admin.posts.tabs.blog') }}</TabsTrigger>
+        <TabsTrigger value="notice" class="rounded-sm font-mono text-xs uppercase tracking-[0.14em] data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">{{ t('admin.posts.tabs.notice') }}</TabsTrigger>
       </TabsList>
     </Tabs>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[980px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.posts.table.id') }}</TableHead>
             <TableHead v-if="currentTab === 'blog'" class="w-32 px-6 py-3">{{ t('admin.posts.table.category') }}</TableHead>
@@ -402,7 +407,9 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="posts.length === 0">
-            <TableCell :colspan="currentTab === 'blog' ? 7 : 6" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.posts.empty') }}</TableCell>
+            <TableCell :colspan="currentTab === 'blog' ? 7 : 6" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.posts.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="post in posts" :key="post.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -415,7 +422,7 @@ watch(
               <div class="flex items-center gap-4">
                 <div
                   v-if="post.thumbnail"
-                  class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40"
+                  class="h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border bg-muted/40"
                 >
                   <img :src="getImageUrl(post.thumbnail)" class="h-full w-full object-cover" />
                 </div>
@@ -425,8 +432,8 @@ watch(
             <TableCell class="min-w-[220px] px-6 py-4 font-mono text-muted-foreground break-all">{{ post.slug }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="post.is_published ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-amber-700 border-amber-200 bg-amber-50'"
+                class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                :class="post.is_published ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning'"
               >
                 {{ post.is_published ? t('admin.posts.status.published') : t('admin.posts.status.draft') }}
               </span>
@@ -434,7 +441,7 @@ watch(
             <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(post.created_at) }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="icon-sm" variant="outline" @click="openEditModal(post)">
+                <Button size="icon-sm" variant="outline" class="rounded-none" @click="openEditModal(post)">
                   <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
@@ -462,10 +469,10 @@ watch(
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ isEditing ? t('admin.posts.modal.editTitle') : t('admin.posts.modal.createTitle') }}</DialogTitle>
-          <DialogDescription>{{ isEditing ? t('admin.posts.modal.editDescription') : t('admin.posts.modal.createDescription') }}</DialogDescription>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.posts.modal.editTitle') : t('admin.posts.modal.createTitle') }}</DialogTitle>
+          <DialogDescription class="text-xs text-muted-foreground">{{ isEditing ? t('admin.posts.modal.editDescription') : t('admin.posts.modal.createDescription') }}</DialogDescription>
         </DialogHeader>
         <form class="space-y-6" @submit.prevent="handleSubmit">
           <div class="border-b border-border">
@@ -474,8 +481,8 @@ watch(
                 v-for="lang in languages"
                 :key="lang.code"
                 type="button"
-                class="shrink-0 border-b-2 px-4 py-2 text-sm font-medium transition-colors"
-                :class="currentLang === lang.code ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
+                class="shrink-0 border-b-2 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] transition-colors"
+                :class="currentLang === lang.code ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
                 @click="currentLang = lang.code"
               >
                 {{ lang.name }}
@@ -485,23 +492,23 @@ watch(
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
             <div class="col-span-1 md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.title', { lang: getCurrentLangName() }) }}
               </label>
-              <Input v-model="form.title[currentLang]" />
+              <Input v-model="form.title[currentLang]" class="rounded-none" />
               <p v-if="errors.title" class="text-xs text-destructive mt-1">{{ errors.title }}</p>
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.posts.form.slug') }}</label>
-              <Input v-model="form.slug" :placeholder="t('admin.posts.form.slugPlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.slug') }}</label>
+              <Input v-model="form.slug" class="rounded-none" :placeholder="t('admin.posts.form.slugPlaceholder')" />
               <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.posts.form.type') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.type') }}</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full">
+                <SelectTrigger class="h-9 w-full rounded-none">
                   <SelectValue :placeholder="t('admin.posts.form.typeBlog')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -513,9 +520,9 @@ watch(
             </div>
 
             <div v-if="form.type === 'blog'">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.posts.form.category') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.category') }}</label>
               <Select :model-value="form.category_id != null ? String(form.category_id) : '__none__'" @update:model-value="(v) => { form.category_id = v === '__none__' ? null : Number(v) || null }">
-                <SelectTrigger class="h-9 w-full">
+                <SelectTrigger class="h-9 w-full rounded-none">
                   <SelectValue :placeholder="t('admin.posts.form.categoryPlaceholder')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -526,26 +533,26 @@ watch(
             </div>
 
             <div class="col-span-1 md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.summary', { lang: getCurrentLangName() }) }}
               </label>
-              <Textarea v-model="form.summary[currentLang]" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
+              <Textarea v-model="form.summary[currentLang]" class="rounded-none" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
             </div>
 
             <div class="col-span-1 md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.posts.form.thumbnail') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.thumbnail') }}</label>
               <MediaPicker v-model="form.thumbnail" scene="post" />
             </div>
 
             <div class="col-span-1 md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.content', { lang: getCurrentLangName() }) }}
               </label>
               <RichEditor :model-value="form.content[currentLang] || ''" @update:model-value="(v: string) => form.content[currentLang] = v" :placeholder="t('admin.posts.form.contentPlaceholder')" />
             </div>
 
             <div v-if="form.type === 'blog'" class="col-span-1 md:col-span-2 border-t border-border pt-4">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.relatedProducts') }}
               </label>
               <p class="mb-3 text-xs text-muted-foreground">
@@ -556,11 +563,11 @@ watch(
                 <div
                   v-for="p in relatedProducts"
                   :key="p.id"
-                  class="flex items-center gap-3 rounded-md border border-border bg-muted/30 px-3 py-2"
+                  class="flex items-center gap-3 rounded-sm border border-border bg-muted/30 px-3 py-2"
                 >
                   <div
                     v-if="p.image"
-                    class="h-10 w-10 shrink-0 overflow-hidden rounded border border-border bg-muted/40"
+                    class="h-10 w-10 shrink-0 overflow-hidden rounded-sm border border-border bg-muted/40"
                   >
                     <img :src="getImageUrl(p.image)" class="h-full w-full object-cover" />
                   </div>
@@ -568,7 +575,7 @@ watch(
                     <div class="truncate text-sm font-medium text-foreground">{{ getLocalizedText(p.title) }}</div>
                     <div class="truncate font-mono text-xs text-muted-foreground">/{{ p.slug }}</div>
                   </div>
-                  <Button type="button" size="sm" variant="outline" @click="removeRelatedProduct(p.id)">
+                  <Button type="button" size="sm" variant="outline" class="rounded-none" @click="removeRelatedProduct(p.id)">
                     {{ t('admin.posts.form.relatedProductsRemove') }}
                   </Button>
                 </div>
@@ -577,8 +584,8 @@ watch(
                 {{ t('admin.posts.form.relatedProductsEmpty') }}
               </p>
 
-              <Input v-model="productSearch" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
-              <div v-if="productSearch.trim()" class="mt-2 max-h-60 overflow-y-auto rounded-md border border-border">
+              <Input v-model="productSearch" class="rounded-none" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
+              <div v-if="productSearch.trim()" class="mt-2 max-h-60 overflow-y-auto rounded-sm border border-border">
                 <div v-if="productSearchLoading" class="px-3 py-3 text-center text-xs text-muted-foreground">
                   ...
                 </div>
@@ -595,7 +602,7 @@ watch(
                 >
                   <div
                     v-if="p.image"
-                    class="h-10 w-10 shrink-0 overflow-hidden rounded border border-border bg-muted/40"
+                    class="h-10 w-10 shrink-0 overflow-hidden rounded-sm border border-border bg-muted/40"
                   >
                     <img :src="getImageUrl(p.image)" class="h-full w-full object-cover" />
                   </div>
@@ -608,11 +615,12 @@ watch(
                     type="button"
                     size="sm"
                     variant="outline"
+                    class="rounded-none"
                     @click="addRelatedProduct(p)"
                   >
                     {{ t('admin.posts.form.relatedProductsAdd') }}
                   </Button>
-                  <span v-else class="text-xs text-muted-foreground">✓</span>
+                  <span v-else class="font-mono text-xs text-success">✓</span>
                 </div>
               </div>
             </div>
@@ -624,8 +632,8 @@ watch(
           </div>
 
           <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button type="submit" class="w-full sm:w-auto" :disabled="submitting">
+            <Button type="button" variant="outline" class="w-full rounded-none sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="submit" class="mx-action w-full sm:w-auto" :disabled="submitting">
               {{ isEditing ? t('admin.posts.actions.saveChanges') : t('admin.posts.actions.publishNow') }}
             </Button>
           </div>
@@ -634,3 +642,19 @@ watch(
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

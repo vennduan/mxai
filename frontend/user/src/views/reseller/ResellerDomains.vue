@@ -23,11 +23,11 @@
     <ResellerPageState v-if="loading" loading :title="t('resellerConsole.common.loading')" />
 
     <template v-else>
-      <section class="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      <section class="mx-panel overflow-hidden">
         <div class="border-b border-border px-5 py-4 sm:px-6">
           <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div class="flex min-w-0 items-start gap-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
                 <Globe2 class="h-5 w-5" />
               </span>
               <div class="min-w-0">
@@ -42,18 +42,18 @@
               </div>
             </div>
 
-            <div class="grid overflow-hidden rounded-lg border border-border bg-background sm:grid-cols-3">
+            <div class="grid overflow-hidden border border-border bg-background sm:grid-cols-3">
               <div class="min-w-0 px-4 py-3">
-                <div class="text-xs font-semibold uppercase text-muted-foreground">{{ t('resellerConsole.domains.primaryTitle') }}</div>
-                <div class="mt-1 text-lg font-bold text-foreground">{{ primaryDomain ? 1 : 0 }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.primaryTitle') }}</div>
+                <div class="mx-stat-value mt-1 text-lg font-black">{{ primaryDomain ? 1 : 0 }}</div>
               </div>
               <div class="min-w-0 border-t border-border px-4 py-3 sm:border-l sm:border-t-0">
-                <div class="text-xs font-semibold uppercase text-muted-foreground">{{ t('resellerConsole.domains.activeTitle') }}</div>
-                <div class="mt-1 text-lg font-bold text-success">{{ activeDomains.length }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.activeTitle') }}</div>
+                <div class="mx-stat-value mt-1 text-lg font-black text-success">{{ activeDomains.length }}</div>
               </div>
               <div class="min-w-0 border-t border-border px-4 py-3 sm:border-l sm:border-t-0">
-                <div class="text-xs font-semibold uppercase text-muted-foreground">{{ t('resellerConsole.domains.reviewTitle') }}</div>
-                <div class="mt-1 text-lg font-bold text-warning">{{ pendingDomains.length }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.reviewTitle') }}</div>
+                <div class="mx-stat-value mt-1 text-lg font-black text-warning">{{ pendingDomains.length }}</div>
               </div>
             </div>
           </div>
@@ -62,7 +62,7 @@
         <div class="divide-y divide-border">
           <section class="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)]">
             <div class="flex items-start gap-3">
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-muted text-muted-foreground">
                 <Link2 class="h-4 w-4" />
               </span>
               <div>
@@ -99,7 +99,7 @@
               </div>
             </div>
 
-            <div v-else class="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-4">
+            <div v-else class="border border-dashed border-border bg-muted/20 px-4 py-4">
               <div class="flex items-start gap-3">
                 <CircleAlert class="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <div>
@@ -112,7 +112,7 @@
 
           <section class="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)]">
             <div class="flex items-start gap-3">
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-muted text-muted-foreground">
                 <Plus class="h-4 w-4" />
               </span>
               <div>
@@ -133,7 +133,7 @@
                   {{ submitting ? t('personalCenter.reseller.submittingDomain') : t('personalCenter.reseller.submitDomain') }}
                 </Button>
               </form>
-              <p v-else class="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+              <p v-else class="border border-dashed border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
                 {{ t('resellerConsole.domains.submitDisabledDesc') }}
               </p>
               <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{{ t('resellerConsole.domains.verifyDesc') }}</p>
@@ -150,12 +150,12 @@
             </div>
 
             <div v-if="customDomains.length > 0" class="border-t border-border">
-              <div class="hidden grid-cols-[minmax(0,1.3fr)_140px_150px_150px_150px] gap-3 bg-muted/30 px-5 py-3 text-xs font-semibold uppercase text-muted-foreground sm:px-6 md:grid">
-                <div>{{ t('resellerConsole.domains.tableDomain') }}</div>
-                <div>{{ t('resellerConsole.domains.tableStatus') }}</div>
-                <div>{{ t('resellerConsole.domains.tableVerification') }}</div>
-                <div>{{ t('resellerConsole.domains.tableUpdated') }}</div>
-                <div class="text-right">{{ t('resellerConsole.domains.tableActions') }}</div>
+              <div class="hidden grid-cols-[minmax(0,1.3fr)_140px_150px_150px_150px] gap-3 border-b border-border bg-muted/40 px-5 py-3 sm:px-6 md:grid">
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.tableDomain') }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.tableStatus') }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.tableVerification') }}</div>
+                <div class="mx-label-dim">{{ t('resellerConsole.domains.tableUpdated') }}</div>
+                <div class="mx-label-dim text-right">{{ t('resellerConsole.domains.tableActions') }}</div>
               </div>
 
               <div class="divide-y divide-border">
@@ -201,7 +201,7 @@
             </div>
 
             <div v-else class="border-t border-border px-5 py-8 text-center sm:px-6">
-              <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <span class="mx-auto flex h-11 w-11 items-center justify-center bg-muted text-muted-foreground">
                 <Globe2 class="h-5 w-5" />
               </span>
               <h3 class="mt-3 text-sm font-bold text-foreground">{{ t('personalCenter.reseller.domainEmpty') }}</h3>

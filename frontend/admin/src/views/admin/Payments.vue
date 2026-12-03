@@ -16,7 +16,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { paymentExceptionLabel, paymentStatusClass, paymentStatusLabel } from '@/utils/status'
+import { paymentExceptionLabel, paymentStatusLabel } from '@/utils/status'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
 import { copyText } from '@/utils/clipboard'
 import { formatDate, toRFC3339 } from '@/utils/format'
@@ -214,7 +214,20 @@ const closeDetail = () => {
   detailError.value = ''
 }
 
-const statusClass = (status: string) => paymentStatusClass(status)
+const statusClass = (status: string) => {
+  switch (status) {
+    case 'success':
+      return 'border-success/30 bg-success/10 text-success'
+    case 'pending':
+      return 'border-warning/30 bg-warning/10 text-warning'
+    case 'failed':
+      return 'border-destructive/30 bg-destructive/10 text-destructive'
+    case 'expired':
+      return 'border-border bg-muted/40 text-muted-foreground'
+    default:
+      return 'border-info/30 bg-info/10 text-info'
+  }
+}
 
 const statusLabel = (status: string) => paymentStatusLabel(t, status)
 
@@ -358,24 +371,27 @@ watch(
 <template>
   <ComplianceGuardWrapper>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.payments.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.payments') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.payments.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.userId" class="rounded-none" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.orderId" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.orderId" class="rounded-none" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.channelId" :placeholder="t('admin.payments.filterChannelId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.channelId" class="rounded-none" :placeholder="t('admin.payments.filterChannelId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.providerType" @update:modelValue="handleProviderTypeChange">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
               <SelectValue :placeholder="t('admin.payments.filterProviderAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -388,7 +404,7 @@ watch(
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
               <SelectValue placeholder="全部支付方式" />
             </SelectTrigger>
             <SelectContent>
@@ -400,11 +416,11 @@ watch(
           </Select>
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.payments.filterCreatedRange') }}</span>
+          <span class="mx-label-dim whitespace-nowrap">{{ t('admin.payments.filterCreatedRange') }}</span>
           <Input
             v-model="filters.createdFrom"
             type="datetime-local"
-            class="h-9 w-full md:w-auto"
+            class="h-9 w-full rounded-none md:w-auto"
             :placeholder="t('admin.payments.filterCreatedFrom')"
             @update:modelValue="handleSearch"
           />
@@ -412,14 +428,14 @@ watch(
           <Input
             v-model="filters.createdTo"
             type="datetime-local"
-            class="h-9 w-full md:w-auto"
+            class="h-9 w-full rounded-none md:w-auto"
             :placeholder="t('admin.payments.filterCreatedTo')"
             @update:modelValue="handleSearch"
           />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
             <SelectValue :placeholder="t('admin.payments.filterStatusAll')" />
           </SelectTrigger>
           <SelectContent>
@@ -433,28 +449,28 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
-        <Button size="sm" :disabled="exporting" @click="handleExport">
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" class="mx-action" :disabled="exporting" @click="handleExport">
           {{ exporting ? t('admin.payments.exporting') : t('admin.payments.export') }}
         </Button>
       </div>
     </div>
 
-    <div v-if="exportError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+    <div v-if="exportError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
       {{ exportError }}
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[900px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.payments.table.paymentId') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[160px]">{{ t('admin.payments.table.orderId') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[180px]">{{ t('admin.payments.table.channel') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.payments.table.status') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.payments.table.amount') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.payments.table.feeRate') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.payments.table.feeAmount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.payments.table.amount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.payments.table.feeRate') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.payments.table.feeAmount') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.payments.table.createdAt') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[90px] text-right">{{ t('admin.payments.table.action') }}</TableHead>
           </TableRow>
@@ -466,7 +482,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="payments.length === 0">
-            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.payments.empty') }}</TableCell>
+            <TableCell colspan="9" class="px-6 py-10 text-center"><span class="mx-label-dim">{{ t('admin.payments.empty') }}</span></TableCell>
           </TableRow>
           <TableRow v-for="payment in payments" :key="payment.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -509,16 +525,16 @@ watch(
               </div>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(payment.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(payment.status)">
                 {{ statusLabel(payment.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">{{ payment.amount }} {{ payment.currency }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">{{ formatMoney(payment.fee_amount, payment.currency) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-foreground">{{ payment.amount }} {{ payment.currency }}</TableCell>
+            <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-foreground">{{ formatMoney(payment.fee_amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
-              <Button size="sm" variant="outline" @click="openDetail(payment)">
+              <Button size="sm" variant="outline" class="rounded-none" @click="openDetail(payment)">
                 {{ t('admin.payments.view') }}
               </Button>
             </TableCell>
@@ -538,28 +554,28 @@ watch(
     </div>
 
     <Dialog v-model:open="showDetail" @update:open="(value) => { if (!value) closeDetail() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.payments.detailTitle') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.payments.detailTitle') }}</DialogTitle>
         </DialogHeader>
         <div class="space-y-6">
-          <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-          <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="detailLoading" class="h-32 rounded-sm border border-border bg-muted/40 animate-pulse"></div>
+          <div v-else-if="detailError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {{ detailError }}
           </div>
           <div v-else-if="detailPayment" class="space-y-6 text-sm text-muted-foreground">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailPaymentId') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailPaymentId') }}</div>
                   <div class="text-foreground font-mono text-sm break-all">
                     <IdCell :value="detailPayment.id" />
                   </div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailOrderId') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailOrderId') }}</div>
                   <div class="text-foreground font-mono text-sm break-all">
                     <div v-if="detailPayment.order_id" class="flex items-center gap-1.5">
                       <a :href="orderLink(detailPayment.order_id)" target="_blank" rel="noopener" class="break-all text-primary underline-offset-4 hover:underline">
@@ -567,7 +583,7 @@ watch(
                       </a>
                       <button
                         type="button"
-                        class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+                        class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
                         :title="t('admin.common.copy')"
                         @click="handleCopyOrderNo(detailPayment.order_no)"
                       >
@@ -597,16 +613,16 @@ watch(
                   </div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailChannel') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailChannel') }}</div>
                   <div class="text-foreground text-sm break-words">{{ detailPayment.channel_name || '-' }}</div>
                   <div class="text-xs text-muted-foreground mt-1 break-words">{{ providerTypeLabel(detailPayment.provider_type) }} / {{ paymentChannelTypeLabel(detailPayment) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.channelId') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.channelId') }}</div>
                   <div class="text-foreground font-mono text-sm break-all">
                     <a v-if="detailPayment.channel_id" :href="channelLink(detailPayment.channel_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
                       #{{ detailPayment.channel_id }}
@@ -615,96 +631,96 @@ watch(
                   </div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailStatus') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailStatus') }}</div>
                   <div class="text-foreground text-sm">{{ statusLabel(detailPayment.status) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailAmount') }}</div>
-                  <div class="text-foreground font-mono text-sm">{{ detailPayment.amount }} {{ detailPayment.currency }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailAmount') }}</div>
+                  <div class="mx-stat-value text-sm text-foreground">{{ detailPayment.amount }} {{ detailPayment.currency }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailFeeRate') }}</div>
-                  <div class="text-foreground font-mono text-sm">{{ formatFeeRate(detailPayment) }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailFeeRate') }}</div>
+                  <div class="mx-stat-value text-sm text-foreground">{{ formatFeeRate(detailPayment) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailFeeAmount') }}</div>
-                  <div class="text-foreground font-mono text-sm">{{ formatMoney(detailPayment.fee_amount, detailPayment.currency) }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailFeeAmount') }}</div>
+                  <div class="mx-stat-value text-sm text-foreground">{{ formatMoney(detailPayment.fee_amount, detailPayment.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailFeePolicy') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailFeePolicy') }}</div>
                   <div class="text-foreground text-sm">{{ feePolicyLabel(detailPayment.fee_policy) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="detailPayment.exception_code" class="rounded-lg border-warning/40 bg-warning/5 shadow-none">
+              <Card v-if="detailPayment.exception_code" class="rounded-sm border border-warning/40 bg-warning/5 shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-warning mb-2">{{ t('admin.payments.detailException') }}</div>
+                  <div class="mx-label-dim mb-2 text-warning">{{ t('admin.payments.detailException') }}</div>
                   <div class="text-warning text-sm">{{ exceptionLabel(detailPayment.exception_code) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailInteraction') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailInteraction') }}</div>
                   <div class="text-foreground text-sm">{{ interactionModeLabel(detailPayment.interaction_mode) }}</div>
                 </CardContent>
               </Card>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailCreatedAt') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailCreatedAt') }}</div>
                   <div class="text-foreground text-sm">{{ formatDate(detailPayment.created_at) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailPaidAt') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailPaidAt') }}</div>
                   <div class="text-foreground text-sm">{{ formatDate(detailPayment.paid_at) }}</div>
                 </CardContent>
               </Card>
-              <Card class="rounded-lg border-border bg-background shadow-none">
+              <Card class="rounded-sm border border-border bg-background shadow-none">
                 <CardContent class="p-4">
-                  <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailExpiredAt') }}</div>
+                  <div class="mx-label-dim mb-2">{{ t('admin.payments.detailExpiredAt') }}</div>
                   <div class="text-foreground text-sm">{{ formatDate(detailPayment.expired_at) }}</div>
                 </CardContent>
               </Card>
             </div>
 
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border border-border bg-background shadow-none">
               <CardContent class="p-4">
-                <div class="text-xs text-muted-foreground mb-3">{{ t('admin.payments.detailProviderRef') }}</div>
+                <div class="mx-label-dim mb-3">{{ t('admin.payments.detailProviderRef') }}</div>
                 <div class="text-foreground break-all text-sm">{{ detailPayment.provider_ref || '-' }}</div>
               </CardContent>
             </Card>
 
-            <Card v-if="detailPayment.pay_url" class="rounded-lg border-border bg-background shadow-none">
+            <Card v-if="detailPayment.pay_url" class="rounded-sm border border-border bg-background shadow-none">
               <CardContent class="p-4">
-                <div class="text-xs text-muted-foreground mb-3">{{ t('admin.payments.detailPayUrl') }}</div>
+                <div class="mx-label-dim mb-3">{{ t('admin.payments.detailPayUrl') }}</div>
                 <div class="text-foreground break-all text-sm">{{ detailPayment.pay_url }}</div>
               </CardContent>
             </Card>
 
-            <Card v-if="detailPayment.qr_code" class="rounded-lg border-border bg-background shadow-none">
+            <Card v-if="detailPayment.qr_code" class="rounded-sm border border-border bg-background shadow-none">
               <CardContent class="p-4">
-                <div class="text-xs text-muted-foreground mb-3">{{ t('admin.payments.detailQrCode') }}</div>
+                <div class="mx-label-dim mb-3">{{ t('admin.payments.detailQrCode') }}</div>
                 <div class="text-foreground break-all text-sm">{{ detailPayment.qr_code }}</div>
               </CardContent>
             </Card>
 
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border border-border bg-background shadow-none">
               <CardContent class="p-4">
-                <div class="text-xs text-muted-foreground mb-3">{{ t('admin.payments.detailPayload') }}</div>
-                <div class="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 p-4 rounded-lg border border-border overflow-auto max-h-64 break-all word-break-break-all">
+                <div class="mx-label-dim mb-3">{{ t('admin.payments.detailPayload') }}</div>
+                <div class="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 p-4 rounded-sm border border-border overflow-auto max-h-64 break-all word-break-break-all">
                   {{ formatPayload(detailPayment.provider_payload) }}
                 </div>
               </CardContent>
@@ -718,6 +734,20 @@ watch(
 </template>
 
 <style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+
 .break-all {
   word-break: break-all;
   overflow-wrap: break-word;

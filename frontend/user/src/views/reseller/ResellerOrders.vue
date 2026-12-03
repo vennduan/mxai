@@ -21,11 +21,11 @@
           </SelectContent>
         </Select>
         <div class="flex flex-col gap-1">
-          <Label class="text-xs text-muted-foreground">{{ t('resellerConsole.common.dateFrom') }}</Label>
+          <Label class="mx-label-dim">{{ t('resellerConsole.common.dateFrom') }}</Label>
           <Input v-model="filters.created_from" type="date" />
         </div>
         <div class="flex flex-col gap-1">
-          <Label class="text-xs text-muted-foreground">{{ t('resellerConsole.common.dateTo') }}</Label>
+          <Label class="mx-label-dim">{{ t('resellerConsole.common.dateTo') }}</Label>
           <Input v-model="filters.created_to" type="date" />
         </div>
       </template>
@@ -57,7 +57,7 @@
       <!-- 桌面表 -->
       <ResellerDataTable class="hidden lg:block">
         <TableHeader>
-          <TableRow class="bg-muted/50">
+          <TableRow>
             <TableHead class="px-4">{{ t('resellerConsole.orders.orderNo') }}</TableHead>
             <TableHead class="px-4">{{ t('resellerConsole.orders.status') }}</TableHead>
             <TableHead class="px-4 text-right">{{ t('resellerConsole.orders.totalAmount') }}</TableHead>
@@ -81,10 +81,10 @@
           >
             <TableCell class="px-4 py-3 font-mono text-xs text-foreground">{{ row.order_no }}</TableCell>
             <TableCell class="px-4 py-3"><ResellerStatusBadge :label="statusLabel(row.status)" :tone="statusTone(row.status)" /></TableCell>
-            <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(row.total_amount, row.currency) }}</TableCell>
-            <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(row.profit_amount, row.currency) }}</TableCell>
+            <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(row.total_amount, row.currency) }}</TableCell>
+            <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(row.profit_amount, row.currency) }}</TableCell>
             <TableCell class="px-4 py-3"><ResellerStatusBadge :label="profitLabel(row.profit_status)" :tone="profitTone(row.profit_status)" /></TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(row.created_at) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(row.created_at) }}</TableCell>
             <TableCell class="px-4 py-3 text-right">
               <ChevronRight class="ml-auto h-4 w-4 text-muted-foreground" />
             </TableCell>
@@ -124,7 +124,7 @@
         <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goPage(pagination.page - 1)">
           {{ t('orders.prevPage') }}
         </Button>
-        <span class="rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground">
+        <span class="border border-border bg-card px-4 py-1.5 font-mono text-xs text-muted-foreground tabular-nums">
           {{ t('orders.pageInfo', { page: pagination.page, total: pagination.total_page }) }}
         </span>
         <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.total_page" @click="goPage(pagination.page + 1)">

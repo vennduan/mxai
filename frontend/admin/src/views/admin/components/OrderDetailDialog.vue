@@ -12,10 +12,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
-  orderStatusClass,
   orderStatusLabel,
   paymentExceptionLabel as paymentExceptionLabelMap,
-  paymentStatusClass as paymentStatusClassMap,
   paymentStatusLabel as paymentStatusLabelMap,
 } from '@/utils/status'
 import {
@@ -83,11 +81,39 @@ const promotionLink = (promotionId: number) => adminUrl(`/promotions?id=${promot
 const paymentLink = (paymentId: number) => adminUrl(`/payments?payment_id=${paymentId}`)
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
-const statusClass = (status: string) => orderStatusClass(status)
+// MXAI 状态徽章：沿用原有状态归类，仅替换为暗色语义色
+const statusClass = (status: string) => {
+  switch (status) {
+    case 'paid':
+    case 'delivered':
+    case 'completed':
+      return 'text-success border-success/30 bg-success/10'
+    case 'pending_payment':
+    case 'partially_delivered':
+    case 'partially_refunded':
+      return 'text-warning border-warning/30 bg-warning/10'
+    case 'refunded':
+      return 'text-info border-info/30 bg-info/10'
+    default:
+      return 'text-muted-foreground border-border bg-muted/40'
+  }
+}
 const fulfillmentTypeLabel = (type: string) => fulfillmentTypeLabelMap(t, type, 'admin.orders')
 const fulfillmentStatusLabel = (status: string) => fulfillmentStatusLabelMap(t, status, 'admin.orders')
 const paymentStatusLabel = (status: string) => paymentStatusLabelMap(t, status)
-const paymentStatusClass = (status: string) => paymentStatusClassMap(status)
+// MXAI 支付状态徽章：沿用原有状态归类，仅替换为暗色语义色
+const paymentStatusClass = (status: string) => {
+  switch (status) {
+    case 'success':
+      return 'text-success border-success/30 bg-success/10'
+    case 'pending':
+      return 'text-warning border-warning/30 bg-warning/10'
+    case 'failed':
+      return 'text-destructive border-destructive/30 bg-destructive/10'
+    default:
+      return 'text-muted-foreground border-border bg-muted/40'
+  }
+}
 
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
 const paymentChannelTypeLabel = (payment: AdminPayment) => paymentChannelTypeLabelMap(t, payment)
@@ -641,34 +667,34 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl shadow-none bg-card p-4 shadow-none sm:p-6 sm:rounded-sm">
       <DialogHeader>
-        <DialogTitle>{{ t('admin.orders.detailTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.orders.detailTitle') }}</DialogTitle>
       </DialogHeader>
       <div class="space-y-6">
-        <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="detailLoading" class="h-32 rounded-sm border border-border bg-muted/40 animate-pulse"></div>
+        <div v-else-if="detailError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ detailError }}
         </div>
         <div v-else-if="selectedOrder" class="space-y-6">
           <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
-                <div class="text-foreground font-mono mt-1">
+                <div class="mx-label-dim">{{ t('admin.orders.table.id') }}</div>
+                <div class="text-foreground font-mono tabular-nums mt-1">
                   <IdCell :value="selectedOrder.id" />
                 </div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailOrderNo') }}</div>
                 <div class="mt-1 break-all font-mono text-foreground">{{ selectedOrder.order_no }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailUser') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailUser') }}</div>
                 <div class="text-sm text-foreground break-words">
                   <span v-if="selectedOrder.user_id">
                     {{ t('admin.orders.userLabel') }}:
@@ -680,121 +706,121 @@ watch(
                 </div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailStatus') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailStatus') }}</div>
                 <div class="text-sm text-foreground">{{ statusLabel(selectedOrder.status) }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCreatedAt') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailCreatedAt') }}</div>
                 <div class="text-sm text-foreground">{{ formatDate(selectedOrder.created_at) }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailClientIp') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailClientIp') }}</div>
                 <div class="break-all text-sm text-foreground">{{ selectedOrder.client_ip || '-' }}</div>
               </CardContent>
             </Card>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.amountTitle') }}</h3>
+          <div class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('orderDetail.amountTitle') }}</h3>
             <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOriginal') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.original_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('orderDetail.amountOriginal') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.original_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDiscount') }}</div>
+                  <div class="mx-label-dim">{{ t('orderDetail.amountDiscount') }}</div>
                   <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-red-600' : 'text-foreground'"
+                    class="font-mono tabular-nums mt-1"
+                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-destructive' : 'text-foreground'"
                   >
                     {{ formatDiscountMoney(selectedOrder.discount_amount, selectedOrder.currency) }}
                   </div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('orderDetail.amountTotal') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailWalletPaid') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailWalletPaid') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOnlinePaid') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailOnlinePaid') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailRefunded') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailRefunded') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPaymentMethod') }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailPaymentMethod') }}</div>
                   <div class="text-foreground mt-1">{{ orderPaymentMethodLabel(selectedOrder) }}</div>
                 </CardContent>
               </Card>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailDiscountTitle') }}</h3>
+          <div class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('admin.orders.detailDiscountTitle') }}</h3>
             <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCouponDiscount') }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailCouponDiscount') }}</div>
                   <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-red-600' : 'text-foreground'"
+                    class="font-mono tabular-nums mt-1"
+                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-destructive' : 'text-foreground'"
                   >
                     {{ formatDiscountMoney(selectedOrder.discount_amount, selectedOrder.currency) }}
                   </div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPromotionDiscount') }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailPromotionDiscount') }}</div>
                   <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.promotion_discount_amount) ? 'text-red-600' : 'text-foreground'"
+                    class="font-mono tabular-nums mt-1"
+                    :class="hasPositiveAmount(selectedOrder.promotion_discount_amount) ? 'text-destructive' : 'text-foreground'"
                   >
                     {{ formatDiscountMoney(selectedOrder.promotion_discount_amount, selectedOrder.currency) }}
                   </div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.member_discount_amount)" class="min-w-0 rounded-lg border-amber-200 bg-amber-50/50 shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.member_discount_amount)" class="min-w-0 rounded-sm border-warning/30 bg-warning/10 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-amber-700">{{ t('admin.orders.detailMemberDiscount') }}</div>
-                  <div class="text-amber-700 font-mono mt-1">{{ formatDiscountMoney(selectedOrder.member_discount_amount, selectedOrder.currency) }}</div>
+                  <div class="text-xs text-warning">{{ t('admin.orders.detailMemberDiscount') }}</div>
+                  <div class="text-warning font-mono mt-1">{{ formatDiscountMoney(selectedOrder.member_discount_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wholesale_discount_amount)" class="min-w-0 rounded-lg border-emerald-200 bg-emerald-50/50 shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.wholesale_discount_amount)" class="min-w-0 rounded-sm border-success/30 bg-success/10 shadow-none">
                 <CardContent class="p-3">
-                  <div class="text-xs text-emerald-700">{{ t('admin.orders.detailWholesaleDiscount') }}</div>
-                  <div class="text-emerald-700 font-mono mt-1">{{ formatDiscountMoney(selectedOrder.wholesale_discount_amount, selectedOrder.currency) }}</div>
+                  <div class="text-xs text-success">{{ t('admin.orders.detailWholesaleDiscount') }}</div>
+                  <div class="text-success font-mono mt-1">{{ formatDiscountMoney(selectedOrder.wholesale_discount_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
+          <div class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
             <div v-if="selectedOrder.items && selectedOrder.items.length" class="space-y-3">
               <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -804,9 +830,9 @@ watch(
                     </a>
                     <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
                     <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                    <div class="mt-2 rounded-lg border border-border/70 bg-background/90 px-3 py-2">
+                    <div class="mt-2 rounded-sm border border-border/70 bg-background/90 px-3 py-2">
                       <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <span class="inline-flex items-center gap-1 rounded-sm border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-success">
                           <Package class="h-3.5 w-3.5" />
                           {{ t('admin.orders.itemSkuLabel') }}
                         </span>
@@ -832,12 +858,12 @@ watch(
                       <span
                         v-for="(tag, index) in item.tags"
                         :key="index"
-                        class="rounded-full border border-border/70 bg-background px-2 py-0.5 text-[11px] text-muted-foreground"
+                        class="rounded-sm border border-border/70 bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
                       >
                         {{ tag }}
                       </span>
                     </div>
-                    <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-background p-3">
+                    <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-sm border border-border bg-background p-3">
                       <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
                       <div class="space-y-1 text-xs text-muted-foreground">
                         <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
@@ -847,31 +873,31 @@ watch(
                     </div>
                   </div>
                   <div class="space-y-1 text-left md:text-right">
-                    <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                    <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
-                    <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
+                    <div>{{ t('orderDetail.unitPriceLabel') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</span></div>
+                    <div>{{ t('admin.orders.costPrice') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.cost_price, selectedOrder.currency) }}</span></div>
+                    <div>{{ t('orderDetail.totalPriceLabel') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</span></div>
                     <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
-                      {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}
+                      {{ t('orderDetail.couponDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}</span>
                     </div>
                     <div v-if="hasPositiveAmount(item.promotion_discount_amount)">
-                      {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}
+                      {{ t('orderDetail.promotionDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}</span>
                     </div>
                     <div v-if="hasPositiveAmount(item.wholesale_discount_amount)">
-                      {{ t('orderDetail.wholesaleDiscountLabel') }}：{{ formatDiscountMoney(item.wholesale_discount_amount, selectedOrder.currency) }}
+                      {{ t('orderDetail.wholesaleDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.wholesale_discount_amount, selectedOrder.currency) }}</span>
                     </div>
                     <div v-if="hasPositiveAmount(item.member_discount_amount)">
-                      {{ t('orderDetail.memberDiscountLabel') }}：{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}
+                      {{ t('orderDetail.memberDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}</span>
                     </div>
-                    <div v-if="hasItemDiscount(item)" class="font-medium text-red-600">
-                      {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, selectedOrder.currency) }}
+                    <div v-if="hasItemDiscount(item)" class="font-medium text-destructive">
+                      {{ t('orderDetail.itemDiscountTotalLabel') }}：<span class="font-mono tabular-nums">{{ formatItemDiscountTotal(item, selectedOrder.currency) }}</span>
                     </div>
                     <div class="font-medium text-foreground">
-                      {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, selectedOrder.currency) }}
+                      {{ t('orderDetail.itemPaidAmountLabel') }}：<span class="font-mono tabular-nums">{{ formatItemPaidAmount(item, selectedOrder.currency) }}</span>
                     </div>
-                    <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-blue-700">
+                    <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-info">
                       {{ t('admin.orders.itemRefund') }}：{{ formatMoney(itemRefundAmount(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
                     </div>
-                    <div class="font-medium text-emerald-700">
+                    <div class="font-medium text-success">
                       {{ t('admin.orders.itemProfit') }}：{{ formatMoney(itemProfit(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
                     </div>
                   </div>
@@ -879,30 +905,30 @@ watch(
               </div>
             </div>
             <div v-if="selectedOrder.items && selectedOrder.items.length" class="mt-3 flex flex-wrap justify-end gap-2">
-              <div v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="rounded-lg border border-blue-200 bg-blue-50/60 px-4 py-2 text-sm font-semibold text-blue-700">
+              <div v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="rounded-sm border border-info/30 bg-info/10 px-4 py-2 text-sm font-semibold text-info font-mono tabular-nums">
                 {{ t('admin.orders.itemRefund') }}：{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}
               </div>
-              <div v-if="hasPositiveAmount(orderPaymentFee(selectedOrder))" class="rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-2 text-sm font-semibold text-amber-700">
+              <div v-if="hasPositiveAmount(orderPaymentFee(selectedOrder))" class="rounded-sm border border-warning/30 bg-warning/10 px-4 py-2 text-sm font-semibold text-warning font-mono tabular-nums">
                 {{ t('admin.payments.table.feeAmount') }}：{{ formatMoney(orderPaymentFee(selectedOrder).toFixed(2), selectedOrder.currency) }}
               </div>
-              <div class="rounded-lg border border-emerald-200 bg-emerald-50/50 px-4 py-2 text-sm font-semibold text-emerald-700">
+              <div class="rounded-sm border border-success/30 bg-success/10 px-4 py-2 text-sm font-semibold text-success font-mono tabular-nums">
                 {{ t('admin.orders.orderProfit') }}：{{ formatMoney(orderProfit(selectedOrder).toFixed(2), selectedOrder.currency) }}
               </div>
             </div>
             <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
           </div>
 
-          <div v-if="selectedOrder.children && selectedOrder.children.length" class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
+          <div v-if="selectedOrder.children && selectedOrder.children.length" class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
             <div class="space-y-4">
-              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-xl border border-border bg-background p-4">
+              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-sm border border-border bg-background p-4">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div class="min-w-0">
                     <div class="break-all text-xs text-muted-foreground">{{ t('orderDetail.childOrderNo') }}：{{ child.order_no }}</div>
                     <div class="text-xs text-muted-foreground mt-1">{{ t('orderDetail.childOrderAmount') }}：{{ formatMoney(child.total_amount, child.currency || selectedOrder.currency) }}</div>
                   </div>
                   <div class="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
-                    <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(child.status)">
+                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(child.status)">
                       {{ statusLabel(child.status) }}
                     </span>
                     <Button v-if="canCreateChildFulfillment(child)" size="sm" variant="secondary" class="w-full sm:w-auto" @click="handleOpenFulfillment(child, selectedOrder.id)">
@@ -920,9 +946,9 @@ watch(
                         </a>
                         <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
                         <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                        <div class="mt-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                        <div class="mt-2 rounded-sm border border-border/70 bg-muted/20 px-3 py-2">
                           <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                            <span class="inline-flex items-center gap-1 rounded-sm border border-success/30 bg-success/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-success">
                               <Package class="h-3.5 w-3.5" />
                               {{ t('admin.orders.itemSkuLabel') }}
                             </span>
@@ -930,7 +956,7 @@ watch(
                           </div>
                           <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
                         </div>
-                        <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-muted/20 p-3">
+                        <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-sm border border-border bg-muted/20 p-3">
                           <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
                           <div class="space-y-1 text-xs text-muted-foreground">
                             <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
@@ -940,28 +966,28 @@ watch(
                         </div>
                       </div>
                       <div class="space-y-1 text-left md:text-right">
-                        <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                        <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
-                        <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
+                        <div>{{ t('orderDetail.unitPriceLabel') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</span></div>
+                        <div>{{ t('admin.orders.costPrice') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.cost_price, selectedOrder.currency) }}</span></div>
+                        <div>{{ t('orderDetail.totalPriceLabel') }}：<span class="font-mono tabular-nums">{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</span></div>
                         <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
-                          {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}
+                          {{ t('orderDetail.couponDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}</span>
                         </div>
                         <div v-if="hasPositiveAmount(item.promotion_discount_amount)">
-                          {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}
+                          {{ t('orderDetail.promotionDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}</span>
                         </div>
                         <div v-if="hasPositiveAmount(item.member_discount_amount)">
-                          {{ t('orderDetail.memberDiscountLabel') }}：{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}
+                          {{ t('orderDetail.memberDiscountLabel') }}：<span class="font-mono tabular-nums">{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}</span>
                         </div>
-                        <div v-if="hasItemDiscount(item)" class="font-medium text-red-600">
-                          {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, selectedOrder.currency) }}
+                        <div v-if="hasItemDiscount(item)" class="font-medium text-destructive">
+                          {{ t('orderDetail.itemDiscountTotalLabel') }}：<span class="font-mono tabular-nums">{{ formatItemDiscountTotal(item, selectedOrder.currency) }}</span>
                         </div>
                         <div class="font-medium text-foreground">
-                          {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, selectedOrder.currency) }}
+                          {{ t('orderDetail.itemPaidAmountLabel') }}：<span class="font-mono tabular-nums">{{ formatItemPaidAmount(item, selectedOrder.currency) }}</span>
                         </div>
-                        <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-blue-700">
+                        <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-info">
                           {{ t('admin.orders.itemRefund') }}：{{ formatMoney(itemRefundAmount(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
                         </div>
-                        <div class="font-medium text-emerald-700">
+                        <div class="font-medium text-success">
                           {{ t('admin.orders.itemProfit') }}：{{ formatMoney(itemProfit(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
                         </div>
                       </div>
@@ -981,15 +1007,15 @@ watch(
                           {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
                         </Button>
                       </div>
-                      <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+                      <div class="mb-2 rounded-sm border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
                         {{ t('admin.orders.fulfillmentTruncatedHint') }}
                       </div>
-                      <div class="rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
+                      <div class="rounded-sm border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
                     </div>
-                    <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground space-y-1">
+                    <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length" class="mt-3 rounded-sm border border-border bg-muted/30 p-3 text-xs text-foreground space-y-1">
                       <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(child.fulfillment)" :key="`child-fulfillment-${child.id}-${lineIndex}`" class="break-all">{{ line }}</div>
                     </div>
-                    <div v-else-if="child.fulfillment.payload" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all">
+                    <div v-else-if="child.fulfillment.payload" class="mt-3 rounded-sm border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all">
                       {{ child.fulfillment.payload }}
                     </div>
                   </div>
@@ -999,7 +1025,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="selectedOrder.fulfillment" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="selectedOrder.fulfillment" class="rounded-sm border border-border bg-muted/20 p-4">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
               <Button v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder.id, selectedOrder.order_no)">
@@ -1010,21 +1036,21 @@ watch(
             <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(selectedOrder.fulfillment.status) }}</div>
             <div v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" class="mt-3">
               <div class="text-xs text-muted-foreground mb-2">{{ t('admin.orders.fulfillmentTotalLines', { count: selectedOrder.fulfillment.payload_line_count }) }}</div>
-              <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+              <div class="mb-2 rounded-sm border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
                 {{ t('admin.orders.fulfillmentTruncatedHint') }}
               </div>
-              <div class="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
+              <div class="rounded-sm border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
             </div>
-            <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground space-y-1">
+            <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-sm border border-border bg-background p-3 text-xs text-muted-foreground space-y-1">
               <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(selectedOrder.fulfillment)" :key="`fulfillment-${selectedOrder.id}-${lineIndex}`" class="break-all">{{ line }}</div>
             </div>
-            <div v-else class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
+            <div v-else class="mt-3 rounded-sm border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
               {{ selectedOrder.fulfillment.payload }}
             </div>
           </div>
 
-          <div v-if="procurementOrder" class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-            <h3 class="text-sm font-semibold text-indigo-800 mb-3">{{ t('orderDetail.procurementTitle') }}</h3>
+          <div v-if="procurementOrder" class="rounded-sm border border-info/30 bg-info/10 p-4">
+            <h3 class="text-sm font-semibold text-info mb-3">{{ t('orderDetail.procurementTitle') }}</h3>
             <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <span class="text-xs text-muted-foreground">{{ t('procurement.columns.id') }}:</span>
@@ -1033,14 +1059,14 @@ watch(
               <div>
                 <span class="text-xs text-muted-foreground">{{ t('procurement.columns.status') }}:</span>
                 <span
-                  class="ml-1 inline-flex rounded-full border px-2 py-0.5 text-xs"
+                  class="ml-1 inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                   :class="{
-                    'text-yellow-700 border-yellow-200 bg-yellow-50': procurementOrder.status === 'pending',
-                    'text-blue-700 border-blue-200 bg-blue-50': ['submitted', 'accepted', 'refunded'].includes(procurementOrder.status),
-                    'text-emerald-700 border-emerald-200 bg-emerald-50': ['fulfilled', 'completed'].includes(procurementOrder.status),
-                    'text-orange-700 border-orange-200 bg-orange-50': procurementOrder.status === 'partially_refunded',
-                    'text-red-700 border-red-200 bg-red-50': ['failed', 'rejected'].includes(procurementOrder.status),
-                    'text-muted-foreground border-border bg-muted/30': procurementOrder.status === 'canceled',
+                    'text-warning border-warning/30 bg-warning/10': procurementOrder.status === 'pending',
+                    'text-info border-info/30 bg-info/10': ['submitted', 'accepted', 'refunded'].includes(procurementOrder.status),
+                    'text-success border-success/30 bg-success/10': ['fulfilled', 'completed'].includes(procurementOrder.status),
+                    'text-primary border-primary/40 bg-primary/10': procurementOrder.status === 'partially_refunded',
+                    'text-destructive border-destructive/30 bg-destructive/10': ['failed', 'rejected'].includes(procurementOrder.status),
+                    'text-muted-foreground border-border bg-muted/40': procurementOrder.status === 'canceled',
                   }"
                 >
                   {{ t('procurement.status.' + procurementOrder.status) }}
@@ -1060,29 +1086,29 @@ watch(
               </div>
               <div v-if="procurementOrder.error_message">
                 <span class="text-xs text-muted-foreground">{{ t('procurement.columns.errorMessage') }}:</span>
-                <span class="ml-1 break-words text-xs text-red-600">{{ procurementOrder.error_message }}</span>
+                <span class="ml-1 break-words text-xs text-destructive">{{ procurementOrder.error_message }}</span>
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailPayments') }}</h3>
+          <div class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('admin.orders.detailPayments') }}</h3>
             <div
               v-if="hasWalletPayment(selectedOrder) && (!selectedOrder.payments || selectedOrder.payments.length === 0)"
-              class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700"
+              class="mb-3 rounded-sm border border-warning/30 bg-warning/10 p-3 text-xs text-warning"
             >
               {{ t('admin.orders.detailWalletOnlyNoOnlinePayments') }}
             </div>
             <div v-if="selectedOrder.payments && selectedOrder.payments.length">
               <div class="overflow-x-auto">
                 <Table class="min-w-[760px]">
-                <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
+                <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <TableRow>
                     <TableHead class="px-4 py-3">{{ t('admin.payments.table.paymentId') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.payments.table.channel') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.payments.table.status') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.payments.table.feeRate') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.amount') }}</TableHead>
+                    <TableHead class="px-4 py-3 text-right">{{ t('admin.payments.table.amount') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.payments.table.createdAt') }}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1101,12 +1127,12 @@ watch(
                       <div class="text-muted-foreground">{{ providerTypeLabel(payment.provider_type) }} / {{ paymentChannelTypeLabel(payment) }}</div>
                     </TableCell>
                     <TableCell class="px-4 py-3 text-xs">
-                      <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="paymentStatusClass(payment.status)">
+                      <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(payment.status)">
                         {{ paymentStatusLabel(payment.status) }}
                       </span>
                     </TableCell>
                     <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
-                    <TableCell class="px-4 py-3 font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
+                    <TableCell class="px-4 py-3 text-right font-mono tabular-nums text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
                     <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
                   </TableRow>
                 </TableBody>
@@ -1118,9 +1144,9 @@ watch(
 
           <div
             v-if="canManualConfirmPayment(selectedOrder)"
-            class="rounded-xl border border-warning/40 bg-warning/5 p-4"
+            class="rounded-sm border border-warning/40 bg-warning/5 p-4"
           >
-            <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
+            <h3 class="mx-label mb-2">{{ t('admin.orders.manualConfirmTitle') }}</h3>
             <p class="mb-3 text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmHint') }}</p>
             <div class="mb-3">
               <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
@@ -1128,7 +1154,7 @@ watch(
                 <label
                   v-for="payment in selectedOrder.payments"
                   :key="payment.id"
-                  class="flex items-start gap-3 rounded-lg border p-3 text-xs"
+                  class="flex items-start gap-3 rounded-sm border p-3 text-xs"
                   :class="[
                     manualConfirmPaymentId === payment.id ? 'border-primary bg-primary/5' : 'border-border',
                     isManualConfirmSelectable(payment) ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
@@ -1144,12 +1170,12 @@ watch(
                   />
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono text-foreground">#{{ payment.id }}</span>
+                      <span class="font-mono tabular-nums text-foreground">#{{ payment.id }}</span>
                       <span class="text-foreground">{{ payment.channel_name || '-' }}</span>
-                      <span class="inline-flex rounded-full border px-2 py-0.5" :class="paymentStatusClass(payment.status)">
+                      <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(payment.status)">
                         {{ paymentStatusLabel(payment.status) }}
                       </span>
-                      <span class="font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</span>
+                      <span class="font-mono tabular-nums text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</span>
                     </div>
                     <div v-if="payment.exception_code" class="text-warning">
                       {{ paymentExceptionLabel(payment.exception_code) }}
@@ -1180,30 +1206,30 @@ watch(
                 :placeholder="t('admin.orders.manualConfirmRemarkPlaceholder')"
                 :disabled="manualConfirmSubmitting"
               />
-              <Button class="w-full md:w-auto" type="submit" :disabled="manualConfirmSubmitting || !manualConfirmPaymentId">
+              <Button class="mx-action w-full md:w-auto" type="submit" :disabled="manualConfirmSubmitting || !manualConfirmPaymentId">
                 {{ manualConfirmSubmitting ? t('admin.orders.manualConfirmSubmitting') : t('admin.orders.manualConfirmSubmit') }}
               </Button>
             </form>
             <div
               v-if="manualConfirmError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
             >
               {{ manualConfirmError }}
             </div>
             <div
               v-if="manualConfirmSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              class="mt-3 rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success"
             >
               {{ manualConfirmSuccess }}
             </div>
           </div>
 
-          <div v-if="shouldShowRefundCard(selectedOrder)" class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.refundCardTitle') }}</h3>
+          <div v-if="shouldShowRefundCard(selectedOrder)" class="rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label mb-3">{{ t('admin.orders.refundCardTitle') }}</h3>
             <div class="mb-3 text-xs text-muted-foreground">
               {{ t('admin.orders.refundableAmount') }}：{{ refundableAmountDisplay(selectedOrder) }}
             </div>
-            <div class="mb-4 inline-flex rounded-lg border border-border bg-background p-1">
+            <div class="mb-4 inline-flex rounded-sm border border-border bg-background p-1">
               <button
                 v-if="canSelectWalletRefundTab(selectedOrder)"
                 type="button"
@@ -1241,7 +1267,7 @@ watch(
                 :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
               />
               <Button
-                class="w-full md:w-auto"
+                class="mx-action w-full md:w-auto"
                 type="submit"
                 :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
               >
@@ -1267,14 +1293,14 @@ watch(
                   :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
                 />
                 <Button
-                  class="w-full md:w-auto"
+                  class="mx-action w-full md:w-auto"
                   type="submit"
                   :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
                 >
                   {{ manualRefundSubmitting ? t('admin.orders.refunding') : t('admin.orders.manualRefundSubmit') }}
                 </Button>
               </div>
-              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2">
+              <label class="flex cursor-pointer items-start gap-2 rounded-sm border border-border bg-background px-3 py-2">
                 <Checkbox
                   v-model="manualRefundForm.paymentFeeRefunded"
                   class="mt-0.5"
@@ -1300,25 +1326,25 @@ watch(
             </div>
             <div
               v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
             >
               {{ refundError }}
             </div>
             <div
               v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              class="mt-3 rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success"
             >
               {{ refundSuccess }}
             </div>
             <div
               v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
             >
               {{ manualRefundError }}
             </div>
             <div
               v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              class="mt-3 rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success"
             >
               {{ manualRefundSuccess }}
             </div>
@@ -1328,3 +1354,18 @@ watch(
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

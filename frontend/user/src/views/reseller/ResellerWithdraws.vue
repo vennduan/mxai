@@ -10,12 +10,12 @@
       <AlertDescription>{{ alert.message }}</AlertDescription>
     </Alert>
 
-    <Card class="p-4 sm:p-5">
+    <div class="mx-panel p-4 sm:p-5">
       <Alert v-if="!withdrawEnabled" class="mb-4 border-warning/40 text-warning">
         <AlertDescription>{{ withdrawDisabledReasonText }}</AlertDescription>
       </Alert>
 
-      <div v-if="selectedAvailable !== null" class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
+      <div v-if="selectedAvailable !== null" class="mb-4 flex items-center justify-between gap-3 bg-muted px-4 py-3">
         <span class="text-xs text-muted-foreground">{{ t('resellerConsole.withdraws.available') }}</span>
         <span class="font-mono text-sm font-bold text-foreground">{{ formatResellerConsoleAmount(selectedAvailable, form.currency) }}</span>
       </div>
@@ -46,7 +46,7 @@
           {{ submittingWithdraw ? t('personalCenter.reseller.withdrawing') : t('personalCenter.reseller.withdrawSubmit') }}
         </Button>
       </form>
-    </Card>
+    </div>
 
     <ResellerPageState v-if="withdrawsLoading" loading :title="t('resellerConsole.common.loading')" />
     <ResellerPageState v-else-if="withdraws.length === 0" :title="t('personalCenter.reseller.withdrawEmpty')" :icon="Upload" />
@@ -55,7 +55,7 @@
       <!-- 桌面表 -->
       <ResellerDataTable class="hidden lg:block">
         <TableHeader>
-          <TableRow class="bg-muted/50">
+          <TableRow>
             <TableHead class="px-4 text-right">{{ t('personalCenter.reseller.withdrawTable.amount') }}</TableHead>
             <TableHead class="px-4">{{ t('personalCenter.reseller.withdrawTable.channel') }}</TableHead>
             <TableHead class="px-4">{{ t('personalCenter.reseller.withdrawTable.status') }}</TableHead>
@@ -66,7 +66,7 @@
         <TableBody>
           <TableRow v-for="item in withdraws" :key="item.id">
             <TableCell class="px-4 py-3 text-right font-mono text-xs text-foreground">{{ formatResellerConsoleAmount(item.amount, item.currency) }}</TableCell>
-            <TableCell class="px-4 py-3 text-xs text-foreground">{{ item.channel }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-foreground tabular-nums">{{ item.channel }}</TableCell>
             <TableCell class="px-4 py-3">
               <ResellerStatusBadge :label="withdrawStatusLabel(item.status)" :tone="withdrawTone(item.status)" />
               <span
@@ -76,8 +76,8 @@
                 {{ t('personalCenter.reseller.withdrawTable.rejectReason') }}：{{ item.reject_reason }}
               </span>
             </TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(item.created_at) }}</TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(item.processed_at) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(item.processed_at) }}</TableCell>
           </TableRow>
         </TableBody>
       </ResellerDataTable>
@@ -117,7 +117,6 @@ import { useI18n } from 'vue-i18n'
 import { Upload } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'

@@ -8,8 +8,8 @@
     <div ref="buttonContainerRef" class="flex min-h-11 w-full justify-center"></div>
     <div
       v-if="loading"
-      class="absolute inset-0 flex items-center justify-center border bg-background text-muted-foreground"
-      :class="shape === 'pill' ? 'rounded-full' : 'rounded-md'"
+      class="absolute inset-0 flex items-center justify-center border border-border bg-background text-muted-foreground"
+      :class="shape === 'pill' ? 'rounded-full' : 'rounded-sm'"
       role="status"
     >
       <span class="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"></span>

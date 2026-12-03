@@ -4,41 +4,41 @@
     <!-- ==================== LIST MODE ==================== -->
     <template v-if="templateMode === 'list'">
       <!-- Hero Banner (shared with card mode) -->
-      <section v-if="showHeroSection" class="relative z-10 border-b pt-24 pb-10">
+      <section v-if="showHeroSection" class="relative z-10 border-b border-border pt-24 pb-10">
         <div class="container mx-auto px-4">
-          <div class="relative overflow-hidden rounded-2xl border bg-card"
+          <div class="relative overflow-hidden rounded-sm border border-border bg-card"
             @touchstart="onBannerTouchStart"
             @touchend="onBannerTouchEnd">
             <Transition name="banner-fade" mode="out-in">
               <img v-if="!bannerLoading && heroImage" :src="heroImage" :key="heroImage" class="absolute inset-0 h-full w-full object-cover" />
             </Transition>
-            <div class="absolute inset-0 bg-black/50"></div>
+            <div class="absolute inset-0 bg-black/55"></div>
             <div v-if="bannerLoading" class="relative flex min-h-[200px] flex-col justify-between p-5 sm:min-h-[240px] sm:p-6 md:min-h-[320px] md:p-10">
               <div class="space-y-3">
-                <div class="h-5 w-24 theme-skeleton rounded-full" style="background: rgba(255,255,255,0.35)"></div>
-                <div class="h-8 max-w-3xl theme-skeleton rounded-xl md:h-10" style="background: rgba(255,255,255,0.35)"></div>
-                <div class="h-4 max-w-2xl theme-skeleton rounded-lg" style="background: rgba(255,255,255,0.3)"></div>
+                <div class="h-4 w-24 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
+                <div class="h-8 max-w-3xl theme-skeleton md:h-10" style="background: rgba(255,255,255,0.35)"></div>
+                <div class="h-4 max-w-2xl theme-skeleton" style="background: rgba(255,255,255,0.3)"></div>
               </div>
             </div>
             <div v-else class="relative flex min-h-[200px] flex-col justify-between p-5 sm:min-h-[240px] sm:p-6 md:min-h-[320px] md:p-10">
               <div v-if="bannerCount > 1" class="mb-3 flex items-center justify-end gap-2">
                 <button type="button"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white transition hover:bg-black/35 md:h-9 md:w-9"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/30 bg-black/30 text-white transition hover:border-primary hover:text-primary md:h-9 md:w-9"
                   @click="handlePrevHeroBanner" :aria-label="t('common.previousBanner')">
                   <ChevronLeft class="h-3.5 w-3.5" />
                 </button>
                 <button type="button"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white transition hover:bg-black/35 md:h-9 md:w-9"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/30 bg-black/30 text-white transition hover:border-primary hover:text-primary md:h-9 md:w-9"
                   @click="handleNextHeroBanner" :aria-label="t('common.nextBanner')">
                   <ChevronRight class="h-3.5 w-3.5" />
                 </button>
               </div>
               <div class="space-y-2 sm:space-y-3">
                 <span :class="heroBadgeClass">
-                  <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+                  <span class="mx-dot"></span>
                   {{ heroBadge }}
                 </span>
-                <h1 class="max-w-4xl text-xl font-semibold tracking-[-0.02em] text-white sm:text-2xl md:text-3xl">
+                <h1 class="max-w-4xl text-xl font-bold tracking-[-0.02em] text-white sm:text-2xl md:text-3xl">
                   {{ heroTitle }}
                 </h1>
                 <p class="max-w-3xl text-xs leading-relaxed text-gray-100 sm:text-sm">
@@ -47,8 +47,8 @@
               </div>
               <div v-if="bannerCount > 1" class="mt-4 flex items-center gap-2">
                 <button v-for="(_, bIdx) in banners" :key="`list-dot-${bIdx}`" type="button"
-                  class="h-2 rounded-full transition-all"
-                  :class="bIdx === currentBannerIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/70'"
+                  class="h-1.5 transition-all"
+                  :class="bIdx === currentBannerIndex ? 'w-7 bg-primary' : 'w-2.5 bg-white/40 hover:bg-white/70'"
                   @click="selectHeroBanner(bIdx)"></button>
               </div>
             </div>
@@ -75,21 +75,21 @@
             <!-- Right: Product List -->
             <main class="flex-1 min-w-0">
               <!-- Search Bar -->
-              <div class="relative mb-4">
-                <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
+              <div class="relative mb-5">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
                   <Search class="w-4 h-4 text-muted-foreground" />
                 </div>
                 <input
                   v-model="listSearchQuery"
                   type="text"
-                  class="w-full h-10 pl-10 pr-10 rounded-xl border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground placeholder:text-muted-foreground transition-shadow"
+                  class="w-full h-10 pl-10 pr-10 rounded-sm border border-border bg-card text-sm focus:outline-none focus:border-primary/60 text-foreground placeholder:text-muted-foreground transition-colors"
                   :placeholder="t('products.searchBoxPlaceholder')"
                   @keydown.enter="listOnSearch"
                 />
                 <button
                   v-if="listSearchQuery"
                   type="button"
-                  class="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground transition-colors"
+                  class="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-primary transition-colors"
                   @click="listClearSearch"
                 >
                   <X class="w-4 h-4" />
@@ -100,19 +100,19 @@
               <div v-if="listLoading" class="space-y-6">
                 <div v-for="i in 3" :key="i">
                   <div class="flex items-center gap-2 mb-3 px-0.5">
-                    <div class="h-5 w-5 rounded theme-skeleton"></div>
-                    <div class="h-4 w-28 rounded theme-skeleton"></div>
+                    <div class="h-4 w-4 theme-skeleton"></div>
+                    <div class="h-4 w-28 theme-skeleton"></div>
                   </div>
                   <div class="space-y-2">
                     <div v-for="j in 3" :key="j"
-                      class="bg-card rounded-xl border flex items-center h-[72px]">
-                      <div class="w-14 h-14 m-2 rounded-lg theme-skeleton flex-shrink-0"></div>
+                      class="bg-card rounded-sm border border-border flex items-center h-[72px]">
+                      <div class="w-14 h-14 m-2 theme-skeleton flex-shrink-0"></div>
                       <div class="flex-1 px-3 py-2 space-y-2">
-                        <div class="h-3.5 w-1/3 rounded theme-skeleton"></div>
-                        <div class="h-3 w-1/4 rounded theme-skeleton"></div>
+                        <div class="h-3.5 w-1/3 theme-skeleton"></div>
+                        <div class="h-3 w-1/4 theme-skeleton"></div>
                       </div>
                       <div class="px-4 py-2">
-                        <div class="h-4 w-14 rounded theme-skeleton"></div>
+                        <div class="h-4 w-14 theme-skeleton"></div>
                       </div>
                     </div>
                   </div>
@@ -124,11 +124,11 @@
                 <div v-for="group in listProductGroups" :key="group.categoryId ?? 'uncategorized'">
                   <!-- Category Header -->
                   <div class="flex items-center gap-2 mb-3 px-0.5">
-                    <span class="w-1 h-5 rounded-full bg-primary flex-shrink-0"></span>
+                    <span class="h-4 w-px bg-primary flex-shrink-0"></span>
                     <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)"
-                      :alt="group.categoryName" loading="lazy" class="h-5 w-5 rounded object-cover flex-shrink-0" />
-                    <span class="text-sm font-semibold text-foreground truncate">{{ group.categoryName }}</span>
-                    <span class="text-xs text-muted-foreground">({{ group.products.length }})</span>
+                      :alt="group.categoryName" loading="lazy" class="h-5 w-5 object-cover flex-shrink-0" />
+                    <span class="mx-label truncate">{{ group.categoryName }}</span>
+                    <span class="font-mono text-xs tabular-nums text-muted-foreground">({{ group.products.length }})</span>
                   </div>
                   <!-- Products in this category -->
                   <div class="space-y-2">
@@ -163,16 +163,16 @@
 
     <!-- ==================== CARD MODE (default) ==================== -->
     <template v-else>
-    <section v-if="showHeroSection" class="relative z-10 border-b pt-24 pb-10">
+    <section v-if="showHeroSection" class="relative z-10 border-b border-border pt-24 pb-10">
       <div class="container mx-auto px-4">
-        <div class="relative overflow-hidden rounded-2xl border bg-card"
+        <div class="relative overflow-hidden rounded-sm border border-border bg-card"
           @touchstart="onBannerTouchStart"
           @touchend="onBannerTouchEnd">
           <!-- Banner image with fade transition -->
           <Transition name="banner-fade" mode="out-in">
             <img v-if="!bannerLoading && heroImage" :src="heroImage" :key="heroImage" class="absolute inset-0 h-full w-full object-cover" />
           </Transition>
-          <div class="absolute inset-0 bg-black/50"></div>
+          <div class="absolute inset-0 bg-black/55"></div>
 
             <div v-if="bannerLoading" class="relative flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-6 md:min-h-[420px] md:p-12">
             <div class="mb-4 flex items-center justify-end">
@@ -182,14 +182,14 @@
             </div>
 
             <div class="space-y-4">
-              <div class="h-6 w-28 theme-skeleton rounded-full" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-10 max-w-4xl theme-skeleton rounded-xl md:h-14" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-5 max-w-3xl theme-skeleton rounded-lg" style="background: rgba(255,255,255,0.3)"></div>
+              <div class="h-4 w-28 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
+              <div class="h-10 max-w-4xl theme-skeleton md:h-14" style="background: rgba(255,255,255,0.35)"></div>
+              <div class="h-5 max-w-3xl theme-skeleton" style="background: rgba(255,255,255,0.3)"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-6">
-              <div class="h-11 w-36 theme-skeleton rounded-lg" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-11 w-28 theme-skeleton rounded-lg" style="background: rgba(255,255,255,0.25)"></div>
+              <div class="h-11 w-36 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
+              <div class="h-11 w-28 theme-skeleton" style="background: rgba(255,255,255,0.25)"></div>
             </div>
           </div>
 
@@ -197,28 +197,28 @@
             <div v-if="bannerCount > 1" class="mb-4 flex items-center justify-end gap-2">
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white transition hover:bg-black/35 md:h-10 md:w-10"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-white/30 bg-black/30 text-white transition hover:border-primary hover:text-primary md:h-10 md:w-10"
                 @click="handlePrevHeroBanner"
                 :aria-label="t('common.previousBanner')"
               >
-                <ChevronLeft class="h-4 w-4" />
+                <ChevronLeft class="w-4 h-4" />
               </button>
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white transition hover:bg-black/35 md:h-10 md:w-10"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-white/30 bg-black/30 text-white transition hover:border-primary hover:text-primary md:h-10 md:w-10"
                 @click="handleNextHeroBanner"
                 :aria-label="t('common.nextBanner')"
               >
-                <ChevronRight class="h-4 w-4" />
+                <ChevronRight class="w-4 h-4" />
               </button>
             </div>
 
             <div class="space-y-3 sm:space-y-4">
               <span :class="heroBadgeClass">
-                <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+                <span class="mx-dot"></span>
                 {{ heroBadge }}
               </span>
-              <h1 class="max-w-4xl text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl md:text-[2.85rem]">
+              <h1 class="max-w-4xl text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl md:text-[2.85rem]">
                 {{ heroTitle }}
               </h1>
               <p class="max-w-3xl text-xs leading-relaxed text-gray-100 sm:text-sm md:text-base">
@@ -230,7 +230,7 @@
               <button
                 type="button"
                 @click="goToHeroLink"
-                class="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-gray-900 transition hover:scale-105 sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action inline-flex min-h-[40px] items-center gap-2 px-4 py-2.5 text-sm font-semibold sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ heroPrimaryButtonText }}
                 <ArrowRight class="h-4 w-4" />
@@ -238,7 +238,7 @@
               <router-link
                 v-if="!hasHeroLink"
                 to="/products"
-                class="inline-flex min-h-[40px] items-center rounded-lg border border-white/30 px-4 py-2.5 text-sm font-medium text-white transition hover:border-white hover:bg-white/10 sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action-ghost inline-flex min-h-[40px] items-center px-4 py-2.5 text-sm font-medium sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ t('home.featured.viewAll') }}
               </router-link>
@@ -249,8 +249,8 @@
                 v-for="(_, index) in banners"
                 :key="`hero-dot-${index}`"
                 type="button"
-                class="h-2.5 rounded-full transition-all"
-                :class="index === currentBannerIndex ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/70'"
+                class="h-1.5 transition-all"
+                :class="index === currentBannerIndex ? 'w-7 bg-primary' : 'w-2.5 bg-white/40 hover:bg-white/70'"
                 @click="selectHeroBanner(index)"
                 :aria-label="t('common.switchBanner', { n: index + 1 })"
               ></button>
@@ -264,13 +264,14 @@
       <div class="container mx-auto px-4">
         <div class="mb-8 flex items-end justify-between gap-4">
           <div>
-            <h2 class="theme-section-heading text-3xl md:text-4xl">{{ t('home.featured.title') }}</h2>
-            <p class="mt-2 text-sm text-muted-foreground">{{ t('home.featured.description') }}</p>
+            <div class="mx-label mb-2">{{ t('nav.products') }}</div>
+            <h2 class="theme-section-heading text-2xl md:text-3xl">{{ t('home.featured.title') }}</h2>
+            <p class="mt-2 max-w-2xl text-sm text-muted-foreground">{{ t('home.featured.description') }}</p>
           </div>
           <router-link
-                v-if="!hasHeroLink"
-                to="/products"
-            class="text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            v-if="!hasHeroLink"
+            to="/products"
+            class="mx-label-dim hover:text-primary transition-colors whitespace-nowrap"
           >
             {{ t('home.featured.viewAll') }}
           </router-link>
@@ -287,8 +288,8 @@
             @quick-buy="openQuickBuy"
           />
         </div>
-        <div v-else class="rounded-2xl border border-dashed py-16 text-center text-muted-foreground theme-slide-up">
-          <PackageOpen class="mx-auto h-16 w-16 mb-4 text-muted-foreground opacity-50" :stroke-width="1.5" />
+        <div v-else class="rounded-sm border border-dashed border-border py-16 text-center text-muted-foreground theme-slide-up">
+          <PackageOpen class="mx-auto h-12 w-12 mb-4 text-muted-foreground opacity-50" :stroke-width="1.5" />
           {{ t('home.featured.empty') }}
         </div>
       </div>
@@ -301,29 +302,29 @@
       <div class="container mx-auto px-4">
         <div class="mb-6 flex items-end justify-between gap-4">
           <div>
-            <h2 class="theme-section-heading text-[1.7rem]">{{ t('home.latest.title') }}</h2>
-            <p class="mt-1 text-sm text-muted-foreground">{{ t('home.latest.description') }}</p>
+            <h2 class="theme-section-heading text-2xl md:text-[1.7rem]">{{ t('home.latest.title') }}</h2>
+            <p class="mt-2 max-w-2xl text-sm text-muted-foreground">{{ t('home.latest.description') }}</p>
           </div>
-          <div class="flex items-center gap-3 text-sm">
-            <router-link v-if="blogEnabled" to="/blog" class="text-muted-foreground transition-colors hover:text-foreground">{{ t('nav.blog') }}</router-link>
-            <router-link v-if="noticeEnabled" to="/notice" class="text-muted-foreground transition-colors hover:text-foreground">{{ t('nav.notice') }}</router-link>
+          <div class="flex items-center gap-4 text-sm">
+            <router-link v-if="blogEnabled" to="/blog" class="mx-label-dim hover:text-primary transition-colors">{{ t('nav.blog') }}</router-link>
+            <router-link v-if="noticeEnabled" to="/notice" class="mx-label-dim hover:text-primary transition-colors">{{ t('nav.notice') }}</router-link>
           </div>
         </div>
 
-        <div v-if="posts.length > 0" class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div v-if="posts.length > 0" class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <article
             v-for="post in posts"
             :key="post.id"
-            class="cursor-pointer rounded-xl border bg-card p-5 shadow-sm transition hover:shadow-md"
+            class="cursor-pointer mx-panel mx-panel-hover p-5 flex flex-col transition"
             @click="goToPost(post.slug)"
           >
-            <div class="mb-2 text-xs text-muted-foreground">{{ formatDate(post.published_at) }}</div>
-            <h3 class="line-clamp-2 text-base font-semibold">{{ getLocalizedText(post.title) }}</h3>
-            <p class="mt-2 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
-            <div class="mt-4 text-sm font-medium text-primary">{{ t('blog.readMore') }}</div>
+            <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ formatDate(post.published_at) }}</div>
+            <h3 class="line-clamp-2 text-base font-semibold tracking-tight">{{ getLocalizedText(post.title) }}</h3>
+            <p class="mt-2 line-clamp-2 flex-1 text-sm text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
+            <div class="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-primary">{{ t('blog.readMore') }}</div>
           </article>
         </div>
-        <div v-else class="rounded-2xl border border-dashed py-12 text-center text-muted-foreground">
+        <div v-else class="rounded-sm border border-dashed border-border py-12 text-center text-muted-foreground">
           {{ t('blog.empty') }}
         </div>
       </div>
@@ -375,7 +376,7 @@ const { getLocalizedText } = useLocalized()
 const appStore = useAppStore()
 
 // 英雄横幅上的玻璃态徽章(白字深底,跟随图片而非主题)
-const heroBadgeClass = 'inline-flex items-center gap-2 rounded-md border border-white/25 bg-black/55 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm'
+const heroBadgeClass = 'inline-flex items-center gap-2 rounded-sm border border-white/25 bg-black/55 px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white backdrop-blur-sm'
 
 const templateMode = computed(() => appStore.config?.template_mode || 'card')
 const navBuiltin = computed(() => (appStore.config?.nav_config as { builtin?: Record<string, boolean> } | undefined)?.builtin)

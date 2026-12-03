@@ -192,19 +192,19 @@ onMounted(loadConfig)
 
 <template>
   <div class="space-y-6" :class="{ 'pointer-events-none opacity-60': loading }">
-    <section class="overflow-hidden rounded-xl border bg-card">
-      <div class="flex flex-col gap-5 border-b bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section class="overflow-hidden mx-panel">
+      <div class="flex flex-col gap-5 border-b border-border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-start gap-3">
-          <div class="rounded-lg border bg-background p-2 text-foreground shadow-sm">
+          <div class="rounded-sm border border-border bg-muted/30 p-2 text-primary">
             <ShieldCheck class="h-5 w-5" />
           </div>
           <div>
-            <h2 class="text-base font-semibold">{{ t('admin.settings.orderRiskControl.master.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.orderRiskControl.master.title') }}</h2>
             <p class="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.master.subtitle') }}</p>
           </div>
         </div>
-        <div class="flex items-center gap-3 rounded-full border bg-background px-4 py-2">
-          <span class="text-xs font-medium" :class="form.enabled ? 'text-emerald-600' : 'text-muted-foreground'">
+        <div class="flex items-center gap-3 rounded-sm border border-border bg-muted/30 px-4 py-2">
+          <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="form.enabled ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-muted/40 text-muted-foreground'">
             {{ form.enabled ? t('admin.settings.orderRiskControl.statusEnabled') : t('admin.settings.orderRiskControl.statusDisabled') }}
           </span>
           <Switch v-model="form.enabled" />
@@ -212,15 +212,15 @@ onMounted(loadConfig)
       </div>
     </section>
 
-    <section v-show="form.enabled" class="overflow-hidden rounded-xl border border-amber-200/70 bg-card shadow-sm dark:border-amber-900/60">
-      <div class="border-b border-amber-200/70 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/20">
+    <section v-show="form.enabled" class="overflow-hidden mx-panel border-warning/30">
+      <div class="border-b border-warning/30 bg-warning/10 p-5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex items-start gap-3">
-            <div class="rounded-lg bg-amber-500 p-2 text-white shadow-sm"><Network class="h-5 w-5" /></div>
+            <div class="rounded-sm bg-warning/15 p-2 text-warning"><Network class="h-5 w-5" /></div>
             <div>
               <div class="flex items-center gap-2">
-                <h3 class="text-base font-semibold">{{ t('admin.settings.orderRiskControl.guest.title') }}</h3>
-                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                <h3 class="mx-label">{{ t('admin.settings.orderRiskControl.guest.title') }}</h3>
+                <span class="inline-flex items-center rounded-sm border border-warning/30 bg-warning/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-warning">
                   {{ t('admin.settings.orderRiskControl.guest.priority') }}
                 </span>
               </div>
@@ -228,7 +228,7 @@ onMounted(loadConfig)
             </div>
           </div>
           <div class="flex items-center gap-3">
-            <Button type="button" variant="outline" size="sm" @click="applyRecommendedGuestPolicy">
+            <Button type="button" variant="outline" size="sm" class="rounded-none" @click="applyRecommendedGuestPolicy">
               {{ t('admin.settings.orderRiskControl.guest.applyRecommended') }}
             </Button>
             <Switch v-model="form.guest.enabled" />
@@ -239,58 +239,58 @@ onMounted(loadConfig)
       <div v-show="form.guest.enabled" class="space-y-6 p-5">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div class="space-y-2">
-            <Label>{{ t('admin.settings.orderRiskControl.guest.maxPendingPerIP') }}</Label>
-            <Input v-model.number="form.guest.max_pending_orders_per_ip" type="number" min="0" max="100" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxPendingPerIP') }}</Label>
+            <Input v-model.number="form.guest.max_pending_orders_per_ip" type="number" min="0" max="100" class="rounded-none" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxPendingPerIPHint') }}</p>
           </div>
           <div class="space-y-2">
-            <Label>{{ t('admin.settings.orderRiskControl.guest.maxQuantityPerProduct') }}</Label>
-            <Input v-model.number="form.guest.max_quantity_per_product_per_order" type="number" min="0" max="100000" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxQuantityPerProduct') }}</Label>
+            <Input v-model.number="form.guest.max_quantity_per_product_per_order" type="number" min="0" max="100000" class="rounded-none" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxQuantityPerProductHint') }}</p>
           </div>
           <div class="space-y-2">
-            <Label>{{ t('admin.settings.orderRiskControl.guest.maxPendingQuantityPerIPProduct') }}</Label>
-            <Input v-model.number="form.guest.max_pending_quantity_per_ip_product" type="number" min="0" max="100000" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxPendingQuantityPerIPProduct') }}</Label>
+            <Input v-model.number="form.guest.max_pending_quantity_per_ip_product" type="number" min="0" max="100000" class="rounded-none" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxPendingQuantityPerIPProductHint') }}</p>
           </div>
           <div class="space-y-2">
-            <Label>{{ t('admin.settings.orderRiskControl.guest.paymentExpireMinutes') }}</Label>
-            <Input v-model.number="form.guest.payment_expire_minutes" type="number" min="0" max="10080" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.paymentExpireMinutes') }}</Label>
+            <Input v-model.number="form.guest.payment_expire_minutes" type="number" min="0" max="10080" class="rounded-none" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.paymentExpireMinutesHint') }}</p>
           </div>
         </div>
 
-        <div class="rounded-lg border border-dashed bg-muted/25 px-4 py-3 text-xs leading-5 text-muted-foreground">
+        <div class="rounded-sm border border-dashed border-border bg-muted/25 px-4 py-3 text-xs leading-5 text-muted-foreground">
           {{ guestSummary }}
         </div>
 
-        <div class="rounded-lg border p-4">
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
           <div class="mb-4 flex items-center justify-between gap-4">
             <div class="flex items-center gap-2">
-              <Gauge class="h-4 w-4 text-amber-600" />
+              <Gauge class="h-4 w-4 text-warning" />
               <div>
-                <Label>{{ t('admin.settings.orderRiskControl.guest.rateLimitTitle') }}</Label>
+                <Label class="mx-label text-[11px]">{{ t('admin.settings.orderRiskControl.guest.rateLimitTitle') }}</Label>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.rateLimitHint') }}</p>
               </div>
             </div>
             <Switch v-model="form.guest.rate_limit.enabled" />
           </div>
           <div v-show="form.guest.rate_limit.enabled" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.window_seconds" type="number" min="10" max="3600" /></div>
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.guest.rate_limit.max_requests" type="number" min="1" max="100" /></div>
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.block_seconds" type="number" min="0" max="86400" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.window_seconds" type="number" min="10" max="3600" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.guest.rate_limit.max_requests" type="number" min="1" max="100" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.block_seconds" type="number" min="0" max="86400" class="rounded-none" /></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section v-show="form.enabled" class="overflow-hidden rounded-xl border bg-card">
-      <div class="border-b bg-sky-50/50 p-5 dark:bg-sky-950/10">
+    <section v-show="form.enabled" class="overflow-hidden mx-panel">
+      <div class="border-b border-border bg-muted/30 p-5">
         <div class="flex items-start justify-between gap-4">
           <div class="flex items-start gap-3">
-            <div class="rounded-lg bg-sky-600 p-2 text-white shadow-sm"><UserRound class="h-5 w-5" /></div>
+            <div class="rounded-sm bg-info/15 p-2 text-info"><UserRound class="h-5 w-5" /></div>
             <div>
-              <h3 class="text-base font-semibold">{{ t('admin.settings.orderRiskControl.member.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.orderRiskControl.member.title') }}</h3>
               <p class="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.subtitle') }}</p>
             </div>
           </div>
@@ -299,30 +299,46 @@ onMounted(loadConfig)
       </div>
       <div v-show="form.member.enabled" class="space-y-6 p-5">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.member.maxPendingPerUser') }}</Label><Input v-model.number="form.member.max_pending_orders_per_user" type="number" min="0" max="100" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUserHint') }}</p></div>
-          <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.member.maxPendingPerIP') }}</Label><Input v-model.number="form.member.max_pending_orders_per_ip" type="number" min="0" max="100" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIPHint') }}</p></div>
-          <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProduct') }}</Label><Input v-model.number="form.member.max_quantity_per_product_per_order" type="number" min="0" max="100000" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProductHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUser') }}</Label><Input v-model.number="form.member.max_pending_orders_per_user" type="number" min="0" max="100" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUserHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIP') }}</Label><Input v-model.number="form.member.max_pending_orders_per_ip" type="number" min="0" max="100" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIPHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProduct') }}</Label><Input v-model.number="form.member.max_quantity_per_product_per_order" type="number" min="0" max="100000" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProductHint') }}</p></div>
         </div>
-        <div class="rounded-lg border p-4">
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
           <div class="mb-4 flex items-center justify-between gap-4">
-            <div><Label>{{ t('admin.settings.orderRiskControl.member.rateLimitTitle') }}</Label><p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.rateLimitHint') }}</p></div>
+            <div><Label class="mx-label text-[11px]">{{ t('admin.settings.orderRiskControl.member.rateLimitTitle') }}</Label><p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.rateLimitHint') }}</p></div>
             <Switch v-model="form.member.rate_limit.enabled" />
           </div>
           <div v-show="form.member.rate_limit.enabled" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.member.rate_limit.window_seconds" type="number" min="10" max="3600" /></div>
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.member.rate_limit.max_requests" type="number" min="1" max="100" /></div>
-            <div class="space-y-2"><Label>{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.member.rate_limit.block_seconds" type="number" min="0" max="86400" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.member.rate_limit.window_seconds" type="number" min="10" max="3600" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.member.rate_limit.max_requests" type="number" min="1" max="100" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.member.rate_limit.block_seconds" type="number" min="0" max="86400" class="rounded-none" /></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section v-show="form.enabled" class="rounded-xl border bg-card p-5">
+    <section v-show="form.enabled" class="mx-panel p-5">
       <div class="mb-4">
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.orderRiskControl.ipBlacklist.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.orderRiskControl.ipBlacklist.title') }}</h3>
         <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.ipBlacklist.subtitle') }}</p>
       </div>
-      <Textarea v-model="form.common.ip_blacklist_text" :placeholder="t('admin.settings.orderRiskControl.ipBlacklist.placeholder')" rows="6" class="font-mono text-sm" />
+      <Textarea v-model="form.common.ip_blacklist_text" :placeholder="t('admin.settings.orderRiskControl.ipBlacklist.placeholder')" rows="6" class="font-mono text-sm rounded-none shadow-none" />
     </section>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

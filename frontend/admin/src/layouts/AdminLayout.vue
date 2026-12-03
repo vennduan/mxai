@@ -107,6 +107,15 @@ const readExpandedGroups = () => {
 const { t, locale } = useI18n()
 const route = useRoute()
 const authStore = useAdminAuthStore()
+
+// 导航项状态样式：激活 = 薄荷描边 + 辉光 + 左侧高亮条；未激活 = 发丝边框 + 弱化文字
+const NAV_ACTIVE =
+  'border-primary/60 border-l-2 border-l-primary bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
+// 折叠态只有图标，去掉左侧高亮条避免挤压居中
+const NAV_ACTIVE_ICON =
+  'border-primary/60 bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
+const NAV_INACTIVE =
+  'border-transparent text-muted-foreground hover:border-border hover:bg-primary/5 hover:text-foreground'
 const isDark = ref(false)
 const appVersion = ref('')
 const siteUrl = ref('')
@@ -763,16 +772,17 @@ onBeforeUnmount(() => {
         :class="sidebarCollapsed ? 'w-16' : 'w-64'"
       >
         <div class="py-6" :class="sidebarCollapsed ? 'px-2' : 'px-6'">
-          <div v-if="!sidebarCollapsed" class="text-xl font-semibold tracking-tight">
-            {{ t('admin.brand') }}
+          <div v-if="!sidebarCollapsed" class="flex items-center gap-2">
+            <span class="mx-dot shrink-0" />
+            <span class="text-lg font-semibold tracking-tight">{{ t('admin.brand') }}</span>
           </div>
-          <div v-if="!sidebarCollapsed" class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
-          <div v-if="sidebarCollapsed" class="text-lg font-semibold tracking-tight text-center">D&J</div>
+          <div v-if="!sidebarCollapsed" class="mx-label-dim mt-2">{{ t('admin.layout.controlRoom') }}</div>
+          <div v-if="sidebarCollapsed" class="mx-label text-center">D&J</div>
         </div>
         <div v-if="!sidebarCollapsed" class="px-3 pb-2">
           <Input
             v-model="navSearch"
-            class="h-8 text-xs"
+            class="h-8 rounded-none border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-primary"
             :placeholder="t('admin.navSearch.placeholder')"
           />
         </div>
@@ -782,41 +792,41 @@ onBeforeUnmount(() => {
             <RouterLink
               v-if="showDashboardNav"
               to="/"
-              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              class="flex items-center gap-3 rounded-none border px-3 py-2 text-sm transition-colors"
+              :class="isItemActive('/') ? NAV_ACTIVE : NAV_INACTIVE"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
-              <span>{{ dashboardNavLabel }}</span>
+              <span class="truncate">{{ dashboardNavLabel }}</span>
             </RouterLink>
             <div
               v-if="!showDashboardNav && filteredNavGroups.length === 0"
-              class="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground"
+              class="rounded-none border border-dashed border-border px-3 py-4"
             >
-              {{ t('admin.navSearch.empty') }}
+              <span class="mx-label-dim">{{ t('admin.navSearch.empty') }}</span>
             </div>
             <div v-for="group in filteredNavGroups" :key="group.id" class="space-y-1">
               <button
                 type="button"
-                class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors hover:bg-secondary/70"
-                :class="isGroupExpanded(group.id) ? 'bg-secondary/40 text-foreground' : 'text-foreground'"
+                class="flex w-full items-center justify-between rounded-none border border-transparent px-3 py-2 text-sm transition-colors hover:border-border hover:bg-primary/5"
+                :class="isGroupExpanded(group.id) ? 'text-foreground' : 'text-muted-foreground'"
                 @click="toggleGroup(group.id)"
               >
                 <div class="flex min-w-0 items-center gap-3">
                   <component :is="group.icon" class="h-4 w-4 shrink-0" />
-                  <span class="truncate">{{ group.label }}</span>
+                  <span class="mx-label-dim truncate">{{ group.label }}</span>
                 </div>
                 <component
                   :is="isGroupExpanded(group.id) ? ChevronDown : ChevronRight"
                   class="h-4 w-4 shrink-0 text-muted-foreground"
                 />
               </button>
-              <div v-show="isGroupExpanded(group.id)" class="space-y-1 pl-9">
+              <div v-show="isGroupExpanded(group.id)" class="space-y-1 pl-6">
                 <RouterLink
                   v-for="item in group.items"
                   :key="`${group.id}-${item.to}`"
                   :to="item.to"
-                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
-                  :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
+                  class="flex items-center gap-2 rounded-none border px-3 py-2 text-sm transition-colors"
+                  :class="isItemActive(item.to) ? NAV_ACTIVE : NAV_INACTIVE"
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
@@ -828,20 +838,20 @@ onBeforeUnmount(() => {
           <template v-else>
             <RouterLink
               to="/"
-              class="flex items-center justify-center rounded-lg p-2 transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              class="flex items-center justify-center rounded-none border p-2 transition-colors"
+              :class="isItemActive('/') ? NAV_ACTIVE_ICON : NAV_INACTIVE"
               :title="dashboardNavLabel"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
             </RouterLink>
             <template v-for="group in navGroups" :key="`collapsed-${group.id}`">
-              <div class="my-1 border-t border-border/50" />
+              <div class="my-1 border-t border-border/60" />
               <RouterLink
                 v-for="item in group.items"
                 :key="`collapsed-${group.id}-${item.to}`"
                 :to="item.to"
-                class="flex items-center justify-center rounded-lg p-2 transition-colors"
-                :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+                class="flex items-center justify-center rounded-none border p-2 transition-colors"
+                :class="isItemActive(item.to) ? NAV_ACTIVE_ICON : NAV_INACTIVE"
                 :title="item.label"
               >
                 <component v-if="item.icon" :is="item.icon" class="h-4 w-4 shrink-0" />
@@ -851,13 +861,13 @@ onBeforeUnmount(() => {
         </nav>
         <!-- Collapse toggle button -->
         <div class="border-t border-border">
-          <div v-if="!sidebarCollapsed" class="px-6 py-3 text-[11px] text-muted-foreground space-y-1">
-            <p>© {{ new Date().getFullYear() }} Dujiao-Next <span v-if="appVersion" class="text-muted-foreground/70">{{ appVersion }}</span></p>
+          <div v-if="!sidebarCollapsed" class="px-6 py-3 space-y-1">
+            <p class="mx-label-dim">© {{ new Date().getFullYear() }} Dujiao-Next <span v-if="appVersion" class="text-muted-foreground/60">{{ appVersion }}</span></p>
             <a
               href="https://github.com/dujiao-next"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+              class="inline-flex items-center gap-1 text-[11px] text-muted-foreground underline-offset-2 transition-colors hover:text-primary hover:underline"
             >
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 .5C5.648.5.5 5.648.5 12c0 5.084 3.292 9.4 7.86 10.922.575.106.784-.25.784-.556 0-.273-.01-1-.016-1.962-3.197.694-3.872-1.54-3.872-1.54-.522-1.326-1.274-1.678-1.274-1.678-1.042-.713.079-.699.079-.699 1.152.081 1.758 1.183 1.758 1.183 1.024 1.755 2.688 1.248 3.343.954.104-.742.401-1.248.73-1.535-2.552-.29-5.236-1.276-5.236-5.678 0-1.254.448-2.28 1.182-3.084-.118-.29-.512-1.457.112-3.04 0 0 .964-.308 3.158 1.178a10.98 10.98 0 0 1 2.876-.387c.976.004 1.96.132 2.878.387 2.192-1.486 3.154-1.178 3.154-1.178.626 1.583.232 2.75.114 3.04.736.804 1.18 1.83 1.18 3.084 0 4.413-2.688 5.384-5.248 5.668.412.354.78 1.052.78 2.12 0 1.53-.014 2.764-.014 3.14 0 .31.206.668.79.554C20.212 21.396 23.5 17.083 23.5 12 23.5 5.648 18.352.5 12 .5Z" />
@@ -867,7 +877,7 @@ onBeforeUnmount(() => {
           </div>
           <button
             type="button"
-            class="flex w-full items-center justify-center py-3 text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
+            class="flex w-full items-center justify-center border-t border-border py-3 text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary"
             @click="toggleSidebar"
             :title="sidebarCollapsed ? t('admin.layout.expandSidebar') : t('admin.layout.collapseSidebar')"
           >
@@ -879,18 +889,19 @@ onBeforeUnmount(() => {
 
       <!-- Mobile sidebar (Sheet) -->
       <Sheet v-model:open="mobileNavOpen">
-        <SheetContent side="left" class="w-72 p-0 flex flex-col">
+        <SheetContent side="left" class="w-72 rounded-none border-border bg-card p-0 flex flex-col">
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
           <div class="px-6 py-6">
-            <div class="text-xl font-semibold tracking-tight">
-              {{ t('admin.brand') }}
+            <div class="flex items-center gap-2">
+              <span class="mx-dot shrink-0" />
+              <span class="text-lg font-semibold tracking-tight">{{ t('admin.brand') }}</span>
             </div>
-            <div class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
+            <div class="mx-label-dim mt-2">{{ t('admin.layout.controlRoom') }}</div>
           </div>
           <div class="px-3 pb-2">
             <Input
               v-model="navSearch"
-              class="h-8 text-xs"
+              class="h-8 rounded-none border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-primary"
               :placeholder="t('admin.navSearch.placeholder')"
             />
           </div>
@@ -898,41 +909,41 @@ onBeforeUnmount(() => {
             <RouterLink
               v-if="showDashboardNav"
               to="/"
-              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              class="flex items-center gap-3 rounded-none border px-3 py-2 text-sm transition-colors"
+              :class="isItemActive('/') ? NAV_ACTIVE : NAV_INACTIVE"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
-              <span>{{ dashboardNavLabel }}</span>
+              <span class="truncate">{{ dashboardNavLabel }}</span>
             </RouterLink>
             <div
               v-if="!showDashboardNav && filteredNavGroups.length === 0"
-              class="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground"
+              class="rounded-none border border-dashed border-border px-3 py-4"
             >
-              {{ t('admin.navSearch.empty') }}
+              <span class="mx-label-dim">{{ t('admin.navSearch.empty') }}</span>
             </div>
             <div v-for="group in filteredNavGroups" :key="`mobile-${group.id}`" class="space-y-1">
               <button
                 type="button"
-                class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors hover:bg-secondary/70"
-                :class="isGroupExpanded(group.id) ? 'bg-secondary/40 text-foreground' : 'text-foreground'"
+                class="flex w-full items-center justify-between rounded-none border border-transparent px-3 py-2 text-sm transition-colors hover:border-border hover:bg-primary/5"
+                :class="isGroupExpanded(group.id) ? 'text-foreground' : 'text-muted-foreground'"
                 @click="toggleGroup(group.id)"
               >
                 <div class="flex min-w-0 items-center gap-3">
                   <component :is="group.icon" class="h-4 w-4 shrink-0" />
-                  <span class="truncate">{{ group.label }}</span>
+                  <span class="mx-label-dim truncate">{{ group.label }}</span>
                 </div>
                 <component
                   :is="isGroupExpanded(group.id) ? ChevronDown : ChevronRight"
                   class="h-4 w-4 shrink-0 text-muted-foreground"
                 />
               </button>
-              <div v-show="isGroupExpanded(group.id)" class="space-y-1 pl-9">
+              <div v-show="isGroupExpanded(group.id)" class="space-y-1 pl-6">
                 <RouterLink
                   v-for="item in group.items"
-                  :key="`mobile-${group.id}-${item.to}`"
+                  :key="`${group.id}-${item.to}`"
                   :to="item.to"
-                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
-                  :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
+                  class="flex items-center gap-2 rounded-none border px-3 py-2 text-sm transition-colors"
+                  :class="isItemActive(item.to) ? NAV_ACTIVE : NAV_INACTIVE"
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
@@ -940,8 +951,8 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </nav>
-          <div class="px-6 py-4 border-t border-border text-[11px] text-muted-foreground space-y-1">
-            <p>© {{ new Date().getFullYear() }} Dujiao-Next <span v-if="appVersion" class="text-muted-foreground/70">{{ appVersion }}</span></p>
+          <div class="px-6 py-4 border-t border-border space-y-1">
+            <p class="mx-label-dim">© {{ new Date().getFullYear() }} Dujiao-Next <span v-if="appVersion" class="text-muted-foreground/60">{{ appVersion }}</span></p>
           </div>
         </SheetContent>
       </Sheet>
@@ -949,27 +960,30 @@ onBeforeUnmount(() => {
       <div class="flex-1 flex flex-col min-w-0">
         <header class="flex items-center justify-between border-b border-border bg-background px-4 md:px-8 py-3 md:py-4 gap-2">
           <div class="flex items-center gap-3">
-            <Button size="icon-sm" variant="ghost" class="md:hidden" @click="mobileNavOpen = true">
+            <Button size="icon-sm" variant="ghost" class="md:hidden rounded-none" @click="mobileNavOpen = true">
               <Menu class="h-5 w-5" />
             </Button>
             <Button
               size="icon-sm"
               variant="ghost"
-              class="hidden md:inline-flex"
+              class="hidden md:inline-flex rounded-none"
               @click="toggleSidebar"
               :title="sidebarCollapsed ? t('admin.layout.expandSidebar') : t('admin.layout.collapseSidebar')"
             >
               <ChevronsRight v-if="sidebarCollapsed" class="h-4 w-4" />
               <ChevronsLeft v-else class="h-4 w-4" />
             </Button>
-            <div class="text-sm text-muted-foreground hidden sm:block">{{ t('admin.layout.workspace') }}</div>
+            <div class="hidden items-center gap-2 sm:flex">
+              <span class="mx-dot shrink-0" />
+              <span class="mx-label-dim">{{ t('admin.layout.workspace') }}</span>
+            </div>
           </div>
           <div class="flex items-center gap-2">
             <Select
               :model-value="locale"
               @update:modelValue="(value) => { if (value) applyLocale(String(value)) }"
             >
-              <SelectTrigger class="h-8 w-[100px] md:w-[140px] text-xs">
+              <SelectTrigger class="h-8 w-[100px] rounded-none border-border text-xs md:w-[140px]">
                 <SelectValue :placeholder="t('admin.common.lang.zhCN')" />
               </SelectTrigger>
               <SelectContent>
@@ -981,21 +995,22 @@ onBeforeUnmount(() => {
             <Button
               size="icon-sm"
               variant="outline"
+              class="rounded-none"
               :title="t('admin.updateCheck.button')"
               @click="updateCheckOpen = true"
             >
               <RefreshCw class="h-4 w-4" />
             </Button>
-            <Button size="icon-sm" variant="outline" @click="toggleTheme">
+            <Button size="icon-sm" variant="outline" class="rounded-none" @click="toggleTheme">
               <Sun v-if="isDark" class="h-4 w-4" />
               <Moon v-else class="h-4 w-4" />
             </Button>
             <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
-              <Button size="icon-sm" variant="outline" :title="t('admin.layout.homePage')">
+              <Button size="icon-sm" variant="outline" class="rounded-none" :title="t('admin.layout.homePage')">
                 <Home class="h-4 w-4" />
               </Button>
             </a>
-            <Button variant="outline" size="sm" class="gap-2" @click="handleLogout">
+            <Button variant="outline" size="sm" class="gap-2 rounded-none" @click="handleLogout">
               <LogOut class="h-4 w-4" />
               <span class="hidden sm:inline">{{ t('admin.common.logout') }}</span>
             </Button>

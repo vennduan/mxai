@@ -2,14 +2,14 @@
   <div class="space-y-4">
     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
       <div class="min-w-0">
-        <div class="truncate text-sm font-bold text-foreground">{{ label }}</div>
+        <div class="truncate text-sm font-bold tracking-tight text-foreground">{{ label }}</div>
         <div class="mt-1 flex flex-wrap items-center gap-1.5">
           <Badge variant="neutral" size="xs">{{ t('personalCenter.reseller.productSettings.basePrice') }} {{ basePrice }}</Badge>
           <Badge :variant="invalid ? 'danger' : 'accent'" size="xs">{{ t('personalCenter.reseller.productSettings.effectivePrice') }} {{ effectivePrice || '-' }}</Badge>
-          <span v-if="invalid && errorHint" class="text-xs font-medium text-destructive">{{ errorHint }}</span>
+          <span v-if="invalid && errorHint" class="font-mono text-[11px] tracking-tight text-danger">{{ errorHint }}</span>
         </div>
       </div>
-      <label class="inline-flex items-center gap-2 text-sm text-foreground">
+      <label class="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground">
         <Switch :model-value="modelValue.is_listed" @update:model-value="updateBoolean" />
         {{ t('personalCenter.reseller.productSettings.listed') }}
       </label>
@@ -17,7 +17,7 @@
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
       <Select :model-value="modelValue.pricing_mode" @update:model-value="(v) => updateString('pricing_mode', v)">
-        <SelectTrigger>
+        <SelectTrigger class="rounded-sm">
           <SelectValue :placeholder="t('personalCenter.reseller.productSettings.pricingMode')" />
         </SelectTrigger>
         <SelectContent>

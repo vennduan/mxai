@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-2xl border bg-card p-7 shadow-sm">
+  <div class="mx-panel mx-corner p-7">
     <PanelHeading :title="t('personalCenter.profile.title')" :description="t('personalCenter.profile.subtitle')" :icon="UserCircle">
       <template #actions>
         <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.profile') }}</Badge>
@@ -13,12 +13,12 @@
     <form class="space-y-6" @submit.prevent="handleSaveProfile">
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div class="md:col-span-2">
-          <Label class="mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
-          <Input :model-value="userProfileStore.profile?.email || ''" disabled class="h-11" />
+          <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
+          <Input :model-value="userProfileStore.profile?.email || ''" disabled class="h-11 font-mono" />
         </div>
 
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.profile.nicknameLabel') }}</Label>
+          <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.profile.nicknameLabel') }}</Label>
           <Input
             v-model="profileForm.nickname"
             :placeholder="t('personalCenter.profile.nicknamePlaceholder')"
@@ -28,9 +28,9 @@
         </div>
 
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.profile.localeLabel') }}</Label>
+          <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.profile.localeLabel') }}</Label>
           <Select v-model="profileForm.locale">
-            <SelectTrigger class="h-11 w-full">
+            <SelectTrigger class="h-11 w-full rounded-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -42,9 +42,10 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-xs text-muted-foreground">{{ t('personalCenter.profile.subtitle') }}</p>
-        <Button type="submit" :disabled="userProfileStore.savingProfile" class="h-11 font-bold">
+      <div class="mx-divider mb-5"></div>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="mx-label-dim">{{ t('personalCenter.profile.subtitle') }}</p>
+        <Button type="submit" :disabled="userProfileStore.savingProfile" class="mx-action h-11 font-bold">
           {{ userProfileStore.savingProfile ? t('personalCenter.profile.saving') : t('personalCenter.profile.save') }}
         </Button>
       </div>

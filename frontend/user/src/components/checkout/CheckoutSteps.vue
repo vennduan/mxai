@@ -1,6 +1,6 @@
 <template>
   <ol
-    class="rounded-2xl border bg-card/80 p-4 backdrop-blur flex items-center list-none"
+    class="mx-panel flex items-center list-none px-3 py-3 sm:px-4"
     :aria-label="t('checkoutSteps.label')"
   >
     <template v-for="(step, idx) in steps" :key="step.key">
@@ -12,22 +12,24 @@
         <div
           v-if="idx > 0"
           aria-hidden="true"
-          class="flex-1 h-0.5 rounded-full transition-colors"
-          :class="step.status !== 'upcoming' ? 'bg-primary' : 'bg-muted'"
+          class="h-px flex-1 transition-colors"
+          :class="step.status !== 'upcoming' ? 'bg-primary/70' : 'bg-border'"
         ></div>
         <div class="flex items-center gap-2 shrink-0">
           <span
-            class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors"
-            :class="step.status !== 'upcoming'
-              ? 'bg-primary text-primary-foreground border-transparent'
-              : 'border-border text-muted-foreground'"
+            class="w-7 h-7 rounded-sm flex items-center justify-center font-mono text-xs border transition-colors"
+            :class="step.status === 'done'
+              ? 'border-primary/50 bg-primary/10 text-primary'
+              : step.status === 'current'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border text-muted-foreground'"
           >
             <Check v-if="step.status === 'done'" class="w-3.5 h-3.5" :stroke-width="3" />
             <span v-else>{{ idx + 1 }}</span>
           </span>
           <span
-            class="text-sm font-medium hidden sm:inline"
-            :class="step.status !== 'upcoming' ? 'text-foreground' : 'text-muted-foreground'"
+            class="hidden sm:inline font-mono text-[11px] uppercase tracking-[0.18em]"
+            :class="step.status === 'upcoming' ? 'text-muted-foreground' : 'text-foreground'"
           >
             {{ step.label }}
           </span>

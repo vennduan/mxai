@@ -86,11 +86,11 @@ const statusKey = (item: AdminInviteCode) => {
 const statusClass = (item: AdminInviteCode) => {
   switch (statusKey(item)) {
     case 'active':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-success border-success/30 bg-success/10'
     case 'exhausted':
-      return 'text-sky-700 border-sky-200 bg-sky-50'
+      return 'text-info border-info/30 bg-info/10'
     case 'expired':
-      return 'text-amber-700 border-amber-200 bg-amber-50'
+      return 'text-warning border-warning/30 bg-warning/10'
     default:
       return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -287,11 +287,12 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.inviteCodes.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.inviteCodes') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.inviteCodes.title') }}</h1>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.inviteCodes.subtitle') }}</p>
       </div>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openGenerateModal">
+      <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openGenerateModal">
         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -299,7 +300,7 @@ onMounted(() => {
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
         <div class="md:col-span-4">
           <Input v-model="filters.code" :placeholder="t('admin.inviteCodes.filterCode')" @keyup.enter="handleSearch" />
@@ -322,13 +323,13 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1060px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="min-w-[80px] px-4 py-3">{{ t('admin.inviteCodes.table.id') }}</TableHead>
             <TableHead class="min-w-[180px] px-4 py-3">{{ t('admin.inviteCodes.table.code') }}</TableHead>
-            <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.inviteCodes.table.usage') }}</TableHead>
+            <TableHead class="min-w-[90px] px-4 py-3 text-right">{{ t('admin.inviteCodes.table.usage') }}</TableHead>
             <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.inviteCodes.table.status') }}</TableHead>
             <TableHead class="min-w-[120px] px-4 py-3">{{ t('admin.inviteCodes.table.expiresAt') }}</TableHead>
             <TableHead class="min-w-[140px] px-4 py-3">{{ t('admin.inviteCodes.table.note') }}</TableHead>
@@ -343,7 +344,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="codes.length === 0">
-            <TableCell colspan="8" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.inviteCodes.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-4 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.inviteCodes.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in codes" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-4 py-3"><IdCell :value="item.id" /></TableCell>
@@ -360,9 +361,9 @@ onMounted(() => {
                 </button>
               </div>
             </TableCell>
-            <TableCell class="px-4 py-3 font-mono text-xs text-foreground">{{ usageText(item) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-xs text-foreground text-right tabular-nums">{{ usageText(item) }}</TableCell>
             <TableCell class="px-4 py-3">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item)">
+              <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="statusClass(item)">
                 {{ t(`admin.inviteCodes.status.${statusKey(item)}`) }}
               </span>
             </TableCell>
@@ -399,7 +400,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showGenerateModal">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.generateTitle') }}</DialogTitle>
         </DialogHeader>
@@ -430,7 +431,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="generateError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="generateError" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {{ generateError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -444,7 +445,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showResultModal">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.resultTitle', { count: generatedCodes.length }) }}</DialogTitle>
         </DialogHeader>
@@ -462,7 +463,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showEditModal">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.editTitle', { code: editingCode?.code || '' }) }}</DialogTitle>
         </DialogHeader>
@@ -484,7 +485,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="editError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="editError" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {{ editError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -498,13 +499,13 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showUsersModal">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.usersTitle', { code: usersCode?.code || '' }) }}</DialogTitle>
         </DialogHeader>
-        <div class="rounded-xl border border-border overflow-x-auto">
+        <div class="rounded-md border border-border overflow-x-auto">
           <Table class="min-w-[560px]">
-            <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+            <TableHeader class="border-b border-border bg-muted/20">
               <TableRow>
                 <TableHead class="px-4 py-3">{{ t('admin.inviteCodes.usersTable.id') }}</TableHead>
                 <TableHead class="px-4 py-3">{{ t('admin.inviteCodes.usersTable.email') }}</TableHead>
@@ -520,7 +521,7 @@ onMounted(() => {
                 </TableCell>
               </TableRow>
               <TableRow v-else-if="users.length === 0">
-                <TableCell colspan="5" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.inviteCodes.usersEmpty') }}</TableCell>
+                <TableCell colspan="5" class="px-4 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.inviteCodes.usersEmpty') }}</TableCell>
               </TableRow>
               <template v-else>
               <TableRow v-for="user in users" :key="user.id">
@@ -528,7 +529,7 @@ onMounted(() => {
                 <TableCell class="px-4 py-3 text-xs text-foreground break-all">{{ user.email || '-' }}</TableCell>
                 <TableCell class="px-4 py-3 text-xs text-foreground break-words">{{ user.display_name || '-' }}</TableCell>
                 <TableCell class="px-4 py-3">
-                  <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="userStatusClass(user.status)">
+                  <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="userStatusClass(user.status)">
                     {{ userStatusLabel(t, user.status) }}
                   </span>
                 </TableCell>

@@ -2,25 +2,26 @@
   <div class="relative flex min-h-screen items-center justify-center bg-background text-foreground theme-auth-page px-4 py-16 sm:px-6">
     <div class="relative z-10 w-full max-w-lg">
       <div class="mb-4 flex items-center justify-between px-1">
-        <Button as-child variant="ghost" size="sm" class="rounded-full gap-1 text-muted-foreground">
+        <Button as-child variant="ghost" size="sm" class="gap-1">
           <router-link to="/">
             <ArrowLeft class="h-4 w-4" />
             {{ t('auth.login.backHome') }}
           </router-link>
         </Button>
-        <Badge variant="neutral" size="sm" class="rounded-full">
+        <Badge variant="neutral" size="sm">
           {{ t('auth.forgot.title') }}
         </Badge>
       </div>
 
-      <Card class="rounded-3xl p-7 shadow-lg backdrop-blur-sm sm:p-9">
+      <div class="mx-panel mx-corner p-7 sm:p-9">
         <div class="mb-8 text-center">
-          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-primary">{{ brandSiteName }}</p>
-          <h1 class="mt-3 text-3xl font-black text-foreground">{{ t('auth.forgot.title') }}</h1>
+          <p class="mx-label mx-glow">{{ brandSiteName }}</p>
+          <h1 class="mt-3 text-3xl font-black tracking-tight text-foreground">{{ t('auth.forgot.title') }}</h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.forgot.subtitle') }}</p>
+          <hr class="mx-divider mt-6" />
         </div>
 
-        <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center">
+        <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center font-mono text-[11px] tracking-tight">
           <AlertDescription class="block">
             <p class="text-sm font-medium">{{ t('auth.forgot.disabled') }}</p>
             <router-link to="/auth/login" class="mt-3 inline-block text-muted-foreground transition-colors hover:text-foreground text-sm">
@@ -31,7 +32,7 @@
 
         <form v-else class="space-y-6" @submit.prevent="handleReset">
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <Mail class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.emailLabel') }}
             </label>
@@ -45,7 +46,7 @@
           </div>
 
           <div v-if="sendCodeCaptchaEnabled">
-            <label class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.common.captchaLabel') }}
             </label>
@@ -65,7 +66,7 @@
           </div>
 
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.codeLabel') }}
             </label>
@@ -79,7 +80,7 @@
               />
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 class="h-11 whitespace-nowrap"
                 @click="handleSendCode"
                 :disabled="sending || countdown > 0"
@@ -90,7 +91,7 @@
           </div>
 
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <KeyRound class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.newPasswordLabel') }}
             </label>
@@ -104,15 +105,15 @@
           </div>
 
           <Alert v-if="error" variant="destructive" class="text-center">
-            <AlertDescription>{{ error }}</AlertDescription>
+            <AlertDescription class="font-mono text-[11px] tracking-tight">{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             <RotateCw v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.forgot.submitting') : t('auth.forgot.submit') }}
           </Button>
         </form>
-      </Card>
+      </div>
 
       <div class="mt-4 text-center">
         <router-link
@@ -134,7 +135,6 @@ import { ArrowLeft, Mail, ShieldCheck, KeyRound, RotateCw } from 'lucide-vue-nex
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useForgot } from '../../composables/useForgot'
 

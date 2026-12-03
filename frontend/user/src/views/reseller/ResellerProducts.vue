@@ -21,59 +21,59 @@
     </ResellerSectionHeader>
 
     <div class="grid gap-4 md:grid-cols-3">
-      <Card class="p-5">
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.products.cards.defaultMarkup') }}</p>
-            <div class="mt-2 font-mono text-2xl font-black text-foreground">{{ profile?.default_markup_percent || '0.00' }}%</div>
+            <p class="mx-label-dim">{{ t('resellerConsole.products.cards.defaultMarkup') }}</p>
+            <div class="mx-stat-value mt-2 text-2xl font-black">{{ profile?.default_markup_percent || '0.00' }}%</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span class="flex h-11 w-11 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
             <Percent class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.products.cards.defaultMarkupDescription') }}</p>
-      </Card>
-      <Card class="p-5">
+      </div>
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.products.cards.maxMarkup') }}</p>
-            <div class="mt-2 font-mono text-2xl font-black text-foreground">{{ profile?.max_markup_percent || '0.00' }}%</div>
+            <p class="mx-label-dim">{{ t('resellerConsole.products.cards.maxMarkup') }}</p>
+            <div class="mx-stat-value mt-2 text-2xl font-black">{{ profile?.max_markup_percent || '0.00' }}%</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-info/10 text-info">
+          <span class="flex h-11 w-11 items-center justify-center border border-info/40 bg-info/10 text-info">
             <Gauge class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.products.cards.maxMarkupDescription') }}</p>
-      </Card>
-      <Card class="p-5">
+      </div>
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.products.cards.storefront') }}</p>
+            <p class="mx-label-dim">{{ t('resellerConsole.products.cards.storefront') }}</p>
             <div class="mt-2 truncate font-mono text-sm font-bold text-foreground">{{ primaryDomain || t('resellerConsole.products.cards.noPrimaryDomain') }}</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-success/10 text-success">
+          <span class="flex h-11 w-11 items-center justify-center border border-success/40 bg-success/10 text-success">
             <Globe class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.products.cards.storefrontDescription') }}</p>
-      </Card>
+      </div>
     </div>
 
-    <Card class="p-5">
+    <div class="mx-panel p-5">
       <div class="grid gap-4 lg:grid-cols-3">
         <div class="lg:col-span-1">
           <h2 class="text-sm font-bold text-foreground">{{ t('resellerConsole.products.focusTitle') }}</h2>
           <p class="mt-2 text-sm text-muted-foreground">{{ t('resellerConsole.products.focusDescription') }}</p>
         </div>
         <div class="grid gap-3 sm:grid-cols-3 lg:col-span-2">
-          <div v-for="item in ruleHints" :key="item.title" class="rounded-xl border bg-muted/30 p-4">
+          <div v-for="item in ruleHints" :key="item.title" class="border border-border bg-muted/30 p-4">
             <component :is="item.icon" class="h-5 w-5 text-primary" />
             <div class="mt-3 text-sm font-semibold text-foreground">{{ item.title }}</div>
             <p class="mt-1 text-xs text-muted-foreground">{{ item.description }}</p>
           </div>
         </div>
       </div>
-    </Card>
+    </div>
 
     <ResellerProductSettingsPanel :embedded="true" />
   </div>
@@ -85,7 +85,6 @@ import { useI18n } from 'vue-i18n'
 import { ExternalLink, Gauge, Globe, Percent, ShoppingBag, SlidersHorizontal, Tag, ToggleLeft } from 'lucide-vue-next'
 import type { ResellerDomainData } from '../../api/types'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ResellerSectionHeader from '../../components/reseller-console/ResellerSectionHeader.vue'
 import ResellerProductSettingsPanel from '../personal/ResellerProductSettingsPanel.vue'
 import { useResellerProfile } from '../../composables/reseller/useResellerProfile'

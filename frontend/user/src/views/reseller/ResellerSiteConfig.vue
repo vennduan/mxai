@@ -19,58 +19,58 @@
     </ResellerSectionHeader>
 
     <div class="grid gap-4 md:grid-cols-3">
-      <Card class="p-5">
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.site.cards.brand') }}</p>
+            <p class="mx-label-dim">{{ t('resellerConsole.site.cards.brand') }}</p>
             <div class="mt-2 truncate text-lg font-black text-foreground">{{ siteName || t('resellerConsole.site.cards.noSiteName') }}</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span class="flex h-11 w-11 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
             <Palette class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.site.cards.brandDescription') }}</p>
-      </Card>
-      <Card class="p-5">
+      </div>
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.site.cards.support') }}</p>
-            <div class="mt-2 text-lg font-black text-foreground">{{ supportChannelsReady }}/4</div>
+            <p class="mx-label-dim">{{ t('resellerConsole.site.cards.support') }}</p>
+            <div class="mx-stat-value mt-2 text-lg font-black">{{ supportChannelsReady }}/4</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-info/10 text-info">
+          <span class="flex h-11 w-11 items-center justify-center border border-info/40 bg-info/10 text-info">
             <LifeBuoy class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.site.cards.supportDescription') }}</p>
-      </Card>
-      <Card class="p-5">
+      </div>
+      <div class="mx-panel p-5">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('resellerConsole.site.cards.domain') }}</p>
+            <p class="mx-label-dim">{{ t('resellerConsole.site.cards.domain') }}</p>
             <div class="mt-2 truncate font-mono text-sm font-bold text-foreground">{{ primaryDomain || t('resellerConsole.site.cards.noPrimaryDomain') }}</div>
           </div>
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-success/10 text-success">
+          <span class="flex h-11 w-11 items-center justify-center border border-success/40 bg-success/10 text-success">
             <Globe class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 text-sm text-muted-foreground">{{ t('resellerConsole.site.cards.domainDescription') }}</p>
-      </Card>
+      </div>
     </div>
 
-    <Card class="p-5">
+    <div class="mx-panel p-5">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2 class="text-sm font-bold text-foreground">{{ t('resellerConsole.site.readiness.title') }}</h2>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('resellerConsole.site.readiness.description') }}</p>
         </div>
         <div class="grid gap-2 sm:grid-cols-4 lg:min-w-[560px]">
-          <div v-for="item in readiness" :key="item.label" class="rounded-xl border bg-muted/30 p-3">
+          <div v-for="item in readiness" :key="item.label" class="border border-border bg-muted/30 p-3">
             <ResellerStatusBadge :label="item.done ? t('resellerConsole.site.readiness.configured') : t('resellerConsole.site.readiness.pending')" :tone="item.done ? 'success' : 'warning'" />
             <div class="mt-2 text-sm font-semibold text-foreground">{{ item.label }}</div>
           </div>
         </div>
       </div>
-    </Card>
+    </div>
 
     <ResellerSiteConfigPanel :embedded="true" />
   </div>
@@ -83,7 +83,6 @@ import { ExternalLink, Globe, LifeBuoy, Palette, RotateCw } from 'lucide-vue-nex
 import { resellerAPI } from '../../api'
 import type { ResellerDomainData, ResellerSiteConfigSnapshotData } from '../../api/types'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ResellerSectionHeader from '../../components/reseller-console/ResellerSectionHeader.vue'
 import ResellerStatusBadge from '../../components/reseller-console/ResellerStatusBadge.vue'
 import ResellerSiteConfigPanel from '../../components/reseller/ResellerSiteConfigPanel.vue'

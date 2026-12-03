@@ -119,11 +119,11 @@ const changePageSize = (size: number) => {
 const statusLabel = (status?: string) => t(`admin.resellerProfiles.status.${getResellerProfileStatusKey(status)}`)
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-rose-200 bg-rose-50 text-rose-700'
-  if (status === RESELLER_PROFILE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-warning/30 bg-warning/10 text-warning'
+  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-success/30 bg-success/10 text-success'
+  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-destructive/30 bg-destructive/10 text-destructive'
+  if (status === RESELLER_PROFILE_STATUS_DISABLED) return 'border-border bg-muted/40 text-muted-foreground'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const settlementLabel = (status?: string) => {
@@ -133,9 +133,9 @@ const settlementLabel = (status?: string) => {
 }
 
 const settlementClass = (status?: string) => {
-  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-amber-200 bg-amber-50 text-amber-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-success/30 bg-success/10 text-success'
+  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-warning/30 bg-warning/10 text-warning'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const openApproveDialog = (row: AdminResellerProfile) => {
@@ -264,21 +264,24 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.resellerProfiles.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.resellerProfiles') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerProfiles.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-56">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProfiles.filters.keyword')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProfiles.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.resellerProfiles.filters.userId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.userId" :placeholder="t('admin.resellerProfiles.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="rounded-none h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.statusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -292,7 +295,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.settlementStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="rounded-none h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.settlementAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -304,25 +307,25 @@ onMounted(() => {
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerProfiles.filters.createdRange') }}</span>
-          <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1280px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.resellerProfiles.table.id') }}</TableHead>
             <TableHead class="min-w-[200px] px-6 py-3">{{ t('admin.resellerProfiles.table.user') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.resellerProfiles.table.status') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.resellerProfiles.table.settlement') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.resellerProfiles.table.maxMarkup') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerProfiles.table.maxMarkup') }}</TableHead>
             <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerProfiles.table.applyReason') }}</TableHead>
             <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerProfiles.table.rejectReason') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.resellerProfiles.table.reviewedAt') }}</TableHead>
@@ -337,7 +340,9 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="11" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.resellerProfiles.empty') }}</TableCell>
+            <TableCell colspan="11" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.resellerProfiles.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -357,17 +362,17 @@ onMounted(() => {
               </a>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}
               </span>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="settlementClass(item.settlement_status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="settlementClass(item.settlement_status)">
                 {{ settlementLabel(item.settlement_status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs">{{ item.default_markup_percent || '0.00' }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs">{{ item.max_markup_percent || '0.00' }}</TableCell>
+            <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums">{{ item.default_markup_percent || '0.00' }}</TableCell>
+            <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums">{{ item.max_markup_percent || '0.00' }}</TableCell>
             <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground break-words">{{ item.apply_reason || '-' }}</TableCell>
             <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground break-words">{{ item.reject_reason || '-' }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.reviewed_at) || '-' }}</TableCell>
@@ -377,6 +382,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   as="a"
                   :href="profileDetailLink(item.id)"
                 >
@@ -385,6 +391,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="operatingId === item.id"
                   @click="openEditDialog(item)"
                 >
@@ -392,6 +399,7 @@ onMounted(() => {
                 </Button>
                 <Button
                   size="sm"
+                  class="mx-action"
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canApprove"
                   @click="openApproveDialog(item)"
                 >
@@ -400,6 +408,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canReject"
                   @click="openReasonDialog(item, 'reject')"
                 >
@@ -408,6 +417,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canDisable"
                   @click="openReasonDialog(item, 'disable')"
                 >
@@ -416,6 +426,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canRestore"
                   @click="restoreProfile(item)"
                 >
@@ -439,41 +450,45 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showApproveDialog">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.resellerProfiles.actions.approveDialogTitle', { id: selectedProfile?.id || '-' }) }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ t('admin.resellerProfiles.actions.approveDialogTitle', { id: selectedProfile?.id || '-' }) }}
+          </DialogTitle>
         </DialogHeader>
         <div class="space-y-4">
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
-            <Input v-model="approveForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
+            <Input v-model="approveForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
           </div>
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
-            <Input v-model="approveForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
+            <Input v-model="approveForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
             <p class="text-xs text-muted-foreground">{{ t('admin.resellerProfiles.actions.maxMarkupZeroHint') }}</p>
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" @click="showApproveDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button :disabled="operatingId === selectedProfile?.id" @click="submitApproveProfile">{{ t('admin.resellerProfiles.actions.approveConfirm') }}</Button>
+            <Button variant="outline" class="rounded-none" @click="showApproveDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action" :disabled="operatingId === selectedProfile?.id" @click="submitApproveProfile">{{ t('admin.resellerProfiles.actions.approveConfirm') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
     </Dialog>
 
     <Dialog v-model:open="showReasonDialog">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectDialogTitle', { id: selectedProfile?.id || '-' }) : t('admin.resellerProfiles.actions.disableDialogTitle', { id: selectedProfile?.id || '-' }) }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectDialogTitle', { id: selectedProfile?.id || '-' }) : t('admin.resellerProfiles.actions.disableDialogTitle', { id: selectedProfile?.id || '-' }) }}
+          </DialogTitle>
         </DialogHeader>
         <div class="space-y-4">
           <div class="grid gap-2">
-            <Label>{{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectReasonPrompt') : t('admin.resellerProfiles.actions.disableReasonPrompt') }}</Label>
-            <Textarea v-model="reasonForm.reason" rows="4" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectReasonPrompt') : t('admin.resellerProfiles.actions.disableReasonPrompt') }}</Label>
+            <Textarea v-model="reasonForm.reason" rows="4"  class="rounded-none"/>
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" @click="showReasonDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button :variant="reasonAction === 'disable' ? 'destructive' : 'default'" :disabled="operatingId === selectedProfile?.id" @click="submitReasonAction">
+            <Button variant="outline" class="rounded-none" @click="showReasonDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button :variant="reasonAction === 'disable' ? 'destructive' : 'default'" :class="reasonAction === 'disable' ? 'rounded-none' : 'mx-action'" :disabled="operatingId === selectedProfile?.id" @click="submitReasonAction">
               {{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.confirmReject') : t('admin.resellerProfiles.actions.confirmDisable') }}
             </Button>
           </div>
@@ -482,23 +497,25 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showEditDialog">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.resellerProfiles.actions.editDialogTitle', { id: selectedProfile?.id || '-' }) }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ t('admin.resellerProfiles.actions.editDialogTitle', { id: selectedProfile?.id || '-' }) }}
+          </DialogTitle>
         </DialogHeader>
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
-            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
+            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
           </div>
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
-            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
+            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
           </div>
           <div class="grid gap-2 sm:col-span-2">
-            <Label>{{ t('admin.resellerProfiles.table.settlement') }}</Label>
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger>
+              <SelectTrigger class="rounded-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -508,16 +525,32 @@ onMounted(() => {
             </Select>
           </div>
           <div class="grid gap-2 sm:col-span-2">
-            <Label>{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
-            <Textarea v-model="editForm.reason" rows="3" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
+            <Textarea v-model="editForm.reason" rows="3"  class="rounded-none"/>
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfiles.actions.editHint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">
-            <Button variant="outline" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button :disabled="operatingId === selectedProfile?.id" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
+            <Button variant="outline" class="rounded-none" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action" :disabled="operatingId === selectedProfile?.id" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

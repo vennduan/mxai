@@ -147,28 +147,28 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-2xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
       <DialogHeader>
-        <DialogTitle>{{ t('admin.orders.fulfillmentModalTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.orders.fulfillmentModalTitle') }}</DialogTitle>
       </DialogHeader>
       <div class="space-y-4">
-        <div v-if="detailLoading" class="h-24 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="detailLoading" class="h-24 rounded-sm border border-border bg-muted/40 animate-pulse"></div>
+        <div v-else-if="detailError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ detailError }}
         </div>
         <div v-else-if="selectedOrder" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
-                <div class="text-foreground font-mono mt-1">
+                <div class="mx-label-dim">{{ t('admin.orders.table.id') }}</div>
+                <div class="text-foreground font-mono tabular-nums mt-1">
                   <IdCell :value="selectedOrder.id" />
                 </div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.detailOrderNo') }}</div>
                 <div class="text-foreground mt-1 font-mono">{{ selectedOrder.order_no }}</div>
               </CardContent>
             </Card>
@@ -176,7 +176,7 @@ watch(
 
           <form class="space-y-4" @submit.prevent="submitFulfillment">
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.orders.fulfillmentNote') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.orders.fulfillmentNote') }}</label>
               <Textarea
                 v-model="fulfillmentForm.note"
                 rows="3"
@@ -184,9 +184,9 @@ watch(
               />
             </div>
 
-            <div class="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
+            <div class="rounded-sm border border-border bg-muted/20 p-3 space-y-3">
               <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentDeliveryData') }}</div>
+                <div class="mx-label-dim">{{ t('admin.orders.fulfillmentDeliveryData') }}</div>
                 <Button class="w-full sm:w-auto" type="button" size="sm" variant="outline" @click="addDeliveryEntry">
                   {{ t('admin.orders.fulfillmentAddDeliveryField') }}
                 </Button>
@@ -202,10 +202,10 @@ watch(
               </div>
             </div>
 
-            <div v-if="fulfillmentError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+            <div v-if="fulfillmentError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               {{ fulfillmentError }}
             </div>
-            <div v-if="fulfillmentSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+            <div v-if="fulfillmentSuccess" class="rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
               {{ fulfillmentSuccess }}
             </div>
 
@@ -213,7 +213,7 @@ watch(
               <Button class="w-full sm:w-auto" type="button" variant="outline" size="sm" @click="resetFulfillmentForm">
                 {{ t('admin.common.reset') }}
               </Button>
-              <Button class="w-full sm:w-auto" type="submit" size="sm" :disabled="fulfillmentSubmitting">
+              <Button class="mx-action w-full sm:w-auto" type="submit" size="sm" :disabled="fulfillmentSubmitting">
                 {{ fulfillmentSubmitting ? t('admin.orders.fulfillmentSubmitting') : t('admin.orders.fulfillmentSubmit') }}
               </Button>
             </div>
@@ -223,3 +223,18 @@ watch(
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

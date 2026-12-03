@@ -13,7 +13,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { notifyError } from '@/utils/notify'
 import { formatDate, toRFC3339 } from '@/utils/format'
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const { refreshing, refreshList } = useListRefresh()
 
 const messages = {
@@ -221,12 +221,13 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold">{{ text.title }}</h1>
+    <div class="min-w-0">
+      <p class="mx-label">{{ t('admin.navItems.authzAudit') }}</p>
+      <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ text.title }}</h1>
       <p class="mt-1 text-sm text-muted-foreground">{{ text.subtitle }}</p>
     </div>
 
-    <section class="rounded-xl border border-border bg-card p-4 space-y-3">
+    <section class="mx-panel p-4 space-y-3">
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Input v-model="filters.operator_admin_id" type="number" min="1" :placeholder="text.filters.operator" class="h-9" @update:modelValue="debouncedSearch" />
         <Input v-model="filters.target_admin_id" type="number" min="1" :placeholder="text.filters.target" class="h-9" @update:modelValue="debouncedSearch" />
@@ -264,9 +265,9 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
+    <section class="mx-panel overflow-hidden overflow-x-auto">
       <Table class="min-w-[1000px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-4 py-3">{{ text.table.id }}</TableHead>
             <TableHead class="min-w-[100px] px-4 py-3">{{ text.table.operator }}</TableHead>

@@ -1,16 +1,16 @@
 <template>
-  <div class="rounded-2xl border bg-card p-7 shadow-sm">
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-bold text-foreground">{{ t('personalCenter.security.loginLogsTitle') }}</h3>
-      <span class="text-xs text-muted-foreground">{{ t('personalCenter.security.loginLogsTip') }}</span>
+  <div class="mx-panel mx-corner p-7">
+    <div class="mb-5 flex items-center justify-between gap-3">
+      <h3 class="text-lg font-bold tracking-tight text-foreground">{{ t('personalCenter.security.loginLogsTitle') }}</h3>
+      <span class="font-mono text-[11px] tracking-tight text-muted-foreground">{{ t('personalCenter.security.loginLogsTip') }}</span>
     </div>
-    <div v-if="loading" class="rounded-xl border px-4 py-6 text-center text-sm text-muted-foreground">
+    <div v-if="loading" class="rounded-sm border border-dashed px-4 py-6 text-center font-mono text-[11px] tracking-tight text-muted-foreground">
       {{ t('personalCenter.security.loginLogsLoading') }}
     </div>
-    <div v-else-if="logs.length === 0" class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+    <div v-else-if="logs.length === 0" class="rounded-sm border border-dashed px-4 py-6 text-center font-mono text-[11px] tracking-tight text-muted-foreground">
       {{ t('personalCenter.security.loginLogsEmpty') }}
     </div>
-    <div v-else class="overflow-x-auto rounded-xl border">
+    <div v-else class="overflow-x-auto rounded-sm border">
       <Table>
         <TableHeader>
           <TableRow class="bg-muted/50">
@@ -22,14 +22,14 @@
         </TableHeader>
         <TableBody>
           <TableRow v-for="item in logs" :key="item.id">
-            <TableCell class="px-4 text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 font-mono text-xs tabular-nums text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
             <TableCell class="px-4">
               <Badge size="sm" :variant="loginStatusVariant(item.status)">
                 {{ loginStatusLabel(item.status) }}
               </Badge>
             </TableCell>
-            <TableCell class="px-4 font-mono text-xs text-muted-foreground">{{ item.client_ip || '-' }}</TableCell>
-            <TableCell class="px-4 text-xs text-muted-foreground">{{ loginReasonLabel(item.fail_reason) }}</TableCell>
+            <TableCell class="px-4 font-mono text-xs tabular-nums text-muted-foreground">{{ item.client_ip || '-' }}</TableCell>
+            <TableCell class="px-4 font-mono text-[11px] tracking-tight text-muted-foreground">{{ loginReasonLabel(item.fail_reason) }}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

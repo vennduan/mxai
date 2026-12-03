@@ -32,10 +32,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { confirmAction } from '@/utils/confirm'
 import { formatDate, getLocalizedText } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/notify'
-import {
-  buildResellerProductSettingStatusClass,
-  getAdminResellerProductSettingOwnerLabel,
-} from '@/utils/resellerProductSettings'
+import { getAdminResellerProductSettingOwnerLabel } from '@/utils/resellerProductSettings'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -277,6 +274,11 @@ const skuLabel = (sku: AdminResellerProductSettingSKU) => {
   return specs || sku.sku_code || `#${sku.id}`
 }
 
+const listedStatusClass = (listed?: boolean) => {
+  if (listed === false) return 'border-destructive/30 bg-destructive/10 text-destructive'
+  return 'border-success/30 bg-success/10 text-success'
+}
+
 const pricingModeKey = (mode?: string) => {
   if (mode === RESELLER_PRICING_MODE_INHERIT) return 'inherit'
   if (mode === RESELLER_PRICING_MODE_MARKUP_PERCENT) return 'markupPercent'
@@ -381,30 +383,31 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.resellerProductSettings.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.resellerProductSettings.subtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.resellerProductSettings') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerProductSettings.title') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('admin.resellerProductSettings.subtitle') }}</p>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-64">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProductSettings.filters.keyword')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProductSettings.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerProductSettings.filters.resellerId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerProductSettings.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.resellerProductSettings.filters.userId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.userId" :placeholder="t('admin.resellerProductSettings.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.productId" :placeholder="t('admin.resellerProductSettings.filters.productId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.productId" :placeholder="t('admin.resellerProductSettings.filters.productId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.pricingMode" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="rounded-none h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.pricingMode')" />
             </SelectTrigger>
             <SelectContent>
@@ -415,7 +418,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-36">
           <Select v-model="filters.listed" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="rounded-none h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.listed')" />
             </SelectTrigger>
             <SelectContent>
@@ -426,15 +429,15 @@ onMounted(() => {
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
           {{ t('admin.common.refresh') }}
         </Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1320px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.resellerProductSettings.columns.id') }}</TableHead>
             <TableHead class="min-w-[190px] px-6 py-3">{{ t('admin.resellerProductSettings.columns.owner') }}</TableHead>
@@ -442,7 +445,7 @@ onMounted(() => {
             <TableHead class="px-6 py-3">{{ t('admin.resellerProductSettings.columns.sku') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.resellerProductSettings.columns.listed') }}</TableHead>
             <TableHead class="min-w-[150px] px-6 py-3">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</TableHead>
-            <TableHead class="min-w-[130px] px-6 py-3">{{ t('admin.resellerProductSettings.columns.pricingValue') }}</TableHead>
+            <TableHead class="min-w-[130px] px-6 py-3 text-right">{{ t('admin.resellerProductSettings.columns.pricingValue') }}</TableHead>
             <TableHead class="min-w-[170px] px-6 py-3">{{ t('admin.resellerProductSettings.columns.updatedAt') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3 text-right">{{ t('admin.resellerProductSettings.columns.actions') }}</TableHead>
           </TableRow>
@@ -468,23 +471,23 @@ onMounted(() => {
                 <div class="font-medium text-foreground">{{ productTitle(item) }}</div>
                 <div class="mt-1 text-xs text-muted-foreground">#{{ item.product_id }} / {{ item.product?.slug || '-' }}</div>
               </TableCell>
-              <TableCell class="px-6 py-4 font-mono text-sm text-muted-foreground">
+              <TableCell class="px-6 py-4 text-right font-mono text-sm tabular-nums text-muted-foreground">
                 {{ item.sku_id || 0 }}
               </TableCell>
               <TableCell class="px-6 py-4">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold" :class="buildResellerProductSettingStatusClass(item.is_listed)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="listedStatusClass(item.is_listed)">
                   {{ item.is_listed ? t('admin.resellerProductSettings.status.listed') : t('admin.resellerProductSettings.status.hidden') }}
                 </span>
               </TableCell>
               <TableCell class="px-6 py-4 text-sm text-foreground">{{ pricingModeLabel(item.pricing_mode) }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-sm text-muted-foreground">{{ pricingValue(item) }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-sm tabular-nums text-muted-foreground">{{ pricingValue(item) }}</TableCell>
               <TableCell class="px-6 py-4 text-sm text-muted-foreground">{{ formatDate(item.updated_at) }}</TableCell>
               <TableCell class="px-6 py-4">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" :disabled="operatingId === item.id" @click="openEditor(item)">
+                  <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingId === item.id" @click="openEditor(item)">
                     {{ t('admin.resellerProductSettings.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.id" @click="resetSetting(item)">
+                  <Button size="sm" variant="outline" class="rounded-none text-destructive" :disabled="operatingId === item.id" @click="resetSetting(item)">
                     {{ t('admin.resellerProductSettings.actions.reset') }}
                   </Button>
                 </div>
@@ -492,8 +495,8 @@ onMounted(() => {
             </TableRow>
           </template>
           <TableRow v-else>
-            <TableCell colspan="9" class="px-6 py-12 text-center text-sm text-muted-foreground">
-              {{ t('admin.resellerProductSettings.empty') }}
+            <TableCell colspan="9" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.resellerProductSettings.empty') }}</span>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -511,36 +514,36 @@ onMounted(() => {
     />
 
     <Dialog v-model:open="showEditor" @update:open="(value) => { if (!value) closeEditor() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-6xl p-4 sm:p-6" @interact-outside="(event) => event.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-6xl p-4 sm:p-6" @interact-outside="(event) => event.preventDefault()">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerProductSettings.actions.edit') }} · #{{ selectedScope?.resellerId || '-' }} / {{ productDetailTitle() }}
           </DialogTitle>
         </DialogHeader>
 
         <div v-if="detail" class="space-y-4">
-          <section class="rounded-lg border border-border p-4">
+          <section class="rounded-sm border border-border bg-muted/10 p-4">
             <div class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <h2 class="text-sm font-semibold text-foreground">{{ t('admin.resellerProductSettings.columns.product') }}</h2>
-              <span class="text-xs text-muted-foreground">#{{ detail.product.id }} / {{ detail.product.slug }}</span>
+              <h2 class="mx-label">{{ t('admin.resellerProductSettings.columns.product') }}</h2>
+              <span class="font-mono text-xs text-muted-foreground">#{{ detail.product.id }} / {{ detail.product.slug }}</span>
             </div>
             <div class="grid gap-3 lg:grid-cols-[minmax(180px,1fr)_120px_170px_repeat(3,minmax(120px,1fr))_minmax(150px,170px)] lg:items-end">
               <div>
-                <Label>{{ t('admin.resellerProductSettings.columns.product') }}</Label>
-                <div class="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-foreground">
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.product') }}</Label>
+                <div class="mt-2 rounded-sm border border-border bg-muted/30 px-3 py-2 font-mono text-sm text-foreground">
                   {{ productDetailTitle() }}
                 </div>
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.columns.listed') }}</Label>
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.listed') }}</Label>
                 <div class="mt-2 flex h-9 items-center">
                   <Switch v-model="productForm.is_listed" />
                 </div>
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                 <Select v-model="productForm.pricing_mode">
-                  <SelectTrigger class="mt-2 h-9 w-full">
+                  <SelectTrigger class="rounded-none mt-2 h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -549,21 +552,21 @@ onMounted(() => {
                 </Select>
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
-                <Input v-model="productForm.markup_percent" class="mt-2 h-9 font-mono" />
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
+                <Input v-model="productForm.markup_percent" class="rounded-none mt-2 h-9 font-mono" />
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
-                <Input v-model="productForm.fixed_markup_amount" class="mt-2 h-9 font-mono" />
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
+                <Input v-model="productForm.fixed_markup_amount" class="rounded-none mt-2 h-9 font-mono" />
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
-                <Input v-model="productForm.fixed_price_amount" class="mt-2 h-9 font-mono" />
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
+                <Input v-model="productForm.fixed_price_amount" class="rounded-none mt-2 h-9 font-mono" />
               </div>
               <div>
-                <Label>{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
+                <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
                 <div
-                  class="mt-2 rounded-md border px-3 py-2 font-mono text-sm"
+                  class="mt-2 rounded-sm border px-3 py-2 font-mono text-sm tabular-nums"
                   :class="previewInvalidFor(0) ? 'border-destructive/40 bg-destructive/5 text-destructive' : 'border-border bg-muted/30 text-foreground'"
                 >
                   {{ previewEffectiveFor(0, '-') }}
@@ -573,30 +576,30 @@ onMounted(() => {
             </div>
           </section>
 
-          <section class="space-y-3 rounded-lg border border-border p-4">
-            <h2 class="text-sm font-semibold text-foreground">{{ t('admin.resellerProductSettings.columns.sku') }}</h2>
+          <section class="space-y-3 rounded-sm border border-border bg-muted/10 p-4">
+            <h2 class="mx-label">{{ t('admin.resellerProductSettings.columns.sku') }}</h2>
             <div v-if="detail.skus.length" class="space-y-3">
               <div
                 v-for="sku in detail.skus"
                 :key="sku.id"
-                class="grid gap-3 rounded-md border border-border p-3 lg:grid-cols-[minmax(180px,1fr)_120px_170px_repeat(3,minmax(120px,1fr))_minmax(150px,170px)] lg:items-end"
+                class="grid gap-3 rounded-sm border border-border bg-card p-3 lg:grid-cols-[minmax(180px,1fr)_120px_170px_repeat(3,minmax(120px,1fr))_minmax(150px,170px)] lg:items-end"
               >
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.columns.sku') }}</Label>
-                  <div class="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-foreground">
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.sku') }}</Label>
+                  <div class="mt-2 rounded-sm border border-border bg-muted/30 px-3 py-2 font-mono text-sm text-foreground">
                     {{ skuLabel(sku) }}
                   </div>
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.columns.listed') }}</Label>
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.listed') }}</Label>
                   <div class="mt-2 flex h-9 items-center">
                     <Switch :model-value="skuFormFor(sku.id).is_listed" @update:model-value="updateSkuForm(sku.id, { ...skuFormFor(sku.id), is_listed: Boolean($event) })" />
                   </div>
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                   <Select :model-value="skuFormFor(sku.id).pricing_mode" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), pricing_mode: String(value) })">
-                    <SelectTrigger class="mt-2 h-9 w-full">
+                    <SelectTrigger class="rounded-none mt-2 h-9 w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -605,21 +608,21 @@ onMounted(() => {
                   </Select>
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).markup_percent" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), markup_percent: String(value) })" />
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
+                  <Input :model-value="skuFormFor(sku.id).markup_percent" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), markup_percent: String(value) })" />
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).fixed_markup_amount" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_markup_amount: String(value) })" />
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
+                  <Input :model-value="skuFormFor(sku.id).fixed_markup_amount" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_markup_amount: String(value) })" />
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).fixed_price_amount" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_price_amount: String(value) })" />
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
+                  <Input :model-value="skuFormFor(sku.id).fixed_price_amount" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_price_amount: String(value) })" />
                 </div>
                 <div>
-                  <Label>{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
+                  <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
                   <div
-                    class="mt-2 rounded-md border px-3 py-2 font-mono text-sm"
+                    class="mt-2 rounded-sm border px-3 py-2 font-mono text-sm tabular-nums"
                     :class="previewInvalidFor(sku.id) ? 'border-destructive/40 bg-destructive/5 text-destructive' : 'border-border bg-muted/30 text-foreground'"
                   >
                     {{ previewEffectiveFor(sku.id, '-') }}
@@ -628,16 +631,16 @@ onMounted(() => {
                 </div>
               </div>
             </div>
-            <div v-else class="rounded-md border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-              {{ t('admin.resellerProductSettings.empty') }}
+            <div v-else class="rounded-sm border border-dashed border-border px-4 py-6 text-center">
+              <span class="mx-label-dim">{{ t('admin.resellerProductSettings.empty') }}</span>
             </div>
           </section>
 
           <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" :disabled="saving" @click="showEditor = false">
+            <Button variant="outline" class="rounded-none" :disabled="saving" @click="showEditor = false">
               {{ t('admin.common.cancel') }}
             </Button>
-            <Button :disabled="saving" @click="saveSettings">
+            <Button class="mx-action" :disabled="saving" @click="saveSettings">
               {{ saving ? t('admin.resellerProductSettings.actions.saving') : t('admin.resellerProductSettings.actions.save') }}
             </Button>
           </div>
@@ -646,3 +649,19 @@ onMounted(() => {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

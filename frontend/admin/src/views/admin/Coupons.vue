@@ -660,8 +660,11 @@ watch(
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.coupons.title') }}</h1>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openCreateModal">
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.coupons') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.coupons.title') }}</h1>
+      </div>
+      <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openCreateModal">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -669,7 +672,7 @@ watch(
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-48">
           <Input v-model="filters.code" :placeholder="t('admin.coupons.filterCode')" @update:modelValue="debouncedSearch" />
@@ -724,14 +727,14 @@ watch(
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[920px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.coupons.table.id') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.code') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.type') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.value') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.coupons.table.type') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.coupons.table.value') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.scope') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.limits') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.period') }}</TableHead>
@@ -746,7 +749,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="coupons.length === 0">
-            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.coupons.empty') }}</TableCell>
+            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.coupons.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="coupon in coupons" :key="coupon.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -755,8 +758,8 @@ watch(
             <TableCell class="min-w-[90px] px-6 py-4">
               <div class="break-all font-medium text-foreground">{{ coupon.code }}</div>
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">{{ discountTypeLabel(coupon.type) }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-foreground font-mono">{{ coupon.value }}</TableCell>
+            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground text-right font-mono tabular-nums">{{ discountTypeLabel(coupon.type) }}</TableCell>
+            <TableCell class="min-w-[90px] px-6 py-4 text-foreground font-mono text-right tabular-nums">{{ coupon.value }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
               <div class="break-words">{{ formatScope(coupon.scope_ref_ids) }}</div>
               <div v-if="formatScopeSKUs(coupon.scope_sku_ids)" class="break-words">
@@ -777,8 +780,8 @@ watch(
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="coupon.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
+                class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]"
+                :class="coupon.is_active ? 'text-success border-success/30 bg-success/10' : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ coupon.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
@@ -805,7 +808,7 @@ watch(
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ isEditing ? t('admin.coupons.modal.editTitle') : t('admin.coupons.modal.title') }}</DialogTitle>
         </DialogHeader>
@@ -870,7 +873,7 @@ watch(
                 <p v-if="productOptions.some(showScopeSkus)" class="text-xs text-muted-foreground">
                   {{ t('admin.coupons.modal.scopeSkuHint') }}
                 </p>
-                <div class="max-h-56 overflow-auto rounded-lg border border-border bg-background">
+                <div class="max-h-56 overflow-auto rounded-md border border-border bg-background">
                   <div v-if="productOptionsLoading" class="px-3 py-3 text-xs text-muted-foreground">
                     {{ t('admin.common.loading') }}
                   </div>
@@ -911,18 +914,18 @@ watch(
                 </div>
                 <div
                   v-if="orphanScopeSkuIDs.length"
-                  class="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+                  class="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
                 >
                   <span>{{ t('admin.coupons.modal.scopeSkuOrphan') }}：</span>
                   <span
                     v-for="skuID in orphanScopeSkuIDs"
                     :key="`scope-orphan-sku-${skuID}`"
-                    class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-background px-2 py-0.5"
+                    class="inline-flex items-center gap-1 rounded-sm border border-warning/30 bg-background px-2 py-0.5"
                   >
                     #{{ skuID }}
                     <button
                       type="button"
-                      class="text-amber-700 hover:text-amber-900"
+                      class="text-warning hover:text-warning"
                       :title="t('admin.coupons.modal.scopeSkuRemove')"
                       :aria-label="t('admin.coupons.modal.scopeSkuRemove')"
                       @click="removeScopeSku(skuID)"
@@ -982,7 +985,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {{ error }}
           </div>
 

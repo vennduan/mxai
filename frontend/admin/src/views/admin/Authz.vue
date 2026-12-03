@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { notifyError, notifySuccess } from '@/utils/notify'
 import { confirmAction } from '@/utils/confirm'
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 
 const textMap = {
   'zh-CN': {
@@ -852,13 +852,14 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ text.title }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.authz') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ text.title }}</h1>
         <p class="text-sm text-muted-foreground mt-1">{{ text.subtitle }}</p>
       </div>
     </div>
 
-    <section class="rounded-xl border border-border bg-card p-5 space-y-4">
+    <section class="mx-panel p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-medium">{{ text.adminManageTitle }}</h2>
@@ -870,9 +871,9 @@ onMounted(async () => {
       <div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
         <div class="min-w-0 space-y-3">
           <Input v-model="adminKeyword" :placeholder="text.adminSearchPlaceholder" class="h-9" />
-          <div class="rounded-lg border border-border overflow-x-auto">
+          <div class="rounded-md border border-border overflow-x-auto">
             <Table class="min-w-[900px]">
-              <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+              <TableHeader class="border-b border-border bg-muted/20">
                 <TableRow>
                   <TableHead class="px-4 py-3">{{ text.adminTableId }}</TableHead>
                   <TableHead class="min-w-[140px] px-4 py-3">{{ text.adminTableUsername }}</TableHead>
@@ -906,10 +907,10 @@ onMounted(async () => {
                     <span v-else>{{ text.adminRolesEmpty }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.is_super ? 'text-emerald-600' : 'text-muted-foreground'">{{ item.is_super ? text.yes : text.no }}</span>
+                    <span :class="item.is_super ? 'text-success' : 'text-muted-foreground'">{{ item.is_super ? text.yes : text.no }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.totp_enabled ? 'text-emerald-600' : 'text-muted-foreground'">{{ item.totp_enabled ? text.adminTotpEnabled : text.adminTotpDisabled }}</span>
+                    <span :class="item.totp_enabled ? 'text-success' : 'text-muted-foreground'">{{ item.totp_enabled ? text.adminTotpEnabled : text.adminTotpDisabled }}</span>
                   </TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.created_at) }}</TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.last_login_at) }}</TableCell>
@@ -940,7 +941,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="rounded-lg border border-border p-4 space-y-3">
+        <div class="rounded-md border border-border p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-medium">{{ adminFormTitle }}</h3>
             <Button size="sm" variant="ghost" @click="resetAdminForm">{{ text.adminFormReset }}</Button>
@@ -957,7 +958,7 @@ onMounted(async () => {
               :placeholder="adminFormMode === 'create' ? text.adminPasswordPlaceholderCreate : text.adminPasswordPlaceholderEdit"
             />
           </div>
-          <Label class="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm cursor-pointer">
+          <Label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm cursor-pointer">
             <Switch v-model="adminForm.isSuper" />
             <span>{{ text.adminIsSuper }}</span>
           </Label>
@@ -969,7 +970,7 @@ onMounted(async () => {
     </section>
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-      <section class="rounded-xl border border-border bg-card p-5 space-y-4">
+      <section class="mx-panel p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-medium">{{ text.rolesTitle }}</h2>
           <span class="text-xs text-muted-foreground">{{ roles.length }}</span>
@@ -985,7 +986,7 @@ onMounted(async () => {
             v-for="role in roles"
             :key="role"
             type="button"
-            class="w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors"
+            class="w-full rounded-md border px-3 py-2 text-left text-sm transition-colors"
             :class="selectedRole === role ? 'border-primary bg-primary/5 text-foreground' : 'border-border hover:bg-muted/40 text-muted-foreground'"
             @click="selectedRole = role"
           >
@@ -1005,7 +1006,7 @@ onMounted(async () => {
         </div>
       </section>
 
-      <section class="min-w-0 rounded-xl border border-border bg-card p-5 space-y-4 xl:col-span-2">
+      <section class="min-w-0 mx-panel p-5 space-y-4 xl:col-span-2">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-medium">{{ text.policiesTitle }}</h2>
           <span class="text-xs text-muted-foreground" v-if="selectedRole">{{ stripRolePrefix(selectedRole) }}</span>
@@ -1014,7 +1015,7 @@ onMounted(async () => {
         <div v-if="!selectedRole" class="text-sm text-muted-foreground">{{ text.selectRoleHint }}</div>
 
         <template v-else>
-          <div v-if="selectedRoleImmutable" class="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          <div v-if="selectedRoleImmutable" class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
             {{ text.immutableRoleHint }}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-[1fr_140px_auto] gap-2">
@@ -1030,7 +1031,7 @@ onMounted(async () => {
             <Button :disabled="selectedRoleImmutable" @click="handleGrantPolicy">{{ text.addPolicy }}</Button>
           </div>
 
-          <div class="rounded-lg border border-border p-3 space-y-3">
+          <div class="rounded-md border border-border p-3 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-sm font-medium">{{ text.catalogTitle }}</div>
@@ -1049,7 +1050,7 @@ onMounted(async () => {
               <div v-for="group in groupedCatalog" :key="group.module" class="space-y-2">
                 <button
                   type="button"
-                  class="w-full flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-left"
+                  class="w-full flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 text-left"
                   @click="toggleModule(group.module)"
                 >
                   <span class="text-xs font-semibold uppercase tracking-wide">{{ group.module }}</span>
@@ -1059,7 +1060,7 @@ onMounted(async () => {
                   <div
                     v-for="item in group.items"
                     :key="item.permission"
-                    class="flex items-center justify-between rounded-lg border border-border px-3 py-2"
+                    class="flex items-center justify-between rounded-md border border-border px-3 py-2"
                   >
                     <div class="min-w-0">
                       <div class="text-[11px] text-muted-foreground uppercase tracking-wide">{{ item.module }}</div>
@@ -1079,9 +1080,9 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="rounded-lg border border-border overflow-x-auto">
+          <div class="rounded-md border border-border overflow-x-auto">
             <Table class="min-w-[720px]">
-              <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+              <TableHeader class="border-b border-border bg-muted/20">
                 <TableRow>
                   <TableHead class="min-w-[320px] px-4 py-3">{{ text.tableObject }}</TableHead>
                   <TableHead class="min-w-[140px] px-4 py-3">{{ text.tableAction }}</TableHead>
@@ -1111,7 +1112,7 @@ onMounted(async () => {
       </section>
     </div>
 
-    <section class="rounded-xl border border-border bg-card p-5 space-y-4">
+    <section class="mx-panel p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-medium">{{ text.adminRolesTitle }}</h2>
       </div>
@@ -1131,7 +1132,7 @@ onMounted(async () => {
             </SelectContent>
           </Select>
           <div v-if="loadingAdmins" class="text-xs text-muted-foreground">{{ text.loading }}</div>
-          <div v-else-if="selectedAdmin" class="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground space-y-1">
+          <div v-else-if="selectedAdmin" class="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground space-y-1">
             <div class="flex items-center justify-between">
               <span>{{ text.adminId }}</span>
               <IdCell :value="selectedAdmin.id" />
@@ -1149,7 +1150,7 @@ onMounted(async () => {
             <Label
               v-for="role in normalizedRoleOptions"
               :key="`admin-role-${role}`"
-              class="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm cursor-pointer"
+              class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm cursor-pointer"
             >
               <Checkbox
                 :model-value="isRoleChecked(role)"

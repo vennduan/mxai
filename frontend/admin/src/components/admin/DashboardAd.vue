@@ -160,15 +160,15 @@ onBeforeUnmount(() => {
         <div
           v-for="item in visibleItems"
           :key="item.id"
-          class="group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-gradient-to-r from-primary/5 to-primary/10 transition-all hover:shadow-md"
+          class="group relative cursor-pointer overflow-hidden rounded-md border border-border bg-gradient-to-r from-primary/5 to-primary/10 transition-all hover:shadow-md"
           @click="handleClick(item)"
         >
           <div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
-            <img v-if="item.image" :src="item.image" :alt="item.title" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
+            <img v-if="item.image" :src="item.image" :alt="item.title" class="h-12 w-12 shrink-0 rounded-md object-cover" />
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="line-clamp-1 text-sm font-semibold text-foreground">{{ item.title }}</span>
-                <span v-if="item.badge" class="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
+                <span v-if="item.badge" class="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
               </div>
               <p v-if="item.subtitle" class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{{ item.subtitle }}</p>
             </div>
@@ -203,15 +203,15 @@ onBeforeUnmount(() => {
             <div
               v-for="item in currentPageItems"
               :key="item.id"
-              class="group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-gradient-to-r from-primary/5 to-primary/10 transition-all hover:shadow-md"
+              class="group relative cursor-pointer overflow-hidden rounded-md border border-border bg-gradient-to-r from-primary/5 to-primary/10 transition-all hover:shadow-md"
               @click="handleClick(item)"
             >
               <div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
-                <img v-if="item.image" :src="item.image" :alt="item.title" class="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                <img v-if="item.image" :src="item.image" :alt="item.title" class="h-12 w-12 shrink-0 rounded-md object-cover" />
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="line-clamp-1 text-sm font-semibold text-foreground">{{ item.title }}</span>
-                    <span v-if="item.badge" class="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
+                    <span v-if="item.badge" class="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
                   </div>
                   <p v-if="item.subtitle" class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{{ item.subtitle }}</p>
                 </div>
@@ -237,13 +237,13 @@ onBeforeUnmount(() => {
 
         <!-- 左右箭头 -->
         <button
-          class="absolute left-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm transition-colors hover:bg-muted sm:left-0 sm:-translate-x-1/2"
+          class="absolute left-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm border border-border bg-background transition-colors hover:bg-muted sm:left-0 sm:-translate-x-1/2"
           @click="prevPage"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <button
-          class="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm transition-colors hover:bg-muted sm:right-0 sm:translate-x-1/2"
+          class="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm border border-border bg-background transition-colors hover:bg-muted sm:right-0 sm:translate-x-1/2"
           @click="nextPage"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -267,19 +267,19 @@ onBeforeUnmount(() => {
       <div
         v-for="item in visibleItems"
         :key="item.id"
-        class="group cursor-pointer rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md"
+        class="group cursor-pointer rounded-md border border-border bg-card p-4 transition-all hover:shadow-md"
         @click="handleClick(item)"
       >
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <img v-if="item.icon" :src="item.icon" :alt="item.title" class="h-5 w-5 shrink-0 rounded" />
-              <span v-if="item.badge" class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
+              <span v-if="item.badge" class="rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
             </div>
             <div class="mt-2 line-clamp-1 text-sm font-semibold text-foreground">{{ item.title }}</div>
             <p v-if="item.subtitle" class="mt-1 line-clamp-2 text-xs text-muted-foreground">{{ item.subtitle }}</p>
           </div>
-          <img v-if="item.image" :src="item.image" :alt="item.title" class="h-14 w-14 shrink-0 rounded-lg object-cover" />
+          <img v-if="item.image" :src="item.image" :alt="item.title" class="h-14 w-14 shrink-0 rounded-md object-cover" />
         </div>
         <button
           v-if="item.cta_label && item.link_type !== 'none'"
@@ -297,7 +297,7 @@ onBeforeUnmount(() => {
       <div
         v-for="item in visibleItems"
         :key="item.id"
-        class="relative flex flex-col items-start gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center"
+        class="relative flex flex-col items-start gap-3 rounded-md border border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center"
         :class="item.theme === 'highlight' ? 'border-primary/20 bg-primary/5' : ''"
       >
         <img v-if="item.icon" :src="item.icon" :alt="item.title" class="h-5 w-5 shrink-0 rounded" />
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
 
     <!-- Compact 布局：紧凑文字链网格 -->
     <template v-else-if="layout === 'compact'">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="rounded-md border border-border bg-card">
         <div class="flex items-center justify-between px-4 py-2.5 border-b border-border">
           <span class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.ad.sponsored') }}</span>
           <span class="text-[10px] text-muted-foreground/40">{{ t('admin.dashboard.ad.label') }}</span>
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
             class="flex min-w-0 flex-wrap items-center gap-1.5 py-1"
           >
             <span class="truncate text-sm text-foreground">{{ item.title }}</span>
-            <span v-if="item.badge" class="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
+            <span v-if="item.badge" class="shrink-0 rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{{ item.badge }}</span>
             <span class="text-muted-foreground/30">·</span>
             <button
               v-if="item.cta_label && item.link_type !== 'none'"

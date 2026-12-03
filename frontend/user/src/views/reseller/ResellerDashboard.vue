@@ -21,9 +21,9 @@
     <ResellerPageState v-if="profileLoading || dashboardLoading || ordersLoading || setupLoading" loading :title="t('resellerConsole.common.loading')" />
 
     <template v-else-if="profileState.profileStatus !== 'active'">
-      <Card class="overflow-hidden p-6 sm:p-8">
+      <div class="mx-panel overflow-hidden p-6 sm:p-8">
         <div class="mx-auto max-w-xl text-center">
-          <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <span class="mx-auto flex h-14 w-14 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
             <Rocket class="h-7 w-7" />
           </span>
           <h2 class="mt-4 text-xl font-black text-foreground">{{ t('resellerConsole.dashboard.inactiveTitle') }}</h2>
@@ -38,15 +38,15 @@
             <RouterLink to="/reseller/apply">{{ t('resellerConsole.nav.apply') }}</RouterLink>
           </Button>
         </div>
-      </Card>
+      </div>
     </template>
 
     <template v-else>
       <!-- 概览头 -->
-      <Card class="p-5">
+      <div class="mx-panel mx-corner p-5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{{ t('resellerConsole.dashboard.storeLabel') }}</p>
+            <p class="mx-label">{{ t('resellerConsole.dashboard.storeLabel') }}</p>
             <h2 class="mt-1 break-all font-mono text-lg font-black text-foreground">{{ primaryDomain || t('resellerConsole.dashboard.noDomain') }}</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -54,7 +54,7 @@
             <ResellerStatusBadge :label="t('resellerConsole.dashboard.statusActive')" tone="success" dot />
           </div>
         </div>
-      </Card>
+      </div>
 
       <!-- 指标卡 -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -65,7 +65,7 @@
       </div>
 
       <!-- 开店清单 -->
-      <Card class="p-5">
+      <div class="mx-panel p-5">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 class="text-sm font-bold text-foreground">{{ t('resellerConsole.dashboard.setup.title') }}</h3>
@@ -93,10 +93,10 @@
             v-for="item in setupChecklist"
             :key="item.to"
             :to="item.to"
-            class="group flex min-h-[124px] flex-col justify-between rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+            class="group mx-panel mx-panel-hover flex min-h-[124px] flex-col justify-between p-4"
           >
             <div class="flex items-start justify-between gap-3">
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl" :class="item.done ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary'">
+              <span class="flex h-9 w-9 items-center justify-center border border-border" :class="item.done ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary'">
                 <component :is="item.icon" class="h-5 w-5" />
               </span>
               <ResellerStatusBadge :label="item.done ? t('resellerConsole.dashboard.setup.ready') : t('resellerConsole.dashboard.setup.pending')" :tone="item.done ? 'success' : 'warning'" />
@@ -107,11 +107,11 @@
             </div>
           </RouterLink>
         </div>
-      </Card>
+      </div>
 
       <!-- 可视化:订单状态分布 + 多币种余额 -->
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <h3 class="mb-4 text-sm font-bold text-foreground">{{ t('resellerConsole.dashboard.orderDistribution') }}</h3>
           <ResellerDonut
             v-if="statusSegments.length"
@@ -120,9 +120,9 @@
             :center-label="t('resellerConsole.dashboard.orderTotal')"
           />
           <p v-else class="py-6 text-center text-sm text-muted-foreground">{{ t('resellerConsole.orders.empty') }}</p>
-        </Card>
+        </div>
 
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <h3 class="mb-4 text-sm font-bold text-foreground">{{ t('resellerConsole.dashboard.balanceOverview') }}</h3>
           <ResellerDonut
             v-if="balanceSegments.length"
@@ -131,7 +131,7 @@
             :center-label="t('personalCenter.reseller.currencyCount')"
           />
           <p v-else class="py-6 text-center text-sm text-muted-foreground">{{ t('personalCenter.reseller.balanceEmpty') }}</p>
-        </Card>
+        </div>
       </div>
 
       <!-- 快捷入口 -->
@@ -142,9 +142,9 @@
             v-for="action in quickActions"
             :key="action.to"
             :to="action.to"
-            class="group flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+            class="group mx-panel mx-panel-hover flex items-center gap-3 p-4"
           >
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <component :is="action.icon" class="h-5 w-5" />
             </span>
             <span class="min-w-0 text-sm font-semibold text-foreground">{{ action.label }}</span>
@@ -153,7 +153,7 @@
       </section>
 
       <!-- 最近订单 -->
-      <Card class="p-5">
+      <div class="mx-panel p-5">
         <div class="mb-4 flex items-center justify-between gap-3">
           <h3 class="text-base font-bold text-foreground">{{ t('resellerConsole.orders.title') }}</h3>
           <RouterLink to="/reseller/orders" class="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
@@ -168,7 +168,7 @@
           <!-- 桌面表 -->
           <ResellerDataTable class="hidden lg:block">
             <TableHeader>
-              <TableRow class="bg-muted/50">
+              <TableRow>
                 <TableHead class="px-4">{{ t('resellerConsole.orders.orderNo') }}</TableHead>
                 <TableHead class="px-4">{{ t('resellerConsole.orders.status') }}</TableHead>
                 <TableHead class="px-4 text-right">{{ t('resellerConsole.orders.totalAmount') }}</TableHead>
@@ -180,9 +180,9 @@
               <TableRow v-for="row in recentOrders" :key="row.order_no">
                 <TableCell class="px-4 py-3 font-mono text-xs text-foreground">{{ row.order_no }}</TableCell>
                 <TableCell class="px-4 py-3"><ResellerStatusBadge :label="statusLabel(row.status)" :tone="statusTone(row.status)" /></TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(row.total_amount, row.currency) }}</TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(row.profit_amount, row.currency) }}</TableCell>
-                <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(row.created_at) }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(row.total_amount, row.currency) }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(row.profit_amount, row.currency) }}</TableCell>
+                <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(row.created_at) }}</TableCell>
               </TableRow>
             </TableBody>
           </ResellerDataTable>
@@ -212,7 +212,7 @@
             </RouterLink>
           </div>
         </template>
-      </Card>
+      </div>
     </template>
   </div>
 </template>
@@ -236,7 +236,6 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { resellerAPI } from '../../api'
 import type { ResellerDomainData, ResellerSiteConfigSnapshotData } from '../../api/types'

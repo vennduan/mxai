@@ -1,14 +1,14 @@
 <template>
   <Card
-    class="group relative overflow-hidden flex flex-row items-center rounded-xl transition-all cursor-pointer theme-slide-up"
+    class="group relative overflow-hidden flex flex-row items-center rounded-md border border-border transition-all cursor-pointer theme-slide-up"
     :class="isSoldOut(product)
       ? 'opacity-85 grayscale-[0.25] saturate-50 border-destructive/30'
-      : 'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md'"
+      : 'hover:border-primary/60 hover:shadow-[0_0_24px_-14px_rgba(0,255,194,0.7)]'"
     :style="{ animationDelay: `${index * animationStep}ms` }"
     @click="$emit('click', product.slug)">
 
     <!-- Thumbnail -->
-    <div class="w-11 h-11 sm:w-16 sm:h-16 flex-shrink-0 overflow-hidden relative rounded-lg m-1.5 sm:m-2.5">
+    <div class="w-11 h-11 sm:w-16 sm:h-16 flex-shrink-0 overflow-hidden relative rounded-sm border border-border m-1.5 sm:m-2.5">
       <img v-if="product.images && getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)"
         :alt="getLocalizedText(product.title)" loading="lazy"
         class="w-full h-full object-cover transition-transform duration-500"
@@ -30,7 +30,7 @@
     <div class="flex-1 min-w-0 py-1.5 sm:py-2 pr-0.5 sm:pr-1 flex flex-col justify-center gap-0.5">
       <!-- Row 1: Category · Title · Tags -->
       <div class="flex items-center gap-1.5 min-w-0">
-        <span v-if="product.category?.name" class="hidden sm:inline text-[11px] text-muted-foreground uppercase tracking-wider truncate max-w-[80px] flex-shrink-0">
+        <span v-if="product.category?.name" class="hidden sm:inline font-mono text-[10px] text-primary uppercase tracking-[0.16em] truncate max-w-[80px] flex-shrink-0">
           {{ getLocalizedText(product.category.name) }}
         </span>
         <span v-if="product.category?.name" class="hidden sm:inline text-[11px] text-muted-foreground opacity-30 flex-shrink-0">·</span>
@@ -38,7 +38,7 @@
           {{ getLocalizedText(product.title) }}
         </h3>
         <span v-for="(tag, tagIndex) in (product.tags || []).slice(0, 1)" :key="tagIndex"
-          class="hidden md:inline-flex items-center rounded-md border border-white/25 bg-black/55 px-1.5 py-0 text-[10px] font-medium text-white backdrop-blur-sm flex-shrink-0">
+          class="hidden md:inline-flex items-center rounded-sm border border-white/25 bg-black/65 px-1.5 py-0 font-mono text-[9px] uppercase tracking-[0.14em] text-white backdrop-blur-sm flex-shrink-0">
           {{ tag }}
         </span>
       </div>

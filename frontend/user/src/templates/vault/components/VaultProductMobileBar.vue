@@ -9,24 +9,24 @@
   >
     <div
       v-if="visible"
-      class="theme-safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t bg-card/95 shadow-[var(--shadow)] backdrop-blur-xl lg:hidden"
+      class="theme-safe-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 backdrop-blur-xl lg:hidden"
     >
       <div class="flex items-center gap-3 px-4 py-3">
         <!-- 价格 -->
         <div class="min-w-0 flex-1">
-          <span v-if="showMemberPrice" class="block truncate text-xl font-extrabold tabular-nums text-[color:var(--gold-strong)]">{{ memberPriceDisplay }}</span>
-          <span v-else-if="showSkuPromotionPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ skuPromotionPriceDisplay }}</span>
-          <span v-else-if="showSkuPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ skuPriceDisplay }}</span>
-          <span v-else-if="showProductPromotionPrice" class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ productPromotionPriceDisplay }}</span>
-          <span v-else class="block truncate text-xl font-extrabold tabular-nums text-primary">{{ productPriceDisplay }}</span>
+          <span v-if="showMemberPrice" class="mx-stat-value block truncate text-xl font-extrabold text-warning">{{ memberPriceDisplay }}</span>
+          <span v-else-if="showSkuPromotionPrice" class="mx-stat-value block truncate text-xl font-extrabold text-primary">{{ skuPromotionPriceDisplay }}</span>
+          <span v-else-if="showSkuPrice" class="mx-stat-value block truncate text-xl font-extrabold text-primary">{{ skuPriceDisplay }}</span>
+          <span v-else-if="showProductPromotionPrice" class="mx-stat-value block truncate text-xl font-extrabold text-primary">{{ productPromotionPriceDisplay }}</span>
+          <span v-else class="mx-stat-value block truncate text-xl font-extrabold text-primary">{{ productPriceDisplay }}</span>
         </div>
         <!-- 操作 -->
-        <Button v-if="requiresLogin" size="lg" class="flex-none rounded-full font-bold" @click="$emit('goLogin')">{{ t('productDetail.loginToBuy') }}</Button>
+        <Button v-if="requiresLogin" size="lg" class="mx-action flex-none font-bold" @click="$emit('goLogin')">{{ t('productDetail.loginToBuy') }}</Button>
         <template v-else>
-          <Button variant="outline" size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
+          <Button variant="outline" size="lg" class="flex-none font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
             <ShoppingCart /> {{ t('productDetail.addToCart') }}
           </Button>
-          <Button size="lg" class="flex-none rounded-full font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
+          <Button size="lg" class="mx-action flex-none font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
             <Zap /> {{ t('productDetail.buyNow') }}
           </Button>
         </template>

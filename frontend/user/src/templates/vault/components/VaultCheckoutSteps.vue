@@ -3,22 +3,22 @@
     <li
       v-for="(s, i) in steps"
       :key="s.key"
-      class="flex items-center gap-2 text-[13px] font-semibold"
-      :class="stateOf(s.key) === 'on' ? 'text-primary' : stateOf(s.key) === 'done' ? 'text-[color:var(--teal-strong)]' : 'text-muted-foreground'"
+      class="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.1em]"
+      :class="stateOf(s.key) === 'on' ? 'text-primary' : stateOf(s.key) === 'done' ? 'text-info' : 'text-muted-foreground'"
     >
       <span
-        class="grid h-6 w-6 place-items-center rounded-full border text-xs"
+        class="grid h-6 w-6 place-items-center rounded-sm border text-[11px] font-bold"
         :class="stateOf(s.key) === 'on'
-          ? 'border-primary bg-primary text-white'
+          ? 'border-primary bg-primary text-primary-foreground'
           : stateOf(s.key) === 'done'
-            ? 'border-[color:var(--teal-strong)] bg-[color:var(--teal-strong)] text-white'
+            ? 'border-info bg-info text-[color:var(--on-teal)]'
             : 'border-border bg-secondary text-muted-foreground'"
       >
         <Check v-if="stateOf(s.key) === 'done'" class="h-3.5 w-3.5" />
         <template v-else>{{ s.num }}</template>
       </span>
       {{ s.label }}
-      <span v-if="i < steps.length - 1" class="ml-1 h-0.5 w-[22px] bg-border"></span>
+      <span v-if="i < steps.length - 1" class="ml-1 h-px w-[22px] bg-border-strong"></span>
     </li>
   </ol>
 </template>

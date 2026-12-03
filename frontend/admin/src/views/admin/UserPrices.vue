@@ -268,14 +268,15 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold">{{ t('admin.userPrices.title') }}</h1>
-      <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.userPrices.subtitle') }}</p>
+    <div class="space-y-1.5">
+      <div class="mx-label">{{ t('admin.navItems.userPrices') }}</div>
+      <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.userPrices.title') }}</h1>
+      <p class="text-sm text-muted-foreground">{{ t('admin.userPrices.subtitle') }}</p>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm space-y-3">
-      <div class="text-sm font-medium">{{ t('admin.userPrices.selectUser') }}</div>
-      <div v-if="selectedUser" class="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-4 py-3">
+    <div class="mx-panel space-y-3 p-4">
+      <div class="mx-label">{{ t('admin.userPrices.selectUser') }}</div>
+      <div v-if="selectedUser" class="flex items-center justify-between rounded-sm border border-border bg-muted/20 px-4 py-3">
         <span class="text-sm">{{ userLabel(selectedUser) }}</span>
         <Button size="sm" variant="outline" @click="clearUser">
           <X class="mr-1 h-3.5 w-3.5" />{{ t('admin.userPrices.changeUser') }}
@@ -290,7 +291,7 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
           @input="debouncedSearchUsers"
           @keyup.enter="searchUsers"
         />
-        <div v-if="userResults.length" class="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-popover shadow-md">
+        <div v-if="userResults.length" class="absolute z-10 mt-1 w-full overflow-hidden rounded-sm border border-border bg-popover">
           <button
             v-for="user in userResults"
             :key="user.id"
@@ -308,12 +309,12 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
     </div>
 
     <template v-if="selectedUser">
-      <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-4 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-100">
+      <div class="rounded-sm border border-info/30 bg-info/10 p-4">
         <div class="flex items-start gap-3">
-          <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+          <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-info" />
           <div class="min-w-0">
-            <div class="text-sm font-medium">{{ t('admin.userPrices.ruleTitle') }}</div>
-            <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-200/90">
+            <div class="mx-label">{{ t('admin.userPrices.ruleTitle') }}</div>
+            <ul class="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
               <li v-for="key in ruleKeys" :key="key">{{ t(key) }}</li>
             </ul>
           </div>
@@ -321,18 +322,18 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
       </div>
 
       <div class="flex justify-end">
-        <Button @click="openModal">{{ t('admin.userPrices.add') }}</Button>
+        <Button class="mx-action" @click="openModal">{{ t('admin.userPrices.add') }}</Button>
       </div>
 
-      <div class="rounded-xl border border-border bg-card overflow-x-auto">
+      <div class="mx-panel overflow-x-auto">
         <Table class="min-w-[800px]">
-          <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+          <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             <TableRow>
               <TableHead class="px-6 py-3">{{ t('admin.userPrices.table.id') }}</TableHead>
               <TableHead class="min-w-[260px] px-6 py-3">{{ t('admin.userPrices.table.product') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.userPrices.table.sku') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.userPrices.table.basePrice') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.userPrices.table.userPrice') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.userPrices.table.basePrice') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.userPrices.table.userPrice') }}</TableHead>
               <TableHead class="px-6 py-3 text-right">{{ t('admin.userPrices.table.action') }}</TableHead>
             </TableRow>
           </TableHeader>
@@ -341,7 +342,9 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
               <TableCell :colspan="6" class="p-0"><TableSkeleton :columns="6" :rows="4" /></TableCell>
             </TableRow>
             <TableRow v-else-if="prices.length === 0">
-              <TableCell colspan="6" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userPrices.empty') }}</TableCell>
+              <TableCell colspan="6" class="px-6 py-10 text-center">
+                <span class="mx-label-dim">{{ t('admin.userPrices.empty') }}</span>
+              </TableCell>
             </TableRow>
             <TableRow v-for="row in prices" v-else :key="row.id" class="hover:bg-muted/30">
               <TableCell class="px-6 py-4"><IdCell :value="row.id" /></TableCell>
@@ -350,12 +353,12 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
                 <div class="font-mono text-xs text-muted-foreground">#{{ row.product_id }}</div>
               </TableCell>
               <TableCell class="px-6 py-4">{{ skuLabelOf(row) }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-muted-foreground">{{ basePriceOf(row) }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono font-medium text-emerald-600 dark:text-emerald-400">{{ formatPrice(row.price_amount) }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-muted-foreground">{{ basePriceOf(row) }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono font-medium tabular-nums text-success">{{ formatPrice(row.price_amount) }}</TableCell>
               <TableCell class="px-6 py-4 text-right">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" @click="openEdit(row)">{{ t('admin.userPrices.edit') }}</Button>
-                  <Button size="sm" variant="destructive" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
+                  <Button size="sm" variant="outline" class="rounded-none" @click="openEdit(row)">{{ t('admin.userPrices.edit') }}</Button>
+                  <Button size="sm" variant="destructive" class="rounded-none" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
                 </div>
               </TableCell>
             </TableRow>
@@ -374,20 +377,20 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
     </template>
 
     <Dialog v-model:open="showModal">
-      <DialogScrollContent class="max-w-xl">
+      <DialogScrollContent class="mx-panel mx-corner max-w-xl">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.userPrices.modalTitle') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.userPrices.modalTitle') }}</DialogTitle>
         </DialogHeader>
         <div class="space-y-4">
           <div v-if="!editingProduct" class="relative">
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.userPrices.searchProduct') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.userPrices.searchProduct') }}</label>
             <Input
               v-model="productKeyword"
               :placeholder="t('admin.userPrices.productSearchPlaceholder')"
               @input="debouncedSearchProducts"
               @keyup.enter="searchProducts"
             />
-            <div v-if="productResults.length" class="mt-1 overflow-hidden rounded-lg border border-border">
+            <div v-if="productResults.length" class="mt-1 overflow-hidden rounded-sm border border-border">
               <button
                 v-for="product in productResults"
                 :key="product.id"
@@ -396,7 +399,7 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
                 @click="pickProduct(product)"
               >
                 <span class="truncate">#{{ product.id }} {{ productName(product) }}</span>
-                <span class="ml-3 shrink-0 font-mono text-xs text-muted-foreground">{{ formatPrice(product.price_amount) }}</span>
+                <span class="ml-3 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{{ formatPrice(product.price_amount) }}</span>
               </button>
             </div>
             <div v-else-if="productKeyword.trim() && !productSearching" class="mt-1 text-xs text-muted-foreground">
@@ -405,13 +408,13 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
           </div>
 
           <template v-else>
-            <div class="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+            <div class="flex items-center justify-between rounded-sm border border-border bg-muted/20 px-4 py-3 text-sm">
               <span class="truncate">#{{ editingProduct.id }} {{ productName(editingProduct) }}</span>
               <Button size="sm" variant="outline" @click="editingProduct = null">{{ t('admin.userPrices.changeProduct') }}</Button>
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.userPrices.skuScope') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.userPrices.skuScope') }}</label>
               <Select v-model="form.sku_id">
                 <SelectTrigger class="h-9 w-full"><SelectValue :placeholder="t('admin.userPrices.skuAll')" /></SelectTrigger>
                 <SelectContent>
@@ -424,7 +427,7 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.userPrices.userPrice') }}
                 <span v-if="selectedBasePrice !== null" class="ml-2 font-normal">
                   {{ t('admin.userPrices.currentBase', { price: formatPrice(selectedBasePrice) }) }}
@@ -435,8 +438,8 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
           </template>
 
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="showModal = false">{{ t('admin.common.cancel') }}</Button>
-            <Button type="button" :disabled="submitting || !editingProduct" @click="savePrice">
+            <Button type="button" variant="outline" class="rounded-none" @click="showModal = false">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" class="mx-action" :disabled="submitting || !editingProduct" @click="savePrice">
               {{ submitting ? t('admin.userPrices.saving') : t('admin.userPrices.save') }}
             </Button>
           </div>
@@ -445,3 +448,19 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

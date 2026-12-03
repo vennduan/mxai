@@ -5,13 +5,13 @@
         <RouterLink to="/" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary">
           <ArrowLeft class="h-4 w-4" /> {{ t('auth.login.backHome') }}
         </RouterLink>
-        <Badge variant="neutral" size="sm" class="rounded-full">{{ t('auth.forgot.title') }}</Badge>
+        <Badge variant="neutral" size="sm">{{ t('auth.forgot.title') }}</Badge>
       </div>
 
-      <Card class="p-7 shadow-[var(--shadow-lg)] sm:p-9">
+      <Card class="mx-corner p-7 sm:p-9">
         <div class="mb-7 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">{{ brandSiteName }}</p>
-          <h1 class="mt-3 text-3xl font-extrabold">{{ t('auth.forgot.title') }}</h1>
+          <p class="mx-label">{{ brandSiteName }}</p>
+          <h1 class="mt-3 text-[30px] font-extrabold tracking-[-0.02em]">{{ t('auth.forgot.title') }}</h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.forgot.subtitle') }}</p>
         </div>
 
@@ -25,7 +25,7 @@
         <form v-else class="grid gap-[18px]" @submit.prevent="handleReset">
           <!-- 邮箱 -->
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <Mail class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.forgot.emailLabel') }}
             </label>
             <Input v-model="email" type="email" required class="h-11" :placeholder="t('auth.forgot.emailPlaceholder')" />
@@ -33,7 +33,7 @@
 
           <!-- 图形验证 -->
           <div v-if="sendCodeCaptchaEnabled">
-            <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.common.captchaLabel') }}
             </label>
             <ImageCaptcha
@@ -53,12 +53,12 @@
 
           <!-- 验证码 -->
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.forgot.codeLabel') }}
             </label>
             <div class="flex gap-2.5">
               <Input v-model="code" type="text" required class="h-11 min-w-0 flex-1" :placeholder="t('auth.forgot.codePlaceholder')" />
-              <Button type="button" variant="secondary" class="h-11 shrink-0 whitespace-nowrap rounded-full px-5" :disabled="sending || countdown > 0" @click="handleSendCode">
+              <Button type="button" variant="secondary" class="h-11 shrink-0 whitespace-nowrap px-5" :disabled="sending || countdown > 0" @click="handleSendCode">
                 {{ countdown > 0 ? t('auth.common.countdown', { seconds: countdown }) : t('auth.common.sendCode') }}
               </Button>
             </div>
@@ -66,17 +66,17 @@
 
           <!-- 新密码 -->
           <div>
-            <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <KeyRound class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.forgot.newPasswordLabel') }}
             </label>
             <Input v-model="newPassword" type="password" required class="h-11" :placeholder="t('auth.forgot.newPasswordPlaceholder')" />
           </div>
 
-          <Alert v-if="error" variant="destructive" class="text-center">
+          <Alert v-if="error" variant="destructive" class="text-center font-mono text-[12px]">
             <AlertDescription>{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full rounded-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             <RotateCw v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.forgot.submitting') : t('auth.forgot.submit') }}
           </Button>

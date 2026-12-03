@@ -280,7 +280,7 @@ defineExpose({ openPicker })
   <!-- ═══ Trigger Area ═══ -->
   <div
     v-if="!dialogOnly"
-    class="relative rounded-xl border-2 border-dashed transition-colors"
+    class="relative rounded-md border-2 border-dashed transition-colors"
     :class="[
       isDragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40',
       uploading ? 'pointer-events-none' : 'cursor-pointer',
@@ -298,7 +298,7 @@ defineExpose({ openPicker })
         <div
           v-for="img in currentImages"
           :key="img"
-          class="group relative overflow-hidden rounded-lg border border-border bg-muted"
+          class="group relative overflow-hidden rounded-md border border-border bg-muted"
           :class="multiple ? 'h-24 w-24' : 'h-36 w-full max-w-xs'"
         >
           <img :src="getImageUrl(img)" class="h-full w-full object-contain" />
@@ -306,14 +306,14 @@ defineExpose({ openPicker })
           <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
-              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-white"
+              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-white"
               @click.stop="openPicker"
             >
               {{ t('admin.mediaPicker.changeImage') }}
             </button>
             <button
               type="button"
-              class="rounded-md bg-destructive/90 px-2.5 py-1 text-[11px] font-medium text-destructive-foreground shadow-sm hover:bg-destructive"
+              class="rounded-md bg-destructive/90 px-2.5 py-1 text-[11px] font-medium text-destructive-foreground hover:bg-destructive"
               @click.stop="removeImage(img)"
             >
               &times;
@@ -324,7 +324,7 @@ defineExpose({ openPicker })
         <button
           v-if="multiple"
           type="button"
-          class="flex h-24 w-24 items-center justify-center rounded-lg border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          class="flex h-24 w-24 items-center justify-center rounded-md border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
           @click.stop="triggerDirectUpload"
         >
           <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
@@ -334,7 +334,7 @@ defineExpose({ openPicker })
       <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           @click.stop="openPicker"
         >
           <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>
@@ -353,14 +353,14 @@ defineExpose({ openPicker })
 
     <!-- Empty state -->
     <div v-else class="flex flex-col items-center justify-center py-8 text-center">
-      <div class="mb-3 rounded-full bg-muted p-3">
+      <div class="mb-3 rounded-sm bg-muted p-3">
         <svg class="h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>
       </div>
       <p class="text-sm text-muted-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
       <div class="mt-3 flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           @click.stop="openPicker"
         >
           {{ t('admin.mediaPicker.selectFromLibrary') }}
@@ -369,7 +369,7 @@ defineExpose({ openPicker })
     </div>
 
     <!-- Upload overlay -->
-    <div v-if="uploading" class="absolute inset-0 flex items-center justify-center rounded-xl bg-background/80">
+    <div v-if="uploading" class="absolute inset-0 flex items-center justify-center rounded-md bg-background/80">
       <div class="h-6 w-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></div>
     </div>
   </div>
@@ -422,15 +422,15 @@ defineExpose({ openPicker })
           <div
             v-for="item in mediaItems"
             :key="item.id"
-            class="group cursor-pointer overflow-hidden rounded-lg border-2 transition-all"
-            :class="isSelected(item.path) ? 'border-primary shadow-sm shadow-primary/20' : 'border-transparent hover:border-primary/30'"
+            class="group cursor-pointer overflow-hidden rounded-md border-2 transition-all"
+            :class="isSelected(item.path) ? 'border-primary shadow-primary/20' : 'border-transparent hover:border-primary/30'"
             @click="toggleSelect(item.path)"
           >
             <div class="relative aspect-square overflow-hidden bg-muted">
               <img :src="getImageUrl(item.path)" :alt="item.name" class="h-full w-full object-contain transition-transform group-hover:scale-105" loading="lazy" />
               <!-- Check badge -->
               <Transition name="check">
-                <div v-if="isSelected(item.path)" class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground shadow">
+                <div v-if="isSelected(item.path)" class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-sm bg-primary text-[10px] text-primary-foreground">
                   &#10003;
                 </div>
               </Transition>
@@ -457,14 +457,14 @@ defineExpose({ openPicker })
       <!-- Upload tab -->
       <div v-if="activeTab === 'upload'" class="px-6 py-4">
         <div
-          class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed py-20 transition-colors"
+          class="flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed py-20 transition-colors"
           :class="isDialogDragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'"
           @click="triggerDialogUpload"
           @drop.prevent="handleDialogDrop"
           @dragover.prevent="isDialogDragOver = true"
           @dragleave="isDialogDragOver = false"
         >
-          <div class="mb-4 rounded-full bg-muted p-4">
+          <div class="mb-4 rounded-sm bg-muted p-4">
             <svg class="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
           </div>
           <p class="text-sm font-medium text-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>

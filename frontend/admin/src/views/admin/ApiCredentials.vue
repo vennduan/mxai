@@ -168,7 +168,10 @@ onMounted(() => fetchCredentials())
 <template>
   <div class="space-y-4 p-4 md:p-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-bold">{{ t('apiCredentials.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.apiCredentials') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('apiCredentials.title') }}</h1>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -205,7 +208,7 @@ onMounted(() => fetchCredentials())
             <TableHead class="min-w-[100px]">{{ t('apiCredentials.columns.apiKey') }}</TableHead>
             <TableHead class="min-w-[100px]">{{ t('apiCredentials.columns.status') }}</TableHead>
             <TableHead class="min-w-[90px]">{{ t('apiCredentials.columns.isActive') }}</TableHead>
-            <TableHead class="min-w-[100px]">{{ t('apiCredentials.columns.lastUsedAt') }}</TableHead>
+            <TableHead class="min-w-[100px] text-right">{{ t('apiCredentials.columns.lastUsedAt') }}</TableHead>
             <TableHead class="min-w-[100px]">{{ t('apiCredentials.columns.createdAt') }}</TableHead>
             <TableHead class="min-w-[160px]">{{ t('apiCredentials.columns.actions') }}</TableHead>
           </TableRow>
@@ -217,7 +220,7 @@ onMounted(() => fetchCredentials())
             </TableCell>
           </TableRow>
           <TableRow v-else-if="credentials.length === 0">
-            <TableCell :colspan="8" class="text-center py-8 text-muted-foreground">{{ t('apiCredentials.empty') }}</TableCell>
+            <TableCell :colspan="8" class="text-center py-8 text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('apiCredentials.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="cred in credentials" :key="cred.id">
             <TableCell><IdCell :value="cred.id" /></TableCell>
@@ -249,7 +252,7 @@ onMounted(() => fetchCredentials())
                 {{ cred.is_active ? 'ON' : 'OFF' }}
               </Badge>
             </TableCell>
-            <TableCell class="min-w-[100px] text-xs">{{ formatDate(cred.last_used_at) }}</TableCell>
+            <TableCell class="min-w-[100px] text-xs text-right font-mono tabular-nums">{{ formatDate(cred.last_used_at) }}</TableCell>
             <TableCell class="min-w-[100px] text-xs">{{ formatDate(cred.created_at) }}</TableCell>
             <TableCell class="min-w-[160px]">
               <div class="flex flex-wrap gap-1">
@@ -313,7 +316,7 @@ onMounted(() => fetchCredentials())
 
     <!-- Detail Dialog -->
     <Dialog v-model:open="showDetail">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('apiCredentials.detail.title') }}</DialogTitle>
         </DialogHeader>
@@ -352,7 +355,7 @@ onMounted(() => fetchCredentials())
 
     <!-- Reject Dialog -->
     <Dialog v-model:open="showReject">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('apiCredentials.reject.title') }}</DialogTitle>
         </DialogHeader>

@@ -437,21 +437,27 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.promotions.title') }}</h1>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openCreateModal">
-        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        {{ t('admin.promotions.create') }}
-      </Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.promotions') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.promotions.title') }}</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openCreateModal">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          {{ t('admin.promotions.create') }}
+        </Button>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-60">
           <Input
             v-model="filters.name"
+            class="rounded-none"
             :placeholder="t('admin.promotions.filterNamePlaceholder')"
             @keyup.enter="handleSearch"
           />
@@ -459,12 +465,13 @@ watch(
         <div class="flex w-full flex-col gap-2 md:w-72 sm:flex-row sm:items-center">
           <Input
             v-model="productKeyword"
+            class="rounded-none"
             :placeholder="t('admin.promotions.filterScopeSearchPlaceholder')"
             @keyup.enter="handleSearchProducts"
           />
           <Button
             size="sm"
-            class="w-full sm:w-auto"
+            class="w-full rounded-none sm:w-auto"
             variant="outline"
             :disabled="productOptionsLoading"
             @click="handleSearchProducts"
@@ -474,7 +481,7 @@ watch(
         </div>
         <div class="w-full md:w-60">
           <Select v-model="filters.scopeRefId" @update:modelValue="handleScopeFilterChange">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
               <SelectValue :placeholder="t('admin.promotions.filterScope')" />
             </SelectTrigger>
             <SelectContent>
@@ -487,7 +494,7 @@ watch(
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.isActive" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
             <SelectValue :placeholder="t('admin.promotions.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -498,20 +505,20 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[900px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.promotions.table.id') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.name') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.type') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.value') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.promotions.table.value') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.scope') }}</TableHead>
-            <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.promotions.table.minAmount') }}</TableHead>
+            <TableHead class="min-w-[100px] px-6 py-3 text-right">{{ t('admin.promotions.table.minAmount') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.period') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.promotions.table.status') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.promotions.table.action') }}</TableHead>
@@ -524,7 +531,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="promotions.length === 0">
-            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.promotions.empty') }}</TableCell>
+            <TableCell colspan="9" class="px-6 py-10 text-center"><span class="mx-label-dim">{{ t('admin.promotions.empty') }}</span></TableCell>
           </TableRow>
           <TableRow v-for="promo in promotions" :key="promo.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -534,26 +541,26 @@ watch(
               <div class="break-words font-medium text-foreground">{{ promo.name }}</div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">{{ discountTypeLabel(promo.type) }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-foreground font-mono">{{ promo.value }}</TableCell>
+            <TableCell class="min-w-[90px] px-6 py-4 text-right font-mono tabular-nums text-foreground">{{ promo.value }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
               <div class="break-words">{{ formatPromotionScope(promo.scope_ref_id) }}</div>
             </TableCell>
-            <TableCell class="min-w-[100px] px-6 py-4 text-xs text-muted-foreground">{{ promo.min_amount || '-' }}</TableCell>
+            <TableCell class="min-w-[100px] px-6 py-4 text-right font-mono tabular-nums text-muted-foreground">{{ promo.min_amount || '-' }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
               <div class="break-words">{{ t('admin.promotions.period.startsAt') }}：{{ formatDate(promo.starts_at) || '-' }}</div>
               <div class="break-words">{{ t('admin.promotions.period.endsAt') }}：{{ formatDate(promo.ends_at) || '-' }}</div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="promo.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
+                class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                :class="promo.is_active ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-muted/40 text-muted-foreground'"
               >
                 {{ promo.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
+                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(promo)">{{ t('admin.promotions.actions.delete') }}</Button>
               </div>
             </TableCell>
@@ -573,21 +580,21 @@ watch(
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ isEditing ? t('admin.promotions.modal.editTitle') : t('admin.promotions.modal.title') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.promotions.modal.editTitle') : t('admin.promotions.modal.title') }}</DialogTitle>
         </DialogHeader>
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.name') }} *</label>
-              <Input v-model="form.name" required :placeholder="t('admin.promotions.modal.namePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.name') }} *</label>
+              <Input v-model="form.name" required class="rounded-none" :placeholder="t('admin.promotions.modal.namePlaceholder')" />
               <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.type') }} *</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.type') }} *</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full">
+                <SelectTrigger class="h-9 w-full rounded-none">
                   <SelectValue :placeholder="t('admin.common.discountTypes.percent')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -598,13 +605,13 @@ watch(
               <p v-if="errors.type" class="text-xs text-destructive mt-1">{{ errors.type }}</p>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.value') }} *</label>
-              <Input v-model.number="form.value" type="number" step="0.01" required placeholder="10" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.value') }} *</label>
+              <Input v-model.number="form.value" type="number" step="0.01" required class="rounded-none" placeholder="10" />
               <p v-if="errors.value" class="text-xs text-destructive mt-1">{{ errors.value }}</p>
               <p class="mt-1 text-[11px] leading-5 text-muted-foreground">{{ promotionValueHint }}</p>
               <div
                 v-if="fixedDiscountRisk"
-                class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800"
+                class="mt-2 rounded-sm border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-5 text-warning"
               >
                 <div class="font-medium">{{ t('admin.promotions.modal.riskHintTitle') }}</div>
                 <div class="mt-1">
@@ -614,16 +621,17 @@ watch(
               </div>
             </div>
             <div class="md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.scope') }} *</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.scope') }} *</label>
               <div class="space-y-2">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <Input
                     v-model="productKeyword"
+                    class="rounded-none"
                     :placeholder="t('admin.promotions.modal.scopeSearchPlaceholder')"
                     @keyup.enter="handleSearchProducts"
                   />
                   <Button
-                    class="w-full sm:w-auto"
+                    class="w-full rounded-none sm:w-auto"
                     type="button"
                     size="sm"
                     variant="outline"
@@ -634,7 +642,7 @@ watch(
                   </Button>
                 </div>
                 <Select v-model="modalScopeValue" @update:modelValue="handleModalScopeChange">
-                  <SelectTrigger class="h-9 w-full">
+                  <SelectTrigger class="h-9 w-full rounded-none">
                     <SelectValue :placeholder="t('admin.promotions.modal.scopePlaceholder')" />
                   </SelectTrigger>
                   <SelectContent>
@@ -647,17 +655,17 @@ watch(
               </div>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.minAmount') }}</label>
-              <Input v-model.number="form.min_amount" type="number" step="0.01" placeholder="0" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.minAmount') }}</label>
+              <Input v-model.number="form.min_amount" type="number" step="0.01" class="rounded-none" placeholder="0" />
               <p class="mt-1 text-[11px] leading-5 text-muted-foreground">{{ t('admin.promotions.modal.minAmountHint') }}</p>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.startsAt') }}</label>
-              <Input v-model="form.starts_at" type="datetime-local" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.startsAt') }}</label>
+              <Input v-model="form.starts_at" type="datetime-local" class="rounded-none" />
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.endsAt') }}</label>
-              <Input v-model="form.ends_at" type="datetime-local" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.endsAt') }}</label>
+              <Input v-model="form.ends_at" type="datetime-local" class="rounded-none" />
             </div>
             <div class="flex flex-col gap-2 md:col-span-2 sm:flex-row sm:items-center">
               <Switch v-model="form.is_active" />
@@ -665,16 +673,32 @@ watch(
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {{ error }}
           </div>
 
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button class="w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
+            <Button class="w-full rounded-none sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
           </div>
         </form>
       </DialogScrollContent>
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

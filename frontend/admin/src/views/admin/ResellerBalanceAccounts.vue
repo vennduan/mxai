@@ -103,11 +103,11 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_BALANCE_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_BALANCE_STATUS_NEGATIVE) return 'border-red-200 bg-red-50 text-red-700'
-  if (status === RESELLER_BALANCE_STATUS_FROZEN_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_BALANCE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_BALANCE_STATUS_NORMAL) return 'border-success/30 bg-success/10 text-success'
+  if (status === RESELLER_BALANCE_STATUS_NEGATIVE) return 'border-destructive/30 bg-destructive/10 text-destructive'
+  if (status === RESELLER_BALANCE_STATUS_FROZEN_REVIEW) return 'border-warning/30 bg-warning/10 text-warning'
+  if (status === RESELLER_BALANCE_STATUS_DISABLED) return 'border-border bg-muted/40 text-muted-foreground'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const isNegative = (value: number | string | undefined) => Number(value || 0) > 0
@@ -121,24 +121,27 @@ onMounted(() => {
 <template>
   <ComplianceGuardWrapper>
     <div class="space-y-6">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 class="text-2xl font-semibold">{{ t('admin.resellerBalanceAccounts.title') }}</h1>
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="space-y-1.5">
+          <div class="mx-label">{{ t('admin.navItems.resellerBalanceAccounts') }}</div>
+          <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerBalanceAccounts.title') }}</h1>
+        </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div class="mx-panel p-4">
         <div class="flex flex-wrap items-center gap-3">
           <div class="w-full md:w-56">
-            <Input v-model="filters.keyword" :placeholder="t('admin.resellerBalanceAccounts.filters.keyword')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.keyword" :placeholder="t('admin.resellerBalanceAccounts.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerBalanceAccounts.filters.resellerId')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerBalanceAccounts.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-32">
-            <Input v-model="filters.userId" :placeholder="t('admin.resellerBalanceAccounts.filters.userId')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.userId" :placeholder="t('admin.resellerBalanceAccounts.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">
-              <SelectTrigger class="h-9 w-full">
+              <SelectTrigger class="rounded-none h-9 w-full">
                 <SelectValue :placeholder="t('admin.resellerBalanceAccounts.filters.statusAll')" />
               </SelectTrigger>
               <SelectContent>
@@ -151,20 +154,20 @@ onMounted(() => {
             </Select>
           </div>
           <div class="flex-1"></div>
-          <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+          <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card overflow-x-auto">
+      <div class="mx-panel overflow-x-auto">
         <Table class="min-w-[980px]">
-          <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+          <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             <TableRow>
               <TableHead class="px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.id') }}</TableHead>
               <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.reseller') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.currency') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.available') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.locked') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.negative') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerBalanceAccounts.table.available') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerBalanceAccounts.table.locked') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerBalanceAccounts.table.negative') }}</TableHead>
               <TableHead class="min-w-[110px] px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.status') }}</TableHead>
               <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.lastLedger') }}</TableHead>
               <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.resellerBalanceAccounts.table.updatedAt') }}</TableHead>
@@ -177,7 +180,9 @@ onMounted(() => {
               </TableCell>
             </TableRow>
             <TableRow v-else-if="rows.length === 0">
-              <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.resellerBalanceAccounts.empty') }}</TableCell>
+              <TableCell colspan="9" class="px-6 py-10 text-center">
+                <span class="mx-label-dim">{{ t('admin.resellerBalanceAccounts.empty') }}</span>
+              </TableCell>
             </TableRow>
             <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
               <TableCell class="px-6 py-4">
@@ -200,14 +205,14 @@ onMounted(() => {
                   <span class="ml-1 font-mono text-muted-foreground">/ R#{{ item.reseller_id }}</span>
                 </div>
               </TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ item.currency || '-' }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.available_amount_cache || '0.00' }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.locked_amount_cache || '0.00' }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs" :class="isNegative(item.negative_amount_cache) ? 'text-destructive' : 'text-foreground'">
+              <TableCell class="px-6 py-4 font-mono text-xs tabular-nums text-muted-foreground">{{ item.currency || '-' }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums text-foreground">{{ item.available_amount_cache || '0.00' }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums text-foreground">{{ item.locked_amount_cache || '0.00' }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums" :class="isNegative(item.negative_amount_cache) ? 'text-destructive' : 'text-foreground'">
                 {{ item.negative_amount_cache || '0.00' }}
               </TableCell>
               <TableCell class="min-w-[110px] px-6 py-4 text-xs">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.status)">
                   {{ statusLabel(item.status) }}
                 </span>
               </TableCell>
@@ -233,3 +238,19 @@ onMounted(() => {
     </div>
   </ComplianceGuardWrapper>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

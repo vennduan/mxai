@@ -104,7 +104,8 @@
     "terms": "服務條款",
     "privacy": "隱私政策",
     "email": "信箱",
-    "supportUrl": "線上客服"
+    "supportUrl": "線上客服",
+    "systemStatus": "系統在線"
   },
   "notFoundPage": {
     "title": "頁面不存在",
@@ -188,7 +189,8 @@
     "promotionBadge": "有活動",
     "searchBoxPlaceholder": "搜尋商品名稱或關鍵詞...",
     "viewDetails": "查看詳情",
-    "quickBuy": "購買"
+    "quickBuy": "購買",
+    "catalog": "商品目錄"
   },
   "productDetail": {
     "description": "商品描述",

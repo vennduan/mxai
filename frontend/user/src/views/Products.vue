@@ -2,11 +2,13 @@
   <div class="products-page min-h-screen bg-background text-foreground pt-20 pb-16">
     <div class="container mx-auto px-4">
       <!-- Page Header -->
-      <div class="mb-12 mt-12 text-center">
-        <h1 class="text-4xl md:text-5xl font-black mb-4 tracking-tight text-foreground">{{ t('nav.products') }}</h1>
-        <p class="text-muted-foreground max-w-2xl mx-auto text-lg border-b pb-8">
+      <div class="mb-10 mt-12">
+        <div class="mx-label mb-2">{{ t('products.catalog') }}</div>
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground">{{ t('nav.products') }}</h1>
+        <p class="mt-3 max-w-2xl text-sm text-muted-foreground">
           {{ t('products.subtitle') }}
         </p>
+        <hr class="mx-divider mt-6" />
       </div>
 
       <div class="flex flex-col lg:flex-row gap-8">
@@ -29,20 +31,20 @@
           <!-- Loading Skeleton -->
           <div v-if="loading" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4">
             <div v-for="i in 6" :key="i"
-              class="rounded-2xl border bg-card overflow-hidden flex flex-col">
+              class="rounded-sm border border-border bg-card overflow-hidden flex flex-col">
               <div class="h-36 md:h-56 theme-skeleton"></div>
               <div class="p-3 md:p-5 space-y-3">
-                <div class="h-3 w-16 rounded theme-skeleton"></div>
-                <div class="h-5 w-3/4 rounded theme-skeleton"></div>
+                <div class="h-3 w-16 theme-skeleton"></div>
+                <div class="h-5 w-3/4 theme-skeleton"></div>
                 <div class="flex gap-2">
-                  <div class="h-5 w-14 rounded-full theme-skeleton"></div>
-                  <div class="h-5 w-14 rounded-full theme-skeleton"></div>
+                  <div class="h-5 w-14 theme-skeleton"></div>
+                  <div class="h-5 w-14 theme-skeleton"></div>
                 </div>
-                <div class="h-3 w-full rounded theme-skeleton"></div>
-                <div class="h-3 w-2/3 rounded theme-skeleton"></div>
-                <div class="border-t pt-3 flex justify-between items-center">
-                  <div class="h-6 w-20 rounded theme-skeleton"></div>
-                  <div class="h-4 w-16 rounded theme-skeleton"></div>
+                <div class="h-3 w-full theme-skeleton"></div>
+                <div class="h-3 w-2/3 theme-skeleton"></div>
+                <div class="border-t border-border pt-3 flex justify-between items-center">
+                  <div class="h-6 w-20 theme-skeleton"></div>
+                  <div class="h-4 w-16 theme-skeleton"></div>
                 </div>
               </div>
             </div>
@@ -80,7 +82,7 @@
             :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
           >
             <template v-if="searchQuery || selectedCategory" #action>
-              <Button variant="secondary" @click="clearSearch(); selectCategory(null)">
+              <Button variant="outline" @click="clearSearch(); selectCategory(null)">
                 {{ t('products.clearFilters') }}
               </Button>
             </template>

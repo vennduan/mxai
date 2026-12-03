@@ -72,11 +72,11 @@ defineExpose({
         v-if="imageBase64"
         :src="imageBase64"
         alt="captcha"
-        class="h-10 rounded-md border border-border bg-muted/30"
+        class="h-10 rounded-sm border border-border bg-muted/30"
       />
       <button
         type="button"
-        class="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        class="mx-label-dim underline underline-offset-2 transition-colors hover:text-primary"
         :disabled="disabled || loading"
         @click="refresh()"
       >
@@ -86,7 +86,7 @@ defineExpose({
     <input
       v-model="captchaCode"
       type="text"
-      class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+      class="h-10 w-full rounded-sm border border-input bg-background px-3 text-sm focus-visible:border-primary"
       placeholder="请输入图片验证码"
       :disabled="disabled"
       autocomplete="off"

@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router'
 import { adminAPI } from '@/api/admin'
 import type { AdminTelegramBroadcastUser } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -211,63 +210,64 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 class="text-2xl font-bold tracking-tight">{{ t('telegramBot.broadcasts.createTitle') }}</h2>
-        <p class="text-muted-foreground">{{ t('telegramBot.broadcasts.createSubtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.telegramBotBroadcasts') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.broadcasts.createTitle') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.createSubtitle') }}</p>
       </div>
-      <Button variant="outline" class="w-full sm:w-auto" as-child>
+      <Button variant="outline" class="w-full rounded-none sm:w-auto" as-child>
         <RouterLink to="/telegram-bot/broadcasts">
           {{ t('telegramBot.broadcasts.backToList') }}
         </RouterLink>
       </Button>
     </div>
 
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('telegramBot.broadcasts.basicInfo') }}</CardTitle>
-        <CardDescription>{{ t('telegramBot.broadcasts.basicInfoDesc') }}</CardDescription>
-      </CardHeader>
-      <CardContent class="space-y-4">
+    <div class="mx-panel">
+      <div class="space-y-1 border-b border-border p-5">
+        <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.broadcasts.basicInfo') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.basicInfoDesc') }}</p>
+      </div>
+      <div class="space-y-4 p-5">
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.broadcasts.fieldTitle') }}</Label>
-          <Input v-model="form.title" :placeholder="t('telegramBot.broadcasts.fieldTitlePlaceholder')" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldTitle') }}</Label>
+          <Input v-model="form.title" class="rounded-none" :placeholder="t('telegramBot.broadcasts.fieldTitlePlaceholder')" />
         </div>
 
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.broadcasts.fieldRecipientType') }}</Label>
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldRecipientType') }}</Label>
           <div class="grid gap-3 md:grid-cols-2">
             <button
               type="button"
-              class="rounded-lg border p-4 text-left transition-colors"
-              :class="form.recipient_type === 'all' ? 'border-primary bg-primary/5' : 'border-border'"
+              class="rounded-sm border p-4 text-left transition-colors"
+              :class="form.recipient_type === 'all' ? 'border-primary/60 bg-primary/10' : 'border-border hover:border-primary/40'"
               @click="form.recipient_type = 'all'"
             >
-              <div class="font-medium">{{ t('telegramBot.broadcasts.recipientTypeAll') }}</div>
-              <div class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.recipientTypeAllDesc') }}</div>
+              <div class="font-mono text-sm uppercase tracking-wider text-foreground">{{ t('telegramBot.broadcasts.recipientTypeAll') }}</div>
+              <div class="mt-1 text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.recipientTypeAllDesc') }}</div>
             </button>
             <button
               type="button"
-              class="rounded-lg border p-4 text-left transition-colors"
-              :class="form.recipient_type === 'specific' ? 'border-primary bg-primary/5' : 'border-border'"
+              class="rounded-sm border p-4 text-left transition-colors"
+              :class="form.recipient_type === 'specific' ? 'border-primary/60 bg-primary/10' : 'border-border hover:border-primary/40'"
               @click="form.recipient_type = 'specific'"
             >
-              <div class="font-medium">{{ t('telegramBot.broadcasts.recipientTypeSpecific') }}</div>
-              <div class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.recipientTypeSpecificDesc') }}</div>
+              <div class="font-mono text-sm uppercase tracking-wider text-foreground">{{ t('telegramBot.broadcasts.recipientTypeSpecific') }}</div>
+              <div class="mt-1 text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.recipientTypeSpecificDesc') }}</div>
             </button>
           </div>
         </div>
 
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.broadcasts.fieldAttachment') }}</Label>
-          <div class="rounded-lg border border-dashed p-4">
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldAttachment') }}</Label>
+          <div class="rounded-sm border border-dashed border-border p-4">
             <div v-if="form.attachment_url" class="flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1">
-                <div class="font-medium">{{ form.attachment_name || t('telegramBot.broadcasts.attachmentUploaded') }}</div>
-                <div class="break-all text-xs text-muted-foreground">{{ form.attachment_url }}</div>
+                <div class="font-mono text-sm text-foreground">{{ form.attachment_name || t('telegramBot.broadcasts.attachmentUploaded') }}</div>
+                <div class="break-all font-mono text-xs text-muted-foreground">{{ form.attachment_url }}</div>
               </div>
-              <Button variant="outline" size="sm" @click="clearAttachment">
-                <Trash2 class="h-4 w-4 mr-2" />
+              <Button variant="outline" size="sm" class="rounded-none" @click="clearAttachment">
+                <Trash2 class="mr-2 h-4 w-4" />
                 {{ t('telegramBot.broadcasts.removeAttachment') }}
               </Button>
             </div>
@@ -277,8 +277,8 @@ onMounted(() => {
                 :disabled="uploading"
                 @change="handleAttachmentChange"
               />
-              <Button variant="outline" type="button" @click="mediaPickerRef?.openPicker()">
-                <ImageIcon class="h-4 w-4 mr-2" />
+              <Button variant="outline" type="button" class="rounded-none" @click="mediaPickerRef?.openPicker()">
+                <ImageIcon class="mr-2 h-4 w-4" />
                 {{ t('admin.mediaPicker.selectFromLibrary') }}
               </Button>
               <MediaPicker ref="mediaPickerRef" :model-value="mediaPickerValue" scene="telegram" dialog-only @update:model-value="handleMediaSelected" />
@@ -288,47 +288,45 @@ onMounted(() => {
         </div>
 
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.broadcasts.fieldMessageHtml') }}</Label>
-          <Textarea v-model="form.message_html" :placeholder="t('telegramBot.broadcasts.fieldMessageHtmlPlaceholder')" rows="8" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldMessageHtml') }}</Label>
+          <Textarea v-model="form.message_html" class="rounded-none font-mono text-sm" :placeholder="t('telegramBot.broadcasts.fieldMessageHtmlPlaceholder')" rows="8" />
           <p class="text-xs text-muted-foreground">{{ t('telegramBot.broadcasts.htmlHint') }}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
 
-    <Card v-if="form.recipient_type === 'specific'">
-      <CardHeader>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{{ t('telegramBot.broadcasts.userSelectorTitle') }}</CardTitle>
-            <CardDescription>{{ t('telegramBot.broadcasts.userSelectorDesc') }}</CardDescription>
-          </div>
-          <div class="flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-sm">
-            <Users class="h-4 w-4" />
-            {{ t('telegramBot.broadcasts.selectedCount', { count: selectedCount }) }}
-          </div>
+    <div v-if="form.recipient_type === 'specific'" class="mx-panel">
+      <div class="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.broadcasts.userSelectorTitle') }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.userSelectorDesc') }}</p>
         </div>
-      </CardHeader>
-      <CardContent class="space-y-4">
+        <div class="flex w-fit items-center gap-2 rounded-sm border border-primary/40 bg-primary/10 px-3 py-1 font-mono text-xs uppercase tracking-wider text-primary">
+          <Users class="h-4 w-4" />
+          {{ t('telegramBot.broadcasts.selectedCount', { count: selectedCount }) }}
+        </div>
+      </div>
+      <div class="space-y-4 p-5">
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Input v-model="filters.keyword" :placeholder="t('telegramBot.broadcasts.filterKeyword')" />
-          <Input v-model="filters.display_name" :placeholder="t('telegramBot.broadcasts.filterDisplayName')" />
-          <Input v-model="filters.telegram_username" :placeholder="t('telegramBot.broadcasts.filterTelegramUsername')" />
-          <Input v-model="filters.telegram_user_id" :placeholder="t('telegramBot.broadcasts.filterTelegramUserId')" />
-          <Input v-model="filters.created_from" type="datetime-local" />
-          <Input v-model="filters.created_to" type="datetime-local" />
+          <Input v-model="filters.keyword" class="rounded-none" :placeholder="t('telegramBot.broadcasts.filterKeyword')" />
+          <Input v-model="filters.display_name" class="rounded-none" :placeholder="t('telegramBot.broadcasts.filterDisplayName')" />
+          <Input v-model="filters.telegram_username" class="rounded-none font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUsername')" />
+          <Input v-model="filters.telegram_user_id" class="rounded-none font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUserId')" />
+          <Input v-model="filters.created_from" type="datetime-local" class="rounded-none font-mono text-xs" />
+          <Input v-model="filters.created_to" type="datetime-local" class="rounded-none font-mono text-xs" />
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <Button variant="outline" :disabled="loadingUsers" @click="fetchUsers(1)">
-            <Search class="h-4 w-4 mr-2" />
+          <Button variant="outline" class="rounded-none" :disabled="loadingUsers" @click="fetchUsers(1)">
+            <Search class="mr-2 h-4 w-4" />
             {{ t('telegramBot.broadcasts.searchUsers') }}
           </Button>
-          <Button variant="outline" :disabled="loadingUsers" @click="resetFilters">
+          <Button variant="outline" class="rounded-none" :disabled="loadingUsers" @click="resetFilters">
             {{ t('telegramBot.broadcasts.resetFilters') }}
           </Button>
         </div>
 
-        <div class="rounded-lg border overflow-x-auto">
+        <div class="overflow-x-auto rounded-sm border border-border">
           <Table class="min-w-[920px]">
             <TableHeader>
               <TableRow>
@@ -344,13 +342,13 @@ onMounted(() => {
             </TableHeader>
             <TableBody>
               <TableRow v-if="loadingUsers">
-                <TableCell :colspan="6" class="py-8 text-center text-muted-foreground">
-                  <Loader2 class="mx-auto h-5 w-5 animate-spin" />
+                <TableCell :colspan="6" class="py-8 text-center">
+                  <Loader2 class="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
                 </TableCell>
               </TableRow>
               <TableRow v-else-if="users.length === 0">
-                <TableCell :colspan="6" class="py-8 text-center text-muted-foreground">
-                  {{ t('telegramBot.broadcasts.userEmpty') }}
+                <TableCell :colspan="6" class="px-6 py-10 text-center">
+                  <span class="mx-label-dim">{{ t('telegramBot.broadcasts.userEmpty') }}</span>
                 </TableCell>
               </TableRow>
               <TableRow v-for="item in users" :key="item.user_id">
@@ -364,39 +362,54 @@ onMounted(() => {
                   <div class="break-words">{{ item.display_name || '-' }}</div>
                 </TableCell>
                 <TableCell class="min-w-[180px]">
-                  <div class="break-all">{{ item.telegram_username ? `@${item.telegram_username}` : '-' }}</div>
+                  <div class="break-all font-mono text-xs">{{ item.telegram_username ? `@${item.telegram_username}` : '-' }}</div>
                 </TableCell>
                 <TableCell class="min-w-[180px] font-mono text-xs">
                   <div class="break-all">{{ item.telegram_user_id }}</div>
                 </TableCell>
                 <TableCell class="min-w-[220px]">
-                  <div class="break-all">{{ item.user_email || '-' }}</div>
+                  <div class="break-all font-mono text-xs">{{ item.user_email || '-' }}</div>
                 </TableCell>
-                <TableCell class="min-w-[180px]">{{ formatDate(item.bound_at) || '-' }}</TableCell>
+                <TableCell class="min-w-[180px] font-mono text-xs text-muted-foreground">{{ formatDate(item.bound_at) || '-' }}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="fetchUsers(pagination.page - 1)">
+          <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page <= 1" @click="fetchUsers(pagination.page - 1)">
             {{ t('telegramBot.broadcasts.prevPage') }}
           </Button>
-          <span class="text-sm text-muted-foreground">
+          <span class="mx-label-dim">
             {{ t('telegramBot.broadcasts.pageSummary', { page: pagination.page, total: pagination.total_page }) }}
           </span>
-          <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.total_page" @click="fetchUsers(pagination.page + 1)">
+          <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page >= pagination.total_page" @click="fetchUsers(pagination.page + 1)">
             {{ t('telegramBot.broadcasts.nextPage') }}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
 
     <div class="flex justify-end">
-      <Button class="w-full sm:w-auto" :disabled="submitting || uploading" @click="handleSubmit">
-        <Send class="h-4 w-4 mr-2" />
+      <Button class="w-full rounded-none sm:w-auto" :disabled="submitting || uploading" @click="handleSubmit">
+        <Send class="mr-2 h-4 w-4" />
         {{ submitting ? t('admin.common.loading') : t('telegramBot.broadcasts.submit') }}
       </Button>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

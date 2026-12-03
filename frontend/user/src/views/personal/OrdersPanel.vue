@@ -2,29 +2,29 @@
   <div class="space-y-4">
     <PanelHeading :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
       <template #actions>
-        <Badge variant="neutral" size="sm" class="rounded-full">
+        <Badge variant="neutral" size="sm">
           {{ t('orders.pageInfo', { page: activePagination.page, total: activePagination.total_page }) }}
         </Badge>
-        <Button as-child variant="ghost" size="sm" class="rounded-full">
+        <Button as-child variant="ghost" size="sm" class="font-mono text-[11px] uppercase tracking-[0.12em]">
           <router-link to="/products">{{ t('orders.continueShopping') }}</router-link>
         </Button>
       </template>
     </PanelHeading>
 
     <!-- Tab 切换 -->
-    <div class="flex rounded-xl border bg-card overflow-hidden">
+    <div class="flex rounded-sm border border-border bg-card overflow-hidden">
       <button
         type="button"
-        class="flex-1 py-3 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'product' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="flex-1 py-3 text-center font-mono text-[11px] uppercase tracking-[0.14em] transition-colors"
+        :class="activeTab === 'product' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
         @click="switchTab('product')"
       >
         {{ t('orders.tabs.product') }}
       </button>
       <button
         type="button"
-        class="flex-1 py-3 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'recharge' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="flex-1 border-l border-border py-3 text-center font-mono text-[11px] uppercase tracking-[0.14em] transition-colors"
+        :class="activeTab === 'recharge' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
         @click="switchTab('recharge')"
       >
         {{ t('orders.tabs.recharge') }}
@@ -40,24 +40,24 @@
         <StatCard :label="t('orders.stats.finished')" :value="finishedCount" :icon="CheckCircle2" tone="success" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div class="mx-panel p-4">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.keyword') }}</Label>
+            <Label class="mx-label-dim mb-1 block">{{ t('orders.filters.keyword') }}</Label>
             <Input
               v-model="orderFilters.orderNo"
               type="text"
               :placeholder="t('orders.filters.orderNoPlaceholder')"
-              class="h-11"
+              class="h-11 font-mono"
               @input="handleOrderNoInput"
               @keyup.enter="applyOrderFilters"
             />
           </div>
 
           <div class="w-full lg:w-56">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.status') }}</Label>
+            <Label class="mx-label-dim mb-1 block">{{ t('orders.filters.status') }}</Label>
             <Select v-model="orderStatusProxy">
-              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="h-11 w-full rounded-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="item in orderStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
                   {{ item.label }}
@@ -67,7 +67,7 @@
           </div>
 
           <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <Button type="button" class="h-11 font-bold" @click="applyOrderFilters">
+            <Button type="button" class="mx-action h-11 font-bold" @click="applyOrderFilters">
               {{ t('orders.filters.search') }}
             </Button>
             <Button type="button" variant="outline" class="h-11 font-semibold" @click="resetOrderFilters">
@@ -79,13 +79,13 @@
           </div>
         </div>
 
-        <div v-if="hasOrderActiveFilters" class="mt-3 text-xs text-muted-foreground">
+        <div v-if="hasOrderActiveFilters" class="mt-3 font-mono text-[11px] tracking-tight text-muted-foreground">
           {{ t('orders.filters.current', { orderNo: orderFilters.orderNo || t('orders.filters.any'), status: currentOrderStatusLabel }) }}
         </div>
       </div>
 
       <div v-if="orderLoading" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
+        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-sm border bg-muted"></div>
       </div>
 
       <EmptyState
@@ -100,7 +100,7 @@
         <div
           v-for="order in orders"
           :key="order.order_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+          class="mx-panel p-6 transition-colors hover:border-primary/40"
         >
           <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -114,7 +114,7 @@
                   {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
                 </Badge>
               </div>
-              <div class="mt-2 text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</div>
+              <div class="mt-2 font-mono text-xs tabular-nums text-muted-foreground">{{ formatDate(order.created_at) }}</div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -124,7 +124,7 @@
               <Button as-child variant="outline" size="sm">
                 <router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</router-link>
               </Button>
-              <Button v-if="order.status === 'pending_payment'" as-child size="sm">
+              <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="mx-action">
                 <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</router-link>
               </Button>
             </div>
@@ -149,24 +149,24 @@
         <StatCard :label="t('orders.stats.pendingPayment')" :value="rechargePendingCount" :icon="Clock" tone="warning" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div class="mx-panel p-4">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.rechargeFilters.keyword') }}</Label>
+            <Label class="mx-label-dim mb-1 block">{{ t('orders.rechargeFilters.keyword') }}</Label>
             <Input
               v-model="rechargeFilters.rechargeNo"
               type="text"
               :placeholder="t('orders.rechargeFilters.rechargeNoPlaceholder')"
-              class="h-11"
+              class="h-11 font-mono"
               @input="handleRechargeNoInput"
               @keyup.enter="applyRechargeFilters"
             />
           </div>
 
           <div class="w-full lg:w-56">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.status') }}</Label>
+            <Label class="mx-label-dim mb-1 block">{{ t('orders.filters.status') }}</Label>
             <Select v-model="rechargeStatusProxy">
-              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="h-11 w-full rounded-sm"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="item in rechargeStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
                   {{ item.label }}
@@ -176,7 +176,7 @@
           </div>
 
           <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <Button type="button" class="h-11 font-bold" @click="applyRechargeFilters">
+            <Button type="button" class="mx-action h-11 font-bold" @click="applyRechargeFilters">
               {{ t('orders.filters.search') }}
             </Button>
             <Button type="button" variant="outline" class="h-11 font-semibold" @click="resetRechargeFilters">
@@ -190,7 +190,7 @@
       </div>
 
       <div v-if="rechargeLoading" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
+        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-sm border bg-muted"></div>
       </div>
 
       <EmptyState
@@ -205,13 +205,13 @@
         <div
           v-for="ro in rechargeOrders"
           :key="ro.recharge_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+          class="mx-panel p-6 transition-colors hover:border-primary/40"
         >
           <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <div class="text-xs uppercase tracking-[0.16em] text-muted-foreground">{{ t('personalCenter.wallet.rechargeNoLabel') }}：{{ ro.recharge_no }}</div>
-              <div class="mt-2 text-lg font-bold text-foreground">{{ formatMoney(ro.amount, ro.currency) }}</div>
-              <div class="mt-2 text-xs text-muted-foreground">{{ formatDate(ro.created_at) }}</div>
+              <div class="font-mono text-xs text-muted-foreground">{{ t('personalCenter.wallet.rechargeNoLabel') }}：{{ ro.recharge_no }}</div>
+              <div class="mx-stat-value mt-2 text-lg font-bold text-foreground">{{ formatMoney(ro.amount, ro.currency) }}</div>
+              <div class="mt-2 font-mono text-xs tabular-nums text-muted-foreground">{{ formatDate(ro.created_at) }}</div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -221,7 +221,7 @@
               <Button as-child variant="outline" size="sm">
                 <router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.viewDetails') }}</router-link>
               </Button>
-              <Button v-if="ro.status === 'pending'" as-child size="sm">
+              <Button v-if="ro.status === 'pending'" as-child size="sm" class="mx-action">
                 <router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.payNow') }}</router-link>
               </Button>
             </div>

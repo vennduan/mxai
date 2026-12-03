@@ -2,7 +2,6 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTelegramBotSettings } from '@/composables/useTelegramBotSettings'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -30,24 +29,25 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h2 class="text-2xl font-bold tracking-tight">{{ t('telegramBot.settings.title') }}</h2>
-        <p class="text-muted-foreground">{{ t('telegramBot.settings.subtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.telegramBotSettings') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.settings.title') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('telegramBot.settings.subtitle') }}</p>
       </div>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-1">
+        <div class="flex max-w-full overflow-x-auto rounded-sm border border-border bg-card p-1">
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-            :class="currentLang === lang.code ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
+            class="shrink-0 rounded-sm border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors"
+            :class="currentLang === lang.code ? 'border-primary/40 bg-primary/10 text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
             {{ lang.name }}
           </button>
         </div>
-        <Button class="w-full sm:w-auto" :disabled="saving || loading" @click="saveConfig">
+        <Button class="w-full rounded-none sm:w-auto" :disabled="saving || loading" @click="saveConfig">
           <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           <Save v-else class="mr-2 h-4 w-4" />
           {{ t('telegramBot.settings.save') }}
@@ -55,21 +55,22 @@ onMounted(() => {
       </div>
     </div>
 
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('telegramBot.settings.globalTitle') }}</CardTitle>
-        <CardDescription>{{ t('telegramBot.settings.globalDesc') }}</CardDescription>
-      </CardHeader>
-      <CardContent class="space-y-4">
+    <div class="mx-panel">
+      <div class="space-y-1 border-b border-border p-5">
+        <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.settings.globalTitle') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('telegramBot.settings.globalDesc') }}</p>
+      </div>
+      <div class="p-5">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/10 px-4 py-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/10 px-4 py-3 sm:flex-row sm:items-center">
+            <span class="mx-dot" :class="form.enabled ? '' : 'bg-muted-foreground shadow-none'" />
             <Switch id="bot-enabled" v-model="form.enabled" />
-            <Label for="bot-enabled">{{ t('telegramBot.settings.enabled') }}</Label>
+            <Label for="bot-enabled" class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.settings.enabled') }}</Label>
           </div>
           <div class="space-y-2">
-            <Label>{{ t('telegramBot.settings.defaultLocale') }}</Label>
+            <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.defaultLocale') }}</Label>
             <Select v-model="form.default_locale">
-              <SelectTrigger>
+              <SelectTrigger class="rounded-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -80,59 +81,71 @@ onMounted(() => {
             </Select>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
 
-    <Card>
-      <CardHeader>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{{ t('telegramBot.settings.basicInfo') }}</CardTitle>
-            <CardDescription>{{ t('telegramBot.settings.basicInfoDesc') }}</CardDescription>
-          </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+    <div class="mx-panel">
+      <div class="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.settings.basicInfo') }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('telegramBot.settings.basicInfoDesc') }}</p>
         </div>
-      </CardHeader>
-      <CardContent class="space-y-4">
+        <span class="mx-label-dim rounded-sm border border-border bg-muted/40 px-2 py-1">{{ currentLang }}</span>
+      </div>
+      <div class="space-y-4 p-5">
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.settings.displayName') }}</Label>
-          <Input v-model="form.basic.display_name" :placeholder="t('telegramBot.settings.displayNamePlaceholder')" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.displayName') }}</Label>
+          <Input v-model="form.basic.display_name" class="rounded-none" :placeholder="t('telegramBot.settings.displayNamePlaceholder')" />
         </div>
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.settings.description') }}</Label>
-          <Textarea v-model="form.basic.description[currentLang]" :placeholder="t('telegramBot.settings.descriptionPlaceholder')" rows="2" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.description') }}</Label>
+          <Textarea v-model="form.basic.description[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.descriptionPlaceholder')" rows="2" />
         </div>
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.settings.supportUrl') }}</Label>
-          <Input v-model="form.basic.support_url" :placeholder="t('telegramBot.settings.supportUrlPlaceholder')" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.supportUrl') }}</Label>
+          <Input v-model="form.basic.support_url" class="rounded-none" :placeholder="t('telegramBot.settings.supportUrlPlaceholder')" />
         </div>
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.settings.coverUrl') }}</Label>
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.coverUrl') }}</Label>
           <MediaPicker v-model="form.basic.cover_url" scene="telegram" />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
 
-    <Card>
-      <CardHeader>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{{ t('telegramBot.settings.welcomeTitle') }}</CardTitle>
-            <CardDescription>{{ t('telegramBot.settings.welcomeDesc') }}</CardDescription>
-          </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+    <div class="mx-panel">
+      <div class="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.settings.welcomeTitle') }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('telegramBot.settings.welcomeDesc') }}</p>
         </div>
-      </CardHeader>
-      <CardContent class="space-y-4">
-        <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/10 px-4 py-3 sm:flex-row sm:items-center">
+        <span class="mx-label-dim rounded-sm border border-border bg-muted/40 px-2 py-1">{{ currentLang }}</span>
+      </div>
+      <div class="space-y-4 p-5">
+        <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/10 px-4 py-3 sm:flex-row sm:items-center">
+          <span class="mx-dot" :class="form.welcome.enabled ? '' : 'bg-muted-foreground shadow-none'" />
           <Switch id="welcome-enabled" v-model="form.welcome.enabled" />
-          <Label for="welcome-enabled">{{ t('telegramBot.settings.welcomeEnabled') }}</Label>
+          <Label for="welcome-enabled" class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.settings.welcomeEnabled') }}</Label>
         </div>
         <div class="space-y-2">
-          <Label>{{ t('telegramBot.settings.welcomeMessage') }}</Label>
-          <Textarea v-model="form.welcome.message[currentLang]" :placeholder="t('telegramBot.settings.welcomeMessagePlaceholder')" rows="3" />
+          <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.welcomeMessage') }}</Label>
+          <Textarea v-model="form.welcome.message[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.welcomeMessagePlaceholder')" rows="3" />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

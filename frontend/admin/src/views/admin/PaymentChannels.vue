@@ -282,46 +282,51 @@ watch(
 <template>
   <ComplianceGuardWrapper>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.paymentChannels.title') }}</h1>
-      <Button class="w-full gap-2 sm:w-auto" @click="openCreateModal">
-        <span>{{ t('admin.paymentChannels.create') }}</span>
-      </Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.paymentChannels') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.paymentChannels.title') }}</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button class="mx-action w-full gap-2 sm:w-auto" @click="openCreateModal">
+          <span>{{ t('admin.paymentChannels.create') }}</span>
+        </Button>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-5 shadow-sm">
+    <div class="mx-panel p-5">
       <div class="flex flex-col gap-5">
         <div>
-          <h2 class="font-semibold text-foreground">{{ t('admin.paymentChannels.feePolicy.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.paymentChannels.feePolicy.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.subtitle') }}</p>
         </div>
         <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div>
-            <Label for="customer-fee-enabled">{{ t('admin.paymentChannels.feePolicy.customerFee') }}</Label>
+            <Label for="customer-fee-enabled" class="mx-label-dim">{{ t('admin.paymentChannels.feePolicy.customerFee') }}</Label>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.customerFeeTip') }}</p>
           </div>
           <Switch id="customer-fee-enabled" v-model="feeConfig.customer_fee_enabled" />
         </div>
         <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div>
-            <Label for="reuse-legacy-fee-payment">{{ t('admin.paymentChannels.feePolicy.reuseLegacy') }}</Label>
+            <Label for="reuse-legacy-fee-payment" class="mx-label-dim">{{ t('admin.paymentChannels.feePolicy.reuseLegacy') }}</Label>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.reuseLegacyTip') }}</p>
           </div>
           <Switch id="reuse-legacy-fee-payment" v-model="feeConfig.reuse_legacy_order_fee_payment" />
         </div>
         <div class="flex justify-end border-t border-border pt-4">
-          <Button :disabled="feeConfigSaving" @click="saveFeeConfig">
+          <Button class="mx-action" :disabled="feeConfigSaving" @click="saveFeeConfig">
             {{ feeConfigSaving ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
           </Button>
         </div>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-56">
           <Select v-model="filters.providerType" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
               <SelectValue :placeholder="t('admin.paymentChannels.filterProviderAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -330,7 +335,7 @@ watch(
               <SelectItem value="dujiaopay">
                 <span class="flex w-full items-center justify-between gap-2">
                   <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
-                  <span class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-600 dark:text-emerald-400">
+                  <span class="shrink-0 rounded-sm border border-success/30 bg-success/10 px-1.5 py-0.5 font-mono text-[10px] uppercase leading-none tracking-wider text-success">
                     {{ t('admin.paymentChannels.providerOfficialCertified') }}
                   </span>
                 </span>
@@ -345,7 +350,7 @@ watch(
         </div>
         <div class="w-full md:w-56">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
             <SelectValue :placeholder="t('admin.paymentChannels.filterChannelAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -370,13 +375,13 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[980px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.paymentChannels.table.id') }}</TableHead>
             <TableHead class="min-w-[220px] px-6 py-3">{{ t('admin.paymentChannels.table.name') }}</TableHead>
@@ -395,7 +400,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="channels.length === 0">
-            <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.paymentChannels.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-6 py-10 text-center"><span class="mx-label-dim">{{ t('admin.paymentChannels.empty') }}</span></TableCell>
           </TableRow>
           <TableRow v-for="channel in channels" :key="channel.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -403,7 +408,7 @@ watch(
             </TableCell>
             <TableCell class="min-w-[220px] px-6 py-4">
               <div class="flex items-center gap-2">
-                <img v-if="channel.icon" :src="getImageUrl(channel.icon)" class="h-6 w-6 shrink-0 rounded object-contain" />
+                <img v-if="channel.icon" :src="getImageUrl(channel.icon)" class="h-6 w-6 shrink-0 rounded-sm object-contain" />
                 <span class="break-words font-medium text-foreground">{{ channel.name }}</span>
               </div>
             </TableCell>
@@ -412,16 +417,16 @@ watch(
               <div class="break-words text-muted-foreground">{{ resolveChannelTypeDisplay(channel) }}</div>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ interactionModeLabel(channel.interaction_mode) }}</TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(channel) }}</TableCell>
+            <TableCell class="min-w-[120px] px-6 py-4 font-mono tabular-nums text-muted-foreground">{{ formatFeeRate(channel) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="channel.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="channel.is_active ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-muted/40 text-muted-foreground'">
                 {{ channel.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
             </TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground">{{ channel.sort_order }}</TableCell>
+            <TableCell class="min-w-[120px] px-6 py-4 font-mono tabular-nums text-muted-foreground">{{ channel.sort_order }}</TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openEditModal(channel)">
+                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(channel)">
                   {{ t('admin.common.edit') }}
                 </Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(channel)">
@@ -452,3 +457,19 @@ watch(
   </div>
   </ComplianceGuardWrapper>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

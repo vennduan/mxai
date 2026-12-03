@@ -1,20 +1,20 @@
 <template>
   <div
     v-if="manualFormProducts.length"
-    class="rounded-2xl border bg-card text-card-foreground p-6"
+    class="mx-panel mx-corner p-6"
   >
-    <h2 class="mb-2 text-lg font-bold text-foreground">{{ t('checkout.manualFormTitle') }}</h2>
-    <p class="mb-4 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>
+    <h2 class="mx-label mb-2">{{ t('checkout.manualFormTitle') }}</h2>
+    <p class="mb-5 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>
     <div class="space-y-5">
       <div
         v-for="manualItem in manualFormProducts"
         :key="manualItem.itemKey"
-        class="rounded-xl border bg-secondary p-4"
+        class="rounded-sm border border-border bg-secondary/40 p-4"
       >
-        <h3 class="mb-3 text-sm font-semibold text-foreground">{{ manualItemTitle(manualItem) }}</h3>
+        <h3 class="mb-3 text-sm font-semibold tracking-tight text-foreground">{{ manualItemTitle(manualItem) }}</h3>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div v-for="field in manualItem.fields" :key="`${manualItem.itemKey}-${field.key}`" class="space-y-1.5">
-            <label class="text-xs font-semibold text-muted-foreground">
+            <label class="mx-label-dim block">
               {{ getManualFieldLabel(field) }}
               <span v-if="field.required" class="ml-1 text-destructive">*</span>
             </label>
@@ -37,7 +37,7 @@
               <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
             </select>
 
-            <div v-else-if="field.type === 'radio'" class="space-y-2 rounded-xl border bg-secondary p-3">
+            <div v-else-if="field.type === 'radio'" class="space-y-2 rounded-sm border border-border bg-secondary/40 p-3">
               <label v-for="option in field.options" :key="option" class="flex items-center gap-2 text-sm text-muted-foreground">
                 <input
                   :checked="getFieldValue(manualItem.itemKey, field.key) === option"
@@ -51,7 +51,7 @@
               </label>
             </div>
 
-            <div v-else-if="field.type === 'checkbox'" class="space-y-2 rounded-xl border bg-secondary p-3">
+            <div v-else-if="field.type === 'checkbox'" class="space-y-2 rounded-sm border border-border bg-secondary/40 p-3">
               <label v-for="option in field.options" :key="option" class="flex items-center gap-2 text-sm text-muted-foreground">
                 <input
                   :checked="isCheckboxChecked(manualItem.itemKey, field.key, option)"
@@ -85,6 +85,7 @@
   </div>
 </template>
 
+
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useLocalized } from '../../composables/useProduct'
@@ -92,7 +93,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+  'h-9 w-full rounded-sm border border-input bg-transparent px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
 
 interface ManualFormField {
   key: string

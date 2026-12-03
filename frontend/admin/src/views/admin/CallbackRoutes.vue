@@ -98,16 +98,17 @@ onMounted(load)
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.settings.callbackRoutes.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.callbackRoutes') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.settings.callbackRoutes.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.settings.callbackRoutes.subtitle') }}</p>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="space-y-6 p-6">
-        <div class="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-          <p class="text-xs text-amber-600 dark:text-amber-400">{{ t('admin.settings.callbackRoutes.warning') }}</p>
+        <div class="rounded-md border border-warning/30 bg-warning/5 p-4">
+          <p class="text-xs text-warning">{{ t('admin.settings.callbackRoutes.warning') }}</p>
         </div>
 
         <div class="grid grid-cols-1 gap-6">

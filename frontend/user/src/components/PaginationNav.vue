@@ -1,7 +1,7 @@
 <template>
   <div v-if="totalPages > 1" class="flex justify-center" :class="compact ? 'mt-8' : 'mt-12'">
     <nav
-      class="flex items-center gap-2 rounded-2xl border bg-card/80 p-2 backdrop-blur-md"
+      class="flex items-center gap-2 rounded-md border border-border bg-card/80 p-2 backdrop-blur-md"
       :aria-label="t('pagination.label')"
     >
       <Button

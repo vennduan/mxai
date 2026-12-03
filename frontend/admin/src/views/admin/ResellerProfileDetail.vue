@@ -171,11 +171,11 @@ const canSetPrimary = (domain: AdminResellerDomain) =>
 const statusLabel = (status?: string) => t(`admin.resellerProfiles.status.${getResellerProfileStatusKey(status)}`)
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-rose-200 bg-rose-50 text-rose-700'
-  if (status === RESELLER_PROFILE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-warning/30 bg-warning/10 text-warning'
+  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-success/30 bg-success/10 text-success'
+  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-destructive/30 bg-destructive/10 text-destructive'
+  if (status === RESELLER_PROFILE_STATUS_DISABLED) return 'border-border bg-muted/40 text-muted-foreground'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const settlementLabel = (status?: string) => {
@@ -185,9 +185,9 @@ const settlementLabel = (status?: string) => {
 }
 
 const settlementClass = (status?: string) => {
-  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-amber-200 bg-amber-50 text-amber-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-success/30 bg-success/10 text-success'
+  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-warning/30 bg-warning/10 text-warning'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const domainStatusLabel = (status?: string) => {
@@ -221,57 +221,58 @@ onMounted(fetchDetail)
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <div class="mb-2 flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" @click="router.back()">{{ t('admin.resellerProfileDetail.back') }}</Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.resellerProfiles') }}</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" class="rounded-none" @click="router.back()">{{ t('admin.resellerProfileDetail.back') }}</Button>
           <span class="font-mono text-xs text-muted-foreground">R#{{ profileId }}</span>
         </div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.resellerProfileDetail.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerProfileDetail.title') }}</h1>
+        <p class="text-sm text-muted-foreground">
           {{ profile?.user?.display_name || profile?.user?.email || t('admin.common.loading') }}
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <Button variant="outline" :disabled="loading" @click="fetchDetail">{{ t('admin.common.refresh') }}</Button>
-        <Button :disabled="!profile" @click="openEditDialog">{{ t('admin.resellerProfileDetail.editOperations') }}</Button>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button variant="outline" class="rounded-none" :disabled="loading" @click="fetchDetail">{{ t('admin.common.refresh') }}</Button>
+        <Button class="mx-action" :disabled="!profile" @click="openEditDialog">{{ t('admin.resellerProfileDetail.editOperations') }}</Button>
       </div>
     </div>
 
-    <div v-if="loading" class="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-    <div v-else-if="!detail || !profile" class="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">{{ t('admin.resellerProfileDetail.notFound') }}</div>
+    <div v-if="loading" class="mx-panel p-6 text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
+    <div v-else-if="!detail || !profile" class="mx-panel p-6 text-sm text-muted-foreground">{{ t('admin.resellerProfileDetail.notFound') }}</div>
     <template v-else>
       <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-xl border border-border bg-card p-4">
-          <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.profileStatus') }}</div>
+        <div class="mx-panel p-4">
+          <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.cards.profileStatus') }}</div>
           <div class="mt-3 flex flex-wrap items-center gap-2">
-            <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(profile.status)">
+            <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(profile.status)">
               {{ statusLabel(profile.status) }}
             </span>
-            <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="settlementClass(profile.settlement_status)">
+            <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="settlementClass(profile.settlement_status)">
               {{ settlementLabel(profile.settlement_status) }}
             </span>
           </div>
         </div>
-        <div class="rounded-xl border border-border bg-card p-4">
-          <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.markup') }}</div>
-          <div class="mt-3 font-mono text-xl font-semibold">{{ profile.default_markup_percent || '0.00' }}% / {{ profile.max_markup_percent || '0.00' }}%</div>
+        <div class="mx-panel p-4">
+          <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.cards.markup') }}</div>
+          <div class="mx-stat-value mt-3 text-xl font-semibold text-foreground">{{ profile.default_markup_percent || '0.00' }}% / {{ profile.max_markup_percent || '0.00' }}%</div>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.markupHint') }}</p>
         </div>
-        <div class="rounded-xl border border-border bg-card p-4">
-          <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.primaryDomain') }}</div>
-          <div class="mt-3 truncate font-mono text-sm font-medium">{{ primaryDomain?.domain || t('admin.resellerProfileDetail.unset') }}</div>
+        <div class="mx-panel p-4">
+          <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.cards.primaryDomain') }}</div>
+          <div class="mt-3 truncate font-mono text-sm font-medium text-foreground">{{ primaryDomain?.domain || t('admin.resellerProfileDetail.unset') }}</div>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.domainCount', { count: domains.length }) }}</p>
         </div>
-        <div class="rounded-xl border border-border bg-card p-4">
-          <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.productRules') }}</div>
-          <div class="mt-3 text-xl font-semibold">{{ detail.product_summary.configured_products }}</div>
+        <div class="mx-panel p-4">
+          <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.cards.productRules') }}</div>
+          <div class="mx-stat-value mt-3 text-xl font-semibold text-foreground">{{ detail.product_summary.configured_products }}</div>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.cards.productRulesHint', { hidden: detail.product_summary.hidden_products, sku: detail.product_summary.sku_overrides }) }}</p>
         </div>
       </div>
 
       <Tabs v-model="currentTab" class="space-y-4">
-        <TabsList class="h-auto flex-wrap gap-1">
+        <TabsList class="h-auto flex-wrap gap-1 rounded-sm border border-border bg-card p-1">
           <TabsTrigger value="overview">{{ t('admin.resellerProfileDetail.tabs.overview') }}</TabsTrigger>
           <TabsTrigger value="profile">{{ t('admin.resellerProfileDetail.tabs.profile') }}</TabsTrigger>
           <TabsTrigger value="domains">{{ t('admin.resellerProfileDetail.tabs.domains') }}</TabsTrigger>
@@ -282,52 +283,52 @@ onMounted(fetchDetail)
 
         <TabsContent value="overview" class="mt-0 space-y-4">
           <div class="grid gap-4 lg:grid-cols-3">
-            <div class="rounded-xl border border-border bg-card p-4">
-              <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.overview.account') }}</div>
+            <div class="rounded-sm border border-border bg-card p-4">
+              <div class="mx-label">{{ t('admin.resellerProfileDetail.overview.account') }}</div>
               <div class="mt-3 space-y-2 text-sm">
                 <div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.userId') }}</span><a class="font-mono text-primary hover:underline" :href="userDetailLink" target="_blank">#{{ profile.user_id }}</a></div>
                 <div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.email') }}</span><span class="break-all text-right">{{ profile.user?.email || '-' }}</span></div>
                 <div class="flex justify-between gap-4"><span class="text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.displayName') }}</span><span>{{ profile.user?.display_name || '-' }}</span></div>
               </div>
             </div>
-            <div class="rounded-xl border border-border bg-card p-4">
-              <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.overview.balanceSummary') }}</div>
+            <div class="rounded-sm border border-border bg-card p-4">
+              <div class="mx-label">{{ t('admin.resellerProfileDetail.overview.balanceSummary') }}</div>
               <div class="mt-3 space-y-2 text-sm">
                 <div v-for="balance in detail.finance_summary.balances" :key="balance.id" class="flex justify-between gap-4">
                   <span class="font-mono">{{ balance.currency }}</span>
-                  <span class="font-mono">{{ balance.available_amount }} / {{ balance.locked_amount }}</span>
+                  <span class="font-mono tabular-nums">{{ balance.available_amount }} / {{ balance.locked_amount }}</span>
                 </div>
                 <div v-if="detail.finance_summary.balances.length === 0" class="text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.noBalance') }}</div>
               </div>
             </div>
-            <div class="rounded-xl border border-border bg-card p-4">
-              <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.overview.recentOps') }}</div>
+            <div class="rounded-sm border border-border bg-card p-4">
+              <div class="mx-label">{{ t('admin.resellerProfileDetail.overview.recentOps') }}</div>
               <div class="mt-3 grid grid-cols-3 gap-3 text-center text-sm">
-                <div><div class="text-lg font-semibold">{{ detail.recent_orders.length }}</div><div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.orders') }}</div></div>
-                <div><div class="text-lg font-semibold">{{ detail.recent_ledger_entries.length }}</div><div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.ledger') }}</div></div>
-                <div><div class="text-lg font-semibold">{{ detail.recent_withdraws.length }}</div><div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.overview.withdraws') }}</div></div>
+                <div><div class="mx-stat-value text-lg font-semibold">{{ detail.recent_orders.length }}</div><div class="mx-label-dim mt-1">{{ t('admin.resellerProfileDetail.overview.orders') }}</div></div>
+                <div><div class="mx-stat-value text-lg font-semibold">{{ detail.recent_ledger_entries.length }}</div><div class="mx-label-dim mt-1">{{ t('admin.resellerProfileDetail.overview.ledger') }}</div></div>
+                <div><div class="mx-stat-value text-lg font-semibold">{{ detail.recent_withdraws.length }}</div><div class="mx-label-dim mt-1">{{ t('admin.resellerProfileDetail.overview.withdraws') }}</div></div>
               </div>
             </div>
           </div>
         </TabsContent>
 
         <TabsContent value="profile" class="mt-0">
-          <div class="rounded-xl border border-border bg-card p-4">
+          <div class="mx-panel p-4">
             <div class="grid gap-4 md:grid-cols-2">
               <div>
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.profile.applyReason') }}</div>
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.profile.applyReason') }}</div>
                 <p class="mt-2 whitespace-pre-wrap text-sm">{{ profile.apply_reason || '-' }}</p>
               </div>
               <div>
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.profile.rejectReason') }}</div>
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.profile.rejectReason') }}</div>
                 <p class="mt-2 whitespace-pre-wrap text-sm">{{ profile.reject_reason || '-' }}</p>
               </div>
               <div>
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.profile.reviewer') }}</div>
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.profile.reviewer') }}</div>
                 <p class="mt-2 text-sm"><span class="font-mono">{{ profile.reviewed_by || '-' }}</span> · {{ formatDate(profile.reviewed_at) || '-' }}</p>
               </div>
               <div>
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.profile.createdUpdated') }}</div>
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.profile.createdUpdated') }}</div>
                 <p class="mt-2 text-sm">{{ formatDate(profile.created_at) }} · {{ formatDate(profile.updated_at) }}</p>
               </div>
             </div>
@@ -336,30 +337,30 @@ onMounted(fetchDetail)
 
         <TabsContent value="domains" class="mt-0 space-y-4">
           <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div class="rounded-xl border border-border bg-card p-4">
+            <div class="mx-panel p-4">
               <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.systemDomain.title') }}</div>
+                  <div class="mx-label">{{ t('admin.resellerProfileDetail.systemDomain.title') }}</div>
                   <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                     {{ t('admin.resellerProfileDetail.systemDomain.description') }}
                   </p>
                 </div>
                 <span
-                  class="inline-flex w-fit rounded-full border px-2.5 py-1 text-xs"
-                  :class="systemDomain ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'"
+                  class="inline-flex w-fit items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                  :class="systemDomain ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning'"
                 >
                   {{ systemDomain ? t('admin.resellerProfileDetail.systemDomain.assigned') : t('admin.resellerProfileDetail.systemDomain.unassigned') }}
                 </span>
               </div>
               <form class="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]" @submit.prevent="submitSystemDomain">
                 <div class="grid gap-2">
-                  <Label for="system-domain">{{ t('admin.resellerProfileDetail.systemDomain.inputLabel') }}</Label>
+                  <Label for="system-domain" class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.systemDomain.inputLabel') }}</Label>
                   <Input
                     id="system-domain"
                     v-model.trim="systemDomainForm.subdomain"
                     :placeholder="t('admin.resellerProfileDetail.systemDomain.inputPlaceholder')"
                     :disabled="savingSystemDomain"
-                  />
+                   class="rounded-none"/>
                 </div>
                 <div class="flex items-end">
                   <Button type="submit" class="w-full md:w-auto" :disabled="savingSystemDomain || !systemDomainForm.subdomain.trim()">
@@ -372,18 +373,18 @@ onMounted(fetchDetail)
               </p>
             </div>
 
-            <div class="rounded-xl border border-border bg-card p-4">
-              <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.systemDomain.current') }}</div>
+            <div class="mx-panel p-4">
+              <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.systemDomain.current') }}</div>
               <div class="mt-2 break-all font-mono text-sm font-medium text-foreground">{{ systemDomain?.domain || t('admin.resellerProfileDetail.systemDomain.unassigned') }}</div>
-              <div class="mt-4 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.systemDomain.currentPrimary') }}</div>
+              <div class="mx-label-dim mt-4">{{ t('admin.resellerProfileDetail.systemDomain.currentPrimary') }}</div>
               <div class="mt-2 break-all font-mono text-sm font-medium text-foreground">{{ primaryDomain?.domain || t('admin.resellerProfileDetail.unset') }}</div>
               <p class="mt-3 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.systemDomain.aside', { count: domains.length }) }}</p>
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-border bg-card">
+          <div class="mx-panel overflow-x-auto">
             <Table class="min-w-[920px]">
-              <TableHeader>
+              <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <TableRow>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.domainTable.domain') }}</TableHead>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.domainTable.type') }}</TableHead>
@@ -403,13 +404,15 @@ onMounted(fetchDetail)
                   <TableCell class="px-4 py-3 text-xs">{{ domain.is_primary && isActiveVerifiedDomain(domain) ? t('admin.common.yes') : t('admin.common.no') }}</TableCell>
                   <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(domain.verified_at) || '-' }}</TableCell>
                   <TableCell class="px-4 py-3 text-right">
-                    <Button size="sm" variant="outline" :disabled="operatingDomainId === domain.id || !canSetPrimary(domain)" @click="setPrimaryDomain(domain)">
+                    <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingDomainId === domain.id || !canSetPrimary(domain)" @click="setPrimaryDomain(domain)">
                       {{ t('admin.resellerProfileDetail.domainTable.setPrimary') }}
                     </Button>
                   </TableCell>
                 </TableRow>
                 <TableRow v-if="domains.length === 0">
-                  <TableCell colspan="7" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.resellerProfileDetail.domainTable.empty') }}</TableCell>
+                  <TableCell colspan="7" class="px-4 py-10 text-center">
+                    <span class="mx-label-dim">{{ t('admin.resellerProfileDetail.domainTable.empty') }}</span>
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -417,18 +420,18 @@ onMounted(fetchDetail)
         </TabsContent>
 
         <TabsContent value="site" class="mt-0">
-          <div class="rounded-xl border border-border bg-card p-4">
+          <div class="mx-panel p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div class="flex items-center gap-3">
                 <img
                   v-if="detail.site_config?.logo"
                   :src="getImageUrl(detail.site_config.logo)"
-                  class="h-12 w-12 shrink-0 rounded-lg border border-border bg-muted/30 object-contain"
+                  class="h-12 w-12 shrink-0 rounded-sm border border-border bg-muted/30 object-contain"
                   alt="Logo"
                 />
                 <div
                   v-else
-                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-[10px] text-muted-foreground"
+                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-dashed border-border bg-muted/30 text-[10px] text-muted-foreground"
                 >
                   {{ t('admin.resellerProfileDetail.site.noLogo') }}
                 </div>
@@ -437,19 +440,19 @@ onMounted(fetchDetail)
                   <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.site.brandInfo') }}</p>
                 </div>
               </div>
-              <Button as="a" variant="outline" :href="siteConfigLink">{{ t('admin.resellerProfileDetail.site.openConfig') }}</Button>
+              <Button as="a" variant="outline" class="rounded-none" :href="siteConfigLink">{{ t('admin.resellerProfileDetail.site.openConfig') }}</Button>
             </div>
             <div class="mt-4 grid gap-3 md:grid-cols-3">
-              <div class="rounded-lg border border-border p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.site.announcement') }}</div>
+              <div class="rounded-sm border border-border bg-muted/10 p-3">
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.site.announcement') }}</div>
                 <p class="mt-2 text-sm">{{ getLocalizedText(detail.site_config?.announcement?.title) || '-' }}</p>
               </div>
-              <div class="rounded-lg border border-border p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.site.seoTitle') }}</div>
+              <div class="rounded-sm border border-border bg-muted/10 p-3">
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.site.seoTitle') }}</div>
                 <p class="mt-2 text-sm">{{ getLocalizedText(detail.site_config?.seo?.title) || '-' }}</p>
               </div>
-              <div class="rounded-lg border border-border p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.site.supportEmail') }}</div>
+              <div class="rounded-sm border border-border bg-muted/10 p-3">
+                <div class="mx-label-dim">{{ t('admin.resellerProfileDetail.site.supportEmail') }}</div>
                 <p class="mt-2 text-sm">{{ detail.site_config?.support?.email || '-' }}</p>
               </div>
             </div>
@@ -457,30 +460,30 @@ onMounted(fetchDetail)
         </TabsContent>
 
         <TabsContent value="products" class="mt-0">
-          <div class="rounded-xl border border-border bg-card p-4">
+          <div class="mx-panel p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.products.summaryTitle') }}</div>
+                <div class="mx-label">{{ t('admin.resellerProfileDetail.products.summaryTitle') }}</div>
                 <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.resellerProfileDetail.products.summary', { configured: detail.product_summary.configured_products, hidden: detail.product_summary.hidden_products, sku: detail.product_summary.sku_overrides, pricing: detail.product_summary.pricing_overrides }) }}</p>
               </div>
-              <Button as="a" variant="outline" :href="productSettingsLink">{{ t('admin.resellerProfileDetail.products.openRules') }}</Button>
+              <Button as="a" variant="outline" class="rounded-none" :href="productSettingsLink">{{ t('admin.resellerProfileDetail.products.openRules') }}</Button>
             </div>
           </div>
         </TabsContent>
 
         <TabsContent value="finance" class="mt-0 space-y-4">
-          <div class="overflow-x-auto rounded-xl border border-border bg-card">
+          <div class="mx-panel overflow-x-auto">
             <div class="flex items-center justify-between border-b border-border px-4 py-3">
-              <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.finance.recentOrders') }}</div>
+              <div class="mx-label">{{ t('admin.resellerProfileDetail.finance.recentOrders') }}</div>
             </div>
             <Table class="min-w-[900px]">
-              <TableHeader>
+              <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <TableRow>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.orderNo') }}</TableHead>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.status') }}</TableHead>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.domain') }}</TableHead>
-                  <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.amount') }}</TableHead>
-                  <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.profit') }}</TableHead>
+                  <TableHead class="px-4 py-3 text-right">{{ t('admin.resellerProfileDetail.finance.orderTable.amount') }}</TableHead>
+                  <TableHead class="px-4 py-3 text-right">{{ t('admin.resellerProfileDetail.finance.orderTable.profit') }}</TableHead>
                   <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.orderTable.createdAt') }}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -489,28 +492,30 @@ onMounted(fetchDetail)
                   <TableCell class="px-4 py-3 font-mono text-xs">{{ order.order_no }}</TableCell>
                   <TableCell class="px-4 py-3 text-xs">{{ order.status }}</TableCell>
                   <TableCell class="px-4 py-3 font-mono text-xs">{{ order.domain || '-' }}</TableCell>
-                  <TableCell class="px-4 py-3 font-mono text-xs">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
-                  <TableCell class="px-4 py-3 font-mono text-xs">{{ formatMoney(order.profit_amount, order.currency) }}</TableCell>
+                  <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
+                  <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatMoney(order.profit_amount, order.currency) }}</TableCell>
                   <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</TableCell>
                 </TableRow>
                 <TableRow v-if="detail.recent_orders.length === 0">
-                  <TableCell colspan="6" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.resellerProfileDetail.finance.noOrders') }}</TableCell>
+                  <TableCell colspan="6" class="px-4 py-10 text-center">
+                    <span class="mx-label-dim">{{ t('admin.resellerProfileDetail.finance.noOrders') }}</span>
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
           </div>
 
           <div class="grid gap-4 xl:grid-cols-2">
-            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+            <div class="mx-panel overflow-x-auto">
               <div class="flex items-center justify-between border-b border-border px-4 py-3">
-                <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.finance.recentLedger') }}</div>
-                <Button as="a" size="sm" variant="outline" :href="ledgerLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
+                <div class="mx-label">{{ t('admin.resellerProfileDetail.finance.recentLedger') }}</div>
+                <Button as="a" size="sm" variant="outline" class="rounded-none" :href="ledgerLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
               </div>
               <Table class="min-w-[620px]">
-                <TableHeader>
+                <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <TableRow>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.ledgerTable.type') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.ledgerTable.amount') }}</TableHead>
+                    <TableHead class="px-4 py-3 text-right">{{ t('admin.resellerProfileDetail.finance.ledgerTable.amount') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.ledgerTable.status') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.ledgerTable.time') }}</TableHead>
                   </TableRow>
@@ -518,26 +523,28 @@ onMounted(fetchDetail)
                 <TableBody>
                   <TableRow v-for="entry in detail.recent_ledger_entries" :key="entry.id">
                     <TableCell class="px-4 py-3 text-xs">{{ entry.type }}</TableCell>
-                    <TableCell class="px-4 py-3 font-mono text-xs">{{ formatMoney(entry.amount, entry.currency) }}</TableCell>
+                    <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatMoney(entry.amount, entry.currency) }}</TableCell>
                     <TableCell class="px-4 py-3 text-xs">{{ entry.status }}</TableCell>
                     <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(entry.created_at) }}</TableCell>
                   </TableRow>
                   <TableRow v-if="detail.recent_ledger_entries.length === 0">
-                    <TableCell colspan="4" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.resellerProfileDetail.finance.noLedger') }}</TableCell>
+                    <TableCell colspan="4" class="px-4 py-10 text-center">
+                      <span class="mx-label-dim">{{ t('admin.resellerProfileDetail.finance.noLedger') }}</span>
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
             </div>
-            <div class="overflow-x-auto rounded-xl border border-border bg-card">
+            <div class="mx-panel overflow-x-auto">
               <div class="flex items-center justify-between border-b border-border px-4 py-3">
-                <div class="text-sm font-medium">{{ t('admin.resellerProfileDetail.finance.recentWithdraws') }}</div>
-                <Button as="a" size="sm" variant="outline" :href="withdrawLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
+                <div class="mx-label">{{ t('admin.resellerProfileDetail.finance.recentWithdraws') }}</div>
+                <Button as="a" size="sm" variant="outline" class="rounded-none" :href="withdrawLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
               </div>
               <Table class="min-w-[620px]">
-                <TableHeader>
+                <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <TableRow>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.withdrawTable.channel') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.withdrawTable.amount') }}</TableHead>
+                    <TableHead class="px-4 py-3 text-right">{{ t('admin.resellerProfileDetail.finance.withdrawTable.amount') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.withdrawTable.status') }}</TableHead>
                     <TableHead class="px-4 py-3">{{ t('admin.resellerProfileDetail.finance.withdrawTable.time') }}</TableHead>
                   </TableRow>
@@ -545,12 +552,14 @@ onMounted(fetchDetail)
                 <TableBody>
                   <TableRow v-for="withdraw in detail.recent_withdraws" :key="withdraw.id">
                     <TableCell class="px-4 py-3 text-xs">{{ withdraw.channel }}</TableCell>
-                    <TableCell class="px-4 py-3 font-mono text-xs">{{ formatMoney(withdraw.amount, withdraw.currency) }}</TableCell>
+                    <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatMoney(withdraw.amount, withdraw.currency) }}</TableCell>
                     <TableCell class="px-4 py-3 text-xs">{{ withdraw.status }}</TableCell>
                     <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(withdraw.created_at) }}</TableCell>
                   </TableRow>
                   <TableRow v-if="detail.recent_withdraws.length === 0">
-                    <TableCell colspan="4" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.resellerProfileDetail.finance.noWithdraws') }}</TableCell>
+                    <TableCell colspan="4" class="px-4 py-10 text-center">
+                      <span class="mx-label-dim">{{ t('admin.resellerProfileDetail.finance.noWithdraws') }}</span>
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -561,23 +570,25 @@ onMounted(fetchDetail)
     </template>
 
     <Dialog v-model:open="showEditDialog">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.resellerProfiles.actions.editDialogTitle', { id: profile?.id || '-' }) }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ t('admin.resellerProfiles.actions.editDialogTitle', { id: profile?.id || '-' }) }}
+          </DialogTitle>
         </DialogHeader>
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfileDetail.editDialog.defaultMarkup') }}</Label>
-            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.defaultMarkup') }}</Label>
+            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
           </div>
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerProfileDetail.editDialog.maxMarkup') }}</Label>
-            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.maxMarkup') }}</Label>
+            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
           </div>
           <div class="grid gap-2 sm:col-span-2">
-            <Label>{{ t('admin.resellerProfileDetail.editDialog.settlement') }}</Label>
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger>
+              <SelectTrigger class="rounded-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -587,16 +598,32 @@ onMounted(fetchDetail)
             </Select>
           </div>
           <div class="grid gap-2 sm:col-span-2">
-            <Label>{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
-            <Textarea v-model="editForm.reason" rows="3" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
+            <Textarea v-model="editForm.reason" rows="3"  class="rounded-none"/>
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfileDetail.editDialog.hint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">
-            <Button variant="outline" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button :disabled="saving" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
+            <Button variant="outline" class="rounded-none" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action" :disabled="saving" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

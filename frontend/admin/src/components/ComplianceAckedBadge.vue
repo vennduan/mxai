@@ -64,7 +64,7 @@ const ACKED_TEXT = '我已阅读并理解上述合规声明提醒，知悉相关
     v-if="compliance.acknowledged"
     type="button"
     :title="tooltip"
-    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium select-none cursor-pointer hover:bg-emerald-100 hover:border-emerald-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-1"
+    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-success/10 text-success border border-success/30 text-xs font-medium select-none cursor-pointer hover:bg-success/20 hover:border-success/30 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
     @click="open = true"
   >
     <ShieldCheck class="w-3.5 h-3.5" />
@@ -75,7 +75,7 @@ const ACKED_TEXT = '我已阅读并理解上述合规声明提醒，知悉相关
     <DialogContent class="w-[min(92vw,960px)] sm:max-w-none max-h-[90vh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2 text-base font-semibold">
-          <ShieldCheck class="h-5 w-5 text-emerald-600 shrink-0" />
+          <ShieldCheck class="h-5 w-5 text-success shrink-0" />
           {{ t('compliance.review.title') }}
         </DialogTitle>
         <DialogDescription class="text-sm text-muted-foreground">
@@ -94,7 +94,7 @@ const ACKED_TEXT = '我已阅读并理解上述合规声明提醒，知悉相关
       <!-- Acknowledged commitment text -->
       <div class="space-y-2">
         <p class="text-sm font-medium text-foreground">{{ t('compliance.review.ackedTextLabel') }}</p>
-        <div class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-900">
+        <div class="rounded-md border border-success/30 bg-success/10 px-4 py-3 text-sm leading-relaxed text-success">
           {{ ACKED_TEXT }}
         </div>
       </div>

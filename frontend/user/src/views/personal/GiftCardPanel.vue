@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6 gift-card-panel-enter">
-    <div class="rounded-2xl border bg-card p-7 shadow-sm">
+    <div class="mx-panel mx-corner p-7">
       <div>
         <div>
           <PanelHeading :title="t('personalCenter.giftCard.title')" :description="t('personalCenter.giftCard.subtitle')" :icon="Gift">
@@ -15,26 +15,26 @@
 
           <div
             v-if="lastRedeem"
-            class="mb-6 rounded-2xl border border-success/25 bg-success/10 p-4 shadow-sm success-burst"
+            class="mb-6 rounded-sm border border-success/30 bg-success/10 p-4 success-burst"
           >
             <div class="flex items-start gap-3">
-              <div class="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-success text-white">
+              <div class="mt-0.5 flex h-7 w-7 items-center justify-center rounded-sm border border-success/40 bg-success/10 text-success">
                 <Check class="h-4 w-4" />
               </div>
               <div class="flex-1 space-y-2">
-                <h3 class="text-sm font-semibold text-success">{{ t('personalCenter.giftCard.successTitle') }}</h3>
-                <div class="grid grid-cols-1 gap-2 text-xs text-success/90 md:grid-cols-3">
+                <h3 class="text-sm font-semibold tracking-tight text-success">{{ t('personalCenter.giftCard.successTitle') }}</h3>
+                <div class="grid grid-cols-1 gap-2 font-mono text-xs text-success/90 md:grid-cols-3">
                   <div>
-                    <div class="opacity-75">{{ t('personalCenter.giftCard.successCode') }}</div>
-                    <div class="mt-0.5 font-mono">{{ String(lastRedeem.gift_card?.code || '-').toUpperCase() }}</div>
+                    <div class="mx-label-dim opacity-75">{{ t('personalCenter.giftCard.successCode') }}</div>
+                    <div class="mt-0.5">{{ String(lastRedeem.gift_card?.code || '-').toUpperCase() }}</div>
                   </div>
                   <div>
-                    <div class="opacity-75">{{ t('personalCenter.giftCard.successAmount') }}</div>
-                    <div class="mt-0.5 font-semibold">{{ redeemedAmountText }}</div>
+                    <div class="mx-label-dim opacity-75">{{ t('personalCenter.giftCard.successAmount') }}</div>
+                    <div class="mx-stat-value mt-0.5 font-semibold">{{ redeemedAmountText }}</div>
                   </div>
                   <div>
-                    <div class="opacity-75">{{ t('personalCenter.giftCard.successBalance') }}</div>
-                    <div class="mt-0.5 font-semibold">{{ currentBalanceText }}</div>
+                    <div class="mx-label-dim opacity-75">{{ t('personalCenter.giftCard.successBalance') }}</div>
+                    <div class="mx-stat-value mt-0.5 font-semibold">{{ currentBalanceText }}</div>
                   </div>
                 </div>
               </div>
@@ -43,7 +43,7 @@
 
           <form class="space-y-4" @submit.prevent="submitRedeem">
             <div>
-              <Label class="mb-2 block">{{ t('personalCenter.giftCard.codeLabel') }}</Label>
+              <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.giftCard.codeLabel') }}</Label>
               <Input
                 v-model="redeemForm.code"
                 type="text"
@@ -54,8 +54,8 @@
               />
             </div>
 
-            <div v-if="redeemCaptchaEnabled" class="rounded-xl border px-4 py-3">
-              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{{ t('auth.common.captchaLabel') }}</p>
+            <div v-if="redeemCaptchaEnabled" class="rounded-sm border border-border px-4 py-3">
+              <p class="mx-label-dim">{{ t('auth.common.captchaLabel') }}</p>
               <div class="mt-2">
                 <ImageCaptcha
                   v-if="captchaProvider === 'image'"
@@ -74,7 +74,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-1">
-              <Button type="submit" :disabled="submitting" class="h-11 px-5 font-bold">
+              <Button type="submit" :disabled="submitting" class="mx-action h-11 px-5 font-bold">
                 {{ submitting ? t('personalCenter.giftCard.redeeming') : t('personalCenter.giftCard.redeemButton') }}
               </Button>
               <Button type="button" variant="outline" :disabled="submitting" class="h-11 font-semibold" @click="resetForm">

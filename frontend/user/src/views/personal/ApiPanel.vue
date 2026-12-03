@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6 api-panel-enter">
-    <div class="rounded-2xl border bg-card p-7 shadow-sm">
+    <div class="mx-panel mx-corner p-7">
       <div>
         <div>
           <PanelHeading :title="t('personalCenter.apiPanel.title')" :description="t('personalCenter.apiPanel.subtitle')" :icon="Key">
@@ -15,44 +15,44 @@
 
           <!-- Loading -->
           <div v-if="loading" class="space-y-3">
-            <div v-for="idx in 3" :key="idx" class="h-16 animate-pulse rounded-xl border bg-muted"></div>
+            <div v-for="idx in 3" :key="idx" class="h-16 animate-pulse rounded-sm border bg-muted"></div>
           </div>
 
           <!-- No credential / null -->
-          <div v-else-if="!credential" class="rounded-xl border border-dashed p-5">
+          <div v-else-if="!credential" class="rounded-sm border border-dashed p-5">
             <p class="text-sm text-muted-foreground">
               {{ t('personalCenter.apiPanel.noCredential') }}
             </p>
-            <Button type="button" :disabled="submitting" class="mt-4 font-bold" @click="handleApply">
+            <Button type="button" :disabled="submitting" class="mx-action mt-4 font-bold" @click="handleApply">
               {{ submitting ? t('personalCenter.apiPanel.applying') : t('personalCenter.apiPanel.apply') }}
             </Button>
           </div>
 
           <!-- Pending review -->
-          <div v-else-if="credential.status === 'pending_review'" class="rounded-xl border border-dashed p-5">
+          <div v-else-if="credential.status === 'pending_review'" class="rounded-sm border border-dashed p-5">
             <div class="flex items-start gap-3">
-              <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
+              <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-warning/40 bg-warning/10 text-warning">
                 <AlertTriangle class="h-4 w-4" />
               </div>
               <div>
-                <h3 class="text-sm font-semibold text-foreground">{{ t('personalCenter.apiPanel.pendingTitle') }}</h3>
+                <h3 class="text-sm font-semibold tracking-tight text-foreground">{{ t('personalCenter.apiPanel.pendingTitle') }}</h3>
                 <p class="mt-1 text-sm text-muted-foreground">{{ t('personalCenter.apiPanel.pendingDesc') }}</p>
               </div>
             </div>
           </div>
 
           <!-- Rejected -->
-          <div v-else-if="credential.status === 'rejected'" class="rounded-xl border border-dashed p-5">
+          <div v-else-if="credential.status === 'rejected'" class="rounded-sm border border-dashed p-5">
             <div class="flex items-start gap-3">
-              <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+              <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-destructive/40 bg-destructive/10 text-destructive">
                 <XCircle class="h-4 w-4" />
               </div>
               <div>
-                <h3 class="text-sm font-semibold text-foreground">{{ t('personalCenter.apiPanel.rejectedTitle') }}</h3>
+                <h3 class="text-sm font-semibold tracking-tight text-foreground">{{ t('personalCenter.apiPanel.rejectedTitle') }}</h3>
                 <p v-if="credential.reject_reason" class="mt-1 text-sm text-muted-foreground">
                   {{ t('personalCenter.apiPanel.rejectReason', { reason: credential.reject_reason }) }}
                 </p>
-                <Button type="button" :disabled="submitting" class="mt-4 font-bold" @click="handleApply">
+                <Button type="button" :disabled="submitting" class="mx-action mt-4 font-bold" @click="handleApply">
                   {{ submitting ? t('personalCenter.apiPanel.applying') : t('personalCenter.apiPanel.reapply') }}
                 </Button>
               </div>
@@ -65,21 +65,21 @@
               <!-- First-time notice: secret never viewed -->
               <div
                 v-if="!hasViewedSecret && !newSecret"
-                class="rounded-2xl border border-info/25 bg-info/10 p-4 shadow-sm"
+                class="rounded-sm border border-info/30 bg-info/10 p-4"
               >
                 <div class="flex items-start gap-3">
-                  <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-info text-white">
+                  <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-info/40 bg-info/10 text-info">
                     <Info class="h-4 w-4" />
                   </div>
                   <div class="flex-1">
-                    <h3 class="text-sm font-semibold text-info">{{ t('personalCenter.apiPanel.approvedNoticeTitle') }}</h3>
-                    <p class="mt-1 text-xs text-info/80">
+                    <h3 class="text-sm font-semibold tracking-tight text-info">{{ t('personalCenter.apiPanel.approvedNoticeTitle') }}</h3>
+                    <p class="mt-1 font-mono text-[11px] tracking-tight text-info/80">
                       {{ t('personalCenter.apiPanel.approvedNoticeDesc') }}
                     </p>
                     <button
                       type="button"
                       :disabled="submitting"
-                      class="mt-3 inline-flex items-center rounded-xl bg-info px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-info/90 disabled:cursor-not-allowed disabled:opacity-60"
+                      class="mt-3 inline-flex items-center rounded-sm border border-info/40 bg-info/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-info transition-colors hover:bg-info/20 disabled:cursor-not-allowed disabled:opacity-60"
                       @click="handleFirstGenerate"
                     >
                       {{ submitting ? t('personalCenter.apiPanel.regenerating') : t('personalCenter.apiPanel.generateSecret') }}
@@ -89,10 +89,10 @@
               </div>
 
               <!-- API Key -->
-              <div class="rounded-xl border p-4">
-                <div class="text-xs text-muted-foreground">API Key</div>
+              <div class="rounded-sm border border-border bg-card p-4">
+                <div class="mx-label-dim">API Key</div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <span class="rounded-lg border border-border bg-muted/30 px-2 py-1 font-mono text-sm text-foreground break-all">
+                  <span class="rounded-sm border border-border bg-muted/30 px-2 py-1 font-mono text-sm text-foreground break-all">
                     {{ credential.api_key || '-' }}
                   </span>
                   <Button type="button" variant="outline" size="sm" @click="copyToClipboard(credential.api_key || '')">
@@ -102,17 +102,17 @@
               </div>
 
               <!-- API Secret -->
-              <div class="rounded-xl border p-4">
-                <div class="text-xs text-muted-foreground">API Secret</div>
+              <div class="rounded-sm border border-border bg-card p-4">
+                <div class="mx-label-dim">API Secret</div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <span class="rounded-lg border border-border bg-muted/30 px-2 py-1 font-mono text-sm text-foreground">
+                  <span class="rounded-sm border border-border bg-muted/30 px-2 py-1 font-mono text-sm text-foreground">
                     {{ maskedSecret }}
                   </span>
                   <Button type="button" variant="outline" size="sm" :disabled="submitting" @click="handleRegenerate">
                     {{ t('personalCenter.apiPanel.regenerate') }}
                   </Button>
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">
+                <p class="mt-2 font-mono text-[11px] tracking-tight text-muted-foreground">
                   {{ t('personalCenter.apiPanel.secretHint') }}
                 </p>
               </div>
@@ -120,24 +120,24 @@
               <!-- Newly generated secret (shown once) -->
               <div
                 v-if="newSecret"
-                class="rounded-2xl border border-success/25 bg-success/10 p-4 shadow-sm new-secret-burst"
+                class="rounded-sm border border-success/30 bg-success/10 p-4 new-secret-burst"
               >
                 <div class="flex items-start gap-3">
-                  <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success text-white">
+                  <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-success/40 bg-success/10 text-success">
                     <Check class="h-4 w-4" />
                   </div>
                   <div class="flex-1">
-                    <h3 class="text-sm font-semibold text-success">{{ t('personalCenter.apiPanel.newSecretTitle') }}</h3>
-                    <p class="mt-1 text-xs text-success/80">
+                    <h3 class="text-sm font-semibold tracking-tight text-success">{{ t('personalCenter.apiPanel.newSecretTitle') }}</h3>
+                    <p class="mt-1 font-mono text-[11px] tracking-tight text-success/80">
                       {{ t('personalCenter.apiPanel.newSecretWarning') }}
                     </p>
                     <div class="mt-3 flex flex-wrap items-center gap-2">
-                      <span class="rounded-lg border border-success/30 bg-card px-2.5 py-1 font-mono text-sm text-foreground break-all">
+                      <span class="rounded-sm border border-success/30 bg-card px-2.5 py-1 font-mono text-sm text-foreground break-all">
                         {{ newSecret }}
                       </span>
                       <button
                         type="button"
-                        class="inline-flex items-center rounded-lg border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-semibold text-success transition-colors hover:bg-success/20"
+                        class="inline-flex items-center rounded-sm border border-success/40 bg-success/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-success transition-colors hover:bg-success/20"
                         @click="copyToClipboard(newSecret)"
                       >
                         {{ t('personalCenter.apiPanel.copySecret') }}
@@ -148,25 +148,25 @@
               </div>
 
               <!-- Enable / Disable toggle -->
-              <div class="rounded-xl border p-4">
+              <div class="rounded-sm border border-border bg-card p-4">
                 <div class="flex items-center justify-between">
                   <div>
                     <div class="text-sm font-medium text-foreground">{{ t('personalCenter.apiPanel.statusLabel') }}</div>
-                    <div class="mt-1 text-xs text-muted-foreground">
+                    <div class="mt-1 font-mono text-[11px] tracking-tight text-muted-foreground">
                       {{ credential.is_active ? t('personalCenter.apiPanel.statusEnabled') : t('personalCenter.apiPanel.statusDisabled') }}
                     </div>
                   </div>
                   <button
                     type="button"
                     :disabled="submitting"
-                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-sm border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                     :class="credential.is_active ? 'bg-success' : 'bg-muted-foreground/30'"
                     role="switch"
                     :aria-checked="credential.is_active"
                     @click="handleToggleStatus"
                   >
                     <span
-                      class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                      class="pointer-events-none inline-block h-5 w-5 transform rounded-sm bg-white shadow ring-0 transition duration-200 ease-in-out"
                       :class="credential.is_active ? 'translate-x-5' : 'translate-x-0'"
                     ></span>
                   </button>
@@ -183,8 +183,8 @@
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm cursor-pointer"
                 @click.self="showConfirm = false"
               >
-                <div class="mx-4 w-full max-w-sm rounded-2xl border bg-card p-6 shadow-2xl">
-                  <h3 class="text-base font-bold text-foreground">{{ t('personalCenter.apiPanel.regenerateTitle') }}</h3>
+                <div class="mx-4 w-full max-w-sm rounded-sm border border-border bg-card p-6">
+                  <h3 class="text-base font-bold tracking-tight text-foreground">{{ t('personalCenter.apiPanel.regenerateTitle') }}</h3>
                   <p class="mt-2 text-sm text-muted-foreground">
                     {{ t('personalCenter.apiPanel.regenerateDesc') }}
                   </p>

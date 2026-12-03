@@ -152,41 +152,41 @@ const handleImport = async () => {
 <template>
   <div v-if="modelValue" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Manual batch create -->
-    <div class="rounded-xl border border-border bg-card p-6">
-      <h2 class="text-lg font-semibold text-foreground mb-4">{{ t('admin.cardSecrets.batchTitle') }}</h2>
+    <div class="mx-panel p-6">
+      <h2 class="mx-label mb-4">{{ t('admin.cardSecrets.batchTitle') }}</h2>
       <form class="space-y-4" @submit.prevent="handleBatchCreate">
         <div>
-          <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.secretsLabel') }} *</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.secretsLabel') }} *</label>
           <Textarea v-model="batchForm.secrets" rows="6" :placeholder="t('admin.cardSecrets.secretsPlaceholder')" />
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.batchNoLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.batchNoLabel') }}</label>
             <Input v-model="batchForm.batch_no" placeholder="BATCH-20260203-001" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.noteLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.noteLabel') }}</label>
             <Input v-model="batchForm.note" :placeholder="t('admin.cardSecrets.notePlaceholder')" />
           </div>
         </div>
         <div class="flex items-start justify-between gap-4 border-y border-border py-3">
           <div>
-            <label for="card-secret-batch-deduplicate" class="text-sm font-medium text-foreground">
+            <label for="card-secret-batch-deduplicate" class="mx-label-dim">
               {{ t('admin.cardSecrets.deduplicateLabel') }}
             </label>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.cardSecrets.deduplicateHint') }}</p>
           </div>
           <Switch id="card-secret-batch-deduplicate" v-model="batchForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="batchError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="batchError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ batchError }}
         </div>
-        <div v-if="batchSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="batchSuccess" class="rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
           {{ batchSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="resetBatchForm">{{ t('admin.common.reset') }}</Button>
-          <Button class="w-full sm:w-auto" type="submit" :disabled="batchSubmitting || !!(props.requireSkuSelection && !props.skuId)">
+          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="batchSubmitting || !!(props.requireSkuSelection && !props.skuId)">
             {{ batchSubmitting ? t('admin.cardSecrets.submitting') : t('admin.cardSecrets.submitBatch') }}
           </Button>
         </div>
@@ -194,11 +194,11 @@ const handleImport = async () => {
     </div>
 
     <!-- CSV import -->
-    <div class="rounded-xl border border-border bg-card p-6">
-      <h2 class="text-lg font-semibold text-foreground mb-4">{{ t('admin.cardSecrets.importTitle') }}</h2>
+    <div class="mx-panel p-6">
+      <h2 class="mx-label mb-4">{{ t('admin.cardSecrets.importTitle') }}</h2>
       <form class="space-y-4" @submit.prevent="handleImport">
         <div>
-          <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.csvLabel') }} *</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.csvLabel') }} *</label>
           <div class="flex flex-wrap items-center gap-2">
             <FileInput
               accept=".csv"
@@ -211,32 +211,32 @@ const handleImport = async () => {
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.batchNoLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.batchNoLabel') }}</label>
             <Input v-model="importForm.batch_no" placeholder="BATCH-20260203-002" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.noteLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.noteLabel') }}</label>
             <Input v-model="importForm.note" :placeholder="t('admin.cardSecrets.importNotePlaceholder')" />
           </div>
         </div>
         <div class="flex items-start justify-between gap-4 border-y border-border py-3">
           <div>
-            <label for="card-secret-csv-deduplicate" class="text-sm font-medium text-foreground">
+            <label for="card-secret-csv-deduplicate" class="mx-label-dim">
               {{ t('admin.cardSecrets.deduplicateLabel') }}
             </label>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.cardSecrets.deduplicateHint') }}</p>
           </div>
           <Switch id="card-secret-csv-deduplicate" v-model="importForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="importError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="importError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ importError }}
         </div>
-        <div v-if="importSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="importSuccess" class="rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
           {{ importSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="resetImportForm">{{ t('admin.common.reset') }}</Button>
-          <Button class="w-full sm:w-auto" type="submit" :disabled="importSubmitting || !!(props.requireSkuSelection && !props.skuId)">
+          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="importSubmitting || !!(props.requireSkuSelection && !props.skuId)">
             {{ importSubmitting ? t('admin.cardSecrets.importing') : t('admin.cardSecrets.startImport') }}
           </Button>
         </div>
@@ -244,3 +244,18 @@ const handleImport = async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

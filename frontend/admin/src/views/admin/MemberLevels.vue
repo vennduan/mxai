@@ -212,11 +212,12 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.memberLevels.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.memberLevels') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.memberLevels.title') }}</h1>
         <p class="text-sm text-muted-foreground mt-1">{{ t('admin.memberLevels.subtitle') }}</p>
       </div>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openCreateModal">
+      <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openCreateModal">
         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -224,7 +225,7 @@ onMounted(() => {
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="backfilling" @click="handleBackfill">
           {{ backfilling ? t('admin.memberLevels.backfilling') : t('admin.memberLevels.backfill') }}
@@ -233,20 +234,20 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[940px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="min-w-[80px] px-6 py-3">{{ t('admin.memberLevels.table.id') }}</TableHead>
             <TableHead class="min-w-[88px] px-6 py-3">{{ t('admin.memberLevels.table.icon') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.memberLevels.table.name') }}</TableHead>
-            <TableHead class="min-w-[80px] px-6 py-3">{{ t('admin.memberLevels.table.slug') }}</TableHead>
-            <TableHead class="min-w-[80px] px-6 py-3">{{ t('admin.memberLevels.table.discountRate') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.memberLevels.table.rechargeThreshold') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.memberLevels.table.spendThreshold') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.memberLevels.table.sortOrder') }}</TableHead>
+            <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.slug') }}</TableHead>
+            <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.discountRate') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.rechargeThreshold') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.spendThreshold') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.sortOrder') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.memberLevels.table.isActive') }}</TableHead>
-            <TableHead class="min-w-[80px] px-6 py-3">{{ t('admin.memberLevels.table.createdAt') }}</TableHead>
+            <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.createdAt') }}</TableHead>
             <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('admin.memberLevels.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
@@ -257,7 +258,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="levels.length === 0">
-            <TableCell colspan="11" class="px-6 py-8 text-center text-muted-foreground">
+            <TableCell colspan="11" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">
               {{ t('admin.memberLevels.empty') }}
             </TableCell>
           </TableRow>
@@ -275,38 +276,38 @@ onMounted(() => {
                 <span class="break-words">{{ getLocalizedText(level.name) }}</span>
                 <span
                   v-if="level.is_default"
-                  class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] text-blue-700"
+                  class="inline-flex rounded-sm border border-info/30 bg-info/10 px-2 py-0.5 text-[10px] text-info"
                 >
                   {{ t('admin.memberLevels.default') }}
                 </span>
               </div>
             </TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground font-mono break-all">
+            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground font-mono break-all text-right tabular-nums">
               {{ level.slug }}
             </TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-foreground font-mono">
+            <TableCell class="min-w-[80px] px-6 py-4 text-foreground font-mono text-right tabular-nums">
               {{ level.discount_rate }}%
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground font-mono">
+            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground font-mono text-right tabular-nums">
               {{ Number(level.recharge_threshold) || '-' }}
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground font-mono">
+            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground font-mono text-right tabular-nums">
               {{ Number(level.spend_threshold) || '-' }}
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
+            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground text-right font-mono tabular-nums">
               {{ level.sort_order }}
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
+                class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]"
                 :class="level.is_active
-                  ? 'text-emerald-700 border-emerald-200 bg-emerald-50'
+                  ? 'text-success border-success/30 bg-success/10'
                   : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ level.is_active ? t('admin.memberLevels.status.active') : t('admin.memberLevels.status.inactive') }}
               </span>
             </TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">
+            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground text-right font-mono tabular-nums">
               {{ formatDate(level.created_at) }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-right">
@@ -321,7 +322,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value: boolean) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>
             {{ isEditing ? t('admin.memberLevels.form.editTitle') : t('admin.memberLevels.form.createTitle') }}
@@ -361,7 +362,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-                  :class="iconMode === 'emoji' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:text-foreground'"
+                  :class="iconMode === 'emoji' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'"
                   @click="switchIconMode('emoji')"
                 >
                   Emoji
@@ -369,7 +370,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-                  :class="iconMode === 'image' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:text-foreground'"
+                  :class="iconMode === 'image' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'"
                   @click="switchIconMode('image')"
                 >
                   {{ t('admin.memberLevels.form.iconImage') }}
@@ -431,7 +432,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {{ error }}
           </div>
 

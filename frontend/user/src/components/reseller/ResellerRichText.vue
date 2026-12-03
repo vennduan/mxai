@@ -1,6 +1,6 @@
 <template>
-  <div class="overflow-hidden rounded-xl border bg-background shadow-sm">
-    <div v-if="editor" class="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-2">
+  <div class="overflow-hidden border border-border bg-card">
+    <div v-if="editor" class="flex flex-wrap items-center gap-1 border-b border-border bg-muted/40 p-2">
       <button type="button" :class="btnClass(editor.isActive('bold'))" :title="t('personalCenter.reseller.siteConfig.editor.bold')" @click="editor.chain().focus().toggleBold().run()">
         <Bold class="h-4 w-4" />
       </button>
@@ -114,8 +114,8 @@ const uploadError = ref('')
 
 const btnClass = (active: boolean) =>
     [
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30',
-        active ? 'bg-background text-foreground shadow-sm' : '',
+        'inline-flex h-8 w-8 items-center justify-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30',
+        active ? 'border-primary/50 bg-primary/10 text-primary' : '',
     ].join(' ')
 
 const editor = useEditor({
@@ -124,7 +124,7 @@ const editor = useEditor({
         StarterKit,
         Underline,
         Link.configure({ openOnClick: false, HTMLAttributes: { class: 'text-primary underline' } }),
-        Image.configure({ HTMLAttributes: { class: 'max-w-full h-auto rounded-lg' }, allowBase64: false }),
+        Image.configure({ HTMLAttributes: { class: 'max-w-full h-auto border border-border' }, allowBase64: false }),
         Placeholder.configure({
             placeholder: () => props.placeholder || t('personalCenter.reseller.siteConfig.editor.placeholder'),
         }),
@@ -203,7 +203,22 @@ onBeforeUnmount(() => editor.value?.destroy())
 :deep(.ProseMirror img) {
     max-width: 100%;
     height: auto;
-    border-radius: 0.5rem;
+    border: 1px solid var(--ui-border);
+}
+
+:deep(.ProseMirror blockquote) {
+    border-left: 2px solid var(--ui-accent);
+    border-radius: 0;
+    background-color: var(--ui-bg-soft);
+    padding: 0.6rem 0.9rem;
+}
+
+:deep(.ProseMirror pre) {
+    font-family: var(--ui-font-mono);
+    background-color: var(--ui-bg-soft);
+    border: 1px solid var(--ui-border);
+    border-radius: 0;
+    padding: 0.8rem 1rem;
 }
 
 :deep(.ProseMirror a) {

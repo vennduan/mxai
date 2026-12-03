@@ -1,6 +1,6 @@
 <template>
   <form
-    class="rounded-xl border bg-card p-4 shadow-sm"
+    class="mx-panel p-4"
     @submit.prevent="$emit('search')"
   >
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

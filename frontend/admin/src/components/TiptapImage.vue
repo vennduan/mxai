@@ -30,7 +30,7 @@ const onMouseDown = (event: MouseEvent) => {
 <template>
   <node-view-wrapper class="tiptap-image-wrapper" :class="{ 'is-selected': selected }">
     <div class="image-container" :style="{ width: node.attrs.width || '100%' }">
-      <img :src="node.attrs.src" :alt="node.attrs.alt" :title="node.attrs.title" class="rounded-lg" />
+      <img :src="node.attrs.src" :alt="node.attrs.alt" :title="node.attrs.title" class="rounded-md" />
       <div class="resize-handle" @mousedown.prevent="onMouseDown"></div>
     </div>
   </node-view-wrapper>

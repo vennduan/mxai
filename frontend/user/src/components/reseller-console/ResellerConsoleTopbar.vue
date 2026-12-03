@@ -1,5 +1,5 @@
 <template>
-  <header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
+  <header class="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
     <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-6">
       <!-- Left -->
       <div class="flex min-w-0 items-center gap-2">
@@ -16,12 +16,12 @@
 
         <RouterLink to="/" class="group relative hidden shrink-0 sm:block" :title="brandSiteName">
           <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 max-w-[150px] object-contain" />
-          <span v-else class="text-base font-black text-foreground">{{ brandSiteName }}</span>
+          <span v-else class="text-base font-black tracking-tight text-foreground">{{ brandSiteName }}</span>
         </RouterLink>
 
         <span class="hidden h-5 w-px shrink-0 bg-border sm:block"></span>
 
-        <p class="min-w-0 truncate text-sm font-bold text-foreground">{{ title }}</p>
+        <p class="truncate text-sm font-bold tracking-tight text-foreground">{{ title }}</p>
       </div>
 
       <!-- Right -->
@@ -49,16 +49,16 @@
           <PopoverTrigger as-child>
             <Button type="button" variant="ghost" size="sm" class="gap-1.5 px-2.5">
               <Languages class="h-4 w-4" />
-              <span class="text-xs font-semibold uppercase tracking-wider">{{ currentLocaleLabel }}</span>
+              <span class="font-mono text-[11px] font-medium uppercase tracking-[0.12em]">{{ currentLocaleLabel }}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" class="w-44 p-1.5">
-            <p class="px-2 pb-1.5 pt-1 font-mono text-xs text-muted-foreground">{{ t('navbar.selectLanguage') }}</p>
+            <p class="px-2 pb-1.5 pt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{{ t('navbar.selectLanguage') }}</p>
             <button
               v-for="lang in languages"
               :key="lang.code"
               type="button"
-              class="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+              class="flex w-full items-center justify-between px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
               :class="appStore.locale === lang.code ? 'text-primary' : 'text-foreground'"
               @click="changeLanguage(lang.code)"
             >
@@ -105,7 +105,7 @@
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="drawerOpen" class="fixed inset-0 z-[60] bg-black/50 lg:hidden" @click="drawerOpen = false"></div>
+      <div v-if="drawerOpen" class="fixed inset-0 z-[60] bg-black/60 lg:hidden" @click="drawerOpen = false"></div>
     </Transition>
 
     <Transition
@@ -118,26 +118,28 @@
     >
       <aside
         v-if="drawerOpen"
-        class="fixed bottom-0 left-0 top-0 z-[70] w-72 max-w-[82vw] overflow-y-auto border-r bg-card lg:hidden"
+        class="fixed bottom-0 left-0 top-0 z-[70] w-72 max-w-[82vw] overflow-y-auto border-r border-border bg-card lg:hidden"
       >
         <div class="space-y-1 p-4">
           <div class="mb-3 flex items-center justify-between">
-            <span class="text-sm font-black text-foreground">{{ title }}</span>
+            <span class="text-sm font-bold tracking-tight text-foreground">{{ title }}</span>
             <Button type="button" variant="ghost" size="icon-sm" @click="drawerOpen = false">
               <X class="h-5 w-5" />
             </Button>
           </div>
 
           <div v-for="group in navGroups" :key="group.key" class="space-y-1">
-            <p class="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              {{ group.title }}
+            <p class="px-3 pb-1 pt-2">
+              <span class="mx-label-dim">{{ group.title }}</span>
             </p>
             <RouterLink
               v-for="item in group.items"
               :key="item.to"
               :to="item.to"
-              class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors"
-              :class="isActive(item.to) ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
+              class="flex items-center gap-3 border px-3 py-2.5 text-sm font-semibold transition-colors"
+              :class="isActive(item.to)
+                ? 'border-primary/60 bg-primary/10 text-primary shadow-[0_0_18px_-8px_var(--ui-accent)]'
+                : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'"
               @click="drawerOpen = false"
             >
               <component :is="item.icon" class="h-5 w-5 shrink-0" />
@@ -145,30 +147,30 @@
             </RouterLink>
           </div>
 
-          <div class="mt-3 space-y-1 border-t pt-3">
+          <div class="mt-3 space-y-1 border-t border-border pt-3">
             <RouterLink
               to="/"
-              class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              class="flex items-center gap-3 border border-transparent px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
               @click="drawerOpen = false"
             >
-              <ArrowLeft class="h-5 w-5 shrink-0" />
+              <ArrowLeft class="h-5 w-5" />
               {{ t('resellerConsole.nav.backStore') }}
             </RouterLink>
             <RouterLink
               to="/me"
-              class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              class="flex items-center gap-3 border border-transparent px-3 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
               @click="drawerOpen = false"
             >
-              <CircleUserRound class="h-5 w-5 shrink-0" />
+              <CircleUserRound class="h-5 w-5" />
               {{ t('navbar.personalCenter') }}
             </RouterLink>
             <button
               v-if="userAuthStore.isAuthenticated"
               type="button"
-              class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
+              class="flex w-full items-center gap-3 border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-destructive transition-colors hover:border-destructive/40"
               @click="userAuthStore.logout(); drawerOpen = false"
             >
-              <LogOut class="h-5 w-5 shrink-0" />
+              <LogOut class="h-5 w-5" />
               {{ t('navbar.logout') }}
             </button>
           </div>

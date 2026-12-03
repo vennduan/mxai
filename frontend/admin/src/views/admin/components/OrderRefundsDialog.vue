@@ -122,29 +122,29 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) emit('update:modelValue', false) }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-4xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
       <DialogHeader>
-        <DialogTitle>{{ t('admin.orderRefunds.detailTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.orderRefunds.detailTitle') }}</DialogTitle>
       </DialogHeader>
       <div class="space-y-6">
-        <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="detailLoading" class="h-32 rounded-sm border border-border bg-muted/40 animate-pulse"></div>
+        <div v-else-if="detailError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ detailError }}
         </div>
         <div v-else-if="detailRefund" class="space-y-4 text-sm text-muted-foreground">
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailRefundId') }}</div>
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailRefundId') }}</div>
                 <div class="text-foreground">
                   <IdCell :value="detailRefund.id" />
                 </div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailOrderNo') }}</div>
-                <div class="flex items-center gap-1.5 text-foreground font-mono text-sm">
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailOrderNo') }}</div>
+                <div class="flex items-center gap-1.5 text-foreground font-mono tabular-nums text-sm">
                   <a
                     v-if="detailRefund.order_id"
                     :href="resolveOrderDetailLink(detailRefund)"
@@ -167,9 +167,9 @@ watch(
                 </div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailProductName') }}</div>
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailProductName') }}</div>
                 <div v-if="detailRefund.items && detailRefund.items.length > 0" class="space-y-1">
                   <div v-for="entry in detailRefund.items" :key="entry.id" class="text-xs">
                     <span class="text-foreground">{{ getLocalizedText((entry as any).title) || '-' }}</span>
@@ -182,25 +182,25 @@ watch(
                 <span v-else class="text-xs text-muted-foreground">-</span>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailType') }}</div>
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailType') }}</div>
                 <div class="text-foreground">{{ refundTypeLabel(detailRefund) }}</div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailAmount') }}</div>
-                <div class="text-foreground font-mono">{{ detailRefund.amount }} {{ detailRefund.currency }}</div>
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailAmount') }}</div>
+                <div class="text-right font-mono tabular-nums text-foreground">{{ detailRefund.amount }} {{ detailRefund.currency }}</div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
+            <Card class="rounded-sm border-border bg-muted/20">
               <CardContent class="p-4">
-                <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailCreatedAt') }}</div>
+                <div class="mx-label-dim mb-2">{{ t('admin.orderRefunds.detailCreatedAt') }}</div>
                 <div class="text-foreground">{{ formatDate(detailRefund.created_at) }}</div>
               </CardContent>
             </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none md:col-span-2">
+            <Card class="rounded-sm border-border bg-muted/20 md:col-span-2">
               <CardContent class="space-y-3 p-4">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailPaymentFeeRefund') }}</div>
                 <label v-if="detailRefund.type === 'manual'" class="flex cursor-pointer items-start gap-2">
@@ -213,30 +213,31 @@ watch(
                 <div v-else class="text-sm text-muted-foreground">{{ t('admin.orderRefunds.paymentFeeNotRefunded') }}</div>
                 <div class="text-sm text-foreground">
                   {{ t('admin.orderRefunds.detailPaymentFeeRefundedAmount') }}：
-                  <span class="font-mono">{{ detailRefund.payment_fee_refunded_amount }} {{ detailRefund.currency }}</span>
+                  <span class="font-mono tabular-nums">{{ detailRefund.payment_fee_refunded_amount }} {{ detailRefund.currency }}</span>
                 </div>
                 <Button
                   v-if="detailRefund.type === 'manual'"
+                  class="mx-action"
                   size="sm"
                   :disabled="paymentFeeUpdating || paymentFeeRefunded === detailRefund.payment_fee_refunded"
                   @click="updatePaymentFeeRefunded"
                 >
                   {{ paymentFeeUpdating ? t('admin.orderRefunds.paymentFeeUpdating') : t('admin.orderRefunds.paymentFeeUpdate') }}
                 </Button>
-                <div v-if="paymentFeeUpdateError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                <div v-if="paymentFeeUpdateError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
                   {{ paymentFeeUpdateError }}
                 </div>
-                <div v-if="paymentFeeUpdateSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs text-emerald-700">
+                <div v-if="paymentFeeUpdateSuccess" class="rounded-sm border border-success/30 bg-success/10 p-2 text-xs text-success">
                   {{ paymentFeeUpdateSuccess }}
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <Card class="rounded-lg border-border bg-background shadow-none">
+          <Card class="rounded-sm border-border bg-muted/20">
             <CardContent class="p-4">
-              <div class="mb-3 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailRemark') }}</div>
-              <div class="min-h-[160px] rounded-lg border border-border bg-muted/40 p-4 text-sm text-foreground whitespace-pre-wrap break-words">
+              <div class="mx-label-dim mb-3">{{ t('admin.orderRefunds.detailRemark') }}</div>
+              <div class="min-h-[160px] rounded-sm border border-border bg-muted/40 p-4 text-sm text-foreground whitespace-pre-wrap break-words">
                 {{ detailRefund.remark || t('admin.orderRefunds.noRemark') }}
               </div>
             </CardContent>
@@ -246,3 +247,18 @@ watch(
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

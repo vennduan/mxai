@@ -209,19 +209,22 @@ watch(
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.categories.title') }}</h1>
-      <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('admin.categories.create') }}</Button>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.productCategories') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.categories.title') }}</h1>
+      </div>
+      <Button class="mx-action w-full sm:w-auto" @click="openCreateModal">{{ t('admin.categories.create') }}</Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[760px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.categories.table.id') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.categories.table.icon') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[260px]">{{ t('admin.categories.table.name') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.categories.table.slug') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.categories.table.sort') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.categories.table.sort') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.categories.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[140px] text-right">{{ t('admin.categories.table.action') }}</TableHead>
           </TableRow>
@@ -233,7 +236,7 @@ watch(
             </TableCell>
           </TableRow>
           <TableRow v-else-if="categories.length === 0">
-            <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.categories.empty') }}</TableCell>
+            <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.categories.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in categoryHierarchyItems" :key="item.category.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -247,8 +250,8 @@ watch(
               <div class="space-y-1" :class="item.depth > 0 ? 'pl-6' : ''">
                 <div class="flex items-start gap-2">
                   <span
-                    class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px]"
-                    :class="item.depth > 0 ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-border bg-muted/30 text-muted-foreground'"
+                    class="inline-flex shrink-0 rounded-sm border px-2 py-0.5 text-[11px]"
+                    :class="item.depth > 0 ? 'border-info/30 bg-info/10 text-info' : 'border-border bg-muted/30 text-muted-foreground'"
                   >
                     {{ getCategoryLevelText(item.category) }}
                   </span>
@@ -260,11 +263,11 @@ watch(
               </div>
             </TableCell>
             <TableCell class="min-w-[220px] px-6 py-4 font-mono text-muted-foreground break-all">{{ item.category.slug }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-muted-foreground">{{ item.category.sort_order }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-muted-foreground text-right tabular-nums">{{ item.category.sort_order }}</TableCell>
             <TableCell class="px-6 py-4">
               <span
-                class="inline-flex cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
-                :class="item.category.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
+                class="inline-flex cursor-pointer rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors"
+                :class="item.category.is_active ? 'text-success border-success/30 bg-success/10 hover:bg-success/20' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
                 :title="item.category.is_active ? t('admin.categories.status.clickToDeactivate') : t('admin.categories.status.clickToActivate')"
                 @click="toggleActive(item.category)"
               >
@@ -283,7 +286,7 @@ watch(
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ isEditing ? t('admin.categories.modal.editTitle') : t('admin.categories.modal.createTitle') }}</DialogTitle>
         </DialogHeader>

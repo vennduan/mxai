@@ -331,13 +331,14 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.wholesalePrices.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.wholesalePrices') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.wholesalePrices.title') }}</h1>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div class="relative w-full lg:max-w-md">
           <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -361,19 +362,19 @@ onMounted(async () => {
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" size="sm" class="h-9 w-full sm:w-auto" @click="resetFilters">
+        <Button variant="outline" size="sm" class="h-9 w-full rounded-none sm:w-auto" @click="resetFilters">
           {{ t('admin.common.reset') }}
         </Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[960px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.wholesalePrices.table.id') }}</TableHead>
             <TableHead class="min-w-[320px] px-6 py-3">{{ t('admin.wholesalePrices.table.product') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.wholesalePrices.table.price') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.wholesalePrices.table.price') }}</TableHead>
             <TableHead class="min-w-[260px] px-6 py-3">{{ t('admin.wholesalePrices.table.tiers') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.wholesalePrices.table.status') }}</TableHead>
             <TableHead class="px-6 py-3 text-right">{{ t('admin.wholesalePrices.table.action') }}</TableHead>
@@ -386,8 +387,8 @@ onMounted(async () => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="products.length === 0">
-            <TableCell colspan="6" class="px-6 py-8 text-center text-muted-foreground">
-              {{ t('admin.wholesalePrices.empty') }}
+            <TableCell colspan="6" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.wholesalePrices.empty') }}</span>
             </TableCell>
           </TableRow>
           <TableRow v-for="product in products" v-else :key="product.id" class="hover:bg-muted/30">
@@ -396,7 +397,7 @@ onMounted(async () => {
             </TableCell>
             <TableCell class="px-6 py-4">
               <div class="flex min-w-[320px] items-center gap-4">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-xs text-muted-foreground">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/40 text-xs text-muted-foreground">
                   <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
@@ -406,18 +407,18 @@ onMounted(async () => {
                 </div>
               </div>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">
+            <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-foreground">
               {{ formatPrice(product.price_amount) }}
             </TableCell>
             <TableCell class="px-6 py-4">
-              <div class="max-w-[360px] break-words text-sm" :class="hasWholesalePrices(product) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+              <div class="max-w-[360px] break-words font-mono text-sm tabular-nums" :class="hasWholesalePrices(product) ? 'text-success' : 'text-muted-foreground'">
                 {{ formatWholesaleSummary(product) }}
               </div>
             </TableCell>
             <TableCell class="px-6 py-4">
               <span
-                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs"
-                :class="hasWholesalePrices(product) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-border bg-muted/30 text-muted-foreground'"
+                class="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                :class="hasWholesalePrices(product) ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-muted/40 text-muted-foreground'"
               >
                 <BadgePercent class="h-3.5 w-3.5" />
                 {{ hasWholesalePrices(product) ? t('admin.wholesalePrices.status.enabled') : t('admin.wholesalePrices.status.disabled') }}
@@ -425,13 +426,14 @@ onMounted(async () => {
             </TableCell>
             <TableCell class="px-6 py-4 text-right">
               <div class="flex justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openConfigureModal(product)">
+                <Button size="sm" variant="outline" class="rounded-none" @click="openConfigureModal(product)">
                   {{ t('admin.wholesalePrices.actions.configure') }}
                 </Button>
                 <Button
                   v-if="hasWholesalePrices(product)"
                   size="sm"
                   variant="destructive"
+                  class="rounded-none"
                   @click="clearWholesalePrices(product)"
                 >
                   {{ t('admin.wholesalePrices.actions.clear') }}
@@ -454,27 +456,27 @@ onMounted(async () => {
     </div>
 
     <Dialog v-model:open="showModal">
-      <DialogScrollContent class="max-w-2xl">
+      <DialogScrollContent class="mx-panel mx-corner max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.wholesalePrices.modal.title') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.wholesalePrices.modal.title') }}</DialogTitle>
         </DialogHeader>
 
         <div v-if="editingProduct" class="space-y-5">
-          <div class="rounded-lg border border-border bg-muted/30 p-4">
-            <div class="text-xs text-muted-foreground">{{ t('admin.wholesalePrices.modal.productInfo') }}</div>
+          <div class="rounded-sm border border-border bg-muted/20 p-4">
+            <div class="mx-label-dim">{{ t('admin.wholesalePrices.modal.productInfo') }}</div>
             <div class="mt-2 flex flex-col gap-1 text-sm">
               <div class="font-medium text-foreground">#{{ editingProduct.id }} {{ productName(editingProduct) }}</div>
               <div class="break-all font-mono text-xs text-muted-foreground">{{ editingProduct.slug }}</div>
-              <div class="font-mono text-xs text-muted-foreground">{{ formatPrice(editingProduct.price_amount) }}</div>
+              <div class="font-mono text-xs tabular-nums text-muted-foreground">{{ formatPrice(editingProduct.price_amount) }}</div>
             </div>
           </div>
 
-          <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-4 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-100">
+          <div class="rounded-sm border border-info/30 bg-info/10 p-4">
             <div class="flex items-start gap-3">
-              <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+              <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-info" />
               <div class="min-w-0">
-                <div class="text-sm font-medium">{{ t('admin.wholesalePrices.modal.ruleTitle') }}</div>
-                <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-200/90">
+                <div class="mx-label">{{ t('admin.wholesalePrices.modal.ruleTitle') }}</div>
+                <ul class="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
                   <li v-for="ruleKey in wholesaleRuleNoteKeys" :key="ruleKey">
                     {{ t(ruleKey) }}
                   </li>
@@ -483,11 +485,11 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div v-if="showSkuPriceReference" class="rounded-lg border border-border bg-background p-4">
+          <div v-if="showSkuPriceReference" class="rounded-sm border border-border bg-background p-4">
             <div class="flex items-start gap-3">
-              <BadgePercent class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+              <BadgePercent class="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <div class="min-w-0">
-                <div class="text-sm font-medium text-foreground">{{ t('admin.wholesalePrices.modal.skuReferenceTitle') }}</div>
+                <div class="mx-label">{{ t('admin.wholesalePrices.modal.skuReferenceTitle') }}</div>
                 <div class="mt-1 text-xs leading-5 text-muted-foreground">{{ t('admin.wholesalePrices.modal.skuReferenceDesc') }}</div>
               </div>
             </div>
@@ -496,17 +498,17 @@ onMounted(async () => {
               <div
                 v-for="item in skuPriceReferences"
                 :key="item.id"
-                class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-md border border-border bg-muted/20 px-3 py-2"
+                class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-sm border border-border bg-muted/20 px-3 py-2"
               >
                 <div class="min-w-0">
                   <div class="truncate text-sm font-medium text-foreground">{{ item.label }}</div>
                   <div v-if="item.code" class="truncate font-mono text-[11px] text-muted-foreground">{{ item.code }}</div>
                 </div>
                 <div class="text-right">
-                  <div class="font-mono text-sm text-foreground">{{ item.priceText }}</div>
+                  <div class="font-mono text-sm tabular-nums text-foreground">{{ item.priceText }}</div>
                   <div
                     class="text-[11px]"
-                    :class="item.tierApplies === true ? 'text-emerald-600 dark:text-emerald-300' : 'text-muted-foreground'"
+                    :class="item.tierApplies === true ? 'text-success' : 'text-muted-foreground'"
                   >
                     {{
                       item.tierApplies === null
@@ -523,23 +525,23 @@ onMounted(async () => {
 
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <div class="text-sm font-medium text-foreground">{{ t('admin.wholesalePrices.table.tiers') }}</div>
-              <Button type="button" size="sm" variant="outline" @click="addTier">
+              <div class="mx-label">{{ t('admin.wholesalePrices.table.tiers') }}</div>
+              <Button type="button" size="sm" variant="outline" class="rounded-none" @click="addTier">
                 {{ t('admin.wholesalePrices.actions.addTier') }}
               </Button>
             </div>
 
-            <div v-if="tierForm.length === 0" class="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
+            <div v-if="tierForm.length === 0" class="rounded-sm border border-dashed border-border p-4 text-xs text-muted-foreground">
               {{ t('admin.wholesalePrices.modal.empty') }}
             </div>
 
             <div
               v-for="(tier, index) in tierForm"
               :key="`wholesale-tier-${index}`"
-              class="grid grid-cols-1 gap-3 rounded-lg border border-border bg-background p-4 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end"
+              class="grid grid-cols-1 gap-3 rounded-sm border border-border bg-background p-4 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end"
             >
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <label class="mx-label-dim mb-1.5 block">
                   {{ t('admin.wholesalePrices.modal.skuScope') }}
                 </label>
                 <Select v-model="tier.sku_id">
@@ -562,7 +564,7 @@ onMounted(async () => {
                 </Select>
               </div>
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <label class="mx-label-dim mb-1.5 block">
                   {{ t('admin.wholesalePrices.modal.minQuantity') }}
                 </label>
                 <Input
@@ -574,7 +576,7 @@ onMounted(async () => {
                 />
               </div>
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <label class="mx-label-dim mb-1.5 block">
                   {{ t('admin.wholesalePrices.modal.unitPrice') }}
                 </label>
                 <Input
@@ -585,15 +587,15 @@ onMounted(async () => {
                   :placeholder="t('admin.wholesalePrices.modal.unitPricePlaceholder')"
                 />
               </div>
-              <Button type="button" size="sm" variant="destructive" @click="removeTier(index)">
+              <Button type="button" size="sm" variant="destructive" class="rounded-none" @click="removeTier(index)">
                 {{ t('admin.wholesalePrices.actions.removeTier') }}
               </Button>
             </div>
           </div>
 
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button type="button" :disabled="submitting" @click="saveWholesalePrices">
+            <Button type="button" variant="outline" class="rounded-none" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" class="mx-action" :disabled="submitting" @click="saveWholesalePrices">
               {{ submitting ? t('admin.wholesalePrices.actions.saving') : t('admin.wholesalePrices.actions.save') }}
             </Button>
           </div>
@@ -602,3 +604,19 @@ onMounted(async () => {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

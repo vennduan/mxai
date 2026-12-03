@@ -1,9 +1,9 @@
 <template>
-  <div class="mb-6 rounded-2xl border p-4">
+  <div class="mb-6 rounded-sm border border-border bg-card p-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 class="text-base font-semibold text-foreground">{{ t('personalCenter.security.telegramTitle') }}</h3>
-        <p class="mt-1 text-xs text-muted-foreground">
+        <h3 class="text-base font-semibold tracking-tight text-foreground">{{ t('personalCenter.security.telegramTitle') }}</h3>
+        <p class="mx-label-dim mt-1.5">
           {{ telegramEnabled ? t('personalCenter.security.telegramSubtitle') : t('personalCenter.security.telegramDisabledTip') }}
         </p>
       </div>
@@ -12,46 +12,48 @@
       </Badge>
     </div>
 
-    <div v-if="loadingTelegramBinding" class="mt-4 rounded-xl border border-dashed px-4 py-4 text-sm text-muted-foreground">
+    <div v-if="loadingTelegramBinding" class="mt-4 rounded-sm border border-dashed px-4 py-4 font-mono text-[11px] tracking-tight text-muted-foreground">
       {{ t('personalCenter.security.telegramLoading') }}
     </div>
 
-    <div v-else-if="telegramBound" class="mt-4 space-y-4 rounded-xl border bg-card p-4">
+    <div v-else-if="telegramBound" class="mt-4 space-y-4 rounded-sm border border-border bg-muted/30 p-4">
       <div class="flex items-center gap-3">
         <img
           v-if="avatarUrl"
           :src="avatarUrl"
           alt="Telegram Avatar"
-          class="h-11 w-11 rounded-full border object-cover"
+          class="h-11 w-11 rounded-sm border object-cover"
         />
         <div>
           <p class="text-sm font-semibold text-foreground">{{ telegramDisplayName }}</p>
-          <p class="text-xs text-muted-foreground">{{ t('personalCenter.security.telegramBindID', { id: providerUserId }) }}</p>
+          <p class="font-mono text-xs text-muted-foreground">{{ t('personalCenter.security.telegramBindID', { id: providerUserId }) }}</p>
         </div>
       </div>
-      <p class="text-xs text-muted-foreground">
+      <p class="font-mono text-xs tabular-nums text-muted-foreground">
         {{ t('personalCenter.security.telegramBindTime', { time: formattedAuthAt }) }}
       </p>
       <Button
         type="button"
         variant="outline"
         size="sm"
+        class=""
         :disabled="unbindingTelegram || !canUnbindTelegram"
         @click="$emit('unbind')"
       >
         {{ unbindingTelegram ? t('personalCenter.security.telegramUnbinding') : t('personalCenter.security.telegramUnbind') }}
       </Button>
-      <p v-if="!canUnbindTelegram" class="text-xs text-muted-foreground">
+      <p v-if="!canUnbindTelegram" class="font-mono text-[11px] tracking-tight text-muted-foreground">
         {{ t('personalCenter.security.telegramUnbindDisabledTip') }}
       </p>
-      <div v-if="showTelegramMiniAppEntry" class="space-y-2 rounded-xl border border-dashed px-4 py-3">
-        <p class="text-xs text-muted-foreground">
+      <div v-if="showTelegramMiniAppEntry" class="space-y-2 rounded-sm border border-dashed px-4 py-3">
+        <p class="font-mono text-[11px] tracking-tight text-muted-foreground">
           {{ t('personalCenter.security.telegramMiniAppEntryHint') }}
         </p>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          class=""
           @click="$emit('openMiniAppEntry')"
         >
           {{ t('personalCenter.security.telegramMiniAppEntryAction') }}
@@ -70,6 +72,7 @@
       <Button
         v-if="showMiniAppBindAction"
         type="button"
+        class="mx-action"
         :disabled="bindingTelegram || miniAppInitData === ''"
         @click="$emit('miniAppBind')"
       >
@@ -83,6 +86,7 @@
       <div v-else-if="showTelegramOidcBind" class="space-y-2">
         <Button
           type="button"
+          class="mx-action"
           :disabled="bindingTelegram"
           @click="$emit('oidcBind')"
         >
@@ -92,14 +96,15 @@
           {{ t('personalCenter.security.telegramOidcBindHint') }}
         </p>
       </div>
-      <div v-if="showTelegramMiniAppEntry" class="space-y-2 rounded-xl border border-dashed px-4 py-3">
-        <p class="text-xs text-muted-foreground">
+      <div v-if="showTelegramMiniAppEntry" class="space-y-2 rounded-sm border border-dashed px-4 py-3">
+        <p class="font-mono text-[11px] tracking-tight text-muted-foreground">
           {{ t('personalCenter.security.telegramMiniAppEntryHint') }}
         </p>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          class=""
           @click="$emit('openMiniAppEntry')"
         >
           {{ t('personalCenter.security.telegramMiniAppEntryAction') }}

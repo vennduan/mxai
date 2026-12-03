@@ -1,26 +1,27 @@
 <template>
-  <div class="p-4 md:p-8 bg-secondary border-r">
+  <div class="p-4 md:p-8 bg-card border-r border-border">
     <div class="mb-4 md:mb-6 relative group"
       @touchstart="onImageTouchStart"
       @touchend="onImageTouchEnd">
       <img v-if="currentImage" :src="currentImage" :alt="productTitle"
-        class="w-full aspect-[4/3] object-cover rounded-xl border relative z-10 shadow-lg" />
+        class="w-full aspect-[4/3] object-cover rounded-sm border border-border relative z-10" />
       <div v-else
-        class="w-full aspect-[4/3] bg-muted rounded-xl border flex items-center justify-center relative z-10">
-        <ImageIcon class="w-24 h-24 text-muted-foreground" :stroke-width="1.5" />
+        class="w-full aspect-[4/3] bg-secondary rounded-sm border border-border flex items-center justify-center relative z-10">
+        <ImageIcon class="w-16 h-16 text-muted-foreground" :stroke-width="1.5" />
       </div>
     </div>
 
     <!-- Thumbnail Gallery: horizontal scroll on mobile, grid on desktop -->
-    <div v-if="images.length > 1" class="flex md:grid md:grid-cols-5 gap-3 overflow-x-auto md:overflow-visible pb-2 md:pb-0 -mx-1 px-1 snap-x snap-mandatory">
+    <div v-if="images.length > 1" class="flex md:grid md:grid-cols-5 gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 -mx-1 px-1 snap-x snap-mandatory">
       <div v-for="(image, index) in images" :key="index" @click="$emit('update:currentImage', image)"
-        class="cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-300 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
-        :class="currentImage === image ? 'border-primary ring-1 ring-primary/40 opacity-100' : 'border-transparent opacity-60 hover:opacity-100 hover:scale-105'">
+        class="cursor-pointer rounded-sm overflow-hidden border transition-all duration-200 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
+        :class="currentImage === image ? 'border-primary opacity-100' : 'border-border opacity-60 hover:opacity-100 hover:border-primary/50'">
         <img :src="image" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" />
       </div>
     </div>
   </div>
 </template>
+
 
 <script setup lang="ts">
 import { Image as ImageIcon } from 'lucide-vue-next'

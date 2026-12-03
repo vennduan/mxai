@@ -147,31 +147,31 @@ defineExpose({ save, submitting, smtpTesting })
 
 <template>
   <div class="space-y-6">
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.smtp.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.smtp.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.smtp.subtitle') }}</p>
       </div>
 
       <div class="space-y-6 p-6">
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div class="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
+          <div class="flex items-center gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3">
             <Switch id="smtp-enabled" v-model="form.enabled" />
-            <Label for="smtp-enabled" class="text-sm font-medium">{{ t('admin.settings.smtp.enabled') }}</Label>
+            <Label for="smtp-enabled" class="mx-label-dim text-[11px]">{{ t('admin.settings.smtp.enabled') }}</Label>
           </div>
-          <div class="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
+          <div class="flex items-center gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3">
             <Switch id="smtp-tls" v-model="form.use_tls" />
-            <Label for="smtp-tls" class="text-sm font-medium">{{ t('admin.settings.smtp.useTLS') }}</Label>
+            <Label for="smtp-tls" class="mx-label-dim text-[11px]">{{ t('admin.settings.smtp.useTLS') }}</Label>
             <Switch id="smtp-ssl" v-model="form.use_ssl" class="ml-4" />
-            <Label for="smtp-ssl" class="text-sm font-medium">{{ t('admin.settings.smtp.useSSL') }}</Label>
+            <Label for="smtp-ssl" class="mx-label-dim text-[11px]">{{ t('admin.settings.smtp.useSSL') }}</Label>
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div class="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
+          <div class="flex items-center gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3">
             <Switch id="smtp-order-notification" v-model="form.order_notification_enabled" :disabled="!form.enabled" />
             <div>
-              <Label for="smtp-order-notification" class="text-sm font-medium">{{ t('admin.settings.smtp.orderNotificationEnabled') }}</Label>
+              <Label for="smtp-order-notification" class="mx-label-dim text-[11px]">{{ t('admin.settings.smtp.orderNotificationEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.smtp.orderNotificationHint') }}</p>
             </div>
           </div>
@@ -179,64 +179,64 @@ defineExpose({ save, submitting, smtpTesting })
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.host') }}</label>
-            <Input v-model="form.host" :placeholder="t('admin.settings.smtp.hostPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.host') }}</label>
+            <Input v-model="form.host" :placeholder="t('admin.settings.smtp.hostPlaceholder')" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.port') }}</label>
-            <Input v-model.number="form.port" type="number" :placeholder="t('admin.settings.smtp.portPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.port') }}</label>
+            <Input v-model.number="form.port" type="number" :placeholder="t('admin.settings.smtp.portPlaceholder')" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.username') }}</label>
-            <Input v-model="form.username" :placeholder="t('admin.settings.smtp.usernamePlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.username') }}</label>
+            <Input v-model="form.username" :placeholder="t('admin.settings.smtp.usernamePlaceholder')" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.password') }}</label>
-            <Input v-model="form.password" type="password" :placeholder="t('admin.settings.smtp.passwordPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.password') }}</label>
+            <Input v-model="form.password" type="password" :placeholder="t('admin.settings.smtp.passwordPlaceholder')" class="rounded-none" />
             <p class="text-xs text-muted-foreground">
               {{ form.has_password ? t('admin.settings.smtp.passwordHintKeep') : t('admin.settings.smtp.passwordHintEmpty') }}
             </p>
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.from') }}</label>
-            <Input v-model="form.from" :placeholder="t('admin.settings.smtp.fromPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.from') }}</label>
+            <Input v-model="form.from" :placeholder="t('admin.settings.smtp.fromPlaceholder')" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.fromName') }}</label>
-            <Input v-model="form.from_name" :placeholder="t('admin.settings.smtp.fromNamePlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.fromName') }}</label>
+            <Input v-model="form.from_name" :placeholder="t('admin.settings.smtp.fromNamePlaceholder')" class="rounded-none" />
           </div>
         </div>
 
-        <div class="rounded-xl border border-border">
+        <div class="rounded-sm border border-border">
           <div class="border-b border-border bg-muted/30 px-4 py-3">
-            <h3 class="text-sm font-semibold">{{ t('admin.settings.smtp.verifyCode.title') }}</h3>
+            <h3 class="mx-label">{{ t('admin.settings.smtp.verifyCode.title') }}</h3>
           </div>
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.verifyCode.expireMinutes') }}</label>
-              <Input v-model.number="form.verify_code.expire_minutes" type="number" min="1" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.expireMinutes') }}</label>
+              <Input v-model.number="form.verify_code.expire_minutes" type="number" min="1" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.verifyCode.sendIntervalSeconds') }}</label>
-              <Input v-model.number="form.verify_code.send_interval_seconds" type="number" min="1" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.sendIntervalSeconds') }}</label>
+              <Input v-model.number="form.verify_code.send_interval_seconds" type="number" min="1" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.verifyCode.maxAttempts') }}</label>
-              <Input v-model.number="form.verify_code.max_attempts" type="number" min="1" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.maxAttempts') }}</label>
+              <Input v-model.number="form.verify_code.max_attempts" type="number" min="1" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.verifyCode.length') }}</label>
-              <Input v-model.number="form.verify_code.length" type="number" min="4" max="10" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.length') }}</label>
+              <Input v-model.number="form.verify_code.length" type="number" min="4" max="10" class="rounded-none" />
             </div>
           </div>
         </div>
 
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold">{{ t('admin.settings.smtp.testTitle') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label">{{ t('admin.settings.smtp.testTitle') }}</h3>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.smtp.testSubtitle') }}</p>
           <div class="mt-3 flex flex-col gap-3 md:flex-row">
-            <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" />
-            <Button variant="secondary" :disabled="smtpTesting" @click="testSMTPSettings">
+            <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" class="rounded-none" />
+            <Button variant="secondary" class="rounded-none" :disabled="smtpTesting" @click="testSMTPSettings">
               {{ smtpTesting ? t('admin.settings.smtp.testing') : t('admin.settings.smtp.testButton') }}
             </Button>
           </div>
@@ -245,3 +245,19 @@ defineExpose({ save, submitting, smtpTesting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

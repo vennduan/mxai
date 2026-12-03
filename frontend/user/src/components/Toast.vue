@@ -13,7 +13,7 @@
           v-for="item in toasts"
           :key="item.id"
           role="alert"
-          class="pointer-events-auto mb-2 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-xl"
+          class="pointer-events-auto mb-2 flex items-center gap-2 rounded-sm border px-4 py-3 text-sm font-medium backdrop-blur-xl"
           :class="typeClass(item.type)"
         >
           <Check v-if="item.type === 'success'" class="h-4 w-4 shrink-0" />
@@ -22,7 +22,7 @@
           <span class="flex-1">{{ item.message }}</span>
           <button
             v-if="item.action"
-            class="ml-2 shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold underline underline-offset-2 transition-colors hover:opacity-80"
+            class="ml-2 shrink-0 rounded-sm px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] underline underline-offset-2 transition-colors hover:opacity-80"
             @click="handleAction(item)"
           >
             {{ item.action.label }}

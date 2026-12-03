@@ -85,72 +85,88 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="rounded-lg border p-6">
-      <h2 class="text-lg font-semibold">{{ t('admin.settings.upstreamSync.title') }}</h2>
+    <div class="mx-panel p-6">
+      <h2 class="mx-label">{{ t('admin.settings.upstreamSync.title') }}</h2>
       <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.subtitle') }}</p>
     </div>
 
-    <div class="rounded-lg border p-6 space-y-4">
+    <div class="mx-panel space-y-4 p-6">
       <div>
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.upstreamSync.interval.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.upstreamSync.interval.title') }}</h3>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.interval.subtitle') }}</p>
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.upstreamSync.interval.minutesLabel') }}</label>
-        <Input v-model.number="form.interval_minutes" type="number" min="5" max="1440" />
+        <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.interval.minutesLabel') }}</label>
+        <Input v-model.number="form.interval_minutes" type="number" min="5" max="1440" class="rounded-none" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.interval.minutesHint') }}</p>
       </div>
-      <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+      <div class="rounded-sm border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
         {{ t('admin.settings.upstreamSync.interval.restartHint') }}
       </div>
     </div>
 
-    <div class="rounded-lg border p-6 space-y-4">
+    <div class="mx-panel space-y-4 p-6">
       <div>
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.upstreamSync.preOrderCheck.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.upstreamSync.preOrderCheck.title') }}</h3>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.preOrderCheck.subtitle') }}</p>
       </div>
       <div class="flex items-center gap-3">
         <Switch v-model="form.pre_order_stock_check_enabled" />
-        <Label class="text-sm font-medium">{{ t('admin.settings.upstreamSync.preOrderCheck.enabled') }}</Label>
+        <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.upstreamSync.preOrderCheck.enabled') }}</Label>
       </div>
       <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.preOrderCheck.enabledHint') }}</p>
     </div>
 
-    <div class="rounded-lg border p-6 space-y-4">
+    <div class="mx-panel space-y-4 p-6">
       <div>
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.upstreamSync.pageSize.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.upstreamSync.pageSize.title') }}</h3>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.pageSize.subtitle') }}</p>
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.upstreamSync.pageSize.label') }}</label>
-        <Input v-model.number="form.sync_page_size" type="number" min="10" max="200" />
+        <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.pageSize.label') }}</label>
+        <Input v-model.number="form.sync_page_size" type="number" min="10" max="200" class="rounded-none" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.pageSize.hint') }}</p>
       </div>
     </div>
 
-    <div class="rounded-lg border p-6 space-y-4">
+    <div class="mx-panel space-y-4 p-6">
       <div>
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.upstreamSync.maxPages.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.upstreamSync.maxPages.title') }}</h3>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.maxPages.subtitle') }}</p>
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.upstreamSync.maxPages.label') }}</label>
-        <Input v-model.number="form.sync_max_pages" type="number" min="10" max="500" />
+        <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.maxPages.label') }}</label>
+        <Input v-model.number="form.sync_max_pages" type="number" min="10" max="500" class="rounded-none" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.maxPages.hint') }}</p>
       </div>
     </div>
 
-    <div class="rounded-lg border p-6 space-y-4">
+    <div class="mx-panel space-y-4 p-6">
       <div>
-        <h3 class="text-sm font-semibold">{{ t('admin.settings.upstreamSync.concurrency.title') }}</h3>
+        <h3 class="mx-label">{{ t('admin.settings.upstreamSync.concurrency.title') }}</h3>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.concurrency.subtitle') }}</p>
       </div>
       <div class="space-y-1">
-        <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.upstreamSync.concurrency.label') }}</label>
-        <Input v-model.number="form.sync_conn_concurrency" type="number" min="1" max="10" />
+        <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.concurrency.label') }}</label>
+        <Input v-model.number="form.sync_conn_concurrency" type="number" min="1" max="10" class="rounded-none" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.concurrency.hint') }}</p>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

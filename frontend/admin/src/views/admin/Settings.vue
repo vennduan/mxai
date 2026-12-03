@@ -816,24 +816,25 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.settings.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.settings.subtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.siteSettings') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.settings.title') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('admin.settings.subtitle') }}</p>
       </div>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-1">
+        <div class="flex max-w-full overflow-x-auto rounded-sm border border-border bg-card p-1">
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
-            :class="currentLang === lang.code ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
+            class="shrink-0 rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
+            :class="currentLang === lang.code ? 'border border-primary/40 bg-primary/10 text-primary' : 'border border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="mx-action w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
           <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ loading ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -841,25 +842,30 @@ onMounted(() => {
     </div>
 
     <Tabs v-model="currentTab" class="flex flex-col gap-6">
-      <TabsList class="h-auto flex-wrap gap-1">
-        <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }}</TabsTrigger>
+      <TabsList class="h-auto flex-wrap gap-1 rounded-sm border border-border bg-card p-1">
+        <TabsTrigger
+          v-for="tab in tabs"
+          :key="tab.value"
+          :value="tab.value"
+          class="rounded-sm border border-transparent font-mono text-[11px] uppercase tracking-wider data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
+        >{{ tab.label }}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="basic" :forceMount="true" v-show="currentTab === 'basic'" class="space-y-6 mt-0">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.registration.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.registration.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.registration.subtitle') }}</p>
         </div>
         <div class="space-y-4 p-6">
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
             <Switch id="registration-enabled" v-model="registrationForm.registration_enabled" />
             <div>
               <Label for="registration-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.registrationEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.registrationEnabledDesc') }}</p>
             </div>
           </div>
-          <div v-if="registrationForm.registration_enabled" class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+          <div v-if="registrationForm.registration_enabled" class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
             <Switch id="invite-only-enabled" v-model="registrationForm.invite_only_enabled" />
             <div>
               <Label for="invite-only-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.inviteOnlyEnabled') }}</Label>
@@ -869,21 +875,21 @@ onMounted(() => {
               </p>
             </div>
           </div>
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
             <Switch id="email-verification-enabled" v-model="registrationForm.email_verification_enabled" />
             <div>
               <Label for="email-verification-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.emailVerificationEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.emailVerificationEnabledDesc') }}</p>
             </div>
           </div>
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
             <Switch id="email-domain-allowlist-enabled" v-model="registrationForm.email_domain_allowlist_enabled" />
             <div>
               <Label for="email-domain-allowlist-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.emailDomainAllowlistEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.emailDomainAllowlistEnabledDesc') }}</p>
             </div>
           </div>
-          <div v-if="registrationForm.email_domain_allowlist_enabled" class="space-y-2 rounded-lg border border-border bg-muted/20 px-4 py-3">
+          <div v-if="registrationForm.email_domain_allowlist_enabled" class="space-y-2 rounded-sm border border-border bg-muted/20 px-4 py-3">
             <Label for="allowed-email-domains" class="text-sm font-medium">{{ t('admin.settings.registration.allowedEmailDomains') }}</Label>
             <Textarea
               id="allowed-email-domains"
@@ -896,14 +902,14 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.order.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.order.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.order.subtitle') }}</p>
         </div>
         <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.order.paymentExpireMinutes') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.order.paymentExpireMinutes') }}</label>
             <Input
               v-model.number="orderPaymentExpireMinutes"
               type="number"
@@ -914,7 +920,7 @@ onMounted(() => {
             <p class="text-xs text-muted-foreground">{{ t('admin.settings.order.paymentExpireMinutesTip') }}</p>
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.order.maxRefundDays') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.order.maxRefundDays') }}</label>
             <Input
               v-model.number="form.order_max_refund_days"
               type="number"
@@ -927,18 +933,18 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.brand.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.brand.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.brand.subtitle') }}</p>
         </div>
         <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteName') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.brand.siteName') }}</label>
             <Input v-model="form.brand.site_name" :placeholder="t('admin.settings.brand.siteNamePlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.currency') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.brand.currency') }}</label>
             <Select v-model="form.currency">
               <SelectTrigger class="h-10 w-full">
                 <SelectValue />
@@ -950,15 +956,15 @@ onMounted(() => {
             <p class="text-xs text-muted-foreground">{{ t('admin.settings.brand.currencyTip') }}</p>
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteUrl') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.brand.siteUrl') }}</label>
             <Input v-model="form.brand.site_url" :placeholder="t('admin.settings.brand.siteUrlPlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteIcon') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.brand.siteIcon') }}</label>
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteIconTip')"
                 @click="openSiteIconPicker"
               >
@@ -977,11 +983,11 @@ onMounted(() => {
           </div>
           <!-- Logo 使用独立的 picker 和清除动作，避免误操作影响浏览器 favicon。 -->
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteLogo') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.brand.siteLogo') }}</label>
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteLogoTip')"
                 @click="openSiteLogoPicker"
               >
@@ -1000,8 +1006,8 @@ onMounted(() => {
           </div>
           <div class="space-y-2 md:col-span-2">
             <div class="flex items-center justify-between">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteDescription') }}</label>
-              <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+              <label class="mx-label-dim">{{ t('admin.settings.brand.siteDescription') }}</label>
+              <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
             </div>
             <Input v-model="form.brand.site_description[currentLang]" :placeholder="t('admin.settings.brand.siteDescriptionPlaceholder')" />
             <p class="text-xs text-muted-foreground">{{ t('admin.settings.brand.siteDescriptionTip') }}</p>
@@ -1009,59 +1015,59 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.seo.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.seo.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.seo.subtitle', { lang: getCurrentLangName() }) }}</p>
           </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+          <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
         </div>
         <div class="space-y-6 p-6">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.seo.siteTitle') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.seo.siteTitle') }}</label>
             <Input v-model="form.seo.title[currentLang]" :placeholder="t('admin.settings.seo.siteTitlePlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.seo.keywords') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.seo.keywords') }}</label>
             <Input v-model="form.seo.keywords[currentLang]" :placeholder="t('admin.settings.seo.keywordsPlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.seo.description') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.seo.description') }}</label>
             <Textarea v-model="form.seo.description[currentLang]" rows="3" :placeholder="t('admin.settings.seo.descriptionPlaceholder')" />
           </div>
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.contact.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.contact.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.contact.subtitle') }}</p>
         </div>
         <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.telegram') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.contact.telegram') }}</label>
             <Input v-model="form.contact.telegram" :placeholder="t('admin.settings.contact.telegramPlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.whatsapp') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.contact.whatsapp') }}</label>
             <Input v-model="form.contact.whatsapp" :placeholder="t('admin.settings.contact.whatsappPlaceholder')" />
           </div>
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.footerLinks.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.footerLinks.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.footerLinks.subtitle') }}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addFooterLinkItem">
+          <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addFooterLinkItem">
             {{ t('admin.settings.footerLinks.add') }}
           </Button>
         </div>
         <div class="space-y-4 p-6">
-          <div v-if="form.footer_links.length === 0" class="rounded-lg border border-dashed border-border bg-muted/10 px-3 py-6 text-center text-xs text-muted-foreground">
+          <div v-if="form.footer_links.length === 0" class="rounded-sm border border-dashed border-border bg-muted/10 px-3 py-6 text-center text-xs text-muted-foreground">
             {{ t('admin.settings.footerLinks.empty') }}
           </div>
 
@@ -1070,49 +1076,49 @@ onMounted(() => {
               <Input v-model="link.name" :placeholder="t('admin.settings.footerLinks.namePlaceholder')" />
               <Input v-model="link.url" :placeholder="t('admin.settings.footerLinks.urlPlaceholder')" />
             </div>
-            <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeFooterLinkItem(index)">
+            <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeFooterLinkItem(index)">
               {{ t('admin.common.delete') }}
             </Button>
           </div>
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.scripts.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.scripts.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.scripts.subtitle') }}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addSiteScriptItem">
+          <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addSiteScriptItem">
             {{ t('admin.settings.scripts.addScript') }}
           </Button>
         </div>
 
         <div class="space-y-4 p-6">
-          <p class="rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+          <p class="rounded-sm border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
             {{ t('admin.settings.scripts.injectTip') }}
           </p>
 
-          <div v-if="form.scripts.length === 0" class="rounded-lg border border-dashed border-border bg-muted/10 px-3 py-6 text-center text-xs text-muted-foreground">
+          <div v-if="form.scripts.length === 0" class="rounded-sm border border-dashed border-border bg-muted/10 px-3 py-6 text-center text-xs text-muted-foreground">
             {{ t('admin.settings.scripts.empty') }}
           </div>
 
-          <div v-for="(script, index) in form.scripts" :key="`site-script-${index}`" class="space-y-4 rounded-lg border border-border bg-muted/10 p-4">
+          <div v-for="(script, index) in form.scripts" :key="`site-script-${index}`" class="space-y-4 rounded-sm border border-border bg-muted/10 p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.scripts.scriptItem', { index: index + 1 }) }}</h3>
-              <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeSiteScriptItem(index)">
+              <h3 class="mx-label">{{ t('admin.settings.scripts.scriptItem', { index: index + 1 }) }}</h3>
+              <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeSiteScriptItem(index)">
                 {{ t('admin.common.delete') }}
               </Button>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div class="space-y-2 md:col-span-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.scripts.name') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.scripts.name') }}</label>
                 <Input v-model="script.name" :placeholder="t('admin.settings.scripts.namePlaceholder')" />
               </div>
 
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.scripts.position') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.scripts.position') }}</label>
                 <Select v-model="script.position">
                   <SelectTrigger class="h-10 w-full">
                     <SelectValue />
@@ -1131,7 +1137,7 @@ onMounted(() => {
             </Label>
 
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.scripts.code') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.scripts.code') }}</label>
               <Textarea v-model="script.code" rows="7" class="font-mono text-xs" :placeholder="t('admin.settings.scripts.codePlaceholder')" />
             </div>
           </div>
@@ -1142,10 +1148,10 @@ onMounted(() => {
       <!-- Template Mode Tab -->
       <TabsContent value="template" :forceMount="true" v-show="currentTab === 'template'" class="space-y-6 mt-0">
       <!-- Storefront theme: classic / vault -->
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.template.storefrontTitle') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.template.storefrontTitle') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.storefrontSubtitle') }}</p>
           </div>
         </div>
@@ -1153,13 +1159,13 @@ onMounted(() => {
           <RadioGroup v-model="form.storefront_template" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Classic -->
             <Label
-              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-sm border p-6 transition-all"
               :class="form.storefront_template === 'classic'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                 : 'border-border hover:border-muted-foreground/30'"
             >
               <RadioGroupItem value="classic" class="sr-only" />
-              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.storefront_template === 'classic' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+              <div class="flex h-16 w-16 items-center justify-center rounded-sm" :class="form.storefront_template === 'classic' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <circle cx="12" cy="12" r="4" />
                   <path stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" />
@@ -1178,13 +1184,13 @@ onMounted(() => {
 
             <!-- Vault -->
             <Label
-              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-sm border p-6 transition-all"
               :class="form.storefront_template === 'vault'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                 : 'border-border hover:border-muted-foreground/30'"
             >
               <RadioGroupItem value="vault" class="sr-only" />
-              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.storefront_template === 'vault' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+              <div class="flex h-16 w-16 items-center justify-center rounded-sm" :class="form.storefront_template === 'vault' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" />
                   <circle cx="12" cy="11" r="2.2" />
@@ -1206,10 +1212,10 @@ onMounted(() => {
       </div>
 
       <!-- Product layout: card / list -->
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.template.layoutTitle') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.template.layoutTitle') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.layoutSubtitle') }}</p>
           </div>
         </div>
@@ -1217,13 +1223,13 @@ onMounted(() => {
           <RadioGroup v-model="form.template_mode" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Card Mode -->
             <Label
-              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-sm border p-6 transition-all"
               :class="form.template_mode === 'card'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                 : 'border-border hover:border-muted-foreground/30'"
             >
               <RadioGroupItem value="card" class="sr-only" />
-              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.template_mode === 'card' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+              <div class="flex h-16 w-16 items-center justify-center rounded-sm" :class="form.template_mode === 'card' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
                   <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -1244,13 +1250,13 @@ onMounted(() => {
 
             <!-- List Mode -->
             <Label
-              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-sm border p-6 transition-all"
               :class="form.template_mode === 'list'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                 : 'border-border hover:border-muted-foreground/30'"
             >
               <RadioGroupItem value="list" class="sr-only" />
-              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.template_mode === 'list' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+              <div class="flex h-16 w-16 items-center justify-center rounded-sm" :class="form.template_mode === 'list' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <path stroke-linecap="round" d="M3 6h18M3 12h18M3 18h18" />
                   <circle cx="3" cy="6" r="1" fill="currentColor" />
@@ -1274,35 +1280,35 @@ onMounted(() => {
       </TabsContent>
 
       <TabsContent value="about" :forceMount="true" v-show="currentTab === 'about'" class="space-y-6 mt-0">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.about.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.about.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.about.subtitle', { lang: getCurrentLangName() }) }}</p>
           </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+          <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
         </div>
 
         <div class="space-y-6 p-6">
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.about.heroTitle') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.about.heroTitle') }}</h3>
             </div>
             <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.heroMainTitle') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.about.heroMainTitle') }}</label>
                 <Input v-model="form.about.hero.title[currentLang]" :placeholder="t('admin.settings.about.heroMainTitlePlaceholder')" />
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.heroSubtitle') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.about.heroSubtitle') }}</label>
                 <Input v-model="form.about.hero.subtitle[currentLang]" :placeholder="t('admin.settings.about.heroSubtitlePlaceholder')" />
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.about.introductionTitle') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.about.introductionTitle') }}</h3>
               <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.about.introductionSubtitle') }}</p>
             </div>
             <div class="p-4">
@@ -1310,27 +1316,27 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="flex flex-col gap-3 border-b border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.about.servicesTitle') }}</h3>
-              <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addAboutServiceItem">
+              <h3 class="mx-label">{{ t('admin.settings.about.servicesTitle') }}</h3>
+              <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addAboutServiceItem">
                 {{ t('admin.settings.about.addServiceItem') }}
               </Button>
             </div>
             <div class="space-y-4 p-4">
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.servicesBlockTitle') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.about.servicesBlockTitle') }}</label>
                 <Input v-model="form.about.services.title[currentLang]" :placeholder="t('admin.settings.about.servicesBlockTitlePlaceholder')" />
               </div>
 
-              <div v-if="form.about.services.items.length === 0" class="rounded-lg border border-dashed border-border bg-muted/10 px-3 py-4 text-xs text-muted-foreground">
+              <div v-if="form.about.services.items.length === 0" class="rounded-sm border border-dashed border-border bg-muted/10 px-3 py-4 text-xs text-muted-foreground">
                 {{ t('admin.settings.about.servicesEmpty') }}
               </div>
 
-              <div v-for="(item, index) in form.about.services.items" :key="`about-service-${index}`" class="rounded-lg border border-border bg-muted/10 p-3">
+              <div v-for="(item, index) in form.about.services.items" :key="`about-service-${index}`" class="rounded-sm border border-border bg-muted/10 p-3">
                 <div class="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.serviceItem', { index: index + 1 }) }}</label>
-                  <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeAboutServiceItem(index)">
+                  <label class="mx-label-dim">{{ t('admin.settings.about.serviceItem', { index: index + 1 }) }}</label>
+                  <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeAboutServiceItem(index)">
                     {{ t('admin.common.delete') }}
                   </Button>
                 </div>
@@ -1339,18 +1345,18 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.about.contactTitle') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.about.contactTitle') }}</h3>
               <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.about.contactSubtitle') }}</p>
             </div>
             <div class="space-y-4 p-4">
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.contactBlockTitle') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.about.contactBlockTitle') }}</label>
                 <Input v-model="form.about.contact.title[currentLang]" :placeholder="t('admin.settings.about.contactBlockTitlePlaceholder')" />
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.contactText') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.about.contactText') }}</label>
                 <Textarea v-model="form.about.contact.text[currentLang]" rows="4" :placeholder="t('admin.settings.about.contactTextPlaceholder')" />
               </div>
             </div>
@@ -1360,26 +1366,26 @@ onMounted(() => {
       </TabsContent>
 
       <TabsContent value="legal" :forceMount="true" v-show="currentTab === 'legal'" class="space-y-6 mt-0">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.legal.termsTitle') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.legal.termsTitle') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.legal.termsSubtitle', { lang: getCurrentLangName() }) }}</p>
           </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+          <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
         </div>
         <div class="p-0">
           <RichEditor :key="`terms-${currentLang}`" v-model="form.legal.terms[currentLang]" :placeholder="t('admin.settings.legal.termsPlaceholder')" />
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.legal.privacyTitle') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.legal.privacyTitle') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.legal.privacySubtitle', { lang: getCurrentLangName() }) }}</p>
           </div>
-          <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+          <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
         </div>
         <div class="p-0">
           <RichEditor :key="`privacy-${currentLang}`" v-model="form.legal.privacy[currentLang]" :placeholder="t('admin.settings.legal.privacyPlaceholder')" />
@@ -1408,63 +1414,63 @@ onMounted(() => {
       </TabsContent>
 
       <TabsContent value="telegram" :forceMount="true" v-show="currentTab === 'telegram'" class="space-y-6 mt-0">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.telegram.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.telegram.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.telegram.subtitle') }}</p>
         </div>
 
         <div class="space-y-6 p-6">
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
             <Switch id="telegram-auth-enabled" v-model="telegramForm.enabled" />
             <Label for="telegram-auth-enabled" class="text-sm font-medium">{{ t('admin.settings.telegram.enabled') }}</Label>
           </div>
 
           <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.botUsername') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.botUsername') }}</label>
               <Input v-model="telegramForm.bot_username" :placeholder="t('admin.settings.telegram.botUsernamePlaceholder')" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.botToken') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.botToken') }}</label>
               <Input v-model="telegramForm.bot_token" type="password" :placeholder="t('admin.settings.telegram.botTokenPlaceholder')" />
               <p class="text-xs text-muted-foreground">
                 {{ telegramForm.has_bot_token ? t('admin.settings.telegram.botTokenHintKeep') : t('admin.settings.telegram.botTokenHintEmpty') }}
               </p>
             </div>
             <div class="space-y-2 md:col-span-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.modeLabel') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.modeLabel') }}</label>
               <p class="text-sm font-medium">
                 {{ telegramForm.mode === 'oidc' ? t('admin.settings.telegram.modeOidc') : (telegramForm.mode === 'widget' ? t('admin.settings.telegram.modeWidget') : t('admin.settings.telegram.modeDisabled')) }}
               </p>
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.clientSecret') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.clientSecret') }}</label>
               <Input v-model="telegramForm.client_secret" type="password" :placeholder="t('admin.settings.telegram.clientSecretPlaceholder')" />
               <p class="text-xs text-muted-foreground">
                 {{ telegramForm.has_client_secret ? t('admin.settings.telegram.clientSecretHintKeep') : t('admin.settings.telegram.clientSecretHintEmpty') }}
               </p>
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.oidcRedirectURI') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.oidcRedirectURI') }}</label>
               <Input v-model="telegramForm.oidc_redirect_uri" :placeholder="t('admin.settings.telegram.oidcRedirectURIPlaceholder')" />
               <p class="text-xs text-muted-foreground">
                 {{ t('admin.settings.telegram.oidcRedirectURIHint') }}
               </p>
             </div>
             <div class="space-y-2 md:col-span-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.miniAppURL') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.miniAppURL') }}</label>
               <Input v-model="telegramForm.mini_app_url" :placeholder="t('admin.settings.telegram.miniAppURLPlaceholder')" />
               <p class="text-xs text-muted-foreground">
                 {{ t('admin.settings.telegram.miniAppURLHint') }}
               </p>
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.loginExpireSeconds') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.loginExpireSeconds') }}</label>
               <Input v-model.number="telegramForm.login_expire_seconds" type="number" min="30" max="86400" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.telegram.replayTTLSeconds') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.telegram.replayTTLSeconds') }}</label>
               <Input v-model.number="telegramForm.replay_ttl_seconds" type="number" min="60" max="86400" />
             </div>
           </div>
@@ -1473,25 +1479,25 @@ onMounted(() => {
       </TabsContent>
 
       <TabsContent value="google" :forceMount="true" v-show="currentTab === 'google'" class="space-y-6 mt-0">
-        <div class="rounded-xl border border-border bg-card">
+        <div class="mx-panel">
           <div class="border-b border-border bg-muted/40 px-6 py-4">
-            <h2 class="text-lg font-semibold">{{ t('admin.settings.google.title') }}</h2>
+            <h2 class="mx-label">{{ t('admin.settings.google.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.google.subtitle') }}</p>
           </div>
 
           <div class="space-y-6 p-6">
-            <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
               <Switch id="google-auth-enabled" v-model="googleForm.enabled" />
               <Label for="google-auth-enabled" class="text-sm font-medium">{{ t('admin.settings.google.enabled') }}</Label>
             </div>
 
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.google.clientID') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.google.clientID') }}</label>
               <Input v-model="googleForm.client_id" :placeholder="t('admin.settings.google.clientIDPlaceholder')" />
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.google.clientIDHint') }}</p>
             </div>
 
-            <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+            <div class="rounded-sm border border-border bg-muted/20 px-4 py-3 text-xs leading-5 text-muted-foreground">
               <p>{{ t('admin.settings.google.credentialHint') }}</p>
               <p class="mt-1">{{ t('admin.settings.google.originHint') }}</p>
               <p class="mt-1">{{ t('admin.settings.google.redirectHint') }}</p>
@@ -1505,19 +1511,19 @@ onMounted(() => {
       </TabsContent>
 
       <TabsContent value="dashboard" :forceMount="true" v-show="currentTab === 'dashboard'" class="space-y-6 mt-0">
-      <div class="rounded-xl border border-border bg-card">
+      <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.dashboard.title') }}</h2>
+          <h2 class="mx-label">{{ t('admin.settings.dashboard.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.dashboard.subtitle') }}</p>
         </div>
 
         <div class="space-y-6 p-6">
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.dashboard.accounting.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.dashboard.accounting.title') }}</h3>
             </div>
             <div class="p-4">
-              <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="space-y-1">
                   <Label for="dashboard-refund-reverses-cost" class="text-sm font-medium">{{ t('admin.settings.dashboard.accounting.refundReversesCost') }}</Label>
                   <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.accounting.refundReversesCostHint') }}</p>
@@ -1527,46 +1533,46 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.dashboard.alert.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.dashboard.alert.title') }}</h3>
             </div>
             <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.alert.lowStockThreshold') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.alert.lowStockThreshold') }}</label>
                 <Input v-model.number="dashboardForm.alert.low_stock_threshold" type="number" min="1" max="500" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.alert.lowStockThresholdHint') }}</p>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.alert.outOfStockThreshold') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.alert.outOfStockThreshold') }}</label>
                 <Input v-model.number="dashboardForm.alert.out_of_stock_products_threshold" type="number" min="1" max="10000" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.alert.outOfStockThresholdHint') }}</p>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.alert.pendingOrderThreshold') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.alert.pendingOrderThreshold') }}</label>
                 <Input v-model.number="dashboardForm.alert.pending_payment_orders_threshold" type="number" min="1" max="100000" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.alert.pendingOrderThresholdHint') }}</p>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.alert.paymentFailedThreshold') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.alert.paymentFailedThreshold') }}</label>
                 <Input v-model.number="dashboardForm.alert.payments_failed_threshold" type="number" min="1" max="100000" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.alert.paymentFailedThresholdHint') }}</p>
               </div>
             </div>
           </div>
 
-          <div class="rounded-xl border border-border">
+          <div class="rounded-sm border border-border bg-card">
             <div class="border-b border-border bg-muted/30 px-4 py-3">
-              <h3 class="text-sm font-semibold">{{ t('admin.settings.dashboard.ranking.title') }}</h3>
+              <h3 class="mx-label">{{ t('admin.settings.dashboard.ranking.title') }}</h3>
             </div>
             <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.ranking.topProductsLimit') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.ranking.topProductsLimit') }}</label>
                 <Input v-model.number="dashboardForm.ranking.top_products_limit" type="number" min="1" max="20" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.ranking.topProductsLimitHint') }}</p>
               </div>
               <div class="space-y-2">
-                <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.ranking.topChannelsLimit') }}</label>
+                <label class="mx-label-dim">{{ t('admin.settings.dashboard.ranking.topChannelsLimit') }}</label>
                 <Input v-model.number="dashboardForm.ranking.top_channels_limit" type="number" min="1" max="20" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.ranking.topChannelsLimitHint') }}</p>
               </div>
@@ -1579,3 +1585,19 @@ onMounted(() => {
     </Tabs>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

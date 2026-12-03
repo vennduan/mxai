@@ -83,32 +83,32 @@ watch(
 
 <template>
   <Dialog :open="open" @update:open="(v) => emit('update:open', v)">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md bg-card p-4 shadow-none sm:p-6 sm:rounded-sm">
       <DialogHeader>
-        <DialogTitle>{{ t('admin.twofa.setup.title') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.twofa.setup.title') }}</DialogTitle>
       </DialogHeader>
 
       <p class="text-sm text-muted-foreground">{{ t('admin.twofa.setup.description') }}</p>
 
-      <div v-if="loading" class="text-center py-8 text-sm text-muted-foreground">
-        {{ t('admin.twofa.setup.generating') }}
+      <div v-if="loading" class="py-8 text-center">
+        <span class="mx-label-dim">{{ t('admin.twofa.setup.generating') }}</span>
       </div>
 
       <div v-else-if="setupData" class="space-y-4 pt-2">
         <div class="flex justify-center">
-          <img :src="qrDataUrl" alt="QR" class="w-60 h-60 bg-white p-2 rounded border" />
+          <img :src="qrDataUrl" alt="QR" class="h-60 w-60 rounded-sm border border-border bg-white p-2" />
         </div>
         <div class="space-y-1">
-          <Label class="text-xs text-muted-foreground">{{ t('admin.twofa.setup.secretLabel') }}</Label>
+          <Label class="mx-label-dim text-[11px]">{{ t('admin.twofa.setup.secretLabel') }}</Label>
           <div class="flex gap-2">
-            <code class="flex-1 px-3 py-2 rounded bg-muted text-xs font-mono break-all">{{ setupData.secret }}</code>
-            <Button type="button" variant="outline" size="sm" @click="copySecret">
+            <code class="flex-1 break-all rounded-sm border border-border bg-muted/40 px-3 py-2 font-mono text-xs">{{ setupData.secret }}</code>
+            <Button type="button" variant="outline" size="sm" class="rounded-none" @click="copySecret">
               {{ t('admin.twofa.setup.copy') }}
             </Button>
           </div>
         </div>
         <div class="space-y-1">
-          <Label for="totp-setup-code" class="text-xs text-muted-foreground">{{ t('admin.twofa.setup.codeLabel') }}</Label>
+          <Label for="totp-setup-code" class="mx-label-dim text-[11px]">{{ t('admin.twofa.setup.codeLabel') }}</Label>
           <Input
             id="totp-setup-code"
             v-model="code"
@@ -116,18 +116,35 @@ watch(
             maxlength="6"
             placeholder="123456"
             autocomplete="one-time-code"
+            class="rounded-none"
           />
         </div>
       </div>
 
       <div class="flex justify-end gap-2 pt-4">
-        <Button variant="outline" @click="close" :disabled="submitting">
+        <Button variant="outline" class="rounded-none" @click="close" :disabled="submitting">
           {{ t('admin.common.cancel') }}
         </Button>
-        <Button @click="submit" :disabled="loading || submitting || code.length !== 6">
+        <Button class="mx-action" @click="submit" :disabled="loading || submitting || code.length !== 6">
           {{ submitting ? t('admin.common.submitting') : t('admin.twofa.setup.confirm') }}
         </Button>
       </div>
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

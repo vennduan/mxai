@@ -44,34 +44,50 @@ watch(
 <template>
   <Dialog :open="open" @update:open="(v) => { if (acknowledged) emit('update:open', v) }">
     <DialogScrollContent
-      class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6"
+      class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md bg-card p-4 shadow-none sm:p-6 sm:rounded-sm"
       @interact-outside="(e: Event) => e.preventDefault()"
     >
       <DialogHeader>
-        <DialogTitle class="text-destructive">{{ t('admin.twofa.recovery.title') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em] text-destructive">{{ t('admin.twofa.recovery.title') }}</DialogTitle>
       </DialogHeader>
 
       <p class="text-sm text-muted-foreground">{{ t('admin.twofa.recovery.warning') }}</p>
 
-      <div class="grid grid-cols-2 gap-2 font-mono text-sm bg-muted rounded p-3 mt-2">
+      <div class="mt-2 grid grid-cols-2 gap-2 rounded-sm border border-border bg-muted/40 p-3 font-mono text-sm">
         <div v-for="c in codes" :key="c" class="px-2 py-1">{{ c }}</div>
       </div>
 
       <div class="flex gap-2 mt-3">
-        <Button variant="outline" class="flex-1" @click="copyAll">{{ t('admin.twofa.recovery.copyAll') }}</Button>
-        <Button variant="outline" class="flex-1" @click="downloadTxt">{{ t('admin.twofa.recovery.download') }}</Button>
+        <Button variant="outline" class="flex-1 rounded-none" @click="copyAll">{{ t('admin.twofa.recovery.copyAll') }}</Button>
+        <Button variant="outline" class="flex-1 rounded-none" @click="downloadTxt">{{ t('admin.twofa.recovery.download') }}</Button>
       </div>
 
-      <label class="flex items-center gap-2 text-sm mt-4 cursor-pointer">
+      <label class="mt-4 flex cursor-pointer items-center gap-2 text-sm">
         <Checkbox :model-value="acknowledged" @update:model-value="(v) => acknowledged = !!v" />
         <span>{{ t('admin.twofa.recovery.acknowledge') }}</span>
       </label>
 
       <div class="flex justify-end mt-4">
-        <Button :disabled="!acknowledged" @click="close">
+        <Button class="mx-action" :disabled="!acknowledged" @click="close">
           {{ t('admin.twofa.recovery.confirmClose') }}
         </Button>
       </div>
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

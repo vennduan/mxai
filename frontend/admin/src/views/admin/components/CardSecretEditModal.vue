@@ -71,24 +71,24 @@ const submitEdit = async () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="handleOpenChange">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
       <DialogHeader>
-        <DialogTitle>{{ t('admin.cardSecrets.editTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.cardSecrets.editTitle') }}</DialogTitle>
       </DialogHeader>
       <form class="space-y-4" @submit.prevent="submitEdit">
-        <div class="text-xs text-muted-foreground flex items-center gap-2">
+        <div class="mx-label-dim flex items-center gap-2">
           <span>{{ t('admin.cardSecrets.editId') }}:</span>
           <IdCell v-if="editForm.id" :value="editForm.id" />
           <span v-else>-</span>
         </div>
         <div>
-          <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.editSecret') }}</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.editSecret') }}</label>
           <Textarea v-model="editForm.secret" rows="3" :placeholder="t('admin.cardSecrets.editSecretPlaceholder')" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.editStatus') }}</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.editStatus') }}</label>
           <Select v-model="editForm.status">
-            <SelectTrigger class="h-9 w-full">
+            <SelectTrigger class="h-9 w-full rounded-none">
               <SelectValue :placeholder="t('admin.cardSecrets.status.available')" />
             </SelectTrigger>
             <SelectContent>
@@ -98,12 +98,12 @@ const submitEdit = async () => {
             </SelectContent>
           </Select>
         </div>
-        <div v-if="editError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="editError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ editError }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button class="w-full sm:w-auto" type="submit" :disabled="editSubmitting">
+          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="editSubmitting">
             {{ editSubmitting ? t('admin.common.loading') : t('admin.common.save') }}
           </Button>
         </div>
@@ -111,3 +111,18 @@ const submitEdit = async () => {
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

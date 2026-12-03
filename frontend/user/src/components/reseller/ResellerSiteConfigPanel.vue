@@ -1,5 +1,5 @@
 <template>
-  <Card :class="embedded ? 'p-5 sm:p-6' : 'p-6 sm:p-7'">
+  <div class="mx-panel" :class="embedded ? 'p-5 sm:p-6' : 'p-6 sm:p-7'">
     <div
       class="mb-6 flex flex-col gap-4 md:flex-row md:items-center"
       :class="embedded ? 'md:justify-end' : 'md:justify-between'"
@@ -24,28 +24,28 @@
     </Alert>
 
     <div v-if="loading" class="space-y-3">
-      <div v-for="idx in 4" :key="idx" class="h-14 animate-pulse rounded-xl border bg-muted"></div>
+      <div v-for="idx in 4" :key="idx" class="h-14 animate-pulse border bg-muted"></div>
     </div>
 
-    <div v-else-if="!canEdit" class="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+    <div v-else-if="!canEdit" class="border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
       <Lock class="mx-auto mb-2 h-5 w-5 opacity-60" />
       {{ t('personalCenter.reseller.siteConfig.inactive') }}
     </div>
 
     <form v-else class="space-y-5 pb-20" @submit.prevent="handleSave">
       <div class="space-y-5">
-        <div class="rounded-2xl border bg-muted/30 p-2">
+        <div class="border border-border bg-muted/30 p-2">
           <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <button
               v-for="section in siteConfigSections"
               :key="section.value"
               type="button"
-              class="h-auto rounded-xl px-3 py-2 text-left transition-colors"
-              :class="activeSection === section.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'"
+              class="h-auto border px-3 py-2 text-left transition-colors"
+              :class="activeSection === section.value ? 'border-primary/50 bg-card text-foreground' : 'border-transparent text-muted-foreground hover:border-border hover:bg-card/70 hover:text-foreground'"
               @click="activeSection = section.value"
             >
               <span class="flex min-w-0 items-center gap-2">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
                   <component :is="section.icon" class="h-4 w-4" />
                 </span>
                 <span class="min-w-0">
@@ -59,9 +59,9 @@
 
         <div v-show="activeSection === 'brand'" class="mt-0">
       <!-- 基础品牌 -->
-      <section class="rounded-2xl border bg-card p-4 sm:p-5">
+      <section class="border border-border bg-card p-4 sm:p-5">
         <div class="mb-4 flex items-center gap-3">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span class="flex h-9 w-9 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
             <Store class="h-4 w-4" />
           </span>
           <div>
@@ -90,9 +90,9 @@
 
         <div v-show="activeSection === 'support'" class="mt-0">
       <!-- 客服联系方式 -->
-      <section class="rounded-2xl border bg-card p-4 sm:p-5">
+      <section class="border border-border bg-card p-4 sm:p-5">
         <div class="mb-4 flex items-center gap-3">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span class="flex h-9 w-9 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
             <LifeBuoy class="h-4 w-4" />
           </span>
           <div>
@@ -115,10 +115,10 @@
 
         <div v-show="activeSection === 'content'" class="mt-0 space-y-5">
       <!-- SEO -->
-      <section class="rounded-2xl border bg-card p-4 sm:p-5">
+      <section class="border border-border bg-card p-4 sm:p-5">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span class="flex h-9 w-9 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <Search class="h-4 w-4" />
             </span>
             <div>
@@ -153,11 +153,11 @@
       </section>
 
       <!-- 站点公告 -->
-      <section class="overflow-hidden rounded-2xl border bg-card">
+      <section class="overflow-hidden border border-border bg-card">
         <div class="border-b bg-muted/30 p-4 sm:p-5">
           <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex items-start gap-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
                 <Megaphone class="h-5 w-5" />
               </span>
               <div>
@@ -167,13 +167,13 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <span
-                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+                class="inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold"
                 :class="form.announcement!.enabled ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-background text-muted-foreground'"
               >
                 <span class="h-1.5 w-1.5 rounded-full" :class="form.announcement!.enabled ? 'bg-success' : 'bg-muted-foreground/50'"></span>
                 {{ form.announcement!.enabled ? t('personalCenter.reseller.siteConfig.announcementPanel.enabledStatus') : t('personalCenter.reseller.siteConfig.announcementPanel.disabledStatus') }}
               </span>
-              <label class="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm text-foreground">
+              <label class="inline-flex items-center gap-2 border bg-background px-3 py-1.5 text-sm text-foreground">
                 <Switch v-model="form.announcement!.enabled" />
                 {{ t('personalCenter.reseller.siteConfig.fields.announcementEnabled') }}
               </label>
@@ -183,7 +183,7 @@
 
         <div class="grid grid-cols-1 gap-5 p-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(320px,0.92fr)] sm:p-5">
           <div class="space-y-4">
-            <div class="rounded-xl border bg-muted/20 p-4">
+            <div class="border border-border bg-muted/20 p-4">
               <div class="mb-3">
                 <h4 class="text-sm font-bold text-foreground">{{ t('personalCenter.reseller.siteConfig.announcementPanel.publishSettings') }}</h4>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('personalCenter.reseller.siteConfig.announcementPanel.publishSettingsHint') }}</p>
@@ -223,23 +223,23 @@
             </div>
           </div>
 
-          <aside class="rounded-xl border bg-background p-3">
+          <aside class="border bg-background p-3">
             <div class="mb-3 flex items-center justify-between gap-3 px-1">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ t('personalCenter.reseller.siteConfig.announcementPanel.livePreview') }}</p>
+                <p class="mx-label-dim">{{ t('personalCenter.reseller.siteConfig.announcementPanel.livePreview') }}</p>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('personalCenter.reseller.siteConfig.announcementPanel.previewHint') }}</p>
               </div>
-              <span class="rounded-full border px-2 py-1 text-xs font-semibold" :class="announcementToneView.badgeClass">
+              <span class="border px-2 py-1 text-xs font-semibold" :class="announcementToneView.badgeClass">
                 {{ t(announcementToneView.label) }}
               </span>
             </div>
 
             <div
-              class="min-h-[220px] rounded-xl border p-4 shadow-sm transition-colors"
+              class="min-h-[220px] border border-border p-4 transition-colors"
               :class="form.announcement!.enabled ? announcementToneView.previewClass : 'border-dashed bg-muted/20 text-muted-foreground'"
             >
               <div v-if="form.announcement!.enabled && hasAnnouncementPreview" class="flex items-start gap-3">
-                <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" :class="announcementToneView.iconWrapClass">
+                <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-border" :class="announcementToneView.iconWrapClass">
                   <component :is="announcementToneView.icon" class="h-5 w-5" />
                 </span>
                 <div class="min-w-0 flex-1">
@@ -254,7 +254,7 @@
                 </div>
               </div>
               <div v-else class="flex min-h-[188px] flex-col items-center justify-center text-center">
-                <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <span class="flex h-12 w-12 items-center justify-center border border-border bg-muted text-muted-foreground">
                   <Megaphone class="h-5 w-5" />
                 </span>
                 <p class="mt-3 text-sm font-semibold text-foreground">
@@ -272,10 +272,10 @@
 
         <div v-show="activeSection === 'navigation'" class="mt-0 space-y-5">
       <!-- 页脚链接 -->
-      <section class="rounded-2xl border bg-card p-4 sm:p-5">
+      <section class="border border-border bg-card p-4 sm:p-5">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span class="flex h-9 w-9 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <Link2 class="h-4 w-4" />
             </span>
             <div>
@@ -291,13 +291,13 @@
             </Button>
           </div>
         </div>
-        <div v-if="!form.footer_links?.length" class="rounded-lg border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
+        <div v-if="!form.footer_links?.length" class="border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
           {{ t('personalCenter.reseller.siteConfig.emptyLinks') }}
         </div>
         <div
           v-for="(link, index) in form.footer_links"
           :key="`footer-${index}`"
-          class="mb-3 grid grid-cols-1 gap-3 rounded-xl border bg-muted/20 p-3 md:grid-cols-[1fr_1fr_auto]"
+          class="mb-3 grid grid-cols-1 gap-3 border border-border bg-muted/20 p-3 md:grid-cols-[1fr_1fr_auto]"
         >
           <Input v-model.trim="link.name[activeLocale]" type="text" :placeholder="t('personalCenter.reseller.siteConfig.fields.linkName')" />
           <Input v-model.trim="link.url" type="text" placeholder="https://example.com" />
@@ -315,9 +315,9 @@
       </section>
 
       <!-- 导航 -->
-      <section class="rounded-2xl border bg-card p-4 sm:p-5">
+      <section class="border border-border bg-card p-4 sm:p-5">
           <div class="mb-4 flex items-center gap-3">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span class="flex h-9 w-9 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <Compass class="h-4 w-4" />
             </span>
             <div>
@@ -329,7 +329,7 @@
             <label
               v-for="key in builtinNavKeys"
               :key="key"
-              class="flex items-center justify-between rounded-xl border bg-muted/20 px-3 py-2.5 text-sm text-foreground"
+              class="flex items-center justify-between border border-border bg-muted/20 px-3 py-2.5 text-sm text-foreground"
             >
               <span class="font-medium">{{ t(`personalCenter.reseller.siteConfig.nav.${key}`) }}</span>
               <Switch v-model="form.nav_config!.builtin[key]" />
@@ -349,7 +349,7 @@
         </Button>
       </div>
     </form>
-  </Card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -381,7 +381,6 @@ import {
 } from '../../api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'

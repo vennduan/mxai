@@ -95,10 +95,10 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === AFFILIATE_COMMISSION_STATUS_PENDING_CONFIRM) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_AVAILABLE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_WITHDRAWN) return 'border-sky-200 bg-sky-50 text-sky-700'
+  if (status === AFFILIATE_COMMISSION_STATUS_PENDING_CONFIRM) return 'border-warning/30 bg-warning/10 text-warning'
+  if (status === AFFILIATE_COMMISSION_STATUS_AVAILABLE) return 'border-success/30 bg-success/10 text-success'
+  if (status === AFFILIATE_COMMISSION_STATUS_REJECTED) return 'border-border bg-muted/10 text-muted-foreground'
+  if (status === AFFILIATE_COMMISSION_STATUS_WITHDRAWN) return 'border-info/30 bg-info/10 text-info'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 
@@ -111,10 +111,13 @@ onMounted(() => {
   <ComplianceGuardWrapper>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.affiliatesCommissions.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.affiliatesCommissions') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.affiliatesCommissions.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-wrap items-center gap-3">
         <div class="w-full md:w-56">
           <Input v-model="filters.keyword" :placeholder="t('admin.affiliatesCommissions.filters.keyword')" @update:modelValue="debouncedSearch" />
@@ -144,16 +147,16 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1000px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.id') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.user') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.orderNo') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.baseAmount') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.rate') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.commission') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.affiliatesCommissions.table.baseAmount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.affiliatesCommissions.table.rate') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.affiliatesCommissions.table.commission') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.status') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.confirmAt') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.availableAt') }}</TableHead>
@@ -167,7 +170,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="10" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesCommissions.empty') }}</TableCell>
+            <TableCell colspan="10" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.affiliatesCommissions.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -195,11 +198,11 @@ onMounted(() => {
             <TableCell class="min-w-[160px] px-6 py-4 font-mono text-xs text-foreground break-all">
               {{ item?.order?.order_no || '-' }}
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.base_amount || '0.00' }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.rate_percent || '0.00' }}%</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.commission_amount || '0.00' }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-xs text-foreground text-right tabular-nums">{{ item.base_amount || '0.00' }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-xs text-foreground text-right tabular-nums">{{ item.rate_percent || '0.00' }}%</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-xs text-foreground text-right tabular-nums">{{ item.commission_amount || '0.00' }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+              <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}
               </span>
             </TableCell>

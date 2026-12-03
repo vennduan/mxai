@@ -31,19 +31,19 @@
 
       <template v-else>
         <!-- 可用余额占比 -->
-        <Card v-if="donutSegments.length" class="p-5">
-          <h3 class="mb-4 text-sm font-bold text-foreground">{{ t('resellerConsole.finance.distribution') }}</h3>
+        <div v-if="donutSegments.length" class="mx-panel p-5">
+          <h3 class="mb-4 mx-label-dim">{{ t('resellerConsole.finance.distribution') }}</h3>
           <ResellerDonut :segments="donutSegments" :center-value="balances.length" :center-label="t('personalCenter.reseller.currencyCount')" />
-        </Card>
+        </div>
 
         <!-- 各币种明细 -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Card v-for="item in balances" :key="item.id" class="p-4 sm:p-5">
+          <div v-for="item in balances" :key="item.id" class="mx-panel p-4 sm:p-5">
             <div class="flex items-start justify-between gap-3">
               <div>
                 <div class="font-mono text-sm font-bold text-foreground">{{ item.currency }}</div>
-                <div class="mt-2 text-xs text-muted-foreground">{{ t('personalCenter.reseller.availableAmount') }}</div>
-                <div class="mt-1 font-mono text-lg font-black text-foreground">{{ formatResellerConsoleAmount(item.available_amount, item.currency) }}</div>
+                <div class="mt-2 mx-label-dim">{{ t('personalCenter.reseller.availableAmount') }}</div>
+                <div class="mx-stat-value mt-1 text-lg font-black">{{ formatResellerConsoleAmount(item.available_amount, item.currency) }}</div>
               </div>
               <div class="flex items-center gap-1.5">
                 <ResellerStatusBadge :label="balanceStatusLabel(item.status)" :tone="balanceTone(item.status)" />
@@ -53,7 +53,7 @@
             <div class="mt-4">
               <ResellerProgressBar :segments="balanceSegments(item)" />
             </div>
-          </Card>
+          </div>
         </div>
       </template>
     </template>
@@ -65,7 +65,6 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BadgeCheck, Banknote, Upload, Wallet } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ResellerDonut from '../../components/reseller-console/ResellerDonut.vue'
 import ResellerHint from '../../components/reseller-console/ResellerHint.vue'
 import ResellerMetricCard from '../../components/reseller-console/ResellerMetricCard.vue'

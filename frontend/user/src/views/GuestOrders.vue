@@ -2,18 +2,20 @@
   <div class="min-h-screen bg-background text-foreground pt-24 pb-16">
     <div class="container mx-auto px-4">
       <div class="mb-8">
-        <h1 class="text-3xl font-black text-foreground mb-2 flex items-center gap-3">
-          <ClipboardList class="w-8 h-8 opacity-70" />
+        <p class="mx-label">{{ t('guestOrders.title') }}</p>
+        <h1 class="mt-2 flex items-center gap-3 text-3xl font-black tracking-tight text-foreground">
+          <ClipboardList class="h-7 w-7 text-primary" />
           {{ t('guestOrders.title') }}
         </h1>
-        <p class="text-muted-foreground text-sm">{{ t('guestOrders.subtitle') }}</p>
+        <p class="mt-2 text-sm text-muted-foreground">{{ t('guestOrders.subtitle') }}</p>
+        <hr class="mx-divider mt-6" />
       </div>
 
-      <div class="rounded-2xl border bg-card p-6 shadow-sm mb-8">
+      <div class="mx-panel mx-corner mb-8 p-6">
         <div v-if="hasSavedAuth"
-          class="mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs text-muted-foreground border rounded-xl px-4 py-3">
+          class="mb-4 flex flex-col gap-3 rounded-sm border border-border px-4 py-3 font-mono text-[11px] tracking-tight text-muted-foreground md:flex-row md:items-center md:justify-between">
           <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
-          <Button type="button" variant="link" class="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground" @click="clearSaved">
+          <Button type="button" variant="link" class="h-auto p-0 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground hover:text-primary" @click="clearSaved">
             {{ t('guestOrders.clearSaved') }}
           </Button>
         </div>
@@ -21,14 +23,14 @@
           <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
           <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
           <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
-          <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 font-bold">
+          <Button @click="handleSearch" :disabled="loading" class="mx-action h-11 px-6 font-bold">
             <Search class="h-4 w-4" />
             {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
           </Button>
         </div>
-        <p class="text-xs text-muted-foreground mt-3">{{ t('guestOrders.tip') }}</p>
+        <p class="mt-3 font-mono text-[11px] tracking-tight text-muted-foreground">{{ t('guestOrders.tip') }}</p>
         <Alert v-if="error" variant="destructive" class="mt-4">
-          <AlertDescription>{{ error }}</AlertDescription>
+          <AlertDescription class="font-mono text-[11px] tracking-tight">{{ error }}</AlertDescription>
         </Alert>
       </div>
 
@@ -40,21 +42,21 @@
 
       <div v-else class="space-y-4">
         <div v-for="order in orders" :key="order.order_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          class="mx-panel flex flex-col gap-4 p-6 transition-colors hover:border-primary/40 md:flex-row md:items-center md:justify-between">
           <div>
-            <div class="text-xs uppercase tracking-wider text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
-            <div class="text-lg font-bold text-foreground mt-1">{{ formatMoney(order.total_amount,
+            <div class="font-mono text-xs text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
+            <div class="mx-stat-value mt-1 text-lg font-bold text-foreground">{{ formatMoney(order.total_amount,
               order.currency) }}</div>
-            <div v-if="hasDiscount(order)" class="text-xs text-muted-foreground mt-1">
-              <span v-if="hasDiscountAmount(order.discount_amount)" class="text-rose-600 dark:text-rose-300">
+            <div v-if="hasDiscount(order)" class="mt-1 font-mono text-xs text-muted-foreground">
+              <span v-if="hasDiscountAmount(order.discount_amount)" class="text-danger">
                 {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
               </span>
-              <span v-if="hasDiscountAmount(order.promotion_discount_amount)" class="ml-2 text-rose-600 dark:text-rose-300">
+              <span v-if="hasDiscountAmount(order.promotion_discount_amount)" class="ml-2 text-danger">
                 {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount,
                   order.currency) }}
               </span>
             </div>
-            <div class="text-xs text-muted-foreground mt-1">{{ formatDate(order.created_at) }}</div>
+            <div class="mt-1 font-mono text-xs tabular-nums text-muted-foreground">{{ formatDate(order.created_at) }}</div>
           </div>
           <div class="flex items-center gap-3">
             <Badge :variant="statusVariant(order.status)" size="sm">
@@ -67,7 +69,7 @@
               <Eye class="h-4 w-4 opacity-60" />
               {{ t('guestOrders.viewDetails') }}
             </RouterLink>
-            <Button v-if="order.status === 'pending_payment'" as-child size="sm">
+            <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="mx-action">
               <router-link :to="`/pay?guest=1&order_no=${order.order_no}`">
                 <CreditCard class="h-4 w-4" />
                 {{ t('guestOrders.payNow') }}

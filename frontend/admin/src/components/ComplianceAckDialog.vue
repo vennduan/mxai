@@ -160,7 +160,7 @@ function inputClass(idx: number): string {
   const state = segmentState(idx)
   const base =
     'flex-1 min-w-0 rounded-md border bg-transparent px-3 py-1.5 text-sm outline-none transition-colors focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0'
-  if (state === 'valid') return `${base} border-emerald-500`
+  if (state === 'valid') return `${base} border-success`
   if (state === 'invalid') return `${base} border-destructive`
   return `${base} border-input focus:border-foreground/40`
 }
@@ -216,7 +216,7 @@ async function handleSubmit() {
     >
       <DialogHeader>
         <DialogTitle class="flex items-center gap-2 text-base font-semibold">
-          <ShieldCheck class="h-5 w-5 text-amber-500 shrink-0" />
+          <ShieldCheck class="h-5 w-5 text-warning shrink-0" />
           {{ t('compliance.dialog.title') }}
         </DialogTitle>
         <DialogDescription class="text-sm text-muted-foreground">
@@ -238,7 +238,7 @@ async function handleSubmit() {
 
         <!-- Reference text the user must type out, non-selectable to prevent copy -->
         <div
-          class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 select-none"
+          class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm leading-relaxed text-warning select-none"
           @copy.prevent
           @cut.prevent
           @contextmenu.prevent

@@ -1,45 +1,45 @@
 <template>
   <div class="min-h-screen bg-background text-foreground pt-24 pb-16">
     <div class="container mx-auto px-4">
-      <div class="mb-6 flex items-center justify-between">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-3xl font-black text-foreground mb-2">{{ t('payment.title') }}</h1>
-          <p class="text-muted-foreground text-sm">{{ t('payment.subtitle') }}</p>
+          <div class="mx-label mb-2">{{ t('checkoutSteps.label') }}</div>
+          <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ t('payment.title') }}</h1>
+          <p class="mt-2 text-muted-foreground text-sm">{{ t('payment.subtitle') }}</p>
         </div>
         <router-link :to="backLink"
-          class="text-muted-foreground hover:text-foreground transition-colors text-sm">{{
-            t('payment.backToOrders') }}</router-link>
+          class="mx-label-dim hover:text-primary transition-colors">{{ t('payment.backToOrders') }}</router-link>
       </div>
 
       <CheckoutSteps class="mb-8" current-step="payment" />
 
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-6">
-        <div class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6 space-y-4">
+        <div class="mx-panel p-6 space-y-4">
           <div class="flex items-center justify-between gap-4">
             <div class="space-y-2">
-              <div class="h-5 w-40 rounded theme-skeleton"></div>
-              <div class="h-3 w-56 rounded theme-skeleton"></div>
+              <div class="h-3 w-40 theme-skeleton"></div>
+              <div class="h-5 w-56 theme-skeleton"></div>
             </div>
-            <div class="h-7 w-20 rounded-full theme-skeleton"></div>
+            <div class="h-5 w-20 theme-skeleton"></div>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-4 border-t">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-4 border-t border-border">
             <div class="lg:col-span-2 space-y-3">
-              <div class="w-full max-w-[260px] aspect-square rounded-xl theme-skeleton mx-auto lg:mx-0"></div>
-              <div class="h-3 w-48 rounded theme-skeleton"></div>
+              <div class="w-full max-w-[260px] aspect-square theme-skeleton mx-auto lg:mx-0"></div>
+              <div class="h-3 w-48 theme-skeleton"></div>
             </div>
             <div class="space-y-3">
-              <div class="h-4 w-24 rounded theme-skeleton"></div>
-              <div class="h-4 w-32 rounded theme-skeleton"></div>
-              <div class="h-4 w-28 rounded theme-skeleton"></div>
+              <div class="h-3 w-24 theme-skeleton"></div>
+              <div class="h-3 w-32 theme-skeleton"></div>
+              <div class="h-3 w-28 theme-skeleton"></div>
             </div>
           </div>
         </div>
       </div>
 
       <div v-else-if="showGuestAuthForm"
-        class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
-        <h2 class="text-lg font-bold mb-2">{{ t('payment.guestAuthTitle') }}</h2>
+        class="mx-panel mx-corner p-6">
+        <h2 class="text-lg font-bold tracking-tight mb-2">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input v-model="guestAuth.email" type="email"
@@ -52,7 +52,7 @@
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
           <AlertDescription>{{ guestAuthError }}</AlertDescription>
         </Alert>
-        <Button variant="secondary" class="mt-4 font-semibold" @click="handleGuestAuthSubmit">
+        <Button variant="outline" class="mt-4 font-semibold" @click="handleGuestAuthSubmit">
           {{ t('payment.guestAuthSubmit') }}
         </Button>
       </div>
@@ -66,20 +66,20 @@
       />
 
       <div v-else-if="showResultView" class="space-y-6">
-        <div class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
+        <div class="mx-panel p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 class="text-xl font-bold text-foreground">{{ paymentResultTitle }}</h2>
+              <h2 class="text-xl font-bold tracking-tight text-foreground">{{ paymentResultTitle }}</h2>
               <p class="text-sm text-muted-foreground mt-1">{{ paymentGuideTip }}</p>
-              <div class="mt-2 text-xs text-muted-foreground">
+              <div class="mt-2 text-xs text-muted-foreground font-mono">
                 {{ t('payment.methodLabel') }}：{{ resultChannelName }}
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" :disabled="loading" @click="handleRefresh">
+              <Button variant="outline" :disabled="loading" @click="handleRefresh">
                 {{ t('payment.refreshStatus') }}
               </Button>
-              <Button variant="secondary" @click="handleChangePaymentMethod">
+              <Button variant="outline" @click="handleChangePaymentMethod">
                 {{ t('payment.changeMethod') }}
               </Button>
             </div>
@@ -88,28 +88,28 @@
           <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-4">
               <div v-if="showQRCode"
-                class="bg-secondary border rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center text-center">
-                <div class="text-sm text-muted-foreground mb-4">{{ paymentGuideTitle }}</div>
-                <div class="w-full max-w-[280px] sm:max-w-[240px] aspect-square rounded-xl overflow-hidden bg-white p-2">
+                class="rounded-sm border border-border bg-secondary/40 p-4 sm:p-6 flex flex-col items-center justify-center text-center">
+                <div class="mx-label-dim mb-4">{{ paymentGuideTitle }}</div>
+                <div class="w-full max-w-[280px] sm:max-w-[240px] aspect-square rounded-sm overflow-hidden bg-white p-2">
                   <img :src="qrImageUrl" alt="QR Code" class="w-full h-full object-contain" />
                 </div>
                 <div v-if="qrUsingPayLinkFallback" class="mt-3 text-xs text-muted-foreground">
                   {{ t('payment.qrFallbackHint') }}
                 </div>
-                <div v-if="hasCryptoPaymentDetails" class="mt-4 w-full max-w-xl space-y-2 rounded-xl border bg-white/5 p-3 text-left">
+                <div v-if="hasCryptoPaymentDetails" class="mt-4 w-full max-w-xl space-y-2 rounded-sm border border-border bg-card p-3 text-left">
                   <div
                     v-for="item in cryptoPaymentDetails"
                     :key="item.key"
-                    class="flex flex-col gap-1 border-b pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                    class="flex flex-col gap-1 border-b border-border pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
                   >
-                    <span class="shrink-0 text-xs text-muted-foreground">{{ item.label }}</span>
-                    <span class="min-w-0 text-sm font-semibold text-foreground break-all sm:text-right">
+                    <span class="shrink-0 mx-label-dim">{{ item.label }}</span>
+                    <span class="min-w-0 text-sm font-mono tabular-nums text-foreground break-all sm:text-right">
                       {{ item.value }}
                       <span v-if="item.detail" class="ml-1 font-normal text-muted-foreground">({{ item.detail }})</span>
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                    <Button variant="secondary" size="sm" @click="handleCopyWalletAddress">
+                    <Button variant="outline" size="sm" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
@@ -117,9 +117,9 @@
                 </div>
               </div>
 
-              <div v-else class="bg-secondary border rounded-2xl p-6">
-                <div class="text-sm text-muted-foreground mb-3">{{ t('payment.openPayLink') }}</div>
-                <Button type="button" variant="default" class="font-bold" @click="handleOpenPayLink">
+              <div v-else class="rounded-sm border border-border bg-secondary/40 p-6">
+                <div class="mx-label-dim mb-3">{{ t('payment.openPayLink') }}</div>
+                <Button type="button" variant="default" class="font-semibold mx-action" @click="handleOpenPayLink">
                   <ExternalLink class="h-4 w-4" aria-hidden="true" />
                   {{ t('payment.openPayLink') }}
                 </Button>
@@ -140,12 +140,12 @@
             </div>
 
             <div class="space-y-4">
-              <div class="bg-secondary border rounded-2xl p-4">
-                <div class="text-xs text-muted-foreground">{{ t('payment.orderNo') }}</div>
-                <div class="text-sm font-semibold text-foreground mt-1">{{ order.order_no }}</div>
-                <div class="mt-3 text-xs text-muted-foreground">{{ t('payment.orderStatus') }}：{{ statusLabel(order.status) }}</div>
-                <div class="mt-2 text-xs text-muted-foreground">
-                  {{ t('payment.methodLabel') }}：{{ resultChannelName }}
+              <div class="mx-panel p-4">
+                <div class="mx-label-dim">{{ t('payment.orderNo') }}</div>
+                <div class="mt-1 font-mono tabular-nums text-sm font-semibold text-foreground break-all">{{ order.order_no }}</div>
+                <div class="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ t('payment.orderStatus') }}：<span class="ml-1 font-sans normal-case tracking-normal text-foreground">{{ statusLabel(order.status) }}</span></div>
+                <div class="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {{ t('payment.methodLabel') }}：<span class="ml-1 font-sans normal-case tracking-normal text-foreground">{{ resultChannelName }}</span>
                 </div>
               </div>
               <PaymentAmountBreakdown
@@ -164,7 +164,7 @@
                 :has-discount-amount="hasDiscountAmount"
               />
               <div v-if="paymentResult.expires_at"
-                class="bg-secondary border rounded-2xl p-4 text-xs text-muted-foreground">
+                class="rounded-sm border border-border bg-secondary/40 p-4 text-xs text-muted-foreground font-mono">
                 {{ t('payment.expiresAt') }}：{{ formatDate(paymentResult.expires_at) }}
               </div>
             </div>
@@ -173,16 +173,16 @@
       </div>
 
       <div v-else-if="orderExpired || orderCanceled" class="space-y-6">
-        <div class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
+        <div class="mx-panel p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 class="text-xl font-bold text-foreground">
+              <h2 class="text-xl font-bold tracking-tight text-foreground">
                 {{ orderCanceled ? t('payment.orderCanceled') : t('payment.orderExpired') }}
               </h2>
-              <p class="text-sm text-muted-foreground mt-1">{{ order.order_no }}</p>
+              <p class="text-sm text-muted-foreground mt-1 font-mono tabular-nums">{{ order.order_no }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <Button as-child variant="secondary" class="font-semibold">
+              <Button as-child variant="outline" class="font-semibold">
                 <router-link :to="backLink">
                   {{ t('payment.backToOrders') }}
                 </router-link>
@@ -190,17 +190,17 @@
             </div>
           </div>
           <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div class="bg-secondary border rounded-xl p-3">
-              <div class="text-xs text-muted-foreground">{{ t('payment.orderNo') }}</div>
-              <div class="text-foreground font-mono mt-1">{{ order.order_no }}</div>
+            <div class="rounded-sm border border-border bg-secondary/40 p-3">
+              <div class="mx-label-dim">{{ t('payment.orderNo') }}</div>
+              <div class="text-foreground font-mono tabular-nums mt-1 break-all">{{ order.order_no }}</div>
             </div>
-            <div class="bg-secondary border rounded-xl p-3">
-              <div class="text-xs text-muted-foreground">{{ t('payment.orderStatus') }}</div>
+            <div class="rounded-sm border border-border bg-secondary/40 p-3">
+              <div class="mx-label-dim">{{ t('payment.orderStatus') }}</div>
               <div class="text-foreground font-mono mt-1">{{ statusLabel(order.status) }}</div>
             </div>
-            <div class="bg-secondary border rounded-xl p-3">
-              <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
-              <div class="text-foreground font-mono mt-1">{{ formatMoney(order.total_amount, order.currency) }}</div>
+            <div class="rounded-sm border border-border bg-secondary/40 p-3">
+              <div class="mx-label-dim">{{ t('orderDetail.amountTotal') }}</div>
+              <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(order.total_amount, order.currency) }}</div>
             </div>
           </div>
         </div>
@@ -208,72 +208,72 @@
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div class="lg:col-span-2 space-y-6">
-          <div class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
-            <h2 class="text-lg font-bold mb-4 text-foreground">{{ t('payment.orderInfo') }}</h2>
+          <div class="mx-panel p-6">
+            <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.orderInfo') }}</h2>
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-              <div>
-                <div class="text-xs uppercase tracking-wider text-muted-foreground">{{ t('payment.orderNo') }}</div>
-                <div class="text-sm font-semibold text-foreground mt-1">{{ order.order_no }}</div>
-              <div class="text-xs text-muted-foreground mt-2">{{ t('orderDetail.createdAtLabel') }}：{{
+            <div>
+              <div class="mx-label-dim">{{ t('payment.orderNo') }}</div>
+              <div class="mt-1 font-mono tabular-nums text-sm font-semibold text-foreground break-all">{{ order.order_no }}</div>
+              <div class="mt-2 text-xs text-muted-foreground font-mono">{{ t('orderDetail.createdAtLabel') }}：{{
                   formatDate(order.created_at) }}</div>
             </div>
-            <div class="w-full md:w-auto md:min-w-[280px] bg-secondary border rounded-2xl p-4">
-              <div class="text-xs uppercase tracking-wider text-muted-foreground md:text-right">{{ t('payment.payableAmountLabel') }}</div>
-              <div class="mt-1 text-2xl font-bold text-foreground md:text-right">{{ payableAmountDisplay }}</div>
+            <div class="w-full md:w-auto md:min-w-[280px] rounded-sm border border-border bg-secondary/40 p-4">
+              <div class="mx-label-dim md:text-right">{{ t('payment.payableAmountLabel') }}</div>
+              <div class="mt-1 font-mono tabular-nums text-2xl font-bold tracking-tight text-foreground md:text-right mx-glow">{{ payableAmountDisplay }}</div>
               <div class="mt-4 space-y-2 text-xs">
                 <div class="flex items-center justify-between gap-4">
-                  <span class="text-muted-foreground">{{ t('orderDetail.amountTotal') }}</span>
-                  <span class="font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span>
+                  <span class="mx-label-dim">{{ t('orderDetail.amountTotal') }}</span>
+                  <span class="font-mono tabular-nums font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</span>
                 </div>
                 <div v-if="showBalanceOption && useBalance" class="flex items-center justify-between gap-4">
-                  <span class="text-muted-foreground">{{ t('payment.walletDeductLabel') }}</span>
-                  <span class="font-medium text-foreground">{{ expectedWalletPaidDisplay }}</span>
+                  <span class="mx-label-dim">{{ t('payment.walletDeductLabel') }}</span>
+                  <span class="font-mono tabular-nums text-foreground">{{ expectedWalletPaidDisplay }}</span>
                 </div>
                 <div v-if="showBalanceOption && useBalance" class="flex items-center justify-between gap-4">
-                  <span class="text-muted-foreground">{{ t('payment.onlinePayLabel') }}</span>
-                  <span class="font-medium text-foreground">{{ expectedOnlinePayDisplay }}</span>
+                  <span class="mx-label-dim">{{ t('payment.onlinePayLabel') }}</span>
+                  <span class="font-mono tabular-nums text-foreground">{{ expectedOnlinePayDisplay }}</span>
                 </div>
               </div>
-              <div class="mt-4 border-t pt-3 text-xs">
+              <div class="mt-4 border-t border-border pt-3 text-xs">
                 <div class="flex items-center justify-between gap-4">
-                  <span class="text-muted-foreground">{{ t('payment.orderStatus') }}</span>
+                  <span class="mx-label-dim">{{ t('payment.orderStatus') }}</span>
                   <span class="font-medium text-foreground">{{ statusLabel(order.status) }}</span>
                 </div>
               </div>
             </div>
             </div>
             <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-              <div class="bg-secondary border rounded-xl p-3">
-                <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOriginal') }}</div>
-                <div class="text-foreground font-mono mt-1">{{ formatMoney(order.original_amount,
+              <div class="rounded-sm border border-border bg-secondary/40 p-3">
+                <div class="mx-label-dim">{{ t('orderDetail.amountOriginal') }}</div>
+                <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(order.original_amount,
                   order.currency) }}</div>
               </div>
-              <div class="bg-secondary border rounded-xl p-3">
-                <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDiscount') }}</div>
+              <div class="rounded-sm border border-border bg-secondary/40 p-3">
+                <div class="mx-label-dim">{{ t('orderDetail.amountDiscount') }}</div>
                 <div
-                  class="font-mono mt-1"
-                  :class="hasDiscountAmount(order.discount_amount) ? 'text-rose-600 dark:text-rose-300' : 'text-foreground'"
+                  class="font-mono tabular-nums mt-1"
+                  :class="hasDiscountAmount(order.discount_amount) ? 'text-destructive' : 'text-foreground'"
                 >
                   {{ formatDiscountMoney(order.discount_amount, order.currency) }}
                 </div>
               </div>
-              <div class="bg-secondary border rounded-xl p-3">
-                <div class="text-xs text-muted-foreground">{{ t('orderDetail.promotionDiscountLabel') }}</div>
+              <div class="rounded-sm border border-border bg-secondary/40 p-3">
+                <div class="mx-label-dim">{{ t('orderDetail.promotionDiscountLabel') }}</div>
                 <div
-                  class="font-mono mt-1"
-                  :class="hasDiscountAmount(order.promotion_discount_amount) ? 'text-rose-600 dark:text-rose-300' : 'text-foreground'"
+                  class="font-mono tabular-nums mt-1"
+                  :class="hasDiscountAmount(order.promotion_discount_amount) ? 'text-destructive' : 'text-foreground'"
                 >
                   {{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
                 </div>
               </div>
-              <div v-if="hasDiscountAmount(order.wholesale_discount_amount)" class="border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/30 rounded-xl p-3">
-                <div class="text-xs text-emerald-700 dark:text-emerald-400">{{ t('orderDetail.amountWholesaleDiscount') }}</div>
-                <div class="text-emerald-700 dark:text-emerald-400 font-mono mt-1">
+              <div v-if="hasDiscountAmount(order.wholesale_discount_amount)" class="rounded-sm border border-success/40 bg-success/10 p-3">
+                <div class="mx-label-dim text-success">{{ t('orderDetail.amountWholesaleDiscount') }}</div>
+                <div class="text-success font-mono tabular-nums mt-1">
                   {{ formatDiscountMoney(order.wholesale_discount_amount, order.currency) }}
                 </div>
               </div>
             </div>
-            <div class="mt-3 text-sm text-muted-foreground">
+            <div class="mt-3 text-sm text-muted-foreground font-mono">
               <span v-if="order.expires_at">{{ t('payment.expiresAt') }}：{{ formatDate(order.expires_at) }}</span>
             </div>
             <Badge
@@ -282,48 +282,48 @@
               class="mt-3 gap-2"
             >
               <span>{{ t('payment.countdownLabel') }}</span>
-              <span class="font-mono">{{ countdownText }}</span>
+              <span class="font-mono tabular-nums">{{ countdownText }}</span>
             </Badge>
             <div v-if="pollingActive" class="mt-3 text-xs text-muted-foreground">{{ t('payment.pollingHint') }}</div>
           </div>
 
           <div v-if="orderItems.length"
-            class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
-            <h2 class="text-lg font-bold mb-4 text-foreground">{{ t('payment.itemsTitle') }}</h2>
+            class="mx-panel p-6">
+            <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.itemsTitle') }}</h2>
             <div class="space-y-3 text-sm text-muted-foreground">
               <div v-for="(item, idx) in orderItems" :key="idx"
-                class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b pb-3">
+                class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 border-b border-border pb-3">
                 <div>
-                  <div class="text-foreground font-medium">{{ getLocalizedText(item.title) }}</div>
-                  <div class="text-xs text-muted-foreground mt-1">
+                  <div class="text-foreground font-medium tracking-tight">{{ getLocalizedText(item.title) }}</div>
+                  <div class="text-xs text-muted-foreground mt-1 font-mono">
                     {{ t('orderDetail.quantityLabel') }}：{{ item.quantity }} · {{ t('orderDetail.itemFulfillmentLabel') }}：{{
                       fulfillmentTypeLabelText(item.fulfillment_type) }}
                   </div>
-                  <div v-if="orderItemSkuText(item)" class="text-xs text-muted-foreground mt-1">
+                  <div v-if="orderItemSkuText(item)" class="text-xs text-muted-foreground mt-1 font-mono">
                     {{ t('orderDetail.itemSkuLabel') }}：{{ orderItemSkuText(item) }}
                   </div>
                 </div>
-                <div class="text-xs text-muted-foreground">
+                <div class="text-xs text-muted-foreground font-mono tabular-nums">
                   {{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.total_price, order.currency) }}
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
-            <h2 class="text-lg font-bold mb-4 text-foreground">{{ t('payment.channelTitle') }}</h2>
+          <div class="mx-panel p-6">
+            <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.channelTitle') }}</h2>
             <div v-if="!configReady" class="text-sm text-muted-foreground">
               {{ t('common.loading') }}
             </div>
             <template v-else>
               <div
                 v-if="showBalanceOption"
-                class="mb-4 rounded-xl border p-4 bg-secondary"
+                class="mb-4 rounded-sm border border-border bg-secondary/40 p-4"
               >
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <div class="text-xs text-muted-foreground">{{ t('payment.walletBalanceLabel') }}</div>
-                    <div class="mt-1 text-sm font-semibold text-foreground">
+                    <div class="mx-label-dim">{{ t('payment.walletBalanceLabel') }}</div>
+                    <div class="mt-1 font-mono tabular-nums text-sm font-semibold text-foreground">
                       {{ walletLoading ? t('common.loading') : walletBalanceDisplay }}
                     </div>
                   </div>
@@ -344,7 +344,7 @@
                 </div>
               </div>
               <div v-if="cachedPayment"
-                class="mb-4 rounded-xl border-warning/40 bg-warning/10 p-4 text-sm space-y-2 text-warning">
+                class="mb-4 rounded-sm border border-warning/40 bg-warning/10 p-4 text-sm space-y-2 text-warning">
                 <div class="font-semibold">{{ t('payment.cachedTitle') }}</div>
                 <div>
                   {{ t('payment.cachedHint', {
@@ -352,7 +352,7 @@
                   }) }}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" size="sm" class="font-bold" @click="restoreCachedPayment">
+                  <Button variant="outline" size="sm" class="font-bold" @click="restoreCachedPayment">
                     {{ t('payment.useCached') }}
                   </Button>
                   <span class="text-xs opacity-80">
@@ -373,40 +373,40 @@
           </div>
 
           <div v-if="paymentResult"
-            class="border bg-card text-card-foreground shadow-sm rounded-2xl p-6">
-            <h2 class="text-lg font-bold mb-4 text-foreground">{{ t('payment.infoTitle') }}</h2>
+            class="mx-panel p-6">
+            <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.infoTitle') }}</h2>
             <div class="text-sm text-muted-foreground space-y-2">
               <div>{{ t('payment.methodLabel') }}：{{ resultChannelName }}</div>
               <div>{{ t('payment.interactionLabel') }}：{{ interactionLabel }}</div>
-              <div v-if="paymentResult.expires_at">{{ t('payment.expiresAt') }}：{{ formatDate(paymentResult.expires_at)
+              <div v-if="paymentResult.expires_at" class="font-mono tabular-nums">{{ t('payment.expiresAt') }}：{{ formatDate(paymentResult.expires_at)
                 }}</div>
             </div>
 
             <div v-if="showQRCode" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
               <div
-                class="bg-secondary border rounded-xl p-4 flex items-center justify-center">
+                class="rounded-sm border border-border bg-secondary/40 p-4 flex items-center justify-center">
                 <img :src="qrImageUrl" alt="QR Code" class="w-48 h-48 object-contain" />
               </div>
               <div class="text-sm text-muted-foreground space-y-3">
-                <div class="text-foreground font-semibold">{{ paymentGuideTitle }}</div>
+                <div class="text-foreground font-semibold tracking-tight">{{ paymentGuideTitle }}</div>
                 <div>{{ paymentGuideTip }}</div>
                 <div v-if="qrUsingPayLinkFallback" class="text-xs text-muted-foreground">
                   {{ t('payment.qrFallbackHint') }}
                 </div>
-                <div v-if="hasCryptoPaymentDetails" class="space-y-2 rounded-xl border bg-white/5 p-3">
+                <div v-if="hasCryptoPaymentDetails" class="space-y-2 rounded-sm border border-border bg-card p-3">
                   <div
                     v-for="item in cryptoPaymentDetails"
                     :key="item.key"
-                    class="flex flex-col gap-1 border-b pb-2 last:border-b-0 last:pb-0"
+                    class="flex flex-col gap-1 border-b border-border pb-2 last:border-b-0 last:pb-0"
                   >
-                    <span class="text-xs text-muted-foreground">{{ item.label }}</span>
-                    <span class="min-w-0 font-semibold text-foreground break-all">
+                    <span class="mx-label-dim">{{ item.label }}</span>
+                    <span class="min-w-0 font-mono tabular-nums text-foreground break-all">
                       {{ item.value }}
                       <span v-if="item.detail" class="ml-1 font-normal text-muted-foreground">({{ item.detail }})</span>
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center gap-2 pt-1">
-                    <Button variant="secondary" size="sm" class="font-bold" @click="handleCopyWalletAddress">
+                    <Button variant="outline" size="sm" class="font-bold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
@@ -423,7 +423,7 @@
             </div>
 
             <div v-if="showPayLink" class="mt-6 flex flex-col md:flex-row md:items-center gap-3">
-              <Button type="button" variant="default" class="font-bold" @click="handleOpenPayLink">
+              <Button type="button" variant="default" class="font-bold mx-action" @click="handleOpenPayLink">
                 <ExternalLink class="h-4 w-4" aria-hidden="true" />
                 {{ t('payment.openPayLink') }}
               </Button>
@@ -438,10 +438,10 @@
           </div>
         </div>
 
-        <div class="h-fit rounded-2xl border bg-card text-card-foreground shadow-sm p-6 lg:sticky lg:top-24">
-          <h2 class="text-lg font-bold mb-4 text-foreground">{{ t('payment.actionTitle') }}</h2>
-          <div v-if="showCountdown" class="text-xs text-muted-foreground mb-3">
-            {{ t('payment.countdownLabel') }}：<span class="font-mono">{{ countdownText }}</span>
+        <div class="h-fit mx-panel mx-corner p-6 lg:sticky lg:top-24">
+          <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.actionTitle') }}</h2>
+          <div v-if="showCountdown" class="mb-3 text-xs text-muted-foreground font-mono">
+            {{ t('payment.countdownLabel') }}：<span class="tabular-nums">{{ countdownText }}</span>
           </div>
           <Alert
             v-if="paymentAlert"
@@ -453,33 +453,33 @@
 
           <div
             v-if="selectedChannel"
-            class="mb-4 rounded-lg border-success/40 bg-success/10 p-3 text-xs text-success"
+            class="mb-4 rounded-sm border border-success/40 bg-success/10 p-3 text-xs text-success"
           >
             <div class="font-semibold">{{ t('payment.methodLabel') }}：{{ selectedChannelName }}</div>
           </div>
           <div
             v-else-if="!requiresOnlineChannel && !orderExpired && !orderCanceled"
-            class="mb-4 rounded-lg border-success/40 bg-success/10 p-3 text-xs text-success"
+            class="mb-4 rounded-sm border border-success/40 bg-success/10 p-3 text-xs text-success"
           >
             {{ t('payment.walletPayOnly') }}
           </div>
           <div
             v-else-if="walletOnlyPayment && expectedOnlinePayCents > 0 && !orderExpired && !orderCanceled"
-            class="mb-4 rounded-lg border-warning/40 bg-warning/10 p-3 text-xs text-warning"
+            class="mb-4 rounded-sm border border-warning/40 bg-warning/10 p-3 text-xs text-warning"
           >
             {{ t('payment.walletInsufficientHint') }}
           </div>
           <div
             v-else-if="!walletOnlyPayment && requiresOnlineChannel && !orderExpired && !orderCanceled"
-            class="mb-4 rounded-lg border-warning/40 bg-warning/10 p-3 text-xs text-warning"
+            class="mb-4 rounded-sm border border-warning/40 bg-warning/10 p-3 text-xs text-warning"
           >
             {{ t('payment.selectChannelError') }}
           </div>
 
-          <Button class="w-full font-semibold" :disabled="!canSubmitPayment" @click="handlePayment">
+          <Button class="w-full font-semibold mx-action" :disabled="!canSubmitPayment" @click="handlePayment">
             {{ submitting ? t('payment.submitting') : t('payment.submitButton') }}
           </Button>
-          <Button variant="secondary" class="w-full mt-3 font-semibold" :disabled="loading" @click="handleRefresh">
+          <Button variant="outline" class="w-full mt-3 font-semibold" :disabled="loading" @click="handleRefresh">
             {{ t('payment.refreshStatus') }}
           </Button>
         </div>

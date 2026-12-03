@@ -389,7 +389,7 @@ onBeforeUnmount(stopPolling)
         <template v-else-if="checkResult">
           <div
             class="flex items-start gap-2 rounded-md border px-3 py-2"
-            :class="checkResult.has_update ? 'border-amber-500/40 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-emerald-500/40 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400'"
+            :class="checkResult.has_update ? 'border-warning/40 bg-warning/5 text-warning' : 'border-success/40 bg-success/5 text-success'"
           >
             <component :is="checkResult.has_update ? AlertCircle : CheckCircle2" class="mt-0.5 h-4 w-4 shrink-0" />
             <span v-if="checkResult.has_update">
@@ -428,7 +428,7 @@ onBeforeUnmount(stopPolling)
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                class="h-full rounded-full bg-primary transition-all duration-300"
+                class="h-full rounded-sm bg-primary transition-all duration-300"
                 :style="{ width: `${progressPercent}%` }"
               ></div>
             </div>
@@ -438,9 +438,9 @@ onBeforeUnmount(stopPolling)
           <!-- 已替换二进制，等待重启生效 -->
           <div
             v-else-if="needsRestart"
-            class="space-y-2 rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2.5"
+            class="space-y-2 rounded-md border border-success/40 bg-success/5 px-3 py-2.5"
           >
-            <div class="flex items-start gap-2 text-emerald-600 dark:text-emerald-400">
+            <div class="flex items-start gap-2 text-success">
               <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" />
               <span class="text-xs">
                 {{
@@ -486,7 +486,7 @@ onBeforeUnmount(stopPolling)
                   {{ dockerUpgradeCommand }}
                 </code>
                 <Button size="icon-sm" variant="outline" :title="t('admin.systemUpdate.copy')" @click="copyDockerCommand">
-                  <CheckCircle2 v-if="copied" class="h-3.5 w-3.5 text-emerald-500" />
+                  <CheckCircle2 v-if="copied" class="h-3.5 w-3.5 text-success" />
                   <Copy v-else class="h-3.5 w-3.5" />
                 </Button>
               </div>

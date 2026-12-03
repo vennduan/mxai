@@ -121,16 +121,16 @@ defineExpose({ save, submitting })
 
 <template>
   <div v-if="loaded" class="space-y-6">
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.homeAnnouncement.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.homeAnnouncement.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.homeAnnouncement.subtitle') }}</p>
       </div>
       <div class="space-y-5 px-6 py-5">
         <!-- 启用开关 -->
         <div class="flex items-center justify-between gap-4">
           <div>
-            <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.enabled') }}</Label>
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.enabled') }}</Label>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.homeAnnouncement.enabledDesc') }}</p>
           </div>
           <Switch v-model="form.enabled" />
@@ -138,9 +138,9 @@ defineExpose({ save, submitting })
 
         <!-- 公告类型 -->
         <div class="space-y-2">
-          <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.type') }}</Label>
+          <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.type') }}</Label>
           <Select v-model="form.type">
-            <SelectTrigger class="h-10 w-full sm:w-60">
+            <SelectTrigger class="h-10 w-full sm:w-60 rounded-none shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -154,17 +154,17 @@ defineExpose({ save, submitting })
         <!-- 公告标题 -->
         <div class="space-y-2">
           <div class="flex items-center gap-2">
-            <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.announceTitle') }}</Label>
-            <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.announceTitle') }}</Label>
+            <span class="rounded-sm border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
           </div>
-          <Input v-model="form.title[currentLang]" :placeholder="t('admin.settings.homeAnnouncement.announceTitlePlaceholder')" />
+          <Input v-model="form.title[currentLang]" :placeholder="t('admin.settings.homeAnnouncement.announceTitlePlaceholder')" class="rounded-none" />
         </div>
 
         <!-- 公告内容 -->
         <div class="space-y-2">
           <div class="flex items-center gap-2">
-            <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.content') }}</Label>
-            <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.content') }}</Label>
+            <span class="rounded-sm border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
           </div>
           <RichEditor :key="`announcement-${currentLang}`" v-model="form.content[currentLang]" :placeholder="t('admin.settings.homeAnnouncement.contentPlaceholder')" />
         </div>
@@ -172,12 +172,12 @@ defineExpose({ save, submitting })
         <!-- 排期 -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-2">
-            <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.startAt') }}</Label>
-            <Input v-model="form.start_at" type="datetime-local" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.startAt') }}</Label>
+            <Input v-model="form.start_at" type="datetime-local" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <Label class="text-sm font-medium">{{ t('admin.settings.homeAnnouncement.endAt') }}</Label>
-            <Input v-model="form.end_at" type="datetime-local" />
+            <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.endAt') }}</Label>
+            <Input v-model="form.end_at" type="datetime-local" class="rounded-none" />
           </div>
         </div>
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.homeAnnouncement.scheduleHint') }}</p>
@@ -185,3 +185,19 @@ defineExpose({ save, submitting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

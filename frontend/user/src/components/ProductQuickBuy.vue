@@ -41,7 +41,7 @@
           aria-modal="true"
           class="
             w-full max-h-[85vh] flex flex-col
-            rounded-t-2xl md:rounded-2xl
+            rounded-t-md md:rounded-md
             bg-card/95 backdrop-blur-xl text-card-foreground border-t md:border
             shadow-2xl
             md:max-w-md md:max-h-[75vh]
@@ -50,7 +50,7 @@
         >
           <!-- Mobile drag handle -->
           <div class="md:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-            <div class="w-8 h-1 rounded-full bg-gray-300 dark:bg-gray-600" />
+            <div class="w-8 h-1 rounded-sm bg-gray-300 dark:bg-gray-600" />
           </div>
 
           <!-- Desktop header bar -->
@@ -178,7 +178,7 @@
                 {{ t('products.wholesaleRulesTitle') }}
               </div>
               <div class="flex flex-wrap gap-1">
-                <Badge v-for="tier in selectedSkuWholesaleRules" :key="`${tier.sku_id || tier.sku_code || 'all'}-${tier.min_quantity}`" variant="success" size="xs" class="rounded-full">
+                <Badge v-for="tier in selectedSkuWholesaleRules" :key="`${tier.sku_id || tier.sku_code || 'all'}-${tier.min_quantity}`" variant="success" size="xs" class="rounded-sm">
                   {{ formatWholesaleTier(tier) }}
                 </Badge>
               </div>
@@ -232,7 +232,7 @@
             <div v-if="selectedSku" class="mb-4 flex items-center gap-2 text-xs">
               <span class="text-muted-foreground">{{ t('quickBuy.stock') }}:</span>
               <span
-                class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                class="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-medium"
                 :class="skuStockBadgeClass(selectedSku)"
               >
                 <span

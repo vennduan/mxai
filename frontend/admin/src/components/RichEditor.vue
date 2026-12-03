@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
           </svg>
         </button>
 
-        <div v-if="showColorPicker" class="absolute top-full mt-2 left-0 rounded-lg border border-border bg-background p-3 shadow-lg z-50">
+        <div v-if="showColorPicker" class="absolute top-full mt-2 left-0 rounded-md border border-border bg-background p-3 shadow-lg z-50">
           <div class="grid grid-cols-6 gap-2 mb-2">
             <button v-for="color in presetColors" :key="color" type="button" class="h-6 w-6 rounded border border-border hover:scale-110 transition-transform" :style="{ backgroundColor: color }" :title="color" @click="setColor(color)"></button>
           </div>

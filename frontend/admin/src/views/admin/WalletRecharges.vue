@@ -115,11 +115,14 @@ onMounted(() => {
 <template>
   <ComplianceGuardWrapper>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.walletRecharges.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.walletManagement') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.walletRecharges.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-44">
           <Input v-model="filters.rechargeNo" :placeholder="t('admin.walletRecharges.filterRechargeNo')" @update:modelValue="debouncedSearch" />
@@ -168,7 +171,7 @@ onMounted(() => {
           </Select>
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.walletRecharges.filterCreatedRange') }}</span>
+          <span class="mx-label-dim whitespace-nowrap">{{ t('admin.walletRecharges.filterCreatedRange') }}</span>
           <Input
             v-model="filters.createdFrom"
             type="datetime-local"
@@ -186,7 +189,7 @@ onMounted(() => {
           />
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.walletRecharges.filterPaidRange') }}</span>
+          <span class="mx-label-dim whitespace-nowrap">{{ t('admin.walletRecharges.filterPaidRange') }}</span>
           <Input
             v-model="filters.paidFrom"
             type="datetime-local"
@@ -204,13 +207,13 @@ onMounted(() => {
           />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto rounded-none" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[960px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.walletRecharges.table.id') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.walletRecharges.table.rechargeNo') }}</TableHead>
@@ -218,7 +221,7 @@ onMounted(() => {
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.payment') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.walletRecharges.table.channel') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.walletRecharges.table.status') }}</TableHead>
-            <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.amount') }}</TableHead>
+            <TableHead class="min-w-[140px] px-6 py-3 text-right">{{ t('admin.walletRecharges.table.amount') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.paidAt') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.createdAt') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted/40 z-10">{{ t('admin.walletRecharges.detail.actions') }}</TableHead>
@@ -231,7 +234,9 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="recharges.length === 0">
-            <TableCell colspan="10" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.walletRecharges.empty') }}</TableCell>
+            <TableCell colspan="10" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.walletRecharges.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="item in recharges" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -258,7 +263,7 @@ onMounted(() => {
                 <span v-else>-</span>
               </div>
               <div v-if="item.payment_status" class="mt-1">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.payment_status)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.payment_status)">
                   {{ statusLabel(item.payment_status) }}
                 </span>
               </div>
@@ -275,20 +280,20 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="rechargeStatusClass(item.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeStatusClass(item.status)">
                 {{ rechargeStatusLabel(t, item.status) }}
               </span>
             </TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="font-mono text-foreground">{{ item.amount }} {{ item.currency }}</div>
-              <div class="mt-1">{{ t('admin.walletRecharges.payableAmount') }}: <span class="font-mono text-foreground">{{ item.payable_amount }} {{ item.currency }}</span></div>
-              <div class="mt-1">{{ t('admin.walletRecharges.feeAmount') }}: <span class="font-mono text-foreground">{{ item.fee_amount }} {{ item.currency }}</span></div>
+            <TableCell class="min-w-[140px] px-6 py-4 text-right text-xs text-muted-foreground">
+              <div class="font-mono tabular-nums text-foreground">{{ item.amount }} {{ item.currency }}</div>
+              <div class="mt-1">{{ t('admin.walletRecharges.payableAmount') }}: <span class="font-mono tabular-nums text-foreground">{{ item.payable_amount }} {{ item.currency }}</span></div>
+              <div class="mt-1">{{ t('admin.walletRecharges.feeAmount') }}: <span class="font-mono tabular-nums text-foreground">{{ item.fee_amount }} {{ item.currency }}</span></div>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.paid_at) || '-' }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
             <TableCell class="min-w-[140px] px-4 py-3 sticky right-0 bg-card z-10">
               <div class="flex flex-wrap items-center justify-end gap-1.5">
-                <Button size="xs" variant="outline" @click="showDetail(item)">{{ t('admin.walletRecharges.detail.view') }}</Button>
+                <Button size="xs" variant="outline" class="rounded-none" @click="showDetail(item)">{{ t('admin.walletRecharges.detail.view') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -309,3 +314,19 @@ onMounted(() => {
   <RechargeDetailDialog v-model="detailOpen" :recharge="selectedRecharge" @updated="refresh" />
   </ComplianceGuardWrapper>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

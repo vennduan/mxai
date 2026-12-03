@@ -132,34 +132,35 @@ const changePassword = async () => {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold">{{ t('admin.settings.security.title') }}</h1>
-      <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.settings.security.subtitle') }}</p>
+    <div class="space-y-1.5">
+      <div class="mx-label">{{ t('admin.navItems.security') }}</div>
+      <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.settings.security.title') }}</h1>
+      <p class="text-sm text-muted-foreground">{{ t('admin.settings.security.subtitle') }}</p>
     </div>
 
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.actions.changePassword') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.actions.changePassword') }}</h2>
       </div>
       <div class="space-y-6 p-6">
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.security.currentPassword') }}</label>
+            <label class="mx-label-dim">{{ t('admin.settings.security.currentPassword') }}</label>
             <Input v-model="passwordForm.old" type="password" :placeholder="t('admin.settings.security.currentPasswordPlaceholder')" />
           </div>
           <div class="grid grid-cols-1 gap-6 md:col-span-2 md:grid-cols-2">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.security.newPassword') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.security.newPassword') }}</label>
               <Input v-model="passwordForm.new" type="password" :placeholder="t('admin.settings.security.newPasswordPlaceholder')" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.security.confirmPassword') }}</label>
+              <label class="mx-label-dim">{{ t('admin.settings.security.confirmPassword') }}</label>
               <Input v-model="passwordForm.confirm" type="password" :placeholder="t('admin.settings.security.confirmPasswordPlaceholder')" />
             </div>
           </div>
         </div>
         <div class="flex justify-end">
-          <Button class="w-full sm:w-auto" :disabled="loading" @click="changePassword">
+          <Button class="mx-action w-full sm:w-auto" :disabled="loading" @click="changePassword">
             <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
             {{ t('admin.settings.actions.changePassword') }}
           </Button>
@@ -167,16 +168,16 @@ const changePassword = async () => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.twofa.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.twofa.title') }}</h2>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.twofa.description') }}</p>
       </div>
       <div class="space-y-6 p-6">
         <div v-if="totpLoading" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
 
         <div v-else-if="totpStatus && !totpStatus.enabled" class="space-y-2">
-          <Button @click="setupOpen = true">{{ t('admin.twofa.enableButton') }}</Button>
+          <Button class="mx-action" @click="setupOpen = true">{{ t('admin.twofa.enableButton') }}</Button>
         </div>
 
         <div v-else-if="totpStatus && totpStatus.enabled" class="space-y-6">
@@ -191,12 +192,12 @@ const changePassword = async () => {
             </div>
           </div>
 
-          <div class="space-y-3 rounded-lg border border-border p-4">
-            <h3 class="text-sm font-medium">{{ t('admin.twofa.regenerate.title') }}</h3>
+          <div class="space-y-3 rounded-sm border border-border bg-muted/20 p-4">
+            <h3 class="mx-label">{{ t('admin.twofa.regenerate.title') }}</h3>
             <p class="text-xs text-muted-foreground">{{ t('admin.twofa.regenerate.hint') }}</p>
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div class="flex-1 space-y-1">
-                <label class="text-xs text-muted-foreground">{{ t('admin.twofa.regenerate.codePlaceholder') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('admin.twofa.regenerate.codePlaceholder') }}</label>
                 <Input
                   v-model="regenForm.code"
                   inputmode="numeric"
@@ -204,14 +205,14 @@ const changePassword = async () => {
                   placeholder="123456"
                 />
               </div>
-              <Button variant="outline" size="sm" @click="submitRegen">
+              <Button variant="outline" size="sm" class="rounded-none" @click="submitRegen">
                 {{ t('admin.twofa.regenerate.button') }}
               </Button>
             </div>
           </div>
 
-          <div class="space-y-3 rounded-lg border border-destructive/30 p-4">
-            <h3 class="text-sm font-medium text-destructive">{{ t('admin.twofa.disable.title') }}</h3>
+          <div class="space-y-3 rounded-sm border border-destructive/30 bg-destructive/10 p-4">
+            <h3 class="mx-label text-destructive">{{ t('admin.twofa.disable.title') }}</h3>
             <p class="text-xs text-muted-foreground">{{ t('admin.twofa.disable.hint') }}</p>
             <label class="flex items-center gap-2 text-xs">
               <input
@@ -236,7 +237,7 @@ const changePassword = async () => {
                   :placeholder="t('admin.twofa.disable.recoveryPlaceholder')"
                 />
               </div>
-              <Button variant="destructive" size="sm" @click="submitDisable">
+              <Button variant="destructive" size="sm" class="rounded-none" @click="submitDisable">
                 {{ t('admin.twofa.disable.button') }}
               </Button>
             </div>
@@ -249,3 +250,19 @@ const changePassword = async () => {
     <RecoveryCodesModal v-model:open="recoveryOpen" :codes="recoveryCodes" />
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

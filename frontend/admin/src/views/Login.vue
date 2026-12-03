@@ -182,16 +182,27 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground flex items-center justify-center px-6">
-    <div class="w-full max-w-md">
-      <Card class="border-border shadow-sm">
+  <div class="relative min-h-screen bg-background text-foreground flex items-center justify-center overflow-hidden px-6">
+    <div class="mx-scanlines pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+    <div class="relative w-full max-w-md">
+      <div class="mb-6 flex flex-col items-center gap-3 text-center">
+        <div class="flex items-center gap-2">
+          <span class="mx-dot shrink-0"></span>
+          <span class="mx-label">{{ t('admin.brand') }}</span>
+        </div>
+        <h1 class="mx-glow text-3xl font-bold tracking-tight">
+          {{ step === 'password' ? t('admin.login.title') : t('admin.login.totp.title') }}
+        </h1>
+        <p class="text-sm text-muted-foreground">
+          {{ step === 'password' ? t('admin.login.subtitle') : t('admin.login.totp.subtitle') }}
+        </p>
+      </div>
+
+      <Card class="mx-panel mx-corner border-border">
         <CardHeader>
-          <CardTitle class="text-2xl">
+          <CardTitle class="mx-label-dim">
             {{ step === 'password' ? t('admin.login.title') : t('admin.login.totp.title') }}
           </CardTitle>
-          <p class="text-sm text-muted-foreground mt-1">
-            {{ step === 'password' ? t('admin.login.subtitle') : t('admin.login.totp.subtitle') }}
-          </p>
         </CardHeader>
         <CardContent>
           <form v-if="step === 'password'" class="space-y-4" @submit.prevent="submitPassword">
@@ -226,7 +237,7 @@ onUnmounted(() => {
             </div>
 
             <div v-if="error" class="text-sm text-destructive">{{ error }}</div>
-            <Button type="submit" class="w-full" :disabled="authStore.loading || loadingCaptcha">
+            <Button type="submit" class="mx-action w-full" :disabled="authStore.loading || loadingCaptcha">
               {{ authStore.loading ? t('admin.login.submitting') : t('admin.login.submit') }}
             </Button>
           </form>
@@ -260,7 +271,7 @@ onUnmounted(() => {
 
             <button
               type="button"
-              class="text-xs text-primary underline"
+              class="mx-label-dim underline-offset-4 transition-colors hover:text-primary hover:underline"
               @click="useRecovery = !useRecovery"
             >
               {{ useRecovery ? t('admin.login.totp.useCode') : t('admin.login.totp.useRecovery') }}
@@ -268,23 +279,23 @@ onUnmounted(() => {
 
             <div v-if="error" class="text-sm text-destructive">{{ error }}</div>
             <div class="flex gap-2">
-              <Button type="button" variant="outline" class="flex-1" @click="backToPassword">
+              <Button type="button" variant="outline" class="mx-action-ghost flex-1" @click="backToPassword">
                 {{ t('admin.login.totp.back') }}
               </Button>
-              <Button type="submit" class="flex-1" :disabled="authStore.loading">
+              <Button type="submit" class="mx-action flex-1" :disabled="authStore.loading">
                 {{ authStore.loading ? t('admin.login.submitting') : t('admin.login.totp.submit') }}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
-      <p class="mt-4 flex items-center justify-center gap-1 text-center text-xs text-muted-foreground">
+      <p class="mx-label-dim mt-4 flex items-center justify-center gap-1 text-center">
         <span>© {{ new Date().getFullYear() }} Dujiao-Next ·</span>
         <a
           href="https://github.com/dujiao-next"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+          class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:text-primary hover:underline"
         >
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 .5C5.648.5.5 5.648.5 12c0 5.084 3.292 9.4 7.86 10.922.575.106.784-.25.784-.556 0-.273-.01-1-.016-1.962-3.197.694-3.872-1.54-3.872-1.54-.522-1.326-1.274-1.678-1.274-1.678-1.042-.713.079-.699.079-.699 1.152.081 1.758 1.183 1.758 1.183 1.024 1.755 2.688 1.248 3.343.954.104-.742.401-1.248.73-1.535-2.552-.29-5.236-1.276-5.236-5.678 0-1.254.448-2.28 1.182-3.084-.118-.29-.512-1.457.112-3.04 0 0 .964-.308 3.158 1.178a10.98 10.98 0 0 1 2.876-.387c.976.004 1.96.132 2.878.387 2.192-1.486 3.154-1.178 3.154-1.178.626 1.583.232 2.75.114 3.04.736.804 1.18 1.83 1.18 3.084 0 4.413-2.688 5.384-5.248 5.668.412.354.78 1.052.78 2.12 0 1.53-.014 2.764-.014 3.14 0 .31.206.668.79.554C20.212 21.396 23.5 17.083 23.5 12 23.5 5.648 18.352.5 12 .5Z" />

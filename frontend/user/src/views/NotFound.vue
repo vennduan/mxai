@@ -1,71 +1,70 @@
 <template>
   <div class="min-h-screen bg-background text-foreground pt-20 pb-16">
     <div class="container mx-auto px-4">
-      <Card class="max-w-3xl mx-auto mt-12 backdrop-blur-xl rounded-3xl p-8 md:p-12 text-center">
-        <Badge variant="neutral" class="rounded-full gap-1.5 px-3 py-1 text-xs">
-          <Info class="w-3.5 h-3.5 opacity-60" />
-          {{ brandSiteName }}
-        </Badge>
-        <div class="my-4 flex justify-center">
-          <Frown class="w-20 h-20 md:w-24 md:h-24 text-muted-foreground opacity-30" :stroke-width="1" />
-        </div>
-        <p class="text-7xl md:text-8xl font-black tracking-tight text-foreground">404</p>
-        <h1 class="mt-4 text-2xl md:text-4xl font-extrabold text-foreground">
-          {{ t('notFoundPage.title') }}
-        </h1>
-        <p class="mt-4 text-base md:text-lg text-muted-foreground leading-relaxed">
-          {{ t('notFoundPage.description', { site: brandSiteName }) }}
-        </p>
+      <div class="mx-panel mx-corner relative max-w-3xl mx-auto mt-12 p-8 md:p-12">
+        <div class="mx-scanlines pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <div class="relative z-10 text-center">
+          <p class="mx-label">{{ brandSiteName }}</p>
 
-        <div class="mt-8 rounded-2xl border bg-muted/40 p-4 text-left">
-          <p class="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-            {{ t('notFoundPage.quickLinksTitle') }}
+          <p class="mt-6 font-mono text-7xl md:text-8xl font-black leading-none tracking-tight text-primary mx-glow">
+            404
           </p>
-          <div class="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" as-child>
-              <RouterLink to="/products">
-                <ShoppingBag class="opacity-70" />
-                {{ t('nav.products') }}
+          <p class="mx-label-dim mt-4">{{ t('notFoundPage.title') }}</p>
+
+          <p class="mt-6 text-base md:text-lg text-muted-foreground leading-relaxed">
+            {{ t('notFoundPage.description', { site: brandSiteName }) }}
+          </p>
+
+          <hr class="mx-divider mt-9" />
+
+          <div class="mt-8">
+            <p class="mx-label-dim mb-3 text-left">
+              {{ t('notFoundPage.quickLinksTitle') }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" as-child>
+                <RouterLink to="/products">
+                  <ShoppingBag class="opacity-70" />
+                  {{ t('nav.products') }}
+                </RouterLink>
+              </Button>
+              <Button variant="outline" size="sm" as-child>
+                <RouterLink to="/notice">
+                  <Bell class="opacity-70" />
+                  {{ t('nav.notice') }}
+                </RouterLink>
+              </Button>
+              <Button variant="outline" size="sm" as-child>
+                <RouterLink to="/blog">
+                  <BookOpen class="opacity-70" />
+                  {{ t('nav.blog') }}
+                </RouterLink>
+              </Button>
+            </div>
+          </div>
+
+          <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button as-child class="min-w-[180px] h-11">
+              <RouterLink to="/">
+                <Home />
+                {{ t('notFoundPage.backHome') }}
               </RouterLink>
             </Button>
-            <Button variant="secondary" size="sm" as-child>
-              <RouterLink to="/notice">
-                <Bell class="opacity-70" />
-                {{ t('nav.notice') }}
-              </RouterLink>
-            </Button>
-            <Button variant="secondary" size="sm" as-child>
-              <RouterLink to="/blog">
-                <BookOpen class="opacity-70" />
-                {{ t('nav.blog') }}
-              </RouterLink>
+            <Button type="button" variant="outline" class="min-w-[180px] h-11" @click="goBack">
+              <ArrowLeft />
+              {{ t('notFoundPage.backPrevious') }}
             </Button>
           </div>
         </div>
-
-        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button as-child class="min-w-[180px] h-12">
-            <RouterLink to="/">
-              <Home />
-              {{ t('notFoundPage.backHome') }}
-            </RouterLink>
-          </Button>
-          <Button type="button" variant="secondary" class="min-w-[180px] h-12" @click="goBack">
-            <ArrowLeft />
-            {{ t('notFoundPage.backPrevious') }}
-          </Button>
-        </div>
-      </Card>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Bell, BookOpen, Frown, Home, Info, ShoppingBag } from 'lucide-vue-next'
-import { Badge } from '@/components/ui/badge'
+import { ArrowLeft, Bell, BookOpen, Home, ShoppingBag } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useNotFound } from '../composables/useNotFound'
 
 const { t } = useI18n()

@@ -2,8 +2,10 @@
   <div class="min-h-screen bg-background text-foreground pt-24 pb-16">
     <div class="container mx-auto px-4">
       <div class="mb-8">
-        <h1 class="mb-2 text-3xl font-black text-foreground">{{ t('cart.title') }}</h1>
-        <p class="text-sm text-muted-foreground">{{ t('cart.subtitle') }}</p>
+        <div class="mx-label mb-2">{{ t('checkoutSteps.label') }}</div>
+        <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ t('cart.title') }}</h1>
+        <p class="mt-2 text-sm text-muted-foreground">{{ t('cart.subtitle') }}</p>
+        <hr class="mx-divider mt-6" />
       </div>
 
       <CheckoutSteps class="mb-8" current-step="cart" />
@@ -22,11 +24,11 @@
           <article
             v-for="item in cartItems"
             :key="cartItemKey(item)"
-            class="rounded-2xl border bg-card text-card-foreground p-4 md:p-5"
+            class="mx-panel mx-panel-hover p-4 md:p-5"
           >
             <div class="flex gap-4 md:gap-5">
               <div
-                class="h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border bg-muted transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+                class="h-20 w-20 flex-shrink-0 overflow-hidden rounded-sm border border-border bg-muted transition-colors duration-200 hover:border-primary/50"
               >
                 <SmartImage
                   :src="cartItemImage(item)"
@@ -40,25 +42,29 @@
                   <div class="min-w-0">
                     <router-link
                       :to="`/products/${item.slug}`"
-                      class="text-base md:text-lg font-bold text-primary hover:underline line-clamp-1"
+                      class="text-base md:text-lg font-bold tracking-tight text-foreground hover:text-primary transition-colors line-clamp-1"
                     >
                       {{ getLocalizedText(item.title) }}
                     </router-link>
-                    <p class="mt-1 text-sm text-muted-foreground">{{ t('cart.priceLabel') }}：{{ formatPrice(item.priceAmount, totalCurrency) }}</p>
-                    <p v-if="itemSkuDisplay(item)" class="mt-1 text-xs text-muted-foreground truncate">{{ t('cart.skuLabel') }}：{{ itemSkuDisplay(item) }}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                      <span class="mx-label-dim">{{ t('cart.priceLabel') }}</span>
+                      <span class="font-mono tabular-nums text-foreground ml-1.5">{{ formatPrice(item.priceAmount, totalCurrency) }}</span>
+                    </p>
+                    <p v-if="itemSkuDisplay(item)" class="mt-1 text-xs text-muted-foreground truncate">
+                      <span class="mx-label-dim">{{ t('cart.skuLabel') }}</span>
+                      <span class="font-mono ml-1.5">{{ itemSkuDisplay(item) }}</span>
+                    </p>
                     <p v-if="itemStockHint(item)" class="mt-1 text-xs text-muted-foreground">{{ itemStockHint(item) }}</p>
                     <div class="mt-2 md:mt-3 flex flex-wrap gap-2">
                       <Badge
                         :variant="item.purchaseType === 'guest' ? 'warning' : 'success'"
                         size="xs"
-                        class="uppercase tracking-wider"
                       >
                         {{ item.purchaseType === 'guest' ? t('productPurchase.guest') : t('productPurchase.member') }}
                       </Badge>
                       <Badge
                         :variant="item.fulfillmentType === 'auto' ? 'info' : 'neutral'"
                         size="xs"
-                        class="uppercase tracking-wider"
                       >
                         {{ item.fulfillmentType === 'auto' ? t('products.fulfillmentType.auto') : t('products.fulfillmentType.manual') }}
                       </Badge>
@@ -68,21 +74,21 @@
                     variant="outline"
                     size="sm"
                     @click="removeWithUndo(item)"
-                    class="shrink-0 min-h-[44px] gap-1.5 rounded-full border-muted-foreground/30 text-muted-foreground hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="shrink-0 min-h-[44px] gap-1.5 rounded-sm border-border text-muted-foreground hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
                     <Trash2 class="h-4 w-4" />
                     <span>{{ t('cart.remove') }}</span>
                   </Button>
                 </div>
 
-                <div class="mt-3 md:mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 md:pt-4">
+                <div class="mt-3 md:mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 md:pt-4">
                   <div class="flex items-center gap-2">
                     <Button
                       variant="secondary"
                       size="icon"
                       @click="updateQty(item, item.quantity - 1)"
                       :disabled="item.quantity <= itemPurchaseMin(item)"
-                      class="h-10 w-10 rounded-lg text-base font-medium"
+                      class="h-10 w-10 rounded-sm text-base font-medium"
                     >
                       -
                     </Button>
@@ -94,25 +100,25 @@
                       @change="handleQtyChange(item, $event)"
                       :min="itemPurchaseMin(item)"
                       :max="itemMaxQuantity(item)"
-                      class="cart-qty-input w-12 text-center text-sm font-mono text-foreground bg-transparent border-none p-0 focus:ring-0 focus:outline-none"
+                      class="cart-qty-input w-12 text-center text-sm font-mono tabular-nums text-foreground bg-transparent border-none p-0 focus:ring-0 focus:outline-none"
                     />
                     <Button
                       variant="secondary"
                       size="icon"
                       @click="updateQty(item, item.quantity + 1)"
                       :disabled="item.quantity >= itemMaxQuantity(item)"
-                      class="h-10 w-10 rounded-lg text-base font-medium"
+                      class="h-10 w-10 rounded-sm text-base font-medium"
                     >
                       +
                     </Button>
                   </div>
 
                   <div class="text-right">
-                    <p class="text-xs uppercase tracking-wider text-muted-foreground">{{ t('checkout.totalPriceLabel') }}</p>
-                    <p class="text-sm font-semibold text-foreground">{{ itemSubtotal(item) }}</p>
+                    <p class="mx-label-dim">{{ t('checkout.totalPriceLabel') }}</p>
+                    <p class="mt-0.5 font-mono tabular-nums text-sm font-semibold text-foreground">{{ itemSubtotal(item) }}</p>
                   </div>
                 </div>
-                <p v-if="quantityWarning(item)" class="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
+                <p v-if="quantityWarning(item)" class="mt-3 rounded-sm border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
                   {{ quantityWarning(item) }}
                 </p>
               </div>
@@ -120,29 +126,30 @@
           </article>
         </div>
 
-        <div class="h-fit rounded-2xl border bg-card text-card-foreground p-6 lg:sticky lg:top-24">
-          <h2 class="mb-4 text-lg font-bold text-foreground">{{ t('cart.summaryTitle') }}</h2>
-          <div class="space-y-3 text-sm text-muted-foreground">
-            <div class="flex items-center justify-between">
-              <span>{{ t('cart.itemsCount') }}</span>
-              <span class="font-mono text-foreground">{{ totalItems }}</span>
+        <div class="h-fit mx-panel mx-corner p-6 lg:sticky lg:top-24">
+          <h2 class="mb-4 text-lg font-bold tracking-tight text-foreground">{{ t('cart.summaryTitle') }}</h2>
+          <div class="space-y-3 text-sm">
+            <div class="flex items-center justify-between gap-4">
+              <span class="mx-label-dim">{{ t('cart.itemsCount') }}</span>
+              <span class="font-mono tabular-nums text-foreground">{{ totalItems }}</span>
             </div>
-            <div class="flex items-center justify-between">
-              <span>{{ t('cart.totalLabel') }}</span>
-              <span class="theme-price-sm text-foreground">{{ formatPrice(totalAmount, totalCurrency) }}</span>
+            <hr class="mx-divider" />
+            <div class="flex items-center justify-between gap-4">
+              <span class="mx-label-dim">{{ t('cart.totalLabel') }}</span>
+              <span class="font-mono tabular-nums text-lg font-bold text-foreground mx-glow">{{ formatPrice(totalAmount, totalCurrency) }}</span>
             </div>
-            <div class="rounded-lg border bg-secondary p-3 text-xs text-muted-foreground">
+            <p class="rounded-sm border border-border bg-secondary/50 p-3 text-xs text-muted-foreground">
               {{ t('cart.disclaimer') }}
-            </div>
+            </p>
           </div>
 
           <div class="mt-6 space-y-2">
-            <Button as-child size="lg" class="w-full font-semibold">
+            <Button as-child size="lg" class="w-full mx-action">
               <router-link to="/checkout">
                 {{ t('cart.checkout') }}
               </router-link>
             </Button>
-            <Button as-child variant="secondary" size="lg" class="w-full font-semibold">
+            <Button as-child variant="outline" size="lg" class="w-full">
               <router-link to="/products">
                 {{ t('cart.emptyAction') }}
               </router-link>

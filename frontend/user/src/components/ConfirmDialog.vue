@@ -27,16 +27,17 @@
             ref="dialogRef"
             role="alertdialog"
             aria-modal="true"
-            class="relative z-10 w-full max-w-sm rounded-2xl bg-card text-card-foreground border shadow-2xl p-6"
+            class="mx-panel mx-corner relative z-10 w-full max-w-sm p-6"
           >
-            <h3 class="text-lg font-bold text-foreground">{{ options.title }}</h3>
-            <p class="mt-2 text-sm text-muted-foreground leading-relaxed">{{ options.message }}</p>
+            <h3 class="text-lg font-bold tracking-tight text-foreground">{{ options.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ options.message }}</p>
             <div class="mt-6 flex items-center justify-end gap-3">
-              <Button variant="secondary" @click="handleCancel">
+              <Button variant="outline" @click="handleCancel">
                 {{ options.cancelText || t('common.cancel') }}
               </Button>
               <Button
                 :variant="options.variant === 'danger' ? 'destructive' : 'default'"
+                :class="options.variant === 'danger' ? '' : 'mx-action'"
                 @click="handleConfirm"
               >
                 {{ options.confirmText || t('common.confirm') }}

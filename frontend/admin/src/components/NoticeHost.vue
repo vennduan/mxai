@@ -20,12 +20,12 @@ const getAlertVariant = (notice: NoticeItem) => {
 
 const getContainerClass = (notice: NoticeItem) => {
   if (notice.type === 'success') {
-    return 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100'
+    return 'border-success/30 bg-success/10 text-success'
   }
   if (notice.type === 'info') {
-    return 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100'
+    return 'border-info/30 bg-info/10 text-info'
   }
-  return 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100'
+  return 'border-destructive/30 bg-destructive/10 text-destructive'
 }
 
 const getTitle = (notice: NoticeItem) => {
@@ -66,7 +66,7 @@ const getIcon = (notice: NoticeItem) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              class="-mt-1 -mr-1 h-7 w-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+              class="-mt-1 -mr-1 h-7 w-7 rounded-sm hover:bg-white/10"
               @click="noticeStore.remove(notice.id)"
             >
               <X class="h-4 w-4" />

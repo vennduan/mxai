@@ -151,17 +151,17 @@ defineExpose({ save, submitting })
 
 <template>
   <div class="space-y-6">
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.captcha.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.captcha.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.captcha.subtitle') }}</p>
       </div>
 
       <div class="space-y-6 p-6">
         <div class="space-y-2">
-          <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.provider') }}</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.provider') }}</label>
           <Select v-model="form.provider">
-            <SelectTrigger class="h-10">
+            <SelectTrigger class="h-10 rounded-none shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -172,91 +172,91 @@ defineExpose({ save, submitting })
           </Select>
         </div>
 
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold">{{ t('admin.settings.captcha.scenesTitle') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label">{{ t('admin.settings.captcha.scenesTitle') }}</h3>
           <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.login" />
-              <Label class="text-sm">{{ t('admin.settings.captcha.scenes.login') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.captcha.scenes.login') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.register_send_code" />
-              <Label class="text-sm">{{ t('admin.settings.captcha.scenes.registerSendCode') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.captcha.scenes.registerSendCode') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.reset_send_code" />
-              <Label class="text-sm">{{ t('admin.settings.captcha.scenes.resetSendCode') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.captcha.scenes.resetSendCode') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.guest_create_order" />
-              <Label class="text-sm">{{ t('admin.settings.captcha.scenes.guestCreateOrder') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.captcha.scenes.guestCreateOrder') }}</Label>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <Switch v-model="form.scenes.gift_card_redeem" />
-              <Label class="text-sm">{{ t('admin.settings.captcha.scenes.giftCardRedeem') }}</Label>
+              <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.captcha.scenes.giftCardRedeem') }}</Label>
             </div>
           </div>
         </div>
 
-        <div v-if="form.provider === 'image'" class="rounded-xl border border-border">
+        <div v-if="form.provider === 'image'" class="rounded-sm border border-border">
           <div class="border-b border-border bg-muted/30 px-4 py-3">
-            <h3 class="text-sm font-semibold">{{ t('admin.settings.captcha.image.title') }}</h3>
+            <h3 class="mx-label">{{ t('admin.settings.captcha.image.title') }}</h3>
           </div>
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.length') }}</label>
-              <Input v-model.number="form.image.length" type="number" min="4" max="8" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.length') }}</label>
+              <Input v-model.number="form.image.length" type="number" min="4" max="8" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.width') }}</label>
-              <Input v-model.number="form.image.width" type="number" min="100" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.width') }}</label>
+              <Input v-model.number="form.image.width" type="number" min="100" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.height') }}</label>
-              <Input v-model.number="form.image.height" type="number" min="40" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.height') }}</label>
+              <Input v-model.number="form.image.height" type="number" min="40" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.expireSeconds') }}</label>
-              <Input v-model.number="form.image.expire_seconds" type="number" min="30" max="3600" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.expireSeconds') }}</label>
+              <Input v-model.number="form.image.expire_seconds" type="number" min="30" max="3600" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.noiseCount') }}</label>
-              <Input v-model.number="form.image.noise_count" type="number" min="0" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.noiseCount') }}</label>
+              <Input v-model.number="form.image.noise_count" type="number" min="0" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.showLine') }}</label>
-              <Input v-model.number="form.image.show_line" type="number" min="0" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.showLine') }}</label>
+              <Input v-model.number="form.image.show_line" type="number" min="0" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.image.maxStore') }}</label>
-              <Input v-model.number="form.image.max_store" type="number" min="100" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.maxStore') }}</label>
+              <Input v-model.number="form.image.max_store" type="number" min="100" class="rounded-none" />
             </div>
           </div>
         </div>
 
-        <div v-if="form.provider === 'turnstile'" class="rounded-xl border border-border">
+        <div v-if="form.provider === 'turnstile'" class="rounded-sm border border-border">
           <div class="border-b border-border bg-muted/30 px-4 py-3">
-            <h3 class="text-sm font-semibold">{{ t('admin.settings.captcha.turnstile.title') }}</h3>
+            <h3 class="mx-label">{{ t('admin.settings.captcha.turnstile.title') }}</h3>
           </div>
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
             <div class="space-y-2 md:col-span-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.turnstile.siteKey') }}</label>
-              <Input v-model="form.turnstile.site_key" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.siteKey') }}</label>
+              <Input v-model="form.turnstile.site_key" class="rounded-none" />
             </div>
             <div class="space-y-2 md:col-span-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.turnstile.secretKey') }}</label>
-              <Input v-model="form.turnstile.secret_key" type="password" :placeholder="t('admin.settings.captcha.turnstile.secretKeyPlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.secretKey') }}</label>
+              <Input v-model="form.turnstile.secret_key" type="password" :placeholder="t('admin.settings.captcha.turnstile.secretKeyPlaceholder')" class="rounded-none" />
               <p class="text-xs text-muted-foreground">
                 {{ form.turnstile.has_secret ? t('admin.settings.captcha.turnstile.secretHintKeep') : t('admin.settings.captcha.turnstile.secretHintEmpty') }}
               </p>
             </div>
             <div class="space-y-2 md:col-span-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.turnstile.verifyURL') }}</label>
-              <Input v-model="form.turnstile.verify_url" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.verifyURL') }}</label>
+              <Input v-model="form.turnstile.verify_url" class="rounded-none" />
             </div>
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.captcha.turnstile.timeoutMS') }}</label>
-              <Input v-model.number="form.turnstile.timeout_ms" type="number" min="500" max="10000" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.timeoutMS') }}</label>
+              <Input v-model.number="form.turnstile.timeout_ms" type="number" min="500" max="10000" class="rounded-none" />
             </div>
           </div>
         </div>
@@ -264,3 +264,19 @@ defineExpose({ save, submitting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

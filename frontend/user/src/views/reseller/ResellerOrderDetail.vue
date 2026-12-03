@@ -31,37 +31,37 @@
     <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <!-- 左:订单信息 + 商品明细 -->
       <div class="space-y-5 lg:col-span-2">
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div>
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.status') }}</dt>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.status') }}</dt>
               <dd class="mt-1"><ResellerStatusBadge :label="statusLabel(detail.status)" :tone="statusTone(detail.status)" /></dd>
             </div>
             <div>
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.domain') }}</dt>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.domain') }}</dt>
               <dd class="mt-1 break-all font-mono text-foreground">{{ detail.domain || '-' }}</dd>
             </div>
             <div>
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.buyer') }}</dt>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.buyer') }}</dt>
               <dd class="mt-1 text-foreground">{{ detail.buyer_label || '-' }}</dd>
             </div>
             <div>
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.createdAt') }}</dt>
-              <dd class="mt-1 text-foreground">{{ formatResellerConsoleDate(detail.created_at) }}</dd>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.createdAt') }}</dt>
+              <dd class="mt-1 font-mono text-xs text-foreground tabular-nums">{{ formatResellerConsoleDate(detail.created_at) }}</dd>
             </div>
             <div>
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.paidAt') }}</dt>
-              <dd class="mt-1 text-foreground">{{ formatResellerConsoleDate(detail.paid_at) }}</dd>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.paidAt') }}</dt>
+              <dd class="mt-1 font-mono text-xs text-foreground tabular-nums">{{ formatResellerConsoleDate(detail.paid_at) }}</dd>
             </div>
           </dl>
-        </Card>
+        </div>
 
         <section>
           <h2 class="mb-3 text-base font-bold text-foreground">{{ t('resellerConsole.orderDetail.items') }}</h2>
           <!-- 桌面表 -->
           <ResellerDataTable class="hidden lg:block">
             <TableHeader>
-              <TableRow class="bg-muted/50">
+              <TableRow>
                 <TableHead class="px-4">{{ t('resellerConsole.orderDetail.product') }}</TableHead>
                 <TableHead class="px-4 text-right">{{ t('resellerConsole.orderDetail.quantity') }}</TableHead>
                 <TableHead class="px-4 text-right">{{ t('resellerConsole.orderDetail.unitPrice') }}</TableHead>
@@ -75,10 +75,10 @@
                   <div class="font-semibold">{{ localized(item.title) }}</div>
                   <div class="mt-1 text-xs text-muted-foreground">{{ skuText(item) }}</div>
                 </TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ item.quantity }}</TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(item.unit_price, detail.currency) }}</TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(item.base_unit_amount, detail.currency) }}</TableCell>
-                <TableCell class="px-4 py-3 text-right font-mono text-xs">{{ formatResellerConsoleAmount(item.profit_amount, detail.currency) }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ item.quantity }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(item.unit_price, detail.currency) }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(item.base_unit_amount, detail.currency) }}</TableCell>
+                <TableCell class="px-4 py-3 text-right font-mono text-xs tabular-nums">{{ formatResellerConsoleAmount(item.profit_amount, detail.currency) }}</TableCell>
               </TableRow>
             </TableBody>
           </ResellerDataTable>
@@ -93,19 +93,19 @@
                 </div>
               </template>
               <div>
-                <dt class="text-muted-foreground">{{ t('resellerConsole.orderDetail.quantity') }}</dt>
+                <dt class="mx-label-dim">{{ t('resellerConsole.orderDetail.quantity') }}</dt>
                 <dd class="mt-0.5 font-mono text-foreground">{{ item.quantity }}</dd>
               </div>
               <div>
-                <dt class="text-muted-foreground">{{ t('resellerConsole.orderDetail.unitPrice') }}</dt>
+                <dt class="mx-label-dim">{{ t('resellerConsole.orderDetail.unitPrice') }}</dt>
                 <dd class="mt-0.5 font-mono text-foreground">{{ formatResellerConsoleAmount(item.unit_price, detail.currency) }}</dd>
               </div>
               <div>
-                <dt class="text-muted-foreground">{{ t('resellerConsole.orderDetail.baseUnit') }}</dt>
+                <dt class="mx-label-dim">{{ t('resellerConsole.orderDetail.baseUnit') }}</dt>
                 <dd class="mt-0.5 font-mono text-foreground">{{ formatResellerConsoleAmount(item.base_unit_amount, detail.currency) }}</dd>
               </div>
               <div>
-                <dt class="text-muted-foreground">{{ t('resellerConsole.orders.profitAmount') }}</dt>
+                <dt class="mx-label-dim">{{ t('resellerConsole.orders.profitAmount') }}</dt>
                 <dd class="mt-0.5 font-mono text-foreground">{{ formatResellerConsoleAmount(item.profit_amount, detail.currency) }}</dd>
               </div>
             </ResellerRecordCard>
@@ -115,39 +115,39 @@
 
       <!-- 右:利润快照 + 进度 -->
       <div class="space-y-5">
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <div class="mb-4 flex items-center gap-1.5">
             <h2 class="text-base font-bold text-foreground">{{ t('resellerConsole.orderDetail.profitSnapshot') }}</h2>
             <ResellerHint :text="t('resellerConsole.orders.profitHelp')" />
           </div>
           <dl class="space-y-3 text-sm">
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.totalAmount') }}</dt>
-              <dd class="font-mono font-semibold text-foreground">{{ formatResellerConsoleAmount(detail.total_amount, detail.currency) }}</dd>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.totalAmount') }}</dt>
+              <dd class="font-mono font-semibold text-foreground tabular-nums">{{ formatResellerConsoleAmount(detail.total_amount, detail.currency) }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.baseAmount') }}</dt>
-              <dd class="font-mono text-foreground/80">{{ formatResellerConsoleAmount(detail.base_amount, detail.currency) }}</dd>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.baseAmount') }}</dt>
+              <dd class="font-mono text-foreground/80 tabular-nums">{{ formatResellerConsoleAmount(detail.base_amount, detail.currency) }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3 border-t pt-3">
               <dt class="font-semibold text-foreground">{{ t('resellerConsole.orders.profitAmount') }}</dt>
-              <dd class="font-mono text-base font-black text-success">{{ formatResellerConsoleAmount(detail.profit_amount, detail.currency) }}</dd>
+              <dd class="mx-stat-value text-base font-black text-success">{{ formatResellerConsoleAmount(detail.profit_amount, detail.currency) }}</dd>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <dt class="text-muted-foreground">{{ t('resellerConsole.orders.profitStatus') }}</dt>
+              <dt class="mx-label-dim">{{ t('resellerConsole.orders.profitStatus') }}</dt>
               <dd><ResellerStatusBadge :label="profitLabel(detail.profit_status)" :tone="profitTone(detail.profit_status)" /></dd>
             </div>
           </dl>
-        </Card>
+        </div>
 
-        <Card class="p-5">
+        <div class="mx-panel p-5">
           <h2 class="mb-4 text-base font-bold text-foreground">{{ t('resellerConsole.orderDetail.timeline') }}</h2>
           <ol class="space-y-4">
             <li v-for="(step, i) in timeline" :key="i" class="flex gap-3">
               <div class="flex flex-col items-center">
                 <span
-                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs"
-                  :class="step.done ? 'bg-success text-white' : 'bg-muted text-muted-foreground'"
+                  class="flex h-6 w-6 shrink-0 items-center justify-center border text-xs"
+                  :class="step.done ? 'border-success/50 bg-success/15 text-success' : 'border-border bg-muted text-muted-foreground'"
                 >
                   <Check v-if="step.done" class="h-3.5 w-3.5" />
                   <span v-else class="h-1.5 w-1.5 rounded-full bg-current"></span>
@@ -156,11 +156,11 @@
               </div>
               <div class="min-w-0 pb-1">
                 <div class="text-sm font-semibold" :class="step.done ? 'text-foreground' : 'text-muted-foreground'">{{ step.label }}</div>
-                <div v-if="step.time" class="mt-0.5 text-xs text-muted-foreground">{{ formatResellerConsoleDate(step.time) }}</div>
+                <div v-if="step.time" class="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(step.time) }}</div>
               </div>
             </li>
           </ol>
-        </Card>
+        </div>
       </div>
     </div>
   </div>
@@ -172,7 +172,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { AlertTriangle, ArrowLeft, Check, ShoppingBag } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import ResellerCopyButton from '../../components/reseller-console/ResellerCopyButton.vue'
 import ResellerDataTable from '../../components/reseller-console/ResellerDataTable.vue'

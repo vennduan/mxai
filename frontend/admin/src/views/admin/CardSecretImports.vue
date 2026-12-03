@@ -230,8 +230,9 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.cardSecretImports.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.cardSecretImports') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.cardSecretImports.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.cardSecretImports.subtitle') }}</p>
       </div>
       <Button class="w-full lg:w-auto" variant="outline" as-child>
@@ -242,7 +243,7 @@ onMounted(async () => {
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="mb-4">
         <h2 class="text-lg font-semibold text-foreground">{{ t('admin.cardSecretImports.selectionTitle') }}</h2>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.cardSecretImports.selectionDescription') }}</p>
@@ -317,9 +318,9 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="!currentProductId" class="rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-8">
+    <div v-if="!currentProductId" class="rounded-md border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-xl space-y-4 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10">
           <PackagePlus class="h-8 w-8 text-primary" />
         </div>
         <h2 class="text-xl font-semibold text-foreground">{{ t('admin.cardSecretImports.emptyTitle') }}</h2>
@@ -328,7 +329,7 @@ onMounted(async () => {
     </div>
 
     <div v-else class="space-y-4">
-      <div class="rounded-xl border border-primary/20 bg-primary/5 p-4">
+      <div class="rounded-md border border-primary/20 bg-primary/5 p-4">
         <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p class="text-sm font-medium text-foreground">{{ t('admin.cardSecretImports.targetTitle') }}</p>

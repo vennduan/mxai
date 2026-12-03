@@ -1,5 +1,5 @@
 <template>
-  <Card :class="embedded ? 'p-5 sm:p-6' : 'p-6 sm:p-7'">
+  <div :class="embedded ? 'mx-panel p-5 sm:p-6' : 'mx-panel p-6 sm:p-7'">
     <Alert
       v-if="panelAlert"
       class="mb-5"
@@ -11,7 +11,7 @@
 
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center" :class="embedded ? 'md:justify-end' : 'md:justify-between'">
       <div v-if="!embedded">
-        <h2 class="text-xl font-bold text-foreground">{{ t('personalCenter.reseller.productSettings.title') }}</h2>
+        <h2 class="text-xl font-bold tracking-tight text-foreground">{{ t('personalCenter.reseller.productSettings.title') }}</h2>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('personalCenter.reseller.productSettings.subtitle') }}</p>
       </div>
       <Button type="button" variant="outline" size="sm" :disabled="loading" @click="loadRows(pagination.page)">
@@ -32,10 +32,10 @@
     </div>
 
     <div v-if="loading" class="space-y-3">
-      <div v-for="idx in 3" :key="idx" class="h-20 animate-pulse rounded-xl border bg-muted"></div>
+      <div v-for="idx in 3" :key="idx" class="h-20 animate-pulse rounded-sm border bg-muted"></div>
     </div>
 
-    <div v-else-if="rows.length === 0" class="rounded-xl border border-dashed px-4 py-8 text-sm text-muted-foreground">
+    <div v-else-if="rows.length === 0" class="rounded-sm border border-dashed px-4 py-8 text-sm text-muted-foreground">
       {{ t('personalCenter.reseller.productSettings.empty') }}
     </div>
 
@@ -44,17 +44,17 @@
         v-for="row in rows"
         :id="`reseller-product-row-${row.product.id}`"
         :key="row.product.id"
-        class="rounded-xl border bg-card p-4 shadow-sm"
+        class="rounded-sm border border-border bg-card p-4"
       >
         <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <div class="truncate font-bold text-foreground">{{ getProductTitle(row.product.title) }}</div>
+              <div class="truncate font-bold tracking-tight text-foreground">{{ getProductTitle(row.product.title) }}</div>
               <Badge :variant="countListedSkus(row) > 0 ? 'success' : 'neutral'" size="xs">
                 {{ countListedSkus(row) > 0 ? t('personalCenter.reseller.productSettings.displayed') : t('personalCenter.reseller.productSettings.hidden') }}
               </Badge>
             </div>
-            <div class="mt-1 break-all text-xs text-muted-foreground">#{{ row.product.id }} / {{ row.product.slug }}</div>
+            <div class="mt-1 break-all font-mono text-xs text-muted-foreground">#{{ row.product.id }} / {{ row.product.slug }}</div>
           </div>
           <Button
             type="button"
@@ -66,28 +66,28 @@
           </Button>
         </div>
         <div class="mt-4 grid gap-3 sm:grid-cols-3">
-          <div class="rounded-lg border bg-muted/30 px-3 py-2">
-            <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{{ t('personalCenter.reseller.productSettings.basePrice') }}</div>
-            <div class="mt-1 font-mono text-sm font-bold text-foreground">{{ row.product.price_amount }}</div>
+          <div class="rounded-sm border border-border bg-muted/30 px-3 py-2">
+            <div class="mx-label-dim">{{ t('personalCenter.reseller.productSettings.basePrice') }}</div>
+            <div class="mx-stat-value mt-1 text-sm font-bold text-foreground">{{ row.product.price_amount }}</div>
           </div>
-          <div class="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
-            <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">{{ t('personalCenter.reseller.productSettings.effectivePrice') }}</div>
-            <div class="mt-1 font-mono text-sm font-bold text-primary">{{ summarizeProductEffectivePrice(row) }}</div>
+          <div class="rounded-sm border border-primary/30 bg-primary/5 px-3 py-2">
+            <div class="mx-label">{{ t('personalCenter.reseller.productSettings.effectivePrice') }}</div>
+            <div class="mx-stat-value mt-1 text-sm font-bold text-primary">{{ summarizeProductEffectivePrice(row) }}</div>
           </div>
-          <div class="rounded-lg border bg-muted/30 px-3 py-2">
-            <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{{ t('personalCenter.reseller.productSettings.listedSkuCount') }}</div>
-            <div class="mt-1 font-mono text-sm font-bold text-foreground">{{ countListedSkus(row) }} / {{ countActiveSkus(row) }}</div>
+          <div class="rounded-sm border border-border bg-muted/30 px-3 py-2">
+            <div class="mx-label-dim">{{ t('personalCenter.reseller.productSettings.listedSkuCount') }}</div>
+            <div class="mx-stat-value mt-1 text-sm font-bold text-foreground">{{ countListedSkus(row) }} / {{ countActiveSkus(row) }}</div>
           </div>
         </div>
 
         <div
           v-if="editing?.product.id === row.product.id"
           data-testid="reseller-product-editor"
-          class="mt-4 rounded-xl border bg-muted/30 p-4"
+          class="mt-4 rounded-sm border border-border bg-muted/30 p-4"
         >
           <div class="mb-4 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="truncate text-base font-bold text-foreground">{{ t('personalCenter.reseller.productSettings.editorTitle') }}</h3>
+              <h3 class="truncate text-base font-bold tracking-tight text-foreground">{{ t('personalCenter.reseller.productSettings.editorTitle') }}</h3>
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <span class="truncate text-xs text-muted-foreground">{{ getProductTitle(editing.product.title) }}</span>
                 <Badge variant="accent" size="xs">{{ t('personalCenter.reseller.productSettings.effectivePrice') }} {{ summarizeProductEffectivePrice(editing) }}</Badge>
@@ -98,7 +98,7 @@
             </Button>
           </div>
 
-          <div v-if="detailLoading" class="h-24 animate-pulse rounded-xl border bg-muted"></div>
+          <div v-if="detailLoading" class="h-24 animate-pulse rounded-sm border bg-muted"></div>
           <div v-else class="space-y-4">
             <ResellerProductRuleEditor
               v-model="productForm"
@@ -108,7 +108,7 @@
               :invalid="previewInvalidFor(0)"
               :error-code="previewErrorFor(0)"
             />
-            <div v-for="sku in editing.skus" :key="sku.id" class="rounded-xl border bg-card p-3">
+            <div v-for="sku in editing.skus" :key="sku.id" class="rounded-sm border border-border bg-card p-3">
               <ResellerProductRuleEditor
                 :model-value="skuFormFor(sku.id)"
                 :label="buildSkuLabel(sku)"
@@ -120,7 +120,7 @@
               />
             </div>
             <div class="flex flex-wrap gap-3">
-              <Button type="button" :disabled="saving" @click="saveEditing">
+              <Button type="button" class="mx-action" :disabled="saving" @click="saveEditing">
                 {{ saving ? t('personalCenter.reseller.productSettings.saving') : t('personalCenter.reseller.productSettings.save') }}
               </Button>
               <Button type="button" variant="outline" :disabled="saving" @click="resetProductRule">
@@ -136,7 +136,7 @@
       <Button type="button" variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goPage(pagination.page - 1)">
         {{ t('orders.prevPage') }}
       </Button>
-      <span class="rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground">
+      <span class="rounded-sm border border-border bg-card px-4 py-1.5 font-mono text-xs tabular-nums text-muted-foreground">
         {{ t('orders.pageInfo', { page: pagination.page, total: pagination.total_page }) }}
       </span>
       <Button type="button" variant="outline" size="sm" :disabled="pagination.page >= pagination.total_page" @click="goPage(pagination.page + 1)">
@@ -144,7 +144,7 @@
       </Button>
     </div>
 
-  </Card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -162,7 +162,6 @@ import type {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { type PageAlert } from '../../utils/alerts'
 import { getLocalizedText } from '../../utils/resellerSiteConfig'

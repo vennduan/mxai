@@ -1,5 +1,5 @@
 <template>
-  <Badge variant="outline" :class="cn('gap-1.5 font-semibold', toneClass)">
+  <Badge variant="outline" :class="cn('gap-1.5 font-mono font-medium uppercase tracking-[0.12em]', toneClass)">
     <span v-if="dot" class="h-1.5 w-1.5 rounded-full" :class="dotClass"></span>
     <slot>{{ label }}</slot>
   </Badge>
@@ -20,10 +20,10 @@ const props = withDefaults(
 const toneClass = computed(
   () =>
     ({
-      success: 'border-success/30 bg-success/10 text-success',
-      warning: 'border-warning/30 bg-warning/10 text-warning',
-      info: 'border-info/30 bg-info/10 text-info',
-      accent: 'border-primary/30 bg-primary/10 text-primary',
+      success: 'border-success/40 bg-success/10 text-success',
+      warning: 'border-warning/40 bg-warning/10 text-warning',
+      info: 'border-info/40 bg-info/10 text-info',
+      accent: 'border-primary/40 bg-primary/10 text-primary',
       neutral: 'border-border bg-muted text-muted-foreground',
     })[props.tone],
 )

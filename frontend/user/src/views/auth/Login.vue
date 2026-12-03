@@ -2,26 +2,27 @@
   <div class="relative flex min-h-screen items-center justify-center bg-background text-foreground theme-auth-page px-4 py-16 sm:px-6">
     <div class="relative z-10 w-full max-w-lg">
       <div class="mb-4 flex items-center justify-between px-1">
-        <Button as-child variant="ghost" size="sm" class="rounded-full gap-1 text-muted-foreground">
+        <Button as-child variant="ghost" size="sm" class="gap-1">
           <router-link to="/">
             <ArrowLeft class="h-4 w-4" />
             {{ t('auth.login.backHome') }}
           </router-link>
         </Button>
-        <Badge variant="neutral" size="sm" class="rounded-full">
+        <Badge variant="neutral" size="sm">
           {{ t('navbar.personalCenter') }}
         </Badge>
       </div>
 
-      <Card class="rounded-3xl p-7 shadow-lg backdrop-blur-sm sm:p-9">
+      <div class="mx-panel mx-corner p-7 sm:p-9">
         <div class="mb-8 text-center">
-          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-primary">{{ brandSiteName }}</p>
-          <h1 class="mt-3 text-3xl font-black text-foreground">
+          <p class="mx-label mx-glow">{{ brandSiteName }}</p>
+          <h1 class="mt-3 text-3xl font-black tracking-tight text-foreground">
             {{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}
           </h1>
           <p class="mt-2 text-sm text-muted-foreground">
             {{ step === 'totp' ? t('auth.login.totp.subtitle') : t('auth.login.subtitle') }}
           </p>
+          <hr class="mx-divider mt-6" />
         </div>
 
         <form
@@ -29,7 +30,7 @@
           class="space-y-6"
           @submit.prevent="handleVerify2FA"
         >
-          <div class="rounded-xl border bg-secondary px-4 py-2 text-center text-xs text-muted-foreground">
+          <div class="rounded-sm border bg-secondary px-4 py-2 text-center font-mono text-xs tracking-tight text-muted-foreground">
             {{ t('auth.login.totp.countdown', { seconds: challengeRemainingSeconds }) }}
           </div>
 
@@ -44,7 +45,7 @@
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 maxlength="6"
-                class="h-11 text-center tracking-[0.4em]"
+                class="h-11 text-center font-mono tracking-[0.4em]"
                 :placeholder="t('auth.login.totp.codePlaceholder')"
               />
             </template>
@@ -69,7 +70,7 @@
             <Button
               type="button"
               variant="link"
-              class="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+              class="h-auto p-0 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:text-primary hover:no-underline"
               @click="totpMode = totpMode === 'code' ? 'recovery' : 'code'"
             >
               {{ totpMode === 'code' ? t('auth.login.totp.useRecovery') : t('auth.login.totp.useCode') }}
@@ -77,10 +78,10 @@
           </div>
 
           <Alert v-if="error" variant="destructive" class="text-center">
-            <AlertDescription>{{ error }}</AlertDescription>
+            <AlertDescription class="font-mono text-[11px] tracking-tight">{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             {{ userAuthStore.loading ? t('auth.login.totp.verifying') : t('auth.login.totp.submit') }}
           </Button>
 
@@ -88,7 +89,7 @@
             <Button
               type="button"
               variant="link"
-              class="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+              class="h-auto p-0 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:text-primary hover:no-underline"
               @click="cancel2FA"
             >
               {{ t('auth.login.totp.cancel') }}
@@ -159,7 +160,7 @@
           </FormField>
 
           <div v-if="loginCaptchaEnabled">
-            <label class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.common.captchaLabel') }}
             </label>
@@ -193,23 +194,23 @@
           </div>
 
           <Alert v-if="info" class="text-center border-success/40 text-success">
-            <AlertDescription>{{ info }}</AlertDescription>
+            <AlertDescription class="font-mono text-[11px] tracking-tight text-success">{{ info }}</AlertDescription>
           </Alert>
 
           <Alert v-if="error" variant="destructive" class="text-center">
-            <AlertDescription>{{ error }}</AlertDescription>
+            <AlertDescription class="font-mono text-[11px] tracking-tight">{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             <LogIn v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.login.submitting') : t('auth.login.submit') }}
           </Button>
 
           <div v-if="showThirdPartyLogin" class="space-y-4 pt-1">
-            <div class="flex items-center gap-3 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              <span class="h-px flex-1 border-t border-gray-200/80 dark:border-white/10"></span>
-              <span>{{ t('auth.login.socialOr') }}</span>
-              <span class="h-px flex-1 border-t border-gray-200/80 dark:border-white/10"></span>
+            <div class="flex items-center gap-3">
+              <span class="mx-divider flex-1"></span>
+              <span class="mx-label-dim">{{ t('auth.login.socialOr') }}</span>
+              <span class="mx-divider flex-1"></span>
             </div>
             <div class="space-y-3">
               <div v-if="showTelegramWidget" class="space-y-2">
@@ -219,7 +220,7 @@
                 </p>
               </div>
               <div v-else-if="showTelegramOidc" class="space-y-2">
-                <Button type="button" variant="secondary" class="h-11 w-full font-semibold" @click="startTelegramOidc">
+                <Button type="button" variant="outline" class="h-11 w-full font-semibold" @click="startTelegramOidc">
                   {{ t('auth.login.telegramOidcButton') }}
                 </Button>
                 <p class="text-center text-xs text-muted-foreground">
@@ -253,12 +254,12 @@
             <p class="text-center text-xs text-muted-foreground">
               {{ t('auth.login.telegramMiniAppEntryHint') }}
             </p>
-            <Button type="button" variant="secondary" class="h-11 w-full font-semibold" @click="openTelegramMiniAppEntry">
+            <Button type="button" variant="outline" class="h-11 w-full font-semibold" @click="openTelegramMiniAppEntry">
               {{ t('auth.login.telegramMiniAppEntryAction') }}
             </Button>
           </div>
         </form>
-      </Card>
+      </div>
 
       <div v-if="registrationEnabled" class="mt-4 text-center">
         <router-link
@@ -285,7 +286,6 @@ import { ArrowLeft, Mail, Lock, ShieldCheck, Eye, EyeOff, LogIn } from 'lucide-v
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useLogin } from '../../composables/useLogin'
 

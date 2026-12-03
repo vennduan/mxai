@@ -19,28 +19,28 @@
             <!-- 搜索 -->
             <div class="relative mb-4">
               <Search class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-              <input
+              <Input
                 v-model="searchQuery"
-                class="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-10 text-[15px] text-foreground transition-colors placeholder:text-muted-foreground hover:border-hairline-strong"
+                class="h-11 pl-10 pr-10 text-[15px]"
                 :placeholder="t('products.searchBoxPlaceholder')"
                 :aria-label="t('products.searchLabel')"
               />
-              <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
+              <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
             </div>
 
             <!-- 骨架 -->
             <div v-if="listLoading" class="space-y-2.5">
-              <div v-for="i in 8" :key="i" class="h-[76px] rounded-lg border bg-card"></div>
+              <div v-for="i in 8" :key="i" class="h-[76px] rounded-md border border-border bg-card"></div>
             </div>
 
             <!-- 分组列表 -->
             <div v-else-if="listProductGroups.length" class="space-y-6">
               <div v-for="group in listProductGroups" :key="group.categoryId ?? 'uncategorized'">
-                <div class="mb-2.5 flex items-center gap-2 px-0.5">
-                  <span class="h-4 w-1 flex-none rounded-full bg-primary"></span>
-                  <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" :alt="group.categoryName" loading="lazy" class="h-5 w-5 flex-none rounded object-cover" />
+                <div class="mb-2.5 flex items-center gap-2.5 px-0.5">
+                  <span class="h-[18px] w-[3px] flex-none bg-primary"></span>
+                  <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" :alt="group.categoryName" loading="lazy" class="h-5 w-5 flex-none rounded-sm object-cover" />
                   <span class="min-w-0 truncate text-sm font-bold text-foreground">{{ group.categoryName }}</span>
-                  <span class="flex-none text-xs text-muted-foreground">({{ group.products.length }})</span>
+                  <span class="flex-none font-mono text-[12px] text-muted-foreground tabular-nums">({{ group.products.length }})</span>
                 </div>
                 <div class="space-y-2">
                   <VaultProductListItem
@@ -54,23 +54,23 @@
               </div>
 
               <nav v-if="listTotalPages > 1" class="mt-[30px] flex flex-wrap justify-center gap-2">
-                <button class="grid h-[42px] min-w-[42px] place-items-center rounded-full border bg-card px-3 font-bold text-muted-foreground hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage <= 1" @click="listChangePage(listCurrentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
+                <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage <= 1" @click="listChangePage(listCurrentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
                 <button
                   v-for="p in listPageWindow"
                   :key="p"
-                  class="grid h-[42px] min-w-[42px] place-items-center rounded-full border px-3 text-sm font-bold"
-                  :class="p === listCurrentPage ? 'border-primary bg-primary text-white' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
+                  class="grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
+                  :class="p === listCurrentPage ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
                   @click="listChangePage(p)"
                 >{{ p }}</button>
-                <button class="grid h-[42px] min-w-[42px] place-items-center rounded-full border bg-card px-3 font-bold text-muted-foreground hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage >= listTotalPages" @click="listChangePage(listCurrentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
+                <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage >= listTotalPages" @click="listChangePage(listCurrentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
               </nav>
             </div>
 
             <!-- 空态 -->
-            <div v-else class="flex flex-col items-center gap-3 rounded-lg border border-dashed py-14 text-center text-muted-foreground">
-              <component :is="(searchQuery || selectedCategory) ? SearchX : PackageOpen" class="h-12 w-12 opacity-60" />
+            <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
+              <component :is="(searchQuery || selectedCategory) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
               <p>{{ (searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty') }}</p>
-              <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2 rounded-full" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
+              <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
             </div>
           </main>
         </div>
@@ -82,18 +82,20 @@
       <!-- 分类块 -->
       <section v-if="topCategories.length" class="mx-auto w-full max-w-[1180px] px-4 py-9 sm:px-6">
         <div class="mb-[22px] flex flex-wrap items-end justify-between gap-4">
-          <h2 class="text-[28px] font-extrabold">{{ t('vault.categoriesTitle') }}</h2>
-          <Button as-child variant="ghost" size="sm" class="rounded-full"><RouterLink to="/products">{{ t('vault.allCategories') }} <ChevronRight /></RouterLink></Button>
+          <div>
+            <p class="mx-label">{{ t('products.categoryLabel') }}</p>
+            <h2 class="mt-2 text-[28px] font-extrabold tracking-[-0.02em]">{{ t('vault.categoriesTitle') }}</h2>
+          </div>
+          <Button as-child variant="ghost" size="sm"><RouterLink to="/products">{{ t('vault.allCategories') }} <ChevronRight /></RouterLink></Button>
         </div>
         <div class="grid gap-3.5 grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
           <RouterLink
             v-for="(cat, idx) in topCategories"
             :key="cat.id"
-            class="relative flex min-h-[116px] flex-col justify-between gap-2.5 overflow-hidden rounded-lg p-[18px] transition hover:-translate-y-[3px] hover:shadow-[var(--shadow)]"
-            :class="catColor(idx)"
+            class="mx-panel mx-panel-hover relative flex min-h-[116px] flex-col justify-between gap-2.5 overflow-hidden rounded-md border border-border bg-card p-[18px]"
             :to="`/categories/${cat.slug}`"
           >
-            <span class="grid h-10 w-10 place-items-center rounded-xl bg-white/20">
+            <span class="grid h-9 w-9 place-items-center rounded-sm" :class="catColor(idx)">
               <img v-if="cat.icon" :src="getImageUrl(cat.icon)" :alt="catName(cat)" loading="lazy" class="h-6 w-6 object-contain" />
               <Tag v-else class="h-[22px] w-[22px]" />
             </span>
@@ -105,12 +107,15 @@
       <!-- 热门商品 -->
       <section class="mx-auto w-full max-w-[1180px] px-4 py-9 sm:px-6">
         <div class="mb-[22px] flex flex-wrap items-end justify-between gap-4">
-          <h2 class="text-[28px] font-extrabold">{{ t('home.featured.title') }}</h2>
-          <Button as-child variant="outline" size="sm" class="rounded-full"><RouterLink to="/products">{{ t('home.featured.viewAll') }}</RouterLink></Button>
+          <div>
+            <p class="mx-label">{{ t('nav.products') }}</p>
+            <h2 class="mt-2 text-[28px] font-extrabold tracking-[-0.02em]">{{ t('home.featured.title') }}</h2>
+          </div>
+          <Button as-child variant="outline" size="sm"><RouterLink to="/products">{{ t('home.featured.viewAll') }}</RouterLink></Button>
         </div>
 
         <div v-if="productsLoading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
-          <div v-for="i in 10" :key="i" class="h-[280px] rounded-lg border bg-card"></div>
+          <div v-for="i in 10" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
         </div>
         <div v-else-if="products.length" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <VaultProductCard
@@ -121,8 +126,8 @@
             @quick-buy="openQuickBuy"
           />
         </div>
-        <div v-else class="flex flex-col items-center gap-3 rounded-lg border border-dashed py-14 text-center text-muted-foreground">
-          <PackageOpen class="h-12 w-12 opacity-60" />
+        <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
+          <PackageOpen class="h-10 w-10 opacity-60" />
           <p>{{ t('home.featured.empty') }}</p>
         </div>
       </section>
@@ -130,19 +135,23 @@
       <!-- 最新动态 -->
       <section v-if="latestVisible && posts.length" class="mx-auto w-full max-w-[1180px] px-4 py-9 sm:px-6">
         <div class="mb-[22px] flex flex-wrap items-end justify-between gap-4">
-          <h2 class="text-[28px] font-extrabold">{{ t('home.latest.title') }}</h2>
+          <div>
+            <p class="mx-label">{{ blogEnabled ? t('nav.blog') : t('nav.notice') }}</p>
+            <h2 class="mt-2 text-[28px] font-extrabold tracking-[-0.02em]">{{ t('home.latest.title') }}</h2>
+            <p class="mt-1.5 text-sm text-muted-foreground">{{ t('home.latest.description') }}</p>
+          </div>
         </div>
         <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <RouterLink
             v-for="post in posts"
             :key="post.id"
-            class="block h-full rounded-lg border bg-card p-[22px] transition hover:-translate-y-[3px] hover:border-hairline-strong hover:shadow-[var(--shadow)]"
+            class="mx-panel mx-panel-hover block h-full rounded-md border border-border bg-card p-[22px]"
             :to="`/blog/${post.slug}`"
           >
-            <span class="text-[12.5px] font-semibold text-muted-foreground">{{ formatDate(post.published_at) }}</span>
+            <span class="font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatDate(post.published_at) }}</span>
             <h3 class="mt-2 line-clamp-2 text-[17px] font-bold">{{ getLocalizedText(post.title) }}</h3>
             <p class="mt-2 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
-            <span class="mt-3.5 inline-flex items-center gap-1.5 text-sm font-bold text-primary">{{ t('blog.readMore') }} <ChevronRight class="h-4 w-4" /></span>
+            <span class="mt-3.5 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-primary">{{ t('blog.readMore') }} <ChevronRight class="h-3.5 w-3.5" /></span>
           </RouterLink>
         </div>
       </section>
@@ -170,6 +179,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, Tag, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { categoryAPI, postAPI, productAPI } from '../../api'
 import { buildCategoryGroups, type PublicCategory } from '../../utils/category'
 import { getImageUrl } from '../../utils/image'
@@ -245,11 +255,11 @@ const posts = ref<any[]>([])
 const topCategories = ref<PublicCategory[]>([])
 
 const catColors = [
-  'bg-[color:var(--red)] text-white',
-  'bg-[color:var(--teal)] text-white',
-  'bg-[color:var(--plum)] text-white',
-  'bg-[color:var(--gold)] text-[color:var(--on-gold)]',
-  'bg-[color:var(--ink)] text-[color:var(--bg)]',
+  'bg-primary/10 text-primary',
+  'bg-info/10 text-info',
+  'bg-warm/10 text-warm',
+  'bg-success/10 text-success',
+  'bg-secondary text-muted-foreground',
 ]
 const catColor = (idx: number) => catColors[idx % catColors.length]
 const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''

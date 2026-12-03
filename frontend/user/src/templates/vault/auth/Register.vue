@@ -5,10 +5,10 @@
         <RouterLink to="/" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary">
           <ArrowLeft class="h-4 w-4" /> {{ t('auth.login.backHome') }}
         </RouterLink>
-        <Badge variant="neutral" size="sm" class="rounded-full">{{ t('auth.register.title') }}</Badge>
+        <Badge variant="neutral" size="sm">{{ t('auth.register.title') }}</Badge>
       </div>
 
-      <Card class="p-7 shadow-[var(--shadow-lg)] sm:p-9">
+      <Card class="mx-corner p-7 sm:p-9">
         <div v-if="!registrationEnabled" class="py-7 text-center">
           <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <RouterLink to="/auth/login" class="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
@@ -18,15 +18,15 @@
 
         <template v-else>
           <div class="mb-7 text-center">
-            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">{{ brandSiteName }}</p>
-            <h1 class="mt-3 text-3xl font-extrabold">{{ t('auth.register.title') }}</h1>
+            <p class="mx-label">{{ brandSiteName }}</p>
+            <h1 class="mt-3 text-[30px] font-extrabold tracking-[-0.02em]">{{ t('auth.register.title') }}</h1>
             <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.register.subtitle') }}</p>
           </div>
 
           <form class="grid gap-[18px]" @submit.prevent="handleRegister">
             <!-- 邀请码 -->
             <div v-if="inviteOnlyEnabled">
-              <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <label class="mx-label-dim mb-2 flex items-center gap-1.5">
                 <Ticket class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.invite.codeLabel') }}
               </label>
               <Input v-model="inviteCode" type="text" required autocomplete="off" class="h-11" :placeholder="t('auth.invite.codePlaceholder')" />
@@ -35,7 +35,7 @@
 
             <!-- 邮箱 -->
             <div>
-              <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <label class="mx-label-dim mb-2 flex items-center gap-1.5">
                 <Mail class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.register.emailLabel') }}
               </label>
               <div v-if="emailDomainSelectionRequired" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,auto)]">
@@ -68,7 +68,7 @@
                 :placeholder="t('auth.register.emailPlaceholder')"
                 @blur="touchRegistrationEmail"
               />
-              <p v-if="formValidation.hasError('email')" class="mt-1.5 text-xs text-destructive">{{ formValidation.getError('email') }}</p>
+              <p v-if="formValidation.hasError('email')" class="mt-1.5 font-mono text-[11.5px] text-danger">{{ formValidation.getError('email') }}</p>
               <p v-else-if="emailDomainSelectionRequired" class="mt-1.5 text-xs text-muted-foreground">{{ t('auth.register.emailDomainSelectHint') }}</p>
               <p v-else-if="emailDomainAllowlistEnabled" class="mt-1.5 text-xs text-muted-foreground">
                 {{ allowedEmailDomains.length > 0
@@ -79,7 +79,7 @@
 
             <!-- 密码 -->
             <div>
-              <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <label class="mx-label-dim mb-2 flex items-center gap-1.5">
                 <Lock class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.register.passwordLabel') }}
               </label>
               <div class="relative">
@@ -101,14 +101,14 @@
                   <EyeOff v-if="showPassword" class="h-4 w-4" /><Eye v-else class="h-4 w-4" />
                 </button>
               </div>
-              <p v-if="formValidation.hasError('password')" class="mt-1.5 text-xs text-destructive">{{ formValidation.getError('password') }}</p>
+              <p v-if="formValidation.hasError('password')" class="mt-1.5 font-mono text-[11.5px] text-danger">{{ formValidation.getError('password') }}</p>
               <div v-if="password && !formValidation.hasError('password')" class="mt-2 flex items-center gap-2">
                 <div class="flex flex-1 gap-1.5">
-                  <div class="h-1 flex-1 rounded-full transition-colors" :class="passwordStrength === 'weak' ? 'bg-destructive' : passwordStrength === 'medium' ? 'bg-warm' : 'bg-success'" />
-                  <div class="h-1 flex-1 rounded-full transition-colors" :class="passwordStrength === 'medium' ? 'bg-warm' : passwordStrength === 'strong' ? 'bg-success' : 'bg-muted'" />
-                  <div class="h-1 flex-1 rounded-full transition-colors" :class="passwordStrength === 'strong' ? 'bg-success' : 'bg-muted'" />
+                  <div class="h-1 flex-1 rounded-sm transition-colors" :class="passwordStrength === 'weak' ? 'bg-destructive' : passwordStrength === 'medium' ? 'bg-warm' : 'bg-success'" />
+                  <div class="h-1 flex-1 rounded-sm transition-colors" :class="passwordStrength === 'medium' ? 'bg-warm' : passwordStrength === 'strong' ? 'bg-success' : 'bg-muted'" />
+                  <div class="h-1 flex-1 rounded-sm transition-colors" :class="passwordStrength === 'strong' ? 'bg-success' : 'bg-muted'" />
                 </div>
-                <span class="text-[11px] font-bold" :class="passwordStrength === 'weak' ? 'text-destructive' : passwordStrength === 'medium' ? 'text-warm' : 'text-success'">
+                <span class="font-mono text-[11px] font-bold" :class="passwordStrength === 'weak' ? 'text-danger' : passwordStrength === 'medium' ? 'text-warm' : 'text-success'">
                   {{ t(`formValidation.passwordStrength.${passwordStrength}`) }}
                 </span>
               </div>
@@ -116,7 +116,7 @@
 
             <!-- 图形验证 -->
             <div v-if="emailVerificationEnabled && sendCodeCaptchaEnabled">
-              <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <label class="mx-label-dim mb-2 flex items-center gap-1.5">
                 <ShieldCheck class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.common.captchaLabel') }}
               </label>
               <ImageCaptcha
@@ -136,7 +136,7 @@
 
             <!-- 邮箱验证码 -->
             <div v-if="emailVerificationEnabled">
-              <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <label class="mx-label-dim mb-2 flex items-center gap-1.5">
                 <ShieldCheck class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.register.codeLabel') }}
               </label>
               <div class="flex gap-2.5">
@@ -147,14 +147,14 @@
                   class="h-11 min-w-0 flex-1"
                   :placeholder="t('auth.register.codePlaceholder')"
                 />
-                <Button type="button" variant="secondary" class="h-11 shrink-0 whitespace-nowrap rounded-full px-5" :disabled="sending || countdown > 0" @click="handleSendCode">
+                <Button type="button" variant="secondary" class="h-11 shrink-0 whitespace-nowrap px-5" :disabled="sending || countdown > 0" @click="handleSendCode">
                   {{ countdown > 0 ? t('auth.common.countdown', { seconds: countdown }) : t('auth.common.sendCode') }}
                 </Button>
               </div>
             </div>
 
             <!-- 协议 -->
-            <label class="flex items-start gap-3 rounded-2xl border bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+            <label class="flex items-start gap-3 rounded-md border border-border bg-secondary px-4 py-3 text-sm leading-6 text-muted-foreground">
               <input v-model="agreed" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ui-accent)]" />
               <span>
                 {{ t('auth.register.agreementPrefix') }}
@@ -164,11 +164,11 @@
               </span>
             </label>
 
-            <Alert v-if="error" variant="destructive" class="text-center">
+            <Alert v-if="error" variant="destructive" class="text-center font-mono text-[12px]">
               <AlertDescription>{{ error }}</AlertDescription>
             </Alert>
 
-            <Button type="submit" :disabled="userAuthStore.loading || !agreed" class="h-11 w-full rounded-full font-bold">
+            <Button type="submit" :disabled="userAuthStore.loading || !agreed" class="mx-action h-11 w-full font-bold">
               <UserPlus v-if="!userAuthStore.loading" class="h-4 w-4" />
               {{ userAuthStore.loading ? t('auth.register.creating') : t('auth.register.create') }}
             </Button>

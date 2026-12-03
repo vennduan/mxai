@@ -4,28 +4,28 @@
     <div class="container mx-auto px-4">
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-8">
-        <div class="h-5 w-48 rounded theme-skeleton"></div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-0 bg-card border rounded-3xl overflow-hidden">
-          <div class="p-4 md:p-8 bg-secondary border-r">
-            <div class="h-[300px] md:h-[500px] rounded-xl theme-skeleton"></div>
-            <div class="mt-4 flex gap-3 overflow-hidden">
-              <div v-for="i in 4" :key="i" class="w-16 h-16 rounded-lg theme-skeleton shrink-0"></div>
+        <div class="h-3 w-48 theme-skeleton"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-0 bg-card border border-border rounded-sm overflow-hidden">
+          <div class="p-4 md:p-8 bg-card border-r border-border">
+            <div class="h-[300px] md:h-[500px] theme-skeleton"></div>
+            <div class="mt-4 flex gap-2 overflow-hidden">
+              <div v-for="i in 4" :key="i" class="w-16 h-16 theme-skeleton shrink-0"></div>
             </div>
           </div>
           <div class="p-6 md:p-12 space-y-6">
-            <div class="h-3 w-24 rounded theme-skeleton"></div>
-            <div class="h-10 w-3/4 rounded theme-skeleton"></div>
+            <div class="h-3 w-24 theme-skeleton"></div>
+            <div class="h-8 w-3/4 theme-skeleton"></div>
             <div class="flex gap-2">
-              <div class="h-6 w-16 rounded-full theme-skeleton"></div>
-              <div class="h-6 w-16 rounded-full theme-skeleton"></div>
-              <div class="h-6 w-16 rounded-full theme-skeleton"></div>
+              <div class="h-5 w-16 theme-skeleton"></div>
+              <div class="h-5 w-16 theme-skeleton"></div>
+              <div class="h-5 w-16 theme-skeleton"></div>
             </div>
-            <div class="h-14 w-48 rounded theme-skeleton"></div>
-            <div class="h-4 w-full rounded theme-skeleton"></div>
-            <div class="h-4 w-2/3 rounded theme-skeleton"></div>
+            <div class="h-10 w-48 theme-skeleton"></div>
+            <div class="h-4 w-full theme-skeleton"></div>
+            <div class="h-4 w-2/3 theme-skeleton"></div>
             <div class="flex gap-4 mt-8">
-              <div class="h-14 flex-1 rounded-xl theme-skeleton"></div>
-              <div class="h-14 flex-1 rounded-xl theme-skeleton"></div>
+              <div class="h-12 flex-1 theme-skeleton"></div>
+              <div class="h-12 flex-1 theme-skeleton"></div>
             </div>
           </div>
         </div>
@@ -44,7 +44,7 @@
 
         <!-- Main Info Card -->
         <div
-          class="bg-card backdrop-blur-xl border rounded-3xl overflow-hidden mb-8 shadow-2xl">
+          class="mx-panel mx-corner overflow-hidden mb-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-0">
             <!-- Product Images (Left) -->
             <ProductImageGallery
@@ -57,8 +57,8 @@
             <!-- Product Info (Right) -->
             <div class="p-6 md:p-8 lg:p-12 flex flex-col justify-center">
               <div class="mb-6">
-                <div v-if="categoryName" class="mb-3 text-xs uppercase tracking-wider text-muted-foreground">
-                  {{ t('productDetail.categoryLabel') }} · {{ categoryName }}
+                <div v-if="categoryName" class="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {{ t('productDetail.categoryLabel') }} · <span class="text-primary">{{ categoryName }}</span>
                 </div>
 
                 <div v-if="product.tags && product.tags.length > 0" class="mb-4 flex flex-wrap gap-2">
@@ -71,7 +71,14 @@
                   </Badge>
                 </div>
 
-                <h1 class="mb-4 text-2xl md:text-3xl lg:text-5xl font-black leading-tight text-foreground">
+                <div
+                  v-if="product.category?.name"
+                  class="mx-label mb-2 truncate"
+                >
+                  {{ getLocalizedText(product.category.name) }}
+                </div>
+
+                <h1 class="mb-4 text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight text-foreground">
                   {{ getLocalizedText(product.title) }}
                 </h1>
 
@@ -93,9 +100,9 @@
                   </Badge>
                 </div>
 
-                <div class="mb-8 border-b pb-8" ref="priceSection">
+                <div class="mb-8 border-b border-border pb-8" ref="priceSection">
                   <div class="mb-3 flex flex-wrap items-center gap-2">
-                    <span class="text-sm text-muted-foreground">{{ t('products.price') }}</span>
+                    <span class="mx-label-dim">{{ t('products.price') }}</span>
                     <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger">
                       {{ t('products.promotionTag') }}
                     </Badge>
@@ -119,7 +126,7 @@
                       </span>
                     </div>
                     <p
-                      class="text-sm font-medium"
+                      class="font-mono text-xs uppercase tracking-[0.12em]"
                       :class="selectedSkuWholesaleFinalIsMember ? 'text-amber-600 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-300'"
                     >
                       {{ selectedSkuWholesaleFinalIsMember ? t('products.memberPriceTag') : t('products.wholesaleTag') }} ·
@@ -139,10 +146,10 @@
                         {{ formatPrice(selectedSku.price_amount, siteCurrency) }}
                       </span>
                     </div>
-                    <p v-if="selectedSkuPromotionFinalIsMember" class="text-sm font-medium text-amber-600 dark:text-amber-300">
+                    <p v-if="selectedSkuPromotionFinalIsMember" class="font-mono text-xs uppercase tracking-[0.12em] text-amber-600 dark:text-amber-300">
                       {{ t('products.memberPriceTag') }} · {{ t('products.saveAmount') }} {{ formatPrice(Number(selectedSku.price_amount) - Number(selectedSkuPromotionFinalPrice), siteCurrency) }}
                     </p>
-                    <p v-else class="text-sm font-medium text-rose-500 dark:text-rose-300">
+                    <p v-else class="font-mono text-xs uppercase tracking-[0.12em] text-rose-500 dark:text-rose-300">
                       {{ t('products.saveAmount') }} {{ formatPrice(getSkuPromotionSaveAmount(selectedSku), siteCurrency) }}
                     </p>
                   </div>
@@ -156,13 +163,13 @@
                         {{ formatPrice(selectedSku.price_amount, siteCurrency) }}
                       </span>
                     </div>
-                    <p class="text-sm font-medium text-amber-600 dark:text-amber-300">
+                    <p class="font-mono text-xs uppercase tracking-[0.12em] text-amber-600 dark:text-amber-300">
                       {{ t('products.memberPriceTag') }} · {{ t('products.saveAmount') }} {{ formatPrice(Number(selectedSku.price_amount) - selectedSkuMemberPrice!, siteCurrency) }}
                     </p>
                   </div>
                   <!-- 选中 SKU 但无促销价也无会员价 -->
                   <div v-else-if="selectedSku" class="flex items-end gap-4">
-                    <span class="theme-price-lg text-primary">
+                    <span class="theme-price-lg text-primary mx-glow">
                       {{ formatPrice(selectedSku.price_amount, siteCurrency) }}
                     </span>
                   </div>
@@ -176,46 +183,46 @@
                         {{ formatPrice(product.price_amount, siteCurrency) }}
                       </span>
                     </div>
-                    <p class="text-sm font-medium text-rose-500 dark:text-rose-300">
+                    <p class="font-mono text-xs uppercase tracking-[0.12em] text-rose-500 dark:text-rose-300">
                       {{ t('products.saveAmount') }} {{ formatPrice(getPromotionSaveAmount(product), siteCurrency) }}
                     </p>
                   </div>
                   <!-- 未选 SKU，无促销 -->
                   <div v-else class="flex items-end gap-4">
-                    <span class="theme-price-lg text-primary">
+                    <span class="theme-price-lg text-primary mx-glow">
                       {{ formatPrice(product.price_amount, siteCurrency) }}
                     </span>
                   </div>
                 </div>
 
                 <!-- 批发价规则展示 -->
-                <div v-if="selectedSkuWholesaleRules.length" class="mb-8 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 dark:border-emerald-800/50 dark:bg-emerald-950/20">
-                  <h2 class="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                <div v-if="selectedSkuWholesaleRules.length" class="mb-8 rounded-sm border border-success/40 bg-success/10 px-4 py-3">
+                  <h2 class="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-success">
                     {{ t('products.wholesaleRulesTitle') }}
                   </h2>
                   <div class="flex flex-wrap gap-2">
-                    <Badge v-for="tier in selectedSkuWholesaleRules" :key="`${tier.sku_id || tier.sku_code || 'all'}-${tier.min_quantity}`" variant="success" class="rounded-full px-3 py-1 font-medium">
+                    <Badge v-for="tier in selectedSkuWholesaleRules" :key="`${tier.sku_id || tier.sku_code || 'all'}-${tier.min_quantity}`" variant="success" class="px-3 py-1 font-medium">
                       {{ formatWholesaleTier(tier) }}
                     </Badge>
                   </div>
                 </div>
 
                 <!-- 活动规则展示 -->
-                <div v-if="hasPromotionRules(product)" class="mb-8 rounded-xl border border-orange-200 dark:border-orange-800/50 bg-orange-50/50 dark:bg-orange-950/20 px-4 py-3">
-                  <h2 class="mb-2 text-sm font-bold text-orange-700 dark:text-orange-300 flex items-center gap-1.5">
-                    <Tag class="w-4 h-4" />
+                <div v-if="hasPromotionRules(product)" class="mb-8 rounded-sm border border-warning/40 bg-warning/10 px-4 py-3">
+                  <h2 class="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-warning flex items-center gap-1.5">
+                    <Tag class="w-3.5 h-3.5" />
                     {{ t('products.promotionRulesTitle') }}
                   </h2>
                   <ul class="space-y-1">
-                    <li v-for="rule in getPromotionRules(product)" :key="rule.id" class="text-sm text-orange-600 dark:text-orange-300/90 flex items-center gap-1.5">
-                      <span class="w-1 h-1 rounded-full bg-orange-400 dark:bg-orange-500 shrink-0"></span>
+                    <li v-for="rule in getPromotionRules(product)" :key="rule.id" class="font-mono text-xs text-warning/90 flex items-center gap-1.5">
+                      <span class="w-1 h-1 bg-warning shrink-0"></span>
                       <span>{{ formatPromotionRule(rule) }}</span>
                     </li>
                   </ul>
                 </div>
 
                 <div v-if="activeSkus.length" class="mb-8">
-                  <h2 class="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                  <h2 class="mb-3 mx-label-dim">
                     {{ t('productDetail.skuTitle') }}
                   </h2>
                   <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -223,33 +230,33 @@
                       v-for="sku in activeSkus"
                       :key="sku.id"
                       type="button"
-                      class="flex flex-col items-start rounded-xl border px-3 py-2 text-sm transition-all min-h-[44px]"
+                      class="flex flex-col items-start rounded-sm border px-3 py-2 text-sm transition-all min-h-[44px]"
                       :class="[
-                        normalizeSkuId(sku.id) === selectedSkuId ? 'border-primary/40 bg-primary/10 ring-1 ring-primary/30' : 'border bg-secondary text-foreground',
-                        isSkuPurchasable(sku) ? 'hover:-translate-y-0.5' : 'cursor-not-allowed opacity-55 border-dashed',
+                        normalizeSkuId(sku.id) === selectedSkuId ? 'border-primary/50 bg-primary/10' : 'border-border bg-secondary/40 text-foreground',
+                        isSkuPurchasable(sku) ? 'hover:border-primary/50' : 'cursor-not-allowed opacity-55 border-dashed',
                       ]"
                       :disabled="!isSkuPurchasable(sku)"
                       @click="selectedSkuId = normalizeSkuId(sku.id)"
                     >
                       <span class="font-semibold leading-tight">{{ skuDisplayText(sku) }}</span>
                       <span
-                        class="mt-1 rounded-full border px-2 py-0.5 text-[11px]"
+                        class="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] border px-1.5 py-0.5"
                         :class="skuStockBadgeClass(sku)"
                       >
                         {{ skuStockText(sku) }}
                       </span>
                     </button>
                   </div>
-                  <p v-if="requiresSKUSelection" class="mt-2 text-xs text-amber-500">
+                  <p v-if="requiresSKUSelection" class="mt-2 font-mono text-xs text-warning">
                     {{ t('productDetail.skuRequired') }}
                   </p>
                 </div>
 
                 <div class="mb-8">
-                  <h2 class="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                  <h2 class="mb-3 mx-label-dim">
                     {{ t('productDetail.description') }}
                   </h2>
-                  <p class="text-lg leading-relaxed text-muted-foreground">
+                  <p class="text-base leading-relaxed text-muted-foreground">
                     {{ getLocalizedText(product.description) }}
                   </p>
                 </div>
@@ -257,13 +264,13 @@
 
               <!-- Quantity Selector -->
                 <div class="mb-8">
-                  <h2 class="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                  <h2 class="mb-3 mx-label-dim">
                     {{ t('productDetail.quantity') }}
                   </h2>
-                  <div class="flex items-center rounded-lg border overflow-hidden w-fit">
+                  <div class="flex items-center rounded-sm border border-border overflow-hidden w-fit">
                     <button
                       type="button"
-                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors disabled:opacity-30"
+                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
                       :disabled="quantity <= quantityEffectiveMin"
                       @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                     >
@@ -272,14 +279,14 @@
                     <input
                       type="text"
                       inputmode="numeric"
-                      class="w-14 h-10 text-center text-sm font-semibold text-foreground border-x bg-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      class="w-14 h-10 text-center text-sm font-semibold font-mono tabular-nums text-foreground border-x border-border bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       :value="quantity"
                       @change="handleQuantityInput($event)"
                       @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
                     />
                     <button
                       type="button"
-                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors disabled:opacity-30"
+                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
                       :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
                       @click="quantity = quantity + 1"
                     >
@@ -298,14 +305,14 @@
                 </Alert>
 
                 <div class="space-y-3">
-                  <Button v-if="requiresLogin" class="w-full h-12 font-bold" @click="goLogin">
+                  <Button v-if="requiresLogin" class="w-full h-12 font-bold mx-action" @click="goLogin">
                     {{ t('productDetail.loginToBuy') }}
                   </Button>
                   <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Button variant="secondary" class="h-12 font-bold" :disabled="!canPurchase" @click="addToCart">
+                    <Button variant="outline" class="h-12 font-bold" :disabled="!canPurchase" @click="addToCart">
                       {{ t('productDetail.addToCart') }}
                     </Button>
-                    <Button class="h-12 font-bold" :disabled="!canPurchase" @click="buyNow">
+                    <Button class="h-12 font-bold mx-action" :disabled="!canPurchase" @click="buyNow">
                       {{ t('productDetail.buyNow') }}
                     </Button>
                   </div>
@@ -318,12 +325,12 @@
 
         <!-- Details Content Card -->
         <div v-if="product.content"
-          class="bg-card backdrop-blur-xl border rounded-3xl overflow-hidden mb-12 p-6 md:p-8 lg:p-12 relative">
-          <h2
-            class="text-2xl font-bold mb-8 text-foreground flex items-center gap-3 border-b pb-6">
-            <span class="w-1.5 h-8 bg-primary rounded-full"></span>
-            {{ t('productDetail.details') }}
-          </h2>
+          class="mx-panel mb-12 p-6 md:p-8 lg:p-12 relative">
+          <div class="mb-6 border-b border-border pb-5">
+            <h2 class="text-2xl font-bold tracking-tight text-foreground">
+              {{ t('productDetail.details') }}
+            </h2>
+          </div>
           <div v-html="processHtmlForDisplay(getLocalizedText(product.content))"
             class="prose prose-gray dark:prose-invert prose-lg max-w-none theme-prose">
           </div>
@@ -331,28 +338,29 @@
 
         <!-- Related Posts -->
         <section v-if="relatedPosts.length"
-          class="bg-card backdrop-blur-xl border rounded-3xl overflow-hidden mb-12 p-6 md:p-8 lg:p-12 relative">
-          <h2 class="text-2xl font-bold text-foreground mb-8 flex items-center gap-3 border-b pb-6">
-            <span class="w-1.5 h-8 bg-primary rounded-full"></span>
-            {{ t('productDetail.relatedPosts') }}
-          </h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          class="mx-panel mb-12 p-6 md:p-8 lg:p-12 relative">
+          <div class="mb-6 border-b border-border pb-5">
+            <h2 class="text-2xl font-bold tracking-tight text-foreground">
+              {{ t('productDetail.relatedPosts') }}
+            </h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <router-link
               v-for="rp in relatedPosts"
               :key="rp.id"
               :to="`/blog/${rp.slug}`"
-              class="group bg-card backdrop-blur-md border rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col"
+              class="group mx-panel mx-panel-hover overflow-hidden flex flex-col transition"
             >
               <div v-if="rp.thumbnail" class="h-32 overflow-hidden relative">
                 <img :src="getImageUrl(rp.thumbnail)" :alt="getLocalizedText(rp.title)" loading="lazy"
                   class="h-full w-full object-cover transition-transform group-hover:scale-110" />
               </div>
               <div class="p-5 flex flex-col flex-1">
-                <h3 class="font-semibold text-foreground line-clamp-2 mb-2">{{ getLocalizedText(rp.title) }}</h3>
+                <h3 class="font-semibold tracking-tight text-foreground line-clamp-2 mb-2">{{ getLocalizedText(rp.title) }}</h3>
                 <p v-if="rp.summary" class="text-sm text-muted-foreground line-clamp-2 leading-relaxed mb-3">
                   {{ getLocalizedText(rp.summary) }}
                 </p>
-                <time class="mt-auto text-xs text-muted-foreground font-mono">
+                <time class="mt-auto font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   {{ formatRelatedPostDate(rp.published_at) }}
                 </time>
               </div>
@@ -363,8 +371,8 @@
         <!-- Back Button -->
         <div class="mb-12 text-center">
           <router-link :to="backToListTo"
-            class="inline-flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors border-b border-transparent hover:border-current pb-1">
-            <ArrowLeft class="w-5 h-5" />
+            class="inline-flex items-center space-x-2 mx-label-dim hover:text-primary transition-colors pb-1">
+            <ArrowLeft class="w-4 h-4" />
             <span>{{ t('productDetail.backToProducts') }}</span>
           </router-link>
         </div>
@@ -397,11 +405,11 @@
         :title="t('productDetail.notFound')"
       >
         <template #action>
-          <Button class="rounded-full h-10" @click="loadProduct">
+          <Button class="rounded-sm h-10" @click="loadProduct">
             <RotateCw />
             {{ t('errorBoundary.retry') }}
           </Button>
-          <Button variant="secondary" as-child class="rounded-full h-10">
+          <Button variant="secondary" as-child class="rounded-sm h-10">
             <router-link :to="backToListTo">{{ t('productDetail.backToProducts') }}</router-link>
           </Button>
         </template>

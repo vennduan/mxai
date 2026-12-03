@@ -1,25 +1,27 @@
 <template>
-  <div v-if="props.channels.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div v-if="props.channels.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
     <button v-for="channel in props.channels" :key="channel.id"
       :disabled="isDisabled(channel)"
       :title="isDisabled(channel) ? channelHint(channel) : ''"
       @click="handleSelect(channel)"
-      class="text-left border rounded-xl p-4 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-      :class="props.modelValue === channel.id && !isDisabled(channel) ? 'border-primary/45 bg-primary/10' : 'bg-card hover:border-foreground/25'">
+      class="text-left rounded-sm border p-4 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+      :class="props.modelValue === channel.id && !isDisabled(channel)
+        ? 'border-primary/50 bg-primary/10'
+        : 'bg-card border-border hover:border-primary/40 hover:bg-secondary'">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 rounded object-contain shrink-0" />
-          <div class="text-foreground font-medium">{{ channel.name }}</div>
+        <div class="flex items-center gap-2 min-w-0">
+          <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 object-contain shrink-0" />
+          <div class="text-foreground font-medium truncate">{{ channel.name }}</div>
         </div>
         <Badge v-if="props.modelValue === channel.id && !isDisabled(channel)" variant="accent" size="xs">
           {{ t('payment.selected') }}
         </Badge>
       </div>
-      <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-2 text-xs font-medium text-warning">
-        {{ t('payment.feeLabel') }}：{{ customerFeeDescription(channel) }}
+      <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-warning">
+        <span class="mx-label-dim">{{ t('payment.feeLabel') }}</span><span class="ml-1.5 font-sans normal-case tracking-normal">{{ customerFeeDescription(channel) }}</span>
       </div>
-      <div v-if="isDisabled(channel)" class="mt-2 text-xs text-warning">
-        {{ channelHint(channel) }}
+      <div v-if="isDisabled(channel)" class="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-warning">
+        <span class="font-sans normal-case tracking-normal">{{ channelHint(channel) }}</span>
       </div>
     </button>
   </div>
@@ -30,6 +32,7 @@
     {{ t('payment.channelEmpty') }}
   </div>
 </template>
+
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'

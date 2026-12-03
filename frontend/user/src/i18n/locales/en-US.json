@@ -104,7 +104,8 @@
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
     "email": "Email",
-    "supportUrl": "Support"
+    "supportUrl": "Support",
+    "systemStatus": "SYSTEM ONLINE"
   },
   "notFoundPage": {
     "title": "Page Not Found",
@@ -188,7 +189,8 @@
     "promotionBadge": "Promo",
     "searchBoxPlaceholder": "Search products by name or keyword...",
     "viewDetails": "View Details",
-    "quickBuy": "Buy"
+    "quickBuy": "Buy",
+    "catalog": "CATALOG"
   },
   "productDetail": {
     "description": "Description",

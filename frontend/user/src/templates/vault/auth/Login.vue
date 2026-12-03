@@ -5,25 +5,25 @@
         <RouterLink to="/" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary">
           <ArrowLeft class="h-4 w-4" /> {{ t('auth.login.backHome') }}
         </RouterLink>
-        <Badge variant="neutral" size="sm" class="rounded-full">{{ t('navbar.personalCenter') }}</Badge>
+        <Badge variant="neutral" size="sm">{{ t('navbar.personalCenter') }}</Badge>
       </div>
 
-      <Card class="p-7 shadow-[var(--shadow-lg)] sm:p-9">
+      <Card class="mx-corner p-7 sm:p-9">
         <div class="mb-7 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">{{ brandSiteName }}</p>
-          <h1 class="mt-3 text-3xl font-extrabold">{{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}</h1>
+          <p class="mx-label">{{ brandSiteName }}</p>
+          <h1 class="mt-3 text-[30px] font-extrabold tracking-[-0.02em]">{{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}</h1>
           <p class="mt-2 text-sm text-muted-foreground">{{ step === 'totp' ? t('auth.login.totp.subtitle') : t('auth.login.subtitle') }}</p>
         </div>
 
         <!-- 2FA -->
         <form v-if="step === 'totp'" class="grid gap-[18px]" @submit.prevent="handleVerify2FA">
-          <div class="rounded-xl border bg-muted px-4 py-2 text-center text-xs text-muted-foreground">
+          <div class="rounded-sm border border-border bg-secondary px-4 py-2 text-center font-mono text-[12px] text-muted-foreground">
             {{ t('auth.login.totp.countdown', { seconds: challengeRemainingSeconds }) }}
           </div>
 
           <FormField v-if="totpMode === 'code'" :label="t('auth.login.totp.codeLabel')">
             <template #default="{ id }">
-              <Input :id="id" v-model="totpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="h-11 text-center tracking-[0.4em]" :placeholder="t('auth.login.totp.codePlaceholder')" />
+              <Input :id="id" v-model="totpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="h-11 text-center font-mono tracking-[0.4em]" :placeholder="t('auth.login.totp.codePlaceholder')" />
             </template>
           </FormField>
           <FormField v-else :label="t('auth.login.totp.recoveryLabel')">
@@ -38,11 +38,11 @@
             </Button>
           </div>
 
-          <Alert v-if="error" variant="destructive" class="text-center">
+          <Alert v-if="error" variant="destructive" class="text-center font-mono text-[12px]">
             <AlertDescription>{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full rounded-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             {{ userAuthStore.loading ? t('auth.login.totp.verifying') : t('auth.login.totp.submit') }}
           </Button>
 
@@ -102,7 +102,7 @@
           </FormField>
 
           <div v-if="loginCaptchaEnabled">
-            <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <ShieldCheck class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.common.captchaLabel') }}
             </label>
             <ImageCaptcha
@@ -133,18 +133,18 @@
           <Alert v-if="info" class="border-success/40 text-center text-success">
             <AlertDescription>{{ info }}</AlertDescription>
           </Alert>
-          <Alert v-if="error" variant="destructive" class="text-center">
+          <Alert v-if="error" variant="destructive" class="text-center font-mono text-[12px]">
             <AlertDescription>{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-11 w-full rounded-full font-bold">
+          <Button type="submit" :disabled="userAuthStore.loading" class="mx-action h-11 w-full font-bold">
             <LogIn v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.login.submitting') : t('auth.login.submit') }}
           </Button>
 
           <!-- Third-party sign-in -->
           <div v-if="showThirdPartyLogin" class="grid gap-4 pt-1">
-            <div class="flex items-center gap-3 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+            <div class="flex items-center gap-3 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
               <span class="h-px flex-1 bg-border"></span><span>{{ t('auth.login.socialOr') }}</span><span class="h-px flex-1 bg-border"></span>
             </div>
             <div class="grid gap-3">
@@ -153,7 +153,7 @@
                 <p class="text-center text-xs text-muted-foreground">{{ t('auth.login.telegramHint') }}</p>
               </div>
               <div v-else-if="showTelegramOidc" class="grid gap-2">
-                <Button type="button" variant="outline" class="h-11 w-full rounded-full font-semibold" @click="startTelegramOidc">{{ t('auth.login.telegramOidcButton') }}</Button>
+                <Button type="button" variant="outline" class="h-11 w-full font-semibold" @click="startTelegramOidc">{{ t('auth.login.telegramOidcButton') }}</Button>
                 <p class="text-center text-xs text-muted-foreground">{{ t('auth.login.telegramOidcHint') }}</p>
               </div>
               <div v-else-if="showMiniAppLoginHint" class="grid gap-2">
@@ -178,7 +178,7 @@
           </div>
           <div v-if="showTelegramMiniAppEntry" class="grid gap-2 pt-1">
             <p class="text-center text-xs text-muted-foreground">{{ t('auth.login.telegramMiniAppEntryHint') }}</p>
-            <Button type="button" variant="outline" class="h-11 w-full rounded-full font-semibold" @click="openTelegramMiniAppEntry">{{ t('auth.login.telegramMiniAppEntryAction') }}</Button>
+            <Button type="button" variant="outline" class="h-11 w-full font-semibold" @click="openTelegramMiniAppEntry">{{ t('auth.login.telegramMiniAppEntryAction') }}</Button>
           </div>
         </form>
       </Card>

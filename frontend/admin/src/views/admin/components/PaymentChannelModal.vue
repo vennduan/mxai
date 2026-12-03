@@ -1243,22 +1243,22 @@ const closeModal = () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) closeModal() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm" @interact-outside="(e) => e.preventDefault()">
       <DialogHeader>
-        <DialogTitle>{{ isEditing ? t('admin.paymentChannels.modal.editTitle') : t('admin.paymentChannels.modal.createTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.paymentChannels.modal.editTitle') : t('admin.paymentChannels.modal.createTitle') }}</DialogTitle>
       </DialogHeader>
       <form class="space-y-4" @submit.prevent="handleSubmit">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.name') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.name') }}</label>
             <Input v-model="form.name" required :placeholder="t('admin.paymentChannels.modal.namePlaceholder')" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.icon') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.icon') }}</label>
             <MediaPicker v-model="form.icon" scene="common" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.providerType') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.providerType') }}</label>
             <Select v-model="form.provider_type">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.paymentChannels.providerTypes.official')" />
@@ -1268,7 +1268,7 @@ const closeModal = () => {
                 <SelectItem value="dujiaopay">
                   <span class="flex w-full items-center justify-between gap-2">
                     <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
-                    <span class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-600 dark:text-emerald-400">
+                    <span class="shrink-0 rounded-sm border border-success/30 bg-success/10 px-1.5 py-0.5 font-mono text-[10px] uppercase leading-none tracking-wider text-success">
                       {{ t('admin.paymentChannels.providerOfficialCertified') }}
                     </span>
                   </span>
@@ -1282,7 +1282,7 @@ const closeModal = () => {
             </Select>
           </div>
           <div v-if="form.provider_type !== 'tokenpay' && form.provider_type !== 'bepusdt' && form.provider_type !== 'epusdt' && form.provider_type !== 'dujiaopay'" class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.channelType') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.channelType') }}</label>
             <Select v-model="form.channel_type">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.paymentChannels.channelTypes.wechat')" />
@@ -1295,7 +1295,7 @@ const closeModal = () => {
             </Select>
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.interactionMode') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.interactionMode') }}</label>
             <Select v-model="form.interaction_mode">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.paymentChannels.interactionModes.qr')" />
@@ -1308,31 +1308,31 @@ const closeModal = () => {
             </Select>
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.sortOrder') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.sortOrder') }}</label>
             <Input v-model.number="form.sort_order" type="number" placeholder="10" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.feeRate') }}</label>
-            <Input v-model="form.fee_rate" type="number" step="0.01" min="0" max="100" :placeholder="t('admin.paymentChannels.modal.feeRatePlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.feeRate') }}</label>
+            <Input v-model="form.fee_rate" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" max="100" :placeholder="t('admin.paymentChannels.modal.feeRatePlaceholder')" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.fixedFee') }}</label>
-            <Input v-model="form.fixed_fee" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.fixedFeePlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.fixedFee') }}</label>
+            <Input v-model="form.fixed_fee" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.fixedFeePlaceholder')" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.minAmount') }}</label>
-            <Input v-model="form.min_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.minAmountPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.minAmount') }}</label>
+            <Input v-model="form.min_amount" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.minAmountPlaceholder')" />
           </div>
           <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.maxAmount') }}</label>
-            <Input v-model="form.max_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.maxAmountPlaceholder')" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.maxAmount') }}</label>
+            <Input v-model="form.max_amount" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.maxAmountPlaceholder')" />
           </div>
           <div class="mt-2 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center">
             <Switch v-model="form.hide_amount_out_range" />
-            <Label class="text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.hideAmountOutRange') }}</Label>
+            <Label class="mx-label-dim">{{ t('admin.paymentChannels.modal.hideAmountOutRange') }}</Label>
           </div>
           <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentTypes') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paymentTypes') }}</label>
             <MultiSelect
               v-model="form.payment_types"
               :options="paymentTypeOptions"
@@ -1340,7 +1340,7 @@ const closeModal = () => {
             />
           </div>
           <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentRoles') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paymentRoles') }}</label>
             <MultiSelect
               v-model="form.payment_roles"
               :options="paymentRoleOptions"
@@ -1348,7 +1348,7 @@ const closeModal = () => {
             />
           </div>
           <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.memberLevels') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.memberLevels') }}</label>
             <MultiSelect
               v-model="form.member_levels"
               :options="memberLevelOptions"
@@ -1358,15 +1358,15 @@ const closeModal = () => {
           </div>
           <div class="mt-2 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center">
             <Switch v-model="form.is_active" />
-            <Label class="text-xs text-muted-foreground">{{ t('admin.common.enabled') }}</Label>
+            <Label class="mx-label-dim">{{ t('admin.common.enabled') }}</Label>
           </div>
         </div>
 
-        <div v-if="form.provider_type === 'epay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.epaySection') }}</div>
+        <div v-if="form.provider_type === 'epay'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.epaySection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epayVersion') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epayVersion') }}</label>
               <Select v-model="epayConfig.epay_version">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue placeholder="v1" />
@@ -1378,156 +1378,156 @@ const closeModal = () => {
               </Select>
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.gatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.gatewayUrl') }}</label>
               <Input v-model="epayConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.gatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.merchantId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.merchantId') }}</label>
               <Input v-model="epayConfig.merchant_id" :placeholder="t('admin.paymentChannels.modal.merchantIdPlaceholder')" />
             </div>
             <div v-if="epayConfig.epay_version === 'v1'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.merchantKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.merchantKey') }}</label>
               <Input v-model="epayConfig.merchant_key" :placeholder="t('admin.paymentChannels.modal.merchantKeyPlaceholder')" />
             </div>
             <div v-else class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.privateKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.privateKey') }}</label>
               <Textarea v-model="epayConfig.private_key" rows="4" :placeholder="t('admin.paymentChannels.modal.privateKeyPlaceholder')" />
             </div>
             <div v-if="epayConfig.epay_version === 'v2'" class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.platformPublicKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.platformPublicKey') }}</label>
               <Textarea v-model="epayConfig.platform_public_key" rows="4" :placeholder="t('admin.paymentChannels.modal.platformPublicKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.notifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.notifyUrl') }}</label>
               <Input v-model="epayConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.notifyUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.returnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.returnUrl') }}</label>
               <Input v-model="epayConfig.return_url" :placeholder="t('admin.paymentChannels.modal.returnUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
               <Input v-model="epayConfig.target_currency" :placeholder="t('admin.paymentChannels.modal.targetCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
-              <Input v-model="epayConfig.exchange_rate" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
+              <Input v-model="epayConfig.exchange_rate" class="text-right font-mono tabular-nums" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.epayHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'official' && form.channel_type === 'paypal'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.paypalSection') }}</div>
+        <div v-if="form.provider_type === 'official' && form.channel_type === 'paypal'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.paypalSection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalClientId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalClientId') }}</label>
               <Input v-model="paypalConfig.client_id" :placeholder="t('admin.paymentChannels.modal.paypalClientIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalClientSecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalClientSecret') }}</label>
               <Input v-model="paypalConfig.client_secret" :placeholder="t('admin.paymentChannels.modal.paypalClientSecretPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalBaseUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalBaseUrl') }}</label>
               <Input v-model="paypalConfig.base_url" :placeholder="t('admin.paymentChannels.modal.paypalBaseUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.returnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.returnUrl') }}</label>
               <Input v-model="paypalConfig.return_url" :placeholder="t('admin.paymentChannels.modal.returnUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalCancelUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalCancelUrl') }}</label>
               <Input v-model="paypalConfig.cancel_url" :placeholder="t('admin.paymentChannels.modal.paypalCancelUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalWebhookId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalWebhookId') }}</label>
               <Input v-model="paypalConfig.webhook_id" :placeholder="t('admin.paymentChannels.modal.paypalWebhookIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalBrandName') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalBrandName') }}</label>
               <Input v-model="paypalConfig.brand_name" :placeholder="t('admin.paymentChannels.modal.paypalBrandNamePlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalLocale') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalLocale') }}</label>
               <Input v-model="paypalConfig.locale" :placeholder="t('admin.paymentChannels.modal.paypalLocalePlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalTargetCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalTargetCurrency') }}</label>
               <Input v-model="paypalConfig.target_currency" :placeholder="t('admin.paymentChannels.modal.paypalTargetCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paypalExchangeRate') }}</label>
-              <Input v-model="paypalConfig.exchange_rate" :placeholder="t('admin.paymentChannels.modal.paypalExchangeRatePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.paypalExchangeRate') }}</label>
+              <Input v-model="paypalConfig.exchange_rate" class="text-right font-mono tabular-nums" :placeholder="t('admin.paymentChannels.modal.paypalExchangeRatePlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.paypalHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'official' && form.channel_type === 'stripe'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.stripeSection') }}</div>
+        <div v-if="form.provider_type === 'official' && form.channel_type === 'stripe'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.stripeSection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripeSecretKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripeSecretKey') }}</label>
               <Input v-model="stripeConfig.secret_key" :placeholder="t('admin.paymentChannels.modal.stripeSecretKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripePublishableKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripePublishableKey') }}</label>
               <Input v-model="stripeConfig.publishable_key" :placeholder="t('admin.paymentChannels.modal.stripePublishableKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripeWebhookSecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripeWebhookSecret') }}</label>
               <Input v-model="stripeConfig.webhook_secret" :placeholder="t('admin.paymentChannels.modal.stripeWebhookSecretPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripeSuccessUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripeSuccessUrl') }}</label>
               <Input v-model="stripeConfig.success_url" :placeholder="t('admin.paymentChannels.modal.stripeSuccessUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripeCancelUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripeCancelUrl') }}</label>
               <Input v-model="stripeConfig.cancel_url" :placeholder="t('admin.paymentChannels.modal.stripeCancelUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripeApiBaseUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripeApiBaseUrl') }}</label>
               <Input v-model="stripeConfig.api_base_url" :placeholder="t('admin.paymentChannels.modal.stripeApiBaseUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.stripePaymentMethodTypes') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.stripePaymentMethodTypes') }}</label>
               <Input v-model="stripeConfig.payment_method_types" :placeholder="t('admin.paymentChannels.modal.stripePaymentMethodTypesPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
               <Input v-model="stripeConfig.target_currency" :placeholder="t('admin.paymentChannels.modal.targetCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
-              <Input v-model="stripeConfig.exchange_rate" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
+              <Input v-model="stripeConfig.exchange_rate" class="text-right font-mono tabular-nums" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.stripeHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'official' && form.channel_type === 'wechat'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.wechatSection') }}</div>
+        <div v-if="form.provider_type === 'official' && form.channel_type === 'wechat'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.wechatSection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatAppId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatAppId') }}</label>
               <Input v-model="wechatConfig.appid" :placeholder="t('admin.paymentChannels.modal.wechatAppIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatMerchantId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatMerchantId') }}</label>
               <Input v-model="wechatConfig.mchid" :placeholder="t('admin.paymentChannels.modal.wechatMerchantIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatMerchantSerialNo') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatMerchantSerialNo') }}</label>
               <Input v-model="wechatConfig.merchant_serial_no" :placeholder="t('admin.paymentChannels.modal.wechatMerchantSerialNoPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatApiV3Key') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatApiV3Key') }}</label>
               <Input v-model="wechatConfig.api_v3_key" :placeholder="t('admin.paymentChannels.modal.wechatApiV3KeyPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatVerificationMode') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatVerificationMode') }}</label>
               <Select v-model="wechatConfig.verification_mode">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.paymentChannels.modal.wechatVerificationModePlatformCertificate')" />
@@ -1541,51 +1541,51 @@ const closeModal = () => {
               <p class="text-xs text-muted-foreground mt-1">{{ t('admin.paymentChannels.modal.wechatVerificationModeHint') }}</p>
             </div>
             <div v-if="wechatConfig.verification_mode !== 'platform_certificate'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatPublicKeyId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatPublicKeyId') }}</label>
               <Input v-model="wechatConfig.wechatpay_public_key_id" :placeholder="t('admin.paymentChannels.modal.wechatPublicKeyIdPlaceholder')" />
             </div>
             <div v-if="wechatConfig.verification_mode !== 'platform_certificate'" class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatPublicKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatPublicKey') }}</label>
               <Textarea v-model="wechatConfig.wechatpay_public_key" rows="4" :placeholder="t('admin.paymentChannels.modal.wechatPublicKeyPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatMerchantPrivateKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatMerchantPrivateKey') }}</label>
               <Textarea v-model="wechatConfig.merchant_private_key" rows="4" :placeholder="t('admin.paymentChannels.modal.wechatMerchantPrivateKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatNotifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatNotifyUrl') }}</label>
               <Input v-model="wechatConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.wechatNotifyUrlPlaceholder')" />
               <p class="text-xs text-muted-foreground mt-1">{{ t('admin.paymentChannels.modal.wechatNotifyUrlHint') }}</p>
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatH5RedirectUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatH5RedirectUrl') }}</label>
               <Input v-model="wechatConfig.h5_redirect_url" :placeholder="t('admin.paymentChannels.modal.wechatH5RedirectUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatH5Type') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatH5Type') }}</label>
               <Input v-model="wechatConfig.h5_type" :placeholder="t('admin.paymentChannels.modal.wechatH5TypePlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatH5WapUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatH5WapUrl') }}</label>
               <Input v-model="wechatConfig.h5_wap_url" :placeholder="t('admin.paymentChannels.modal.wechatH5WapUrlPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.wechatH5WapName') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.wechatH5WapName') }}</label>
               <Input v-model="wechatConfig.h5_wap_name" :placeholder="t('admin.paymentChannels.modal.wechatH5WapNamePlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
               <Input v-model="wechatConfig.target_currency" :placeholder="t('admin.paymentChannels.modal.targetCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
-              <Input v-model="wechatConfig.exchange_rate" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
+              <Input v-model="wechatConfig.exchange_rate" class="text-right font-mono tabular-nums" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
             </div>
           </div>
-          <div class="mt-4 rounded-lg border border-border bg-background/70 p-3">
+          <div class="mt-4 rounded-sm border border-border bg-background/70 p-3">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div class="text-sm font-medium text-foreground">{{ t('admin.paymentChannels.modal.wechatPublicKeyTestTitle') }}</div>
+                <div class="mx-label">{{ t('admin.paymentChannels.modal.wechatPublicKeyTestTitle') }}</div>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.wechatPublicKeyTestHint') }}</p>
               </div>
               <Button
@@ -1598,17 +1598,17 @@ const closeModal = () => {
                 {{ testingWechatPublicKey ? t('admin.paymentChannels.modal.wechatPublicKeyTesting') : t('admin.paymentChannels.modal.wechatPublicKeyTest') }}
               </Button>
             </div>
-            <p v-if="!isEditing" class="mt-2 text-xs text-amber-600 dark:text-amber-400">
+            <p v-if="!isEditing" class="mt-2 text-xs text-warning">
               {{ t('admin.paymentChannels.modal.wechatPublicKeyTestSaveFirst') }}
             </p>
-            <p v-else-if="wechatConfig.verification_mode === 'platform_certificate'" class="mt-2 text-xs text-amber-600 dark:text-amber-400">
+            <p v-else-if="wechatConfig.verification_mode === 'platform_certificate'" class="mt-2 text-xs text-warning">
               {{ t('admin.paymentChannels.modal.wechatPublicKeyTestModeRequired') }}
             </p>
-            <div v-if="wechatPublicKeyTestResult" class="mt-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+            <div v-if="wechatPublicKeyTestResult" class="mt-3 rounded-md border border-success/30 bg-success/10 p-3 text-xs text-success">
               <div class="font-medium">{{ t('admin.paymentChannels.modal.wechatPublicKeyTestSuccess') }}</div>
               <div class="mt-2 grid gap-1 sm:grid-cols-2">
                 <span>{{ t('admin.paymentChannels.modal.wechatPublicKeyTestSerial') }}</span>
-                <span class="break-all font-mono sm:text-right">{{ wechatPublicKeyTestResult.response_serial }}</span>
+                <span class="break-all font-mono tabular-nums sm:text-right">{{ wechatPublicKeyTestResult.response_serial }}</span>
                 <span>{{ t('admin.paymentChannels.modal.wechatPublicKeyTestRequestSignature') }}</span>
                 <span class="sm:text-right">{{ wechatPublicKeyTestResult.request_signature_accepted ? t('admin.paymentChannels.modal.wechatPublicKeyTestPassed') : t('admin.paymentChannels.modal.wechatPublicKeyTestFailed') }}</span>
                 <span>{{ t('admin.paymentChannels.modal.wechatPublicKeyTestResponseSignature') }}</span>
@@ -1621,70 +1621,70 @@ const closeModal = () => {
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.wechatHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'official' && form.channel_type === 'alipay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.alipaySection') }}</div>
+        <div v-if="form.provider_type === 'official' && form.channel_type === 'alipay'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.alipaySection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayAppId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayAppId') }}</label>
               <Input v-model="alipayConfig.app_id" :placeholder="t('admin.paymentChannels.modal.alipayAppIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipaySignType') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipaySignType') }}</label>
               <Input v-model="alipayConfig.sign_type" :placeholder="t('admin.paymentChannels.modal.alipaySignTypePlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayPrivateKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayPrivateKey') }}</label>
               <Textarea v-model="alipayConfig.private_key" rows="4" :placeholder="t('admin.paymentChannels.modal.alipayPrivateKeyPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayPublicKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayPublicKey') }}</label>
               <Textarea v-model="alipayConfig.alipay_public_key" rows="4" :placeholder="t('admin.paymentChannels.modal.alipayPublicKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayGatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayGatewayUrl') }}</label>
               <Input v-model="alipayConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.alipayGatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayNotifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayNotifyUrl') }}</label>
               <Input v-model="alipayConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.alipayNotifyUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayReturnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayReturnUrl') }}</label>
               <Input v-model="alipayConfig.return_url" :placeholder="t('admin.paymentChannels.modal.alipayReturnUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayAppCertSn') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayAppCertSn') }}</label>
               <Input v-model="alipayConfig.app_cert_sn" :placeholder="t('admin.paymentChannels.modal.alipayAppCertSnPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.alipayRootCertSn') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.alipayRootCertSn') }}</label>
               <Input v-model="alipayConfig.alipay_root_cert_sn" :placeholder="t('admin.paymentChannels.modal.alipayRootCertSnPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>
               <Input v-model="alipayConfig.target_currency" :placeholder="t('admin.paymentChannels.modal.targetCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.exchangeRate') }}</label>
               <Input v-model="alipayConfig.exchange_rate" :placeholder="t('admin.paymentChannels.modal.exchangeRatePlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.alipayHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'bepusdt'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.bepusdtSection') }}</div>
+        <div v-if="form.provider_type === 'bepusdt'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.bepusdtSection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtGatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtGatewayUrl') }}</label>
               <Input v-model="bepusdtConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.bepusdtGatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtAuthToken') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtAuthToken') }}</label>
               <Input v-model="bepusdtConfig.auth_token" :placeholder="t('admin.paymentChannels.modal.bepusdtAuthTokenPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtOrderMode') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtOrderMode') }}</label>
               <Select v-model="bepusdtConfig.order_mode">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.paymentChannels.modal.bepusdtOrderModeTransaction')" />
@@ -1696,46 +1696,46 @@ const closeModal = () => {
               </Select>
             </div>
             <div v-if="bepusdtConfig.order_mode !== 'cashier'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtTradeType') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtTradeType') }}</label>
               <Input v-model="bepusdtConfig.trade_type" :placeholder="t('admin.paymentChannels.modal.bepusdtTradeTypePlaceholder')" />
             </div>
             <div v-if="bepusdtConfig.order_mode === 'cashier'" class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtCurrencies') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtCurrencies') }}</label>
               <Input v-model="bepusdtConfig.currencies" :placeholder="t('admin.paymentChannels.modal.bepusdtCurrenciesPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtFiat') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtFiat') }}</label>
               <Input v-model="bepusdtConfig.fiat" :placeholder="t('admin.paymentChannels.modal.bepusdtFiatPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtNotifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtNotifyUrl') }}</label>
               <Input v-model="bepusdtConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.bepusdtNotifyUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.bepusdtReturnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.bepusdtReturnUrl') }}</label>
               <Input v-model="bepusdtConfig.return_url" :placeholder="t('admin.paymentChannels.modal.bepusdtReturnUrlPlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.bepusdtHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'epusdt'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.epusdtSection') }}</div>
+        <div v-if="form.provider_type === 'epusdt'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.epusdtSection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtGatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtGatewayUrl') }}</label>
               <Input v-model="epusdtConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.epusdtGatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtPid') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtPid') }}</label>
               <Input v-model="epusdtConfig.pid" :placeholder="t('admin.paymentChannels.modal.epusdtPidPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtSecretKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtSecretKey') }}</label>
               <Input v-model="epusdtConfig.secret_key" :placeholder="t('admin.paymentChannels.modal.epusdtSecretKeyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtOrderMode') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtOrderMode') }}</label>
               <Select v-model="epusdtConfig.order_mode">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.paymentChannels.modal.epusdtOrderModeTransaction')" />
@@ -1747,100 +1747,100 @@ const closeModal = () => {
               </Select>
             </div>
             <div v-if="epusdtConfig.order_mode !== 'cashier'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtToken') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtToken') }}</label>
               <Input v-model="epusdtConfig.token" required :placeholder="t('admin.paymentChannels.modal.epusdtTokenPlaceholder')" />
             </div>
             <div v-if="epusdtConfig.order_mode !== 'cashier'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtNetwork') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtNetwork') }}</label>
               <Input v-model="epusdtConfig.network" required :placeholder="t('admin.paymentChannels.modal.epusdtNetworkPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtCurrency') }}</label>
               <Input v-model="epusdtConfig.currency" :placeholder="t('admin.paymentChannels.modal.epusdtCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtNotifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtNotifyUrl') }}</label>
               <Input v-model="epusdtConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.epusdtNotifyUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.epusdtReturnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.epusdtReturnUrl') }}</label>
               <Input v-model="epusdtConfig.return_url" :placeholder="t('admin.paymentChannels.modal.epusdtReturnUrlPlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.epusdtHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'tokenpay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.tokenpaySection') }}</div>
+        <div v-if="form.provider_type === 'tokenpay'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.tokenpaySection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayGatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayGatewayUrl') }}</label>
               <Input v-model="tokenpayConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.tokenpayGatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayNotifySecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayNotifySecret') }}</label>
               <Input v-model="tokenpayConfig.notify_secret" :placeholder="t('admin.paymentChannels.modal.tokenpayNotifySecretPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayCurrency') }}</label>
               <Input v-model="tokenpayConfig.currency" :placeholder="t('admin.paymentChannels.modal.tokenpayCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayBaseCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayBaseCurrency') }}</label>
               <Input v-model="tokenpayConfig.base_currency" :placeholder="t('admin.paymentChannels.modal.tokenpayBaseCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayNotifyUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayNotifyUrl') }}</label>
               <Input v-model="tokenpayConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.tokenpayNotifyUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.tokenpayRedirectUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.tokenpayRedirectUrl') }}</label>
               <Input v-model="tokenpayConfig.redirect_url" :placeholder="t('admin.paymentChannels.modal.tokenpayRedirectUrlPlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.tokenpayHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'okpay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.okpaySection') }}</div>
+        <div v-if="form.provider_type === 'okpay'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.okpaySection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayGatewayUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayGatewayUrl') }}</label>
               <Input v-model="okpayConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.okpayGatewayUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayMerchantId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayMerchantId') }}</label>
               <Input v-model="okpayConfig.merchant_id" :placeholder="t('admin.paymentChannels.modal.okpayMerchantIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayMerchantToken') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayMerchantToken') }}</label>
               <Input v-model="okpayConfig.merchant_token" :placeholder="t('admin.paymentChannels.modal.okpayMerchantTokenPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayExchangeRate') }}</label>
-              <Input v-model="okpayConfig.exchange_rate" type="number" step="0.00000001" min="0.00000001" :placeholder="t('admin.paymentChannels.modal.okpayExchangeRatePlaceholder')" />
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayExchangeRate') }}</label>
+              <Input v-model="okpayConfig.exchange_rate" class="text-right font-mono tabular-nums" type="number" step="0.00000001" min="0.00000001" :placeholder="t('admin.paymentChannels.modal.okpayExchangeRatePlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayCallbackUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayCallbackUrl') }}</label>
               <Input v-model="okpayConfig.callback_url" :placeholder="t('admin.paymentChannels.modal.okpayCallbackUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayReturnUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayReturnUrl') }}</label>
               <Input v-model="okpayConfig.return_url" :placeholder="t('admin.paymentChannels.modal.okpayReturnUrlPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.okpayDisplayName') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.okpayDisplayName') }}</label>
               <Input v-model="okpayConfig.display_name" :placeholder="t('admin.paymentChannels.modal.okpayDisplayNamePlaceholder')" />
             </div>
           </div>
           <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.okpayHint') }}</div>
         </div>
 
-        <div v-if="form.provider_type === 'dujiaopay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.dujiaopaySection') }}</div>
+        <div v-if="form.provider_type === 'dujiaopay'" class="min-w-0 rounded-sm border border-border bg-muted/20 p-4 overflow-hidden">
+          <div class="mx-label mb-3">{{ t('admin.paymentChannels.modal.dujiaopaySection') }}</div>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayOrderMode') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayOrderMode') }}</label>
               <Select v-model="dujiaopayConfig.order_mode">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.paymentChannels.modal.dujiaopayOrderModeTransaction')" />
@@ -1852,39 +1852,39 @@ const closeModal = () => {
               </Select>
             </div>
             <div v-if="dujiaopayConfig.order_mode !== 'cashier'" class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayFixedMethod') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayFixedMethod') }}</label>
               <Input v-model="form.channel_type" :placeholder="t('admin.paymentChannels.modal.dujiaopayFixedMethodPlaceholder')" />
             </div>
             <div v-if="dujiaopayConfig.order_mode === 'cashier'" class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayAllowedMethods') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayAllowedMethods') }}</label>
               <Input v-model="dujiaopayConfig.allowed_methods" :placeholder="t('admin.paymentChannels.modal.dujiaopayAllowedMethodsPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayApiBaseUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayApiBaseUrl') }}</label>
               <Input v-model="dujiaopayConfig.api_base_url" :placeholder="t('admin.paymentChannels.modal.dujiaopayApiBaseUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayApiKeyId') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayApiKeyId') }}</label>
               <Input v-model="dujiaopayConfig.api_key_id" :placeholder="t('admin.paymentChannels.modal.dujiaopayApiKeyIdPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayFiatCurrency') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayFiatCurrency') }}</label>
               <Input v-model="dujiaopayConfig.fiat_currency" :placeholder="t('admin.paymentChannels.modal.dujiaopayFiatCurrencyPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayApiSecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayApiSecret') }}</label>
               <Textarea v-model="dujiaopayConfig.api_secret" rows="3" :placeholder="t('admin.paymentChannels.modal.dujiaopayApiSecretPlaceholder')" />
             </div>
             <div class="min-w-0 md:col-span-2">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayWebhookSecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayWebhookSecret') }}</label>
               <Textarea v-model="dujiaopayConfig.webhook_secret" rows="3" :placeholder="t('admin.paymentChannels.modal.dujiaopayWebhookSecretPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopaySuccessUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopaySuccessUrl') }}</label>
               <Input v-model="dujiaopayConfig.success_url" :placeholder="t('admin.paymentChannels.modal.dujiaopaySuccessUrlPlaceholder')" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.dujiaopayCancelUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.dujiaopayCancelUrl') }}</label>
               <Input v-model="dujiaopayConfig.cancel_url" :placeholder="t('admin.paymentChannels.modal.dujiaopayCancelUrlPlaceholder')" />
             </div>
           </div>
@@ -1893,7 +1893,7 @@ const closeModal = () => {
 
         <div>
           <div class="mb-1.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label class="block text-xs font-medium text-muted-foreground">{{ t('admin.paymentChannels.modal.configJson') }}</label>
+            <label class="mx-label-dim">{{ t('admin.paymentChannels.modal.configJson') }}</label>
             <button type="button" class="text-xs text-muted-foreground hover:text-foreground" @click="showAdvanced = !showAdvanced">
               {{ showAdvanced ? t('admin.paymentChannels.modal.advancedHide') : t('admin.paymentChannels.modal.advancedShow') }}
             </button>
@@ -1904,15 +1904,30 @@ const closeModal = () => {
           </template>
         </div>
 
-        <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="error" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ error }}
         </div>
 
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button class="w-full sm:w-auto" type="submit">{{ t('admin.common.save') }}</Button>
+          <Button class="mx-action w-full sm:w-auto" type="submit">{{ t('admin.common.save') }}</Button>
         </div>
       </form>
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

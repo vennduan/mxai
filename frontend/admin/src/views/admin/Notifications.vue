@@ -289,8 +289,8 @@ const notificationLogStatusLabel = (value: string) => {
 }
 
 const notificationLogStatusClass = (value: string) => {
-  if (value === 'success') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-  return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+  if (value === 'success') return 'border-success/30 bg-success/10 text-success'
+  return 'border-destructive/30 bg-destructive/10 text-destructive'
 }
 
 const notificationLogTypeLabel = (value: boolean) => {
@@ -328,12 +328,13 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.settings.notification.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.notificationCenter') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.settings.notification.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.settings.notification.subtitle') }}</p>
       </div>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div class="flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-1">
+        <div class="flex max-w-full overflow-x-auto mx-panel p-1">
           <button
             v-for="lang in languages"
             :key="lang.code"
@@ -344,7 +345,7 @@ onMounted(async () => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || notificationTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="mx-action w-full sm:w-auto" :disabled="loading || notificationTabRef?.submitting" @click="saveSettings">
           <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ loading ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -353,7 +354,7 @@ onMounted(async () => {
 
     <SettingsNotificationTab ref="notificationTabRef" :data="notificationData" :current-lang="currentLang" @saved="fetchSettings" />
 
-    <div class="rounded-xl border border-border bg-card p-6">
+    <div class="mx-panel p-6">
       <div class="flex flex-col gap-2 border-b border-border pb-4">
         <h2 class="text-lg font-semibold">{{ t('admin.settings.notification.test.title') }}</h2>
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.test.subtitle') }}</p>
@@ -403,7 +404,7 @@ onMounted(async () => {
           v-for="target in currentChannelTargets.slice(0, 3)"
           :key="target"
           type="button"
-          class="rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
+          class="rounded-sm border border-border bg-muted px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
           @click="testForm.target = target"
         >
           {{ target }}
@@ -417,7 +418,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-6">
+    <div class="mx-panel p-6">
       <div class="flex flex-col gap-2 border-b border-border pb-4">
         <h2 class="text-lg font-semibold">{{ t('admin.settings.notification.logs.title') }}</h2>
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.notification.logs.subtitle') }}</p>
@@ -495,9 +496,9 @@ onMounted(async () => {
         </Button>
       </div>
 
-      <div class="mt-6 overflow-x-auto rounded-xl border border-border">
+      <div class="mt-6 overflow-x-auto rounded-md border border-border">
         <Table class="min-w-[940px]">
-          <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+          <TableHeader class="border-b border-border bg-muted/20">
             <TableRow>
               <TableHead class="min-w-[100px] px-4 py-3">{{ t('admin.settings.notification.logs.table.createdAt') }}</TableHead>
               <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.settings.notification.logs.table.scene') }}</TableHead>
@@ -516,7 +517,7 @@ onMounted(async () => {
               </TableCell>
             </TableRow>
             <TableRow v-else-if="notificationLogs.length === 0">
-              <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">
+              <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">
                 {{ t('admin.settings.notification.logs.empty') }}
               </TableCell>
             </TableRow>
@@ -530,7 +531,7 @@ onMounted(async () => {
               <TableCell class="px-4 py-4 font-mono text-xs text-foreground break-all">{{ item.recipient || '-' }}</TableCell>
               <TableCell class="px-4 py-4 text-xs text-muted-foreground">{{ notificationLogTypeLabel(item.is_test) }}</TableCell>
               <TableCell class="px-4 py-4">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="notificationLogStatusClass(item.status)">
+                <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="notificationLogStatusClass(item.status)">
                   {{ notificationLogStatusLabel(item.status) }}
                 </span>
               </TableCell>

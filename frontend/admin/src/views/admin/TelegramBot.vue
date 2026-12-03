@@ -3,7 +3,6 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminTelegramBotRuntimeStatus } from '@/api/types'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils/format'
@@ -84,173 +83,187 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h2 class="text-2xl font-bold tracking-tight">{{ t('telegramBot.overview.title') }}</h2>
-      <p class="text-muted-foreground">{{ t('telegramBot.overview.subtitle') }}</p>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.telegramBotOverview') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.overview.title') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.subtitle') }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
+          <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />
+          {{ t('telegramBot.overview.refreshStatus') }}
+        </Button>
+        <Button class="w-full rounded-none sm:w-auto" as-child>
+          <RouterLink to="/telegram-bot/broadcasts/create">
+            <Send class="mr-2 h-4 w-4" />
+            {{ t('telegramBot.overview.createBroadcast') }}
+          </RouterLink>
+        </Button>
+      </div>
     </div>
 
     <!-- License Purchase Notice -->
-    <Card class="border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20">
-      <CardContent class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div class="mx-panel border-warning/30 bg-warning/5">
+      <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div class="flex items-start gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-warning/10 text-warning">
             <KeyRound class="h-5 w-5" />
           </div>
           <div class="space-y-1.5">
-            <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">{{ t('telegramBot.licensePurchase.title') }}</p>
-            <p class="text-sm text-amber-800/80 dark:text-amber-200/80">{{ t('telegramBot.licensePurchase.desc') }}</p>
-            <p class="flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
+            <p class="mx-label text-warning">{{ t('telegramBot.licensePurchase.title') }}</p>
+            <p class="text-sm text-muted-foreground">{{ t('telegramBot.licensePurchase.desc') }}</p>
+            <p class="flex items-start gap-1.5 text-xs text-destructive">
               <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{{ t('telegramBot.licensePurchase.securityNote') }}</span>
             </p>
           </div>
         </div>
-        <Button as-child size="sm" class="w-full bg-amber-600 hover:bg-amber-700 sm:w-auto">
+        <Button as-child size="sm" class="w-full rounded-none sm:w-auto">
           <a :href="LICENSE_PURCHASE_URL" target="_blank" rel="noopener noreferrer">
             {{ t('telegramBot.licensePurchase.action') }}
             <ExternalLink class="ml-1.5 h-3.5 w-3.5" />
           </a>
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
 
     <!-- Connection Status Card -->
-    <Card>
-      <CardHeader>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex items-center gap-3">
-            <Bot class="h-8 w-8 text-primary" />
-            <div>
-              <CardTitle>{{ t('telegramBot.overview.connectionTitle') }}</CardTitle>
-              <CardDescription>{{ t('telegramBot.overview.connectionDesc') }}</CardDescription>
-            </div>
-          </div>
-          <Badge :variant="isConnected ? 'default' : 'secondary'" class="w-fit">
-            <component :is="isConnected ? Wifi : WifiOff" class="h-3 w-3 mr-1" />
-            {{ isConnected ? t('telegramBot.overview.connected') : t('telegramBot.overview.notConnected') }}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div v-if="isConnected && runtimeStatus" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.botVersion') }}</p>
-            <p class="text-sm font-medium">{{ runtimeStatus.bot_version || '-' }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.webhookStatus') }}</p>
-            <p class="text-sm font-medium">{{ formatWebhookStatus(runtimeStatus.webhook_status) }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.lastSeenAt') }}</p>
-            <p class="text-sm font-medium">{{ formatRuntimeDate(runtimeStatus.last_seen_at) }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.configVersion') }}</p>
-            <p class="text-sm font-medium">{{ runtimeStatus.config_version ?? '-' }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.machineCode') }}</p>
-            <p class="text-sm font-medium break-all font-mono">{{ runtimeStatus.machine_code || '-' }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.licenseStatusLabel') }}</p>
-            <p class="text-sm font-medium">{{ formatLicenseStatus(runtimeStatus.license_status) }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.licenseExpiresAt') }}</p>
-            <p class="text-sm font-medium">{{ formatRuntimeDate(runtimeStatus.license_expires_at) }}</p>
-          </div>
-          <div class="md:col-span-2 xl:col-span-3">
-            <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.licenseWarnings') }}</p>
-            <p class="text-sm font-medium">{{ formatWarnings(runtimeStatus.warnings) }}</p>
+    <div class="mx-panel">
+      <div class="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <Bot class="h-8 w-8 text-primary" />
+          <div class="space-y-1">
+            <h2 class="text-base font-semibold tracking-tight">{{ t('telegramBot.overview.connectionTitle') }}</h2>
+            <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.connectionDesc') }}</p>
           </div>
         </div>
-        <div v-else class="rounded-lg border border-dashed p-6 text-center">
-          <WifiOff class="h-10 w-10 mx-auto text-muted-foreground mb-3" />
-          <p class="text-sm text-muted-foreground mb-1">{{ t('telegramBot.overview.notConnectedHint') }}</p>
-          <p class="text-xs text-muted-foreground">{{ t('telegramBot.overview.notConnectedDesc') }}</p>
+        <Badge
+          variant="outline"
+          class="w-fit"
+          :class="isConnected ? 'border-success/30 bg-success/10 text-success' : 'border-border bg-muted/40 text-muted-foreground'"
+        >
+          <component :is="isConnected ? Wifi : WifiOff" class="mr-1 h-3 w-3" />
+          {{ isConnected ? t('telegramBot.overview.connected') : t('telegramBot.overview.notConnected') }}
+        </Badge>
+      </div>
+      <div class="p-5">
+        <div v-if="isConnected && runtimeStatus" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.botVersion') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ runtimeStatus.bot_version || '-' }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.webhookStatus') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ formatWebhookStatus(runtimeStatus.webhook_status) }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.lastSeenAt') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ formatRuntimeDate(runtimeStatus.last_seen_at) }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.configVersion') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ runtimeStatus.config_version ?? '-' }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.machineCode') }}</p>
+            <p class="break-all font-mono text-sm text-foreground">{{ runtimeStatus.machine_code || '-' }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.licenseStatusLabel') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ formatLicenseStatus(runtimeStatus.license_status) }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.licenseExpiresAt') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ formatRuntimeDate(runtimeStatus.license_expires_at) }}</p>
+          </div>
+          <div class="rounded-sm border border-border bg-muted/10 px-4 py-3 md:col-span-2 xl:col-span-3">
+            <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">{{ t('telegramBot.status.licenseWarnings') }}</p>
+            <p class="font-mono text-sm text-foreground">{{ formatWarnings(runtimeStatus.warnings) }}</p>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+        <div v-else class="rounded-sm border border-dashed border-border p-6 text-center">
+          <WifiOff class="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+          <p class="mx-label-dim">{{ t('telegramBot.overview.notConnectedHint') }}</p>
+          <p class="mt-2 text-xs text-muted-foreground">{{ t('telegramBot.overview.notConnectedDesc') }}</p>
+        </div>
+      </div>
+    </div>
 
     <!-- Feature Overview -->
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Card>
-        <CardHeader>
-          <CardTitle class="text-base">{{ t('telegramBot.overview.featureBasicSettings') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.featureBasicSettingsDesc') }}</p>
-          <Button variant="link" class="px-0 mt-2" as-child>
-            <RouterLink to="/telegram-bot/settings">
-              {{ t('telegramBot.overview.goToSettings') }}
-              <ExternalLink class="h-3 w-3 ml-1" />
-            </RouterLink>
-          </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle class="text-base">{{ t('telegramBot.overview.featureConnectionStatus') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.featureConnectionStatusDesc') }}</p>
-          <Button variant="link" class="px-0 mt-2" as-child>
-            <RouterLink to="/telegram-bot/status">
-              {{ t('telegramBot.overview.goToStatus') }}
-              <ExternalLink class="h-3 w-3 ml-1" />
-            </RouterLink>
-          </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle class="text-base">{{ t('telegramBot.overview.featureChannelClients') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.featureChannelClientsDesc') }}</p>
-          <Button variant="link" class="px-0 mt-2" as-child>
-            <RouterLink to="/telegram-bot/channel-clients">
-              {{ t('telegramBot.overview.goToChannelClients') }}
-              <ExternalLink class="h-3 w-3 ml-1" />
-            </RouterLink>
-          </Button>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle class="text-base">{{ t('telegramBot.overview.featureBroadcasts') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.featureBroadcastsDesc') }}</p>
-          <Button variant="link" class="px-0 mt-2" as-child>
-            <RouterLink to="/telegram-bot/broadcasts">
-              {{ t('telegramBot.overview.goToBroadcasts') }}
-              <ExternalLink class="h-3 w-3 ml-1" />
-            </RouterLink>
-          </Button>
-        </CardContent>
-      </Card>
+      <div class="mx-panel flex flex-col p-5">
+        <p class="mx-label">{{ t('telegramBot.overview.featureBasicSettings') }}</p>
+        <p class="mt-2 flex-1 text-sm text-muted-foreground">{{ t('telegramBot.overview.featureBasicSettingsDesc') }}</p>
+        <Button variant="link" class="mt-3 px-0 font-mono uppercase tracking-wider" as-child>
+          <RouterLink to="/telegram-bot/settings">
+            {{ t('telegramBot.overview.goToSettings') }}
+            <ExternalLink class="ml-1 h-3 w-3" />
+          </RouterLink>
+        </Button>
+      </div>
+      <div class="mx-panel flex flex-col p-5">
+        <p class="mx-label">{{ t('telegramBot.overview.featureConnectionStatus') }}</p>
+        <p class="mt-2 flex-1 text-sm text-muted-foreground">{{ t('telegramBot.overview.featureConnectionStatusDesc') }}</p>
+        <Button variant="link" class="mt-3 px-0 font-mono uppercase tracking-wider" as-child>
+          <RouterLink to="/telegram-bot/status">
+            {{ t('telegramBot.overview.goToStatus') }}
+            <ExternalLink class="ml-1 h-3 w-3" />
+          </RouterLink>
+        </Button>
+      </div>
+      <div class="mx-panel flex flex-col p-5">
+        <p class="mx-label">{{ t('telegramBot.overview.featureChannelClients') }}</p>
+        <p class="mt-2 flex-1 text-sm text-muted-foreground">{{ t('telegramBot.overview.featureChannelClientsDesc') }}</p>
+        <Button variant="link" class="mt-3 px-0 font-mono uppercase tracking-wider" as-child>
+          <RouterLink to="/telegram-bot/channel-clients">
+            {{ t('telegramBot.overview.goToChannelClients') }}
+            <ExternalLink class="ml-1 h-3 w-3" />
+          </RouterLink>
+        </Button>
+      </div>
+      <div class="mx-panel flex flex-col p-5">
+        <p class="mx-label">{{ t('telegramBot.overview.featureBroadcasts') }}</p>
+        <p class="mt-2 flex-1 text-sm text-muted-foreground">{{ t('telegramBot.overview.featureBroadcastsDesc') }}</p>
+        <Button variant="link" class="mt-3 px-0 font-mono uppercase tracking-wider" as-child>
+          <RouterLink to="/telegram-bot/broadcasts">
+            {{ t('telegramBot.overview.goToBroadcasts') }}
+            <ExternalLink class="ml-1 h-3 w-3" />
+          </RouterLink>
+        </Button>
+      </div>
     </div>
 
     <!-- Quick Actions -->
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('telegramBot.overview.quickActions') }}</CardTitle>
-      </CardHeader>
-      <CardContent class="flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" size="sm" class="w-full sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
-          <RefreshCw class="h-4 w-4 mr-2" :class="{ 'animate-spin': loading }" />
+    <div class="mx-panel p-5">
+      <p class="mx-label">{{ t('telegramBot.overview.quickActions') }}</p>
+      <div class="mt-3 flex flex-col gap-3 sm:flex-row">
+        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
+          <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />
           {{ t('telegramBot.overview.refreshStatus') }}
         </Button>
-        <Button variant="outline" size="sm" class="w-full sm:w-auto" as-child>
+        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" as-child>
           <RouterLink to="/telegram-bot/broadcasts/create">
-            <Send class="h-4 w-4 mr-2" />
+            <Send class="mr-2 h-4 w-4" />
             {{ t('telegramBot.overview.createBroadcast') }}
           </RouterLink>
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

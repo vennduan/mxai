@@ -10,8 +10,17 @@
       <AlertDescription>{{ alert.message }}</AlertDescription>
     </Alert>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <StatCard :label="t('personalCenter.wallet.balanceLabel')" :value="balanceDisplay" :icon="Banknote" tone="accent" mono />
+    <div class="mx-panel mx-corner mb-4 p-5 sm:p-6">
+      <div class="flex items-center gap-2">
+        <span class="mx-dot" aria-hidden="true"></span>
+        <p class="mx-label">{{ t('personalCenter.wallet.balanceLabel') }}</p>
+      </div>
+      <p class="mx-stat-value mx-glow mt-3 text-4xl font-bold leading-none text-primary sm:text-5xl">
+        {{ balanceDisplay }}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       <StatCard :label="t('personalCenter.wallet.transactionsLabel')" :value="totalTransactions" :icon="ReceiptText" tone="info" mono />
       <StatCard
         :label="t('personalCenter.wallet.currentPageLabel')"
@@ -25,7 +34,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Wallet, Banknote, ReceiptText, Layers } from 'lucide-vue-next'
+import { Wallet, ReceiptText, Layers } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
 import PanelHeading from '../shared/PanelHeading.vue'
 import StatCard from '../shared/StatCard.vue'

@@ -250,7 +250,10 @@ onMounted(() => fetchMedia(1))
   <div class="space-y-6">
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 class="text-2xl font-bold">{{ t('admin.media.title') }}</h1>
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.media') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.media.title') }}</h1>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm" :variant="batchMode ? 'secondary' : 'outline'" :disabled="loading || uploading" @click="toggleBatchMode">
           {{ batchMode ? t('admin.media.batch.exit') : t('admin.media.batch.mode') }}
@@ -284,7 +287,7 @@ onMounted(() => fetchMedia(1))
       </Select>
     </div>
 
-    <div v-if="batchMode" class="flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+    <div v-if="batchMode" class="flex flex-wrap items-center gap-3 rounded-md border border-primary/20 bg-primary/5 px-4 py-3">
       <span class="text-sm font-medium">{{ t('admin.media.batch.selected', { count: selectedIds.size }) }}</span>
       <Button size="sm" variant="outline" :disabled="items.length === 0 || batchOperating" @click="toggleSelectAll">
         {{ allSelected ? t('admin.media.batch.deselectPage') : t('admin.media.batch.selectPage') }}
@@ -308,7 +311,7 @@ onMounted(() => fetchMedia(1))
       <div
         v-for="item in items"
         :key="item.id"
-        class="group relative overflow-hidden rounded-lg border bg-card transition-colors"
+        class="group relative overflow-hidden rounded-md border bg-card transition-colors"
         :class="selectedIds.has(item.id) ? 'border-primary ring-2 ring-primary/20' : 'border-border'"
       >
         <!-- Thumbnail -->
@@ -327,7 +330,7 @@ onMounted(() => fetchMedia(1))
             :aria-pressed="selectedIds.has(item.id)"
             @click="toggleSelect(item.id)"
           ></button>
-          <div v-if="batchMode" class="absolute left-2 top-2 z-20 rounded bg-background/90 p-1 shadow-sm">
+          <div v-if="batchMode" class="absolute left-2 top-2 z-20 rounded bg-background/90 p-1">
             <Checkbox :model-value="selectedIds.has(item.id)" @update:model-value="() => toggleSelect(item.id)" />
           </div>
           <!-- Hover overlay with delete -->

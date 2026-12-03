@@ -15,7 +15,7 @@ import { confirmAction } from '@/utils/confirm'
 import { adminUrl } from '@/utils/adminBase'
 import { formatDate, formatMoney, hasPositiveAmount } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, paymentChannelTypeLabel as paymentChannelTypeLabelMap, formatFeeRate } from '@/utils/paymentChannelDisplay'
-import { paymentStatusClass, paymentStatusLabel, rechargeStatusLabel } from '@/utils/status'
+import { paymentStatusLabel, rechargeStatusLabel } from '@/utils/status'
 
 const props = defineProps<{ modelValue: boolean; recharge: AdminWalletRecharge | null }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; updated: [] }>()
@@ -43,6 +43,24 @@ const canConfirm = computed(() => ['pending', 'expired', 'failed', 'canceled'].i
 const showRefund = computed(() => !refundWindowExpired.value && ['success', 'partially_refunded', 'refunded'].includes(item.value?.status || ''))
 const canRefund = computed(() => showRefund.value && ['success', 'partially_refunded'].includes(item.value?.status || '') && Number(refundableAmount.value) > 0)
 const money = (value?: string | number) => formatMoney(value, item.value?.currency)
+// MXAI 状态徽章：沿用原有状态归类，仅替换为暗色语义色
+const paymentStatusClass = (status?: string) => {
+  switch (status) {
+    case 'success':
+      return 'text-success border-success/30 bg-success/10'
+    case 'pending':
+      return 'text-warning border-warning/30 bg-warning/10'
+    case 'failed':
+      return 'text-destructive border-destructive/30 bg-destructive/10'
+    default:
+      return 'text-muted-foreground border-border bg-muted/40'
+  }
+}
+const rechargeStatusClass = (status?: string) => {
+  if (status === 'partially_refunded') return 'text-warning border-warning/30 bg-warning/10'
+  if (status === 'refunded') return 'text-info border-info/30 bg-info/10'
+  return paymentStatusClass(status)
+}
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
 const paymentChannelTypeLabel = (payment: AdminPayment) => paymentChannelTypeLabelMap(t, payment)
 const fetchDetail = async () => {
@@ -145,22 +163,26 @@ const submitManualRefund = async () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="value => { if (!busy && !confirming) emit('update:modelValue', value) }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
-      <DialogHeader><DialogTitle>{{ t('admin.walletRecharges.detail.title') }}</DialogTitle></DialogHeader>
-      <div v-if="loading" class="h-32 animate-pulse rounded-lg bg-muted/40" />
-      <div v-if="error" role="alert" class="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{{ error }}</div>
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
+      <DialogHeader><DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.walletRecharges.detail.title') }}</DialogTitle></DialogHeader>
+      <div v-if="loading" class="h-32 animate-pulse rounded-sm bg-muted/40" />
+      <div v-if="error" role="alert" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ error }}</div>
       <div v-if="item && !loading" class="space-y-6">
         <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
-          <Card v-for="field in ['id', 'rechargeNo', 'user', 'channel', 'status', 'createdAt', 'paidAt', 'clientIP']" :key="field" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+          <Card v-for="field in ['id', 'rechargeNo', 'user', 'channel', 'status', 'createdAt', 'paidAt', 'clientIP']" :key="field" class="min-w-0 rounded-sm border-border bg-muted/20">
             <CardContent class="p-3">
-              <div class="text-xs text-muted-foreground" :class="{ 'mb-1': field !== 'status' }">{{ t(`admin.walletRecharges.detail.${field}`) }}</div>
+              <div class="mx-label-dim" :class="{ 'mb-1': field !== 'status' }">{{ t(`admin.walletRecharges.detail.${field}`) }}</div>
               <IdCell v-if="field === 'id'" :value="item.id" />
               <span v-else-if="field === 'rechargeNo'" class="break-all font-mono">{{ item.recharge_no }}</span>
               <div v-else-if="field === 'user'">
                 <a :href="adminUrl(`/users/${item.user_id}`)" target="_blank" rel="noopener" class="text-primary hover:underline">#{{ item.user_id }}</a>
                 <div class="break-all">{{ item.user?.display_name }} {{ item.user?.email }}</div>
               </div>
-              <div v-else-if="field === 'status'" class="text-sm text-foreground">{{ rechargeStatusLabel(t, item.status) }}</div>
+              <div v-else-if="field === 'status'">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeStatusClass(item.status)">
+                  {{ rechargeStatusLabel(t, item.status) }}
+                </span>
+              </div>
               <a v-else-if="field === 'channel'" :href="adminUrl(`/payment-channels?channel_id=${item.channel_id}`)" target="_blank" rel="noopener" class="text-primary hover:underline">{{ item.channel_name || `#${item.channel_id}` }}</a>
               <span v-else-if="field === 'createdAt'">{{ formatDate(item.created_at) }}</span>
               <span v-else-if="field === 'paidAt'">{{ formatDate(item.paid_at) || '-' }}</span>
@@ -168,30 +190,30 @@ const submitManualRefund = async () => {
             </CardContent>
           </Card>
         </div>
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="mb-3 text-sm font-semibold text-foreground">{{ t('admin.walletRecharges.detail.amounts') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label mb-3">{{ t('admin.walletRecharges.detail.amounts') }}</h3>
           <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3 [&>*]:min-w-0">
-            <Card v-for="field in ['amount', 'payable_amount', 'fee_amount'] as const" :key="field" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card v-for="field in ['amount', 'payable_amount', 'fee_amount'] as const" :key="field" class="min-w-0 rounded-sm border-border bg-background">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t(`admin.walletRecharges.detail.${field}`) }}</div>
-                <div class="mt-1 font-mono text-foreground">{{ money(item[field]) }}</div>
+                <div class="mt-1 text-right font-mono tabular-nums text-foreground">{{ money(item[field]) }}</div>
               </CardContent>
             </Card>
-            <Card v-if="hasPositiveAmount(item.refunded_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card v-if="hasPositiveAmount(item.refunded_amount)" class="min-w-0 rounded-sm border-border bg-background">
               <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.walletRecharges.detail.refunded_amount') }}</div>
-                <div class="mt-1 font-mono text-foreground">{{ money(item.refunded_amount) }}</div>
+                <div class="mx-label-dim">{{ t('admin.walletRecharges.detail.refunded_amount') }}</div>
+                <div class="mt-1 text-right font-mono tabular-nums text-foreground">{{ money(item.refunded_amount) }}</div>
               </CardContent>
             </Card>
           </div>
         </div>
-        <div class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="mb-3 text-sm font-semibold text-foreground">{{ t('admin.walletRecharges.detail.payments') }}</h3>
+        <div class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label mb-3">{{ t('admin.walletRecharges.detail.payments') }}</h3>
           <div v-if="payment" class="overflow-x-auto">
             <Table class="min-w-[760px]">
-              <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
+              <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 <TableRow>
-                  <TableHead v-for="field in ['paymentId', 'channel', 'status', 'feeRate', 'amount', 'createdAt']" :key="field" class="px-4 py-3">{{ t(`admin.payments.table.${field}`) }}</TableHead>
+                  <TableHead v-for="field in ['paymentId', 'channel', 'status', 'feeRate', 'amount', 'createdAt']" :key="field" class="px-4 py-3" :class="field === 'amount' ? 'text-right' : ''">{{ t(`admin.payments.table.${field}`) }}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody class="divide-y divide-border">
@@ -207,10 +229,10 @@ const submitManualRefund = async () => {
                     <div class="text-muted-foreground">{{ providerTypeLabel(payment.provider_type) }} / {{ paymentChannelTypeLabel(payment) }}</div>
                   </TableCell>
                   <TableCell class="px-4 py-3 text-xs">
-                    <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="paymentStatusClass(payment.status)">{{ paymentStatusLabel(t, payment.status) }}</span>
+                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(payment.status)">{{ paymentStatusLabel(t, payment.status) }}</span>
                   </TableCell>
                   <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
-                  <TableCell class="px-4 py-3 font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency || item.currency) }}</TableCell>
+                  <TableCell class="px-4 py-3 text-right font-mono tabular-nums text-foreground">{{ formatMoney(payment.amount, payment.currency || item.currency) }}</TableCell>
                   <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
                 </TableRow>
               </TableBody>
@@ -218,20 +240,20 @@ const submitManualRefund = async () => {
           </div>
           <div v-else class="text-xs text-muted-foreground">{{ t('admin.payments.empty') }}</div>
         </div>
-        <div v-if="showRefund" class="rounded-xl border border-border bg-muted/20 p-4">
-          <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.walletRecharges.detail.refund') }}</h3>
+        <div v-if="showRefund" class="rounded-sm border border-border bg-muted/20 p-4">
+          <h3 class="mx-label mb-3">{{ t('admin.walletRecharges.detail.refund') }}</h3>
           <div class="mb-3 text-xs text-muted-foreground">
-            {{ t('admin.walletRecharges.detail.refundableAmount') }}：{{ money(refundableAmount) }}
+            {{ t('admin.walletRecharges.detail.refundableAmount') }}：<span class="font-mono tabular-nums">{{ money(refundableAmount) }}</span>
           </div>
           <form class="space-y-3" @submit.prevent="submitManualRefund">
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
               <Label for="recharge-refund-amount" class="sr-only">{{ t('admin.walletRecharges.detail.refundAmountPlaceholder') }}</Label>
-              <Input id="recharge-refund-amount" v-model="amount" class="min-w-0" type="number" min="0.01" step="0.01" :max="refundableAmount" :placeholder="t('admin.walletRecharges.detail.refundAmountPlaceholder')" required :disabled="busy || !canRefund" @update:model-value="requestID = ''" />
+              <Input id="recharge-refund-amount" v-model="amount" class="min-w-0 text-right font-mono tabular-nums" type="number" min="0.01" step="0.01" :max="refundableAmount" :placeholder="t('admin.walletRecharges.detail.refundAmountPlaceholder')" required :disabled="busy || !canRefund" @update:model-value="requestID = ''" />
               <Label for="recharge-refund-remark" class="sr-only">{{ t('admin.walletRecharges.detail.manualRefundReasonPlaceholder') }}</Label>
               <Input id="recharge-refund-remark" v-model="remark" class="min-w-0" :placeholder="t('admin.walletRecharges.detail.manualRefundReasonPlaceholder')" maxlength="255" :disabled="busy || !canRefund" @update:model-value="requestID = ''" />
-              <Button type="submit" class="w-full md:w-auto" :disabled="busy || !canRefund">{{ t(busy ? 'admin.walletRecharges.detail.refunding' : 'admin.walletRecharges.detail.manualRefundSubmit') }}</Button>
+              <Button type="submit" class="mx-action w-full md:w-auto" :disabled="busy || !canRefund">{{ t(busy ? 'admin.walletRecharges.detail.refunding' : 'admin.walletRecharges.detail.manualRefundSubmit') }}</Button>
             </div>
-            <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2">
+            <label class="flex cursor-pointer items-start gap-2 rounded-sm border border-border bg-background px-3 py-2">
               <Checkbox v-model="paymentFeeRefunded" class="mt-0.5" :disabled="busy || !canRefund" @update:model-value="requestID = ''" />
               <span class="space-y-0.5">
                 <span class="block text-sm font-medium text-foreground">{{ t('admin.walletRecharges.detail.paymentFeeRefunded') }}</span>
@@ -239,22 +261,22 @@ const submitManualRefund = async () => {
               </span>
             </label>
           </form>
-          <div v-if="refundError" role="alert" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ refundError }}</div>
-          <div v-if="refundSuccess" role="status" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{{ refundSuccess }}</div>
+          <div v-if="refundError" role="alert" class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ refundError }}</div>
+          <div v-if="refundSuccess" role="status" class="mt-3 rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">{{ refundSuccess }}</div>
         </div>
-        <div v-if="canConfirm" class="rounded-xl border border-warning/40 bg-warning/5 p-4">
-          <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
+        <div v-if="canConfirm" class="rounded-sm border border-warning/40 bg-warning/5 p-4">
+          <h3 class="mx-label mb-2">{{ t('admin.orders.manualConfirmTitle') }}</h3>
           <p class="mb-3 text-xs text-muted-foreground">{{ t('admin.walletRecharges.detail.confirmHint') }}</p>
           <div class="mb-3">
             <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
             <div v-if="payment" class="space-y-2" role="radiogroup">
-              <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-xs" :class="confirmPaymentID === payment.id ? 'border-primary bg-primary/5' : 'border-border'">
+              <label class="flex cursor-pointer items-start gap-3 rounded-sm border p-3 text-xs" :class="confirmPaymentID === payment.id ? 'border-primary bg-primary/5' : 'border-border'">
                 <input v-model="confirmPaymentID" type="radio" name="recharge-confirm-payment" class="mt-0.5" :value="payment.id" :disabled="busy || confirming" />
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="font-mono text-foreground">#{{ payment.id }}</span>
                     <span class="text-foreground">{{ item.channel_name || '-' }}</span>
-                    <span class="inline-flex rounded-full border px-2 py-0.5" :class="paymentStatusClass(payment.status)">{{ paymentStatusLabel(t, payment.status) }}</span>
+                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(payment.status)">{{ paymentStatusLabel(t, payment.status) }}</span>
                     <span class="font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency || item.currency) }}</span>
                   </div>
                 </div>
@@ -267,11 +289,26 @@ const submitManualRefund = async () => {
             <Input id="recharge-confirm-provider-ref" v-model="confirmProviderRef" class="min-w-0" maxlength="255" :placeholder="t('admin.orders.manualConfirmProviderRefPlaceholder')" :disabled="busy || confirming" />
             <Label for="recharge-confirm-remark" class="sr-only">{{ t('admin.orders.manualConfirmRemarkPlaceholder') }}</Label>
             <Input id="recharge-confirm-remark" v-model="confirmRemark" class="min-w-0" maxlength="500" :placeholder="t('admin.orders.manualConfirmRemarkPlaceholder')" :disabled="busy || confirming" />
-            <Button type="submit" class="w-full md:w-auto" :disabled="busy || confirming || !confirmPaymentID">{{ t(busy ? 'admin.orders.manualConfirmSubmitting' : 'admin.orders.manualConfirmSubmit') }}</Button>
+            <Button type="submit" class="mx-action w-full md:w-auto" :disabled="busy || confirming || !confirmPaymentID">{{ t(busy ? 'admin.orders.manualConfirmSubmitting' : 'admin.orders.manualConfirmSubmit') }}</Button>
           </form>
-          <div v-if="confirmError" role="alert" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ confirmError }}</div>
+          <div v-if="confirmError" role="alert" class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ confirmError }}</div>
         </div>
       </div>
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

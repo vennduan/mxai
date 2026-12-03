@@ -110,10 +110,10 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_WITHDRAW_STATUS_PENDING) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_WITHDRAW_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  if (status === RESELLER_WITHDRAW_STATUS_PAID) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (status === RESELLER_WITHDRAW_STATUS_PENDING) return 'border-warning/30 bg-warning/10 text-warning'
+  if (status === RESELLER_WITHDRAW_STATUS_REJECTED) return 'border-destructive/30 bg-destructive/10 text-destructive'
+  if (status === RESELLER_WITHDRAW_STATUS_PAID) return 'border-success/30 bg-success/10 text-success'
+  return 'border-border bg-muted/40 text-muted-foreground'
 }
 
 const processorName = (item: AdminResellerWithdraw) => {
@@ -178,24 +178,27 @@ onMounted(() => {
 <template>
   <ComplianceGuardWrapper>
     <div class="space-y-6">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 class="text-2xl font-semibold">{{ t('admin.resellerWithdraws.title') }}</h1>
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="space-y-1.5">
+          <div class="mx-label">{{ t('admin.navItems.resellerWithdraws') }}</div>
+          <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerWithdraws.title') }}</h1>
+        </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div class="mx-panel p-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div class="w-full md:w-56">
-            <Input v-model="filters.keyword" :placeholder="t('admin.resellerWithdraws.filters.keyword')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.keyword" :placeholder="t('admin.resellerWithdraws.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerWithdraws.filters.resellerId')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerWithdraws.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-32">
-            <Input v-model="filters.userId" :placeholder="t('admin.resellerWithdraws.filters.userId')" @update:modelValue="debouncedSearch" />
+            <Input v-model="filters.userId" :placeholder="t('admin.resellerWithdraws.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">
-              <SelectTrigger class="h-9 w-full">
+              <SelectTrigger class="rounded-none h-9 w-full">
                 <SelectValue :placeholder="t('admin.resellerWithdraws.filters.statusAll')" />
               </SelectTrigger>
               <SelectContent>
@@ -208,23 +211,23 @@ onMounted(() => {
           </div>
           <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
             <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerWithdraws.filters.createdRange') }}</span>
-            <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
             <span class="hidden text-muted-foreground md:inline">-</span>
-            <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           </div>
           <div class="hidden flex-1 sm:block"></div>
-          <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+          <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card overflow-x-auto">
+      <div class="mx-panel overflow-x-auto">
         <Table class="min-w-[1120px]">
-          <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+          <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             <TableRow>
               <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.id') }}</TableHead>
               <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerWithdraws.table.reseller') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.amount') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.currency') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerWithdraws.table.amount') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.resellerWithdraws.table.currency') }}</TableHead>
               <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.resellerWithdraws.table.channel') }}</TableHead>
               <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerWithdraws.table.account') }}</TableHead>
               <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.resellerWithdraws.table.status') }}</TableHead>
@@ -241,7 +244,9 @@ onMounted(() => {
               </TableCell>
             </TableRow>
             <TableRow v-else-if="rows.length === 0">
-              <TableCell colspan="11" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.resellerWithdraws.empty') }}</TableCell>
+              <TableCell colspan="11" class="px-6 py-10 text-center">
+                <span class="mx-label-dim">{{ t('admin.resellerWithdraws.empty') }}</span>
+              </TableCell>
             </TableRow>
             <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
               <TableCell class="px-6 py-4">
@@ -264,12 +269,12 @@ onMounted(() => {
                   <span class="ml-1 font-mono text-muted-foreground">/ R#{{ item.reseller_id }}</span>
                 </div>
               </TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.amount || '0.00' }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ item.currency || '-' }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums text-foreground">{{ item.amount || '0.00' }}</TableCell>
+              <TableCell class="px-6 py-4 text-right font-mono text-xs tabular-nums text-muted-foreground">{{ item.currency || '-' }}</TableCell>
               <TableCell class="min-w-[100px] px-6 py-4 text-xs text-foreground break-words">{{ item.channel || '-' }}</TableCell>
               <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground break-all">{{ item.account || '-' }}</TableCell>
               <TableCell class="min-w-[100px] px-6 py-4 text-xs">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.status)">
                   {{ statusLabel(item.status) }}
                 </span>
               </TableCell>
@@ -284,6 +289,7 @@ onMounted(() => {
                   <Button
                     size="sm"
                     variant="outline"
+                    class="rounded-none"
                     :disabled="operating || item.status !== RESELLER_WITHDRAW_STATUS_PENDING"
                     @click="openRejectDialog(item)"
                   >
@@ -291,6 +297,7 @@ onMounted(() => {
                   </Button>
                   <Button
                     size="sm"
+                    class="mx-action"
                     :disabled="operating || item.status !== RESELLER_WITHDRAW_STATUS_PENDING"
                     @click="payWithdraw(item)"
                   >
@@ -315,18 +322,20 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showRejectDialog">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.resellerWithdraws.actions.reject') }} #{{ selectedWithdraw?.id || '-' }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
+            {{ t('admin.resellerWithdraws.actions.reject') }} #{{ selectedWithdraw?.id || '-' }}
+          </DialogTitle>
         </DialogHeader>
         <div class="space-y-4">
           <div class="grid gap-2">
-            <Label>{{ t('admin.resellerWithdraws.actions.rejectReasonPrompt') }}</Label>
-            <Textarea v-model="rejectForm.reason" rows="4" />
+            <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerWithdraws.actions.rejectReasonPrompt') }}</Label>
+            <Textarea v-model="rejectForm.reason" rows="4" class="rounded-none" />
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" @click="showRejectDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button variant="destructive" :disabled="operating" @click="rejectWithdraw">
+            <Button variant="outline" class="rounded-none" @click="showRejectDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="destructive" class="rounded-none" :disabled="operating" @click="rejectWithdraw">
               {{ t('admin.resellerWithdraws.actions.reject') }}
             </Button>
           </div>
@@ -335,3 +344,19 @@ onMounted(() => {
     </Dialog>
   </ComplianceGuardWrapper>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminUser, AdminMemberLevel } from '@/api/types'
 import IdCell from '@/components/IdCell.vue'
-import { userStatusClass, userStatusLabel } from '@/utils/status'
+import { userStatusLabel } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -258,7 +258,12 @@ const handleSubmit = async () => {
   }
 }
 
-const statusClass = (status: string) => userStatusClass(status)
+// MXAI 状态徽章配色：判定逻辑沿用 utils/status.ts，仅替换视觉语义色
+const statusClass = (status: string) => {
+  if (status === 'active') return 'border-success/30 bg-success/10 text-success'
+  if (status === 'disabled') return 'border-destructive/30 bg-destructive/10 text-destructive'
+  return 'border-border bg-muted/40 text-muted-foreground'
+}
 const statusLabel = (status: string) => userStatusLabel(t, status)
 
 const formatLocale = (raw?: string) => {
@@ -280,11 +285,14 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.users.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.userList') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.users.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-32">
           <Input v-model="filters.userId" :placeholder="t('admin.users.filterUserId')" @update:modelValue="debouncedSearch" />
@@ -342,15 +350,15 @@ onMounted(() => {
         </div>
         <div class="hidden flex-1 sm:block"></div>
         <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
-          <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+          <Button size="sm" variant="outline" class="w-full sm:w-auto rounded-none" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
+          <Button size="sm" class="mx-action w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1020px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">
               <Checkbox :model-value="allSelected" @update:model-value="toggleSelectAll" />
@@ -361,7 +369,7 @@ onMounted(() => {
             <TableHead class="px-6 py-3">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.users.table.locale') }}</TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-6 py-3 text-right"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
               <button
@@ -417,7 +425,9 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="users.length === 0">
-            <TableCell colspan="12" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.users.empty') }}</TableCell>
+            <TableCell colspan="12" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.users.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="user in users" :key="user.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -429,22 +439,22 @@ onMounted(() => {
             <TableCell class="min-w-[140px] px-6 py-4 text-foreground break-all">{{ user.email }}</TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-muted-foreground break-words">{{ user.display_name || '-' }}</TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(user.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(user.status)">
                 {{ statusLabel(user.status) }}
               </span>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatLocale(user.locale) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs font-mono text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right text-xs font-mono tabular-nums text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words">{{ getMemberLevelLabel(user) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.last_login_at) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px]" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button as-child size="sm" variant="outline">
+                <Button as-child size="sm" variant="outline" class="rounded-none">
                   <router-link :to="userDetailLink(user.id)">{{ t('admin.users.actions.detail') }}</router-link>
                 </Button>
-                <Button size="sm" variant="outline" @click="openEditModal(user)">
+                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(user)">
                   {{ t('admin.users.actions.edit') }}
                 </Button>
               </div>
@@ -467,7 +477,7 @@ onMounted(() => {
             <Button
               size="sm"
               variant="outline"
-              class="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+              class="rounded-none border-success/40 text-success hover:bg-success/10"
               @click="batchUpdateStatus('active')"
             >
               {{ t('admin.users.batch.enable') }}
@@ -475,7 +485,7 @@ onMounted(() => {
             <Button
               size="sm"
               variant="outline"
-              class="border-destructive/40 text-destructive hover:bg-destructive/10"
+              class="rounded-none border-destructive/40 text-destructive hover:bg-destructive/10"
               @click="batchUpdateStatus('disabled')"
             >
               {{ t('admin.users.batch.disable') }}
@@ -486,29 +496,29 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{{ t('admin.users.modal.editTitle') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.users.modal.editTitle') }}</DialogTitle>
         </DialogHeader>
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div class="grid grid-cols-1 gap-4">
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.email') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.email') }}</label>
               <Input v-model="form.email" :placeholder="t('admin.users.form.emailPlaceholder')" />
               <p v-if="formErrors.email" class="text-xs text-destructive mt-1">{{ formErrors.email }}</p>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.nickname') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.nickname') }}</label>
               <Input v-model="form.nickname" :placeholder="t('admin.users.form.nicknamePlaceholder')" maxlength="32" />
               <p v-if="formErrors.nickname" class="text-xs text-destructive mt-1">{{ formErrors.nickname }}</p>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.password') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.password') }}</label>
               <Input v-model="form.password" type="password" :placeholder="t('admin.users.form.passwordPlaceholder')" />
               <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.users.form.passwordTip') }}</p>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.locale') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.locale') }}</label>
               <Select v-model="form.locale">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.common.lang.zhCN')" />
@@ -521,7 +531,7 @@ onMounted(() => {
               </Select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.emailVerifiedStatus') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.emailVerifiedStatus') }}</label>
               <Select v-model="form.email_verified">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.users.emailVerification.verified')" />
@@ -533,7 +543,7 @@ onMounted(() => {
               </Select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.status') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.status') }}</label>
               <Select v-model="form.status">
                 <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.users.status.active')" />
@@ -545,21 +555,37 @@ onMounted(() => {
               </Select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.adminNote') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('admin.users.form.adminNote') }}</label>
               <Textarea v-model="form.admin_note" :placeholder="t('admin.users.form.adminNotePlaceholder')" rows="3" />
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             {{ error }}
           </div>
 
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button class="w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
+            <Button class="w-full sm:w-auto rounded-none" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
           </div>
         </form>
       </DialogScrollContent>
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

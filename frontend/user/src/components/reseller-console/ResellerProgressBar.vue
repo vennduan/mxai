@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-2">
-    <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+    <div class="flex h-2 w-full overflow-hidden bg-muted">
       <div
         v-for="(seg, i) in normalizedSegments"
         :key="i"
@@ -8,11 +8,11 @@
         :style="{ width: `${seg.pct}%`, background: seg.color }"
       ></div>
     </div>
-    <ul v-if="showLegend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+    <ul v-if="showLegend" class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px]">
       <li v-for="(seg, i) in normalizedSegments" :key="i" class="flex items-center gap-1.5">
-        <span class="h-2 w-2 rounded-sm" :style="{ background: seg.color }"></span>
+        <span class="h-2 w-2" :style="{ background: seg.color }"></span>
         <span class="text-muted-foreground">{{ seg.label }}</span>
-        <span class="font-mono text-foreground">{{ seg.display ?? seg.value }}</span>
+        <span class="text-foreground tabular-nums">{{ seg.display ?? seg.value }}</span>
       </li>
     </ul>
   </div>

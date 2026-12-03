@@ -48,7 +48,7 @@
       <!-- 桌面表 -->
       <ResellerDataTable class="hidden lg:block">
         <TableHeader>
-          <TableRow class="bg-muted/50">
+          <TableRow>
             <TableHead class="px-4">{{ t('personalCenter.reseller.ledgerTable.type') }}</TableHead>
             <TableHead class="px-4 text-right">{{ t('personalCenter.reseller.ledgerTable.amount') }}</TableHead>
             <TableHead class="px-4">{{ t('personalCenter.reseller.ledgerTable.status') }}</TableHead>
@@ -58,7 +58,7 @@
         </TableHeader>
         <TableBody>
           <TableRow v-for="item in ledgerEntries" :key="item.id">
-            <TableCell class="px-4 py-3 text-xs text-foreground">
+            <TableCell class="px-4 py-3 text-sm text-foreground">
               <span class="inline-flex items-center gap-2">
                 <component :is="typeIcon(item.type)" class="h-4 w-4 text-muted-foreground" />
                 {{ ledgerTypeLabel(item.type) }}
@@ -66,8 +66,8 @@
             </TableCell>
             <TableCell class="px-4 py-3 text-right font-mono text-xs font-semibold" :class="amountClass(item)">{{ amountDisplay(item) }}</TableCell>
             <TableCell class="px-4 py-3"><ResellerStatusBadge :label="ledgerStatusLabel(item.status)" :tone="ledgerTone(item.status)" /></TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(item.available_at) }}</TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatResellerConsoleDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(item.available_at) }}</TableCell>
+            <TableCell class="px-4 py-3 font-mono text-[11px] text-muted-foreground tabular-nums">{{ formatResellerConsoleDate(item.created_at) }}</TableCell>
           </TableRow>
         </TableBody>
       </ResellerDataTable>
@@ -101,7 +101,7 @@
         <Button variant="outline" size="sm" :disabled="ledgerPagination.page <= 1" @click="goPage(ledgerPagination.page - 1)">
           {{ t('orders.prevPage') }}
         </Button>
-        <span class="rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground">
+        <span class="border border-border bg-card px-4 py-1.5 font-mono text-xs text-muted-foreground tabular-nums">
           {{ t('orders.pageInfo', { page: ledgerPagination.page, total: ledgerPagination.total_page }) }}
         </span>
         <Button variant="outline" size="sm" :disabled="ledgerPagination.page >= ledgerPagination.total_page" @click="goPage(ledgerPagination.page + 1)">

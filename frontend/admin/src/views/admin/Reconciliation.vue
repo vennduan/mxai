@@ -218,28 +218,28 @@ const handleResolve = async () => {
 const statusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending':
-      return 'text-yellow-700 border-yellow-200 bg-yellow-50'
+      return 'border-warning/30 bg-warning/10 text-warning'
     case 'running':
-      return 'text-blue-700 border-blue-200 bg-blue-50'
+      return 'border-info/30 bg-info/10 text-info'
     case 'completed':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'border-success/30 bg-success/10 text-success'
     case 'failed':
-      return 'text-red-700 border-red-200 bg-red-50'
+      return 'border-destructive/30 bg-destructive/10 text-destructive'
     default:
-      return 'text-muted-foreground border-border bg-muted/30'
+      return 'border-border bg-muted/40 text-muted-foreground'
   }
 }
 
 const mismatchBadgeClass = (type: string) => {
   switch (type) {
     case 'status':
-      return 'text-orange-700 border-orange-200 bg-orange-50'
+      return 'border-warning/30 bg-warning/10 text-warning'
     case 'amount':
-      return 'text-purple-700 border-purple-200 bg-purple-50'
+      return 'border-info/30 bg-info/10 text-info'
     case 'both':
-      return 'text-red-700 border-red-200 bg-red-50'
+      return 'border-destructive/30 bg-destructive/10 text-destructive'
     default:
-      return 'text-muted-foreground border-border bg-muted/30'
+      return 'border-border bg-muted/40 text-muted-foreground'
   }
 }
 
@@ -259,17 +259,22 @@ onMounted(() => {
 <template>
   <ComplianceGuardWrapper>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('reconciliation.title') }}</h1>
-      <Button size="sm" class="w-full sm:w-auto" @click="openNewJob">{{ t('reconciliation.newJob') }}</Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.reconciliation') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('reconciliation.title') }}</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button size="sm" class="mx-action w-full sm:w-auto" @click="openNewJob">{{ t('reconciliation.newJob') }}</Button>
+      </div>
     </div>
 
     <!-- Filters -->
-    <div class="flex flex-wrap items-end gap-3">
+    <div class="mx-panel flex flex-wrap items-end gap-3 p-4">
       <div class="w-full sm:w-auto">
-        <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.status') }}</label>
+        <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.columns.status') }}</label>
         <Select v-model="filters.status">
-          <SelectTrigger class="h-9 w-full md:w-40">
+          <SelectTrigger class="h-9 w-full rounded-none md:w-40">
             <SelectValue :placeholder="t('reconciliation.filters.allStatus')" />
           </SelectTrigger>
           <SelectContent>
@@ -280,9 +285,9 @@ onMounted(() => {
         </Select>
       </div>
       <div class="w-full sm:w-auto">
-        <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.type') }}</label>
+        <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.columns.type') }}</label>
         <Select v-model="filters.type">
-          <SelectTrigger class="h-9 w-full md:w-40">
+          <SelectTrigger class="h-9 w-full rounded-none md:w-40">
             <SelectValue :placeholder="t('reconciliation.filters.allTypes')" />
           </SelectTrigger>
           <SelectContent>
@@ -293,9 +298,9 @@ onMounted(() => {
         </Select>
       </div>
       <div class="w-full sm:w-auto">
-        <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.filters.connectionId') }}</label>
+        <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.filters.connectionId') }}</label>
         <Select v-model="filters.connection_id">
-          <SelectTrigger class="h-9 w-full md:w-48">
+          <SelectTrigger class="h-9 w-full rounded-none md:w-48">
             <SelectValue :placeholder="t('reconciliation.filters.allConnections')" />
           </SelectTrigger>
           <SelectContent>
@@ -306,22 +311,22 @@ onMounted(() => {
           </SelectContent>
         </Select>
       </div>
-      <Button size="sm" class="h-9 w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+      <Button size="sm" variant="outline" class="h-9 w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
     </div>
 
     <!-- Table -->
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[960px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="min-w-[80px] px-6 py-3">{{ t('reconciliation.columns.id') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('reconciliation.columns.connection') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('reconciliation.columns.type') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('reconciliation.columns.status') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('reconciliation.columns.timeRange') }}</TableHead>
-            <TableHead class="min-w-[80px] px-6 py-3">{{ t('reconciliation.columns.total') }}</TableHead>
-            <TableHead class="min-w-[80px] px-6 py-3">{{ t('reconciliation.columns.matched') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('reconciliation.columns.mismatched') }}</TableHead>
+            <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('reconciliation.columns.total') }}</TableHead>
+            <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('reconciliation.columns.matched') }}</TableHead>
+            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('reconciliation.columns.mismatched') }}</TableHead>
             <TableHead class="min-w-[80px] px-6 py-3">{{ t('reconciliation.columns.createdAt') }}</TableHead>
             <TableHead class="min-w-[80px] px-6 py-3 text-right">{{ t('reconciliation.columns.actions') }}</TableHead>
           </TableRow>
@@ -333,7 +338,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="jobs.length === 0">
-            <TableCell colspan="10" class="px-6 py-8 text-center text-muted-foreground">{{ t('reconciliation.empty') }}</TableCell>
+            <TableCell colspan="10" class="px-6 py-10 text-center"><span class="mx-label-dim">{{ t('reconciliation.empty') }}</span></TableCell>
           </TableRow>
           <TableRow
             v-for="job in jobs"
@@ -348,11 +353,11 @@ onMounted(() => {
               {{ (job.connection as any)?.name || job.connection_id || '-' }}
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
-              <span class="text-xs">{{ t('reconciliation.type.' + job.type) }}</span>
+              <span class="font-mono text-xs text-muted-foreground">{{ t('reconciliation.type.' + job.type) }}</span>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
+                class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                 :class="statusBadgeClass(job.status)"
               >
                 {{ t('reconciliation.status.' + job.status) }}
@@ -361,16 +366,16 @@ onMounted(() => {
             <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground break-words">
               {{ formatTime(job.time_range_start) }} ~ {{ formatTime(job.time_range_end) }}
             </TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">{{ job.total_count }}</TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-emerald-600">{{ job.matched_count }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs" :class="(job.mismatched_count as number) > 0 ? 'text-red-600 font-semibold' : 'text-muted-foreground'">
+            <TableCell class="min-w-[80px] px-6 py-4 text-right font-mono text-xs tabular-nums text-muted-foreground">{{ job.total_count }}</TableCell>
+            <TableCell class="min-w-[80px] px-6 py-4 text-right font-mono text-xs tabular-nums text-success">{{ job.matched_count }}</TableCell>
+            <TableCell class="min-w-[90px] px-6 py-4 text-right font-mono text-xs tabular-nums" :class="(job.mismatched_count as number) > 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'">
               {{ job.mismatched_count }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">
               {{ formatTime(job.created_at) }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-right" @click.stop>
-              <Button size="sm" variant="outline" @click="openDetail(job)">
+              <Button size="sm" variant="outline" class="rounded-none" @click="openDetail(job)">
                 {{ t('reconciliation.detail.title') }}
               </Button>
             </TableCell>
@@ -392,15 +397,15 @@ onMounted(() => {
 
     <!-- New Job Dialog -->
     <Dialog v-model:open="showNewJob">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ t('reconciliation.newJob') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('reconciliation.newJob') }}</DialogTitle>
         </DialogHeader>
         <div class="space-y-4 pt-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.form.connectionId') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.connectionId') }}</label>
             <Select v-model="newJobForm.connection_id">
-              <SelectTrigger class="h-9">
+              <SelectTrigger class="h-9 rounded-none">
                 <SelectValue :placeholder="t('reconciliation.form.selectConnection')" />
               </SelectTrigger>
               <SelectContent>
@@ -411,9 +416,9 @@ onMounted(() => {
             </Select>
           </div>
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.form.type') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.type') }}</label>
             <Select v-model="newJobForm.type">
-              <SelectTrigger class="h-9">
+              <SelectTrigger class="h-9 rounded-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -424,16 +429,16 @@ onMounted(() => {
             </Select>
           </div>
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.form.timeRangeStart') }}</label>
-            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeStart') }}</label>
+            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9 rounded-none" />
           </div>
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.form.timeRangeEnd') }}</label>
-            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeEnd') }}</label>
+            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9 rounded-none" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>
-            <Button class="w-full sm:w-auto" :disabled="submitting || !newJobForm.connection_id || !newJobForm.time_range_start || !newJobForm.time_range_end" @click="handleNewJob">
+            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action w-full sm:w-auto" :disabled="submitting || !newJobForm.connection_id || !newJobForm.time_range_start || !newJobForm.time_range_end" @click="handleNewJob">
               {{ t('reconciliation.form.submit') }}
             </Button>
           </div>
@@ -443,72 +448,72 @@ onMounted(() => {
 
     <!-- Detail Dialog -->
     <Dialog v-model:open="showDetail" @update:open="(value: boolean) => { if (!value) closeDetail() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ t('reconciliation.detail.title') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('reconciliation.detail.title') }}</DialogTitle>
         </DialogHeader>
 
         <div v-if="detailJob" class="space-y-4">
           <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.id') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.id') }}</label>
               <div class="text-sm">{{ detailJob.id }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.connection') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.connection') }}</label>
               <div class="text-sm">{{ (detailJob.connection as any)?.name || detailJob.connection_id || '-' }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.type') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.type') }}</label>
               <div class="text-sm">{{ t('reconciliation.type.' + detailJob.type) }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.status') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.status') }}</label>
               <div>
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusBadgeClass(detailJob.status)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusBadgeClass(detailJob.status)">
                   {{ t('reconciliation.status.' + detailJob.status) }}
                 </span>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.total') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.total') }}</label>
               <div class="text-sm">{{ detailJob.total_count }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.matched') }} / {{ t('reconciliation.columns.mismatched') }}</label>
-              <div class="text-sm">
-                <span class="text-emerald-600">{{ detailJob.matched_count }}</span>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.matched') }} / {{ t('reconciliation.columns.mismatched') }}</label>
+              <div class="font-mono text-sm tabular-nums">
+                <span class="text-success">{{ detailJob.matched_count }}</span>
                 /
-                <span :class="(detailJob.mismatched_count as number) > 0 ? 'text-red-600 font-semibold' : ''">{{ detailJob.mismatched_count }}</span>
+                <span :class="(detailJob.mismatched_count as number) > 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'">{{ detailJob.mismatched_count }}</span>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.timeRange') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.timeRange') }}</label>
               <div class="text-xs">{{ formatTime(detailJob.time_range_start) }} ~ {{ formatTime(detailJob.time_range_end) }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.startedAt') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.startedAt') }}</label>
               <div class="text-sm">{{ formatTime(detailJob.started_at as string) }}</div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.finishedAt') }}</label>
+              <label class="mx-label-dim mb-1 block">{{ t('reconciliation.columns.finishedAt') }}</label>
               <div class="text-sm">{{ formatTime(detailJob.finished_at as string) }}</div>
             </div>
           </div>
 
           <div v-if="detailJob.result_json" class="mt-4">
-            <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.detail.resultJson') }}</label>
-            <div class="rounded-md border border-border bg-muted/30 p-3 text-sm font-mono whitespace-pre-wrap break-all">
+            <label class="mx-label-dim mb-1 block">{{ t('reconciliation.detail.resultJson') }}</label>
+            <div class="rounded-sm border border-border bg-muted/30 p-3 text-sm font-mono whitespace-pre-wrap break-all">
               {{ detailJob.result_json }}
             </div>
           </div>
 
           <!-- Mismatch Items Table -->
           <div v-if="detailItems.length > 0" class="mt-6">
-            <h3 class="mb-3 text-sm font-semibold">{{ t('reconciliation.items.title') }} ({{ detailItemsTotal }})</h3>
-            <div class="rounded-lg border border-border overflow-x-auto">
+            <h3 class="mx-label mb-3">{{ t('reconciliation.items.title') }} ({{ detailItemsTotal }})</h3>
+            <div class="rounded-sm border border-border overflow-x-auto">
               <Table class="min-w-[840px]">
-                <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+                <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                   <TableRow>
                     <TableHead class="min-w-[80px] px-4 py-2">{{ t('reconciliation.items.localOrderNo') }}</TableHead>
                     <TableHead class="min-w-[160px] px-4 py-2">{{ t('reconciliation.items.upstreamOrderNo') }}</TableHead>
@@ -527,7 +532,7 @@ onMounted(() => {
                     <TableCell class="min-w-[80px] px-4 py-3 text-xs break-words">{{ item.upstream_status || '-' }}</TableCell>
                     <TableCell class="min-w-[80px] px-4 py-3">
                       <span
-                        class="inline-flex rounded-full border px-2 py-0.5 text-xs"
+                        class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                         :class="mismatchBadgeClass(item.mismatch_type as string)"
                       >
                         {{ t('reconciliation.mismatchType.' + item.mismatch_type) }}
@@ -535,8 +540,8 @@ onMounted(() => {
                     </TableCell>
                     <TableCell class="min-w-[90px] px-4 py-3">
                       <span
-                        class="inline-flex rounded-full border px-2 py-0.5 text-xs"
-                        :class="item.resolved ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-yellow-700 border-yellow-200 bg-yellow-50'"
+                        class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                        :class="item.resolved ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning'"
                       >
                         {{ item.resolved ? t('reconciliation.items.resolved') : t('reconciliation.items.unresolved') }}
                       </span>
@@ -546,6 +551,7 @@ onMounted(() => {
                         v-if="!item.resolved"
                         size="sm"
                         variant="outline"
+                        class="rounded-none"
                         @click="openResolve(item)"
                       >
                         {{ t('reconciliation.items.resolve') }}
@@ -556,11 +562,11 @@ onMounted(() => {
                 </TableBody>
               </Table>
               <div v-if="detailItemsTotal > 20" class="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-                <Button variant="outline" size="sm" class="h-7" :disabled="detailItemsPage <= 1" @click="loadDetailItems(detailItemsPage - 1)">
+                <Button variant="outline" size="sm" class="h-7 rounded-none" :disabled="detailItemsPage <= 1" @click="loadDetailItems(detailItemsPage - 1)">
                   {{ t('admin.common.prevPage') }}
                 </Button>
-                <span class="text-xs text-muted-foreground">{{ detailItemsPage }}</span>
-                <Button variant="outline" size="sm" class="h-7" :disabled="detailItemsPage * 20 >= detailItemsTotal" @click="loadDetailItems(detailItemsPage + 1)">
+                <span class="font-mono text-xs tabular-nums text-muted-foreground">{{ detailItemsPage }}</span>
+                <Button variant="outline" size="sm" class="h-7 rounded-none" :disabled="detailItemsPage * 20 >= detailItemsTotal" @click="loadDetailItems(detailItemsPage + 1)">
                   {{ t('admin.common.nextPage') }}
                 </Button>
               </div>
@@ -568,7 +574,7 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col-reverse border-t border-border pt-4 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
@@ -576,18 +582,18 @@ onMounted(() => {
 
     <!-- Resolve Dialog -->
     <Dialog v-model:open="showResolve">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ t('reconciliation.items.resolve') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('reconciliation.items.resolve') }}</DialogTitle>
         </DialogHeader>
         <div class="space-y-4 pt-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.items.remark') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.items.remark') }}</label>
             <Textarea v-model="resolveRemark" :placeholder="t('reconciliation.items.remarkPlaceholder')" rows="3" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full sm:w-auto" @click="showResolve = false">{{ t('admin.common.cancel') }}</Button>
-            <Button class="w-full sm:w-auto" :disabled="resolving" @click="handleResolve">{{ t('reconciliation.items.resolve') }}</Button>
+            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showResolve = false">{{ t('admin.common.cancel') }}</Button>
+            <Button class="mx-action w-full sm:w-auto" :disabled="resolving" @click="handleResolve">{{ t('reconciliation.items.resolve') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
@@ -595,3 +601,19 @@ onMounted(() => {
   </div>
   </ComplianceGuardWrapper>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

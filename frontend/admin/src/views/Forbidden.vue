@@ -39,15 +39,15 @@ const handleBack = () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-10">
-    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+  <div class="mx-auto max-w-2xl mx-panel mx-corner p-6 text-center sm:p-10">
+    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 text-destructive">
       <ShieldAlert class="h-7 w-7" />
     </div>
-    <h1 class="text-2xl font-semibold tracking-tight">{{ content.title }}</h1>
+    <h1 class="text-2xl font-bold tracking-tight">{{ content.title }}</h1>
     <p class="mt-3 text-sm text-muted-foreground">{{ content.desc }}</p>
     <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
-      <Button class="w-full sm:w-auto" variant="outline" @click="handleBack">{{ content.goBack }}</Button>
-      <Button class="w-full sm:w-auto" @click="router.push('/')">{{ content.backHome }}</Button>
+      <Button class="mx-action-ghost w-full sm:w-auto" variant="outline" @click="handleBack">{{ content.goBack }}</Button>
+      <Button class="mx-action w-full sm:w-auto" @click="router.push('/')">{{ content.backHome }}</Button>
     </div>
   </div>
 </template>

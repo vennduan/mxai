@@ -22,11 +22,8 @@ import {
   managedOAuthProvider,
 } from '@/utils/oauthIdentity'
 import {
-  orderStatusClass as orderStatusClassMap,
   orderStatusLabel as orderStatusLabelMap,
-  paymentStatusClass as paymentStatusClassMap,
   paymentStatusLabel as paymentStatusLabelMap,
-  userStatusClass,
   userStatusLabel,
 } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
@@ -295,21 +292,58 @@ const paymentDetailLink = (paymentId: number) => `/payments?payment_id=${payment
 const orderListLink = computed(() => `/orders?user_id=${userId.value}`)
 const paymentListLink = computed(() => `/payments?user_id=${userId.value}`)
 
-const statusClass = (status?: string) => userStatusClass(status)
+// MXAI 状态徽章配色：判定逻辑沿用 utils/status.ts，仅替换视觉语义色
+const statusClass = (status?: string) => {
+  if (status === 'active') return 'border-success/30 bg-success/10 text-success'
+  if (status === 'disabled') return 'border-destructive/30 bg-destructive/10 text-destructive'
+  return 'border-border bg-muted/40 text-muted-foreground'
+}
 const statusLabel = (status?: string) => userStatusLabel(t, status)
-const orderStatusClass = (status?: string) => orderStatusClassMap(status)
+const orderStatusClass = (status?: string) => {
+  switch (status) {
+    case 'pending_payment':
+      return 'border-warning/30 bg-warning/10 text-warning'
+    case 'paid':
+      return 'border-success/30 bg-success/10 text-success'
+    case 'partially_delivered':
+    case 'partially_refunded':
+      return 'border-warning/30 bg-warning/10 text-warning'
+    case 'delivered':
+    case 'completed':
+      return 'border-success/30 bg-success/10 text-success'
+    case 'canceled':
+      return 'border-border bg-muted/40 text-muted-foreground'
+    case 'refunded':
+      return 'border-info/30 bg-info/10 text-info'
+    default:
+      return 'border-border bg-muted/40 text-muted-foreground'
+  }
+}
 const orderStatusLabel = (status?: string) => orderStatusLabelMap(t, status)
-const paymentStatusClass = (status?: string) => paymentStatusClassMap(status)
+const paymentStatusClass = (status?: string) => {
+  switch (status) {
+    case 'success':
+      return 'border-success/30 bg-success/10 text-success'
+    case 'pending':
+      return 'border-warning/30 bg-warning/10 text-warning'
+    case 'failed':
+      return 'border-destructive/30 bg-destructive/10 text-destructive'
+    case 'expired':
+      return 'border-border bg-muted/40 text-muted-foreground'
+    default:
+      return 'border-border bg-muted/40 text-muted-foreground'
+  }
+}
 const paymentStatusLabel = (status?: string) => paymentStatusLabelMap(t, status)
 const emailVerified = computed(() => Boolean(user.value?.email_verified_at))
-const emailVerificationClass = computed(() => emailVerified.value ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')
+const emailVerificationClass = computed(() => emailVerified.value ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning')
 const emailVerificationIcon = computed(() => emailVerified.value ? BadgeCheck : BadgeAlert)
 const emailVerificationLabel = computed(() => emailVerified.value ? t('admin.userDetail.emailVerification.verified') : t('admin.userDetail.emailVerification.unverified'))
 
 const walletDirectionClass = (direction?: string) => {
-  if (direction === 'in') return 'theme-badge-success'
-  if (direction === 'out') return 'theme-badge-danger'
-  return 'theme-badge-warning'
+  if (direction === 'in') return 'border-success/30 bg-success/10 text-success'
+  if (direction === 'out') return 'border-destructive/30 bg-destructive/10 text-destructive'
+  return 'border-warning/30 bg-warning/10 text-warning'
 }
 
 const walletDirectionLabel = (direction?: string) => {
@@ -481,94 +515,97 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex items-center gap-3">
-        <router-link to="/users" class="text-muted-foreground hover:text-foreground transition-colors">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </router-link>
-        <h1 class="text-2xl font-semibold">{{ t('admin.userDetail.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.userList') }}</div>
+        <div class="flex items-center gap-3">
+          <router-link to="/users" class="text-muted-foreground hover:text-foreground transition-colors">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </router-link>
+          <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.userDetail.title') }}</h1>
+        </div>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto">
+        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto rounded-none">
           <router-link :to="orderListLink">{{ t('admin.userDetail.actions.orders') }}</router-link>
         </Button>
-        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto">
+        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto rounded-none">
           <router-link :to="paymentListLink">{{ t('admin.userDetail.actions.payments') }}</router-link>
         </Button>
       </div>
     </div>
 
-    <div v-if="userError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+    <div v-if="userError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
       {{ userError }}
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.id') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.id') }}</div>
           <div class="text-sm text-foreground">
             <IdCell v-if="user?.id" :value="user.id" />
             <span v-else>-</span>
           </div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.email') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.email') }}</div>
           <div class="flex flex-wrap items-center gap-2 text-sm text-foreground">
             <span class="break-all">{{ user?.email || '-' }}</span>
-            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs" :class="emailVerificationClass">
+            <span class="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="emailVerificationClass">
               <component :is="emailVerificationIcon" class="h-3.5 w-3.5" />
               {{ emailVerificationLabel }}
             </span>
           </div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.nickname') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.nickname') }}</div>
           <div class="text-sm text-foreground break-words">{{ user?.display_name || '-' }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.status') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.status') }}</div>
           <div class="text-sm text-foreground">
-            <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(user?.status)">
+            <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(user?.status)">
               {{ statusLabel(user?.status) }}
             </span>
           </div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.locale') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.locale') }}</div>
           <div class="text-sm text-foreground">{{ formatLocale(user?.locale) }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.createdAt') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.createdAt') }}</div>
           <div class="text-sm text-foreground">{{ formatDate(user?.created_at) }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.lastLoginAt') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.lastLoginAt') }}</div>
           <div class="text-sm text-foreground">{{ formatDate(user?.last_login_at) }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.walletBalance') }}</div>
-          <div class="text-sm font-mono text-foreground">{{ formatMoney(user?.wallet_balance, siteCurrency) }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.walletBalance') }}</div>
+          <div class="mx-stat-value text-2xl font-semibold text-foreground">{{ formatMoney(user?.wallet_balance, siteCurrency) }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.memberLevel') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.memberLevel') }}</div>
           <div class="mt-1">
             <Select
               :model-value="String(user?.member_level_id || 0)"
@@ -593,19 +630,19 @@ watch(
           </div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none md:col-span-3">
+      <Card class="mx-panel bg-background md:col-span-3">
         <CardContent class="p-3">
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.adminNote') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.fields.adminNote') }}</div>
           <div class="text-sm text-foreground whitespace-pre-wrap">{{ (user?.admin_note as string) || '-' }}</div>
         </CardContent>
       </Card>
-      <Card class="rounded-lg border-border bg-background shadow-none md:col-span-3">
+      <Card class="mx-panel bg-background md:col-span-3">
         <CardContent class="space-y-2 p-3">
           <div class="flex flex-wrap items-center gap-3">
-            <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.twofa') }}</div>
+            <div class="mx-label-dim">{{ t('admin.userDetail.fields.twofa') }}</div>
             <span
-              class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-              :class="twofaEnabled ? 'theme-badge-success' : 'theme-badge-warning'"
+              class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+              :class="twofaEnabled ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning'"
             >
               {{ twofaEnabled ? t('admin.userDetail.twofa.enabled') : t('admin.userDetail.twofa.disabled') }}
             </span>
@@ -624,19 +661,19 @@ watch(
           </div>
           <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.twofa.hint') }}</div>
           <div v-if="twofaError" class="text-xs text-destructive">{{ twofaError }}</div>
-          <div v-if="twofaSuccess" class="text-xs text-emerald-600">{{ twofaSuccess }}</div>
+          <div v-if="twofaSuccess" class="text-xs text-success">{{ twofaSuccess }}</div>
         </CardContent>
       </Card>
     </div>
 
-    <Card class="rounded-lg border-border bg-background shadow-none">
+    <Card class="mx-panel bg-background">
       <CardContent class="space-y-3 p-4">
         <div>
-          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.oauth.title') }}</div>
+          <div class="mx-label-dim">{{ t('admin.userDetail.oauth.title') }}</div>
           <div class="text-sm text-muted-foreground">{{ t('admin.userDetail.oauth.subtitle') }}</div>
         </div>
         <div v-if="oauthError" class="text-xs text-destructive">{{ oauthError }}</div>
-        <div v-if="oauthSuccess" class="text-xs text-emerald-600">{{ oauthSuccess }}</div>
+        <div v-if="oauthSuccess" class="text-xs text-success">{{ oauthSuccess }}</div>
         <div v-if="oauthIdentities.length === 0" class="text-sm text-muted-foreground">
           {{ t('admin.userDetail.oauth.empty') }}
         </div>
@@ -644,7 +681,7 @@ watch(
           <div
             v-for="identity in oauthIdentities"
             :key="identity.id"
-            class="rounded-lg border border-border bg-card px-4 py-3"
+            class="rounded-sm border border-border bg-card px-4 py-3"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="flex min-w-0 items-center gap-3">
@@ -652,7 +689,7 @@ watch(
                   v-if="identity.avatar_url"
                   :src="identity.avatar_url"
                   :alt="identity.username || identity.provider_user_id"
-                  class="h-10 w-10 rounded-full border border-border object-cover"
+                  class="h-10 w-10 rounded-sm border border-border object-cover"
                 />
                 <div class="min-w-0">
                   <div class="text-sm font-medium text-foreground">{{ formatOAuthProviderLabel(identity.provider) }}</div>
@@ -703,35 +740,39 @@ watch(
       </CardContent>
     </Card>
 
-    <div class="flex w-full gap-2 overflow-x-auto rounded-xl border border-border bg-card p-1 sm:w-fit">
+    <div class="flex w-full gap-2 overflow-x-auto rounded-sm border border-border bg-card p-1 sm:w-fit">
       <button
         v-for="tab in tabs"
         :key="tab.key"
-        class="shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-        :class="activeTab === tab.key ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="shrink-0 rounded-sm px-4 py-2 font-mono text-[11px] uppercase tracking-wider transition-colors"
+        :class="activeTab === tab.key ? 'border border-primary/40 bg-primary/10 text-primary' : 'border border-transparent text-muted-foreground hover:text-foreground'"
         @click="changeTab(tab.key)"
       >
         {{ tab.label }}
       </button>
     </div>
 
-    <div v-if="activeTab === 'orders'" class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div v-if="activeTab === 'orders'" class="mx-panel overflow-x-auto">
       <Table class="min-w-[720px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.orders.id') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.userDetail.orders.orderNo') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.orders.status') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.userDetail.orders.amount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.userDetail.orders.amount') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.orders.createdAt') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="ordersLoading">
-            <TableCell colspan="5" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.common.loading') }}</TableCell>
+            <TableCell colspan="5" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.common.loading') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-else-if="orders.length === 0">
-            <TableCell colspan="5" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userDetail.empty') }}</TableCell>
+            <TableCell colspan="5" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.userDetail.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -747,7 +788,7 @@ watch(
                 </router-link>
                 <button
                   type="button"
-                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
                   :title="t('admin.common.copy')"
                   @click="handleCopyOrderNo(order.order_no)"
                 >
@@ -756,11 +797,11 @@ watch(
               </div>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="orderStatusClass(order.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="orderStatusClass(order.status)">
                 {{ orderStatusLabel(order.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-foreground font-mono">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right text-foreground font-mono tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</TableCell>
           </TableRow>
         </TableBody>
@@ -776,23 +817,27 @@ watch(
       />
     </div>
 
-    <div v-if="activeTab === 'payments'" class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div v-if="activeTab === 'payments'" class="mx-panel overflow-x-auto">
       <Table class="min-w-[760px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.payments.id') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.userDetail.payments.orderId') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.payments.status') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.userDetail.payments.amount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.userDetail.payments.amount') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.payments.createdAt') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="paymentsLoading">
-            <TableCell colspan="5" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.common.loading') }}</TableCell>
+            <TableCell colspan="5" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.common.loading') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-else-if="payments.length === 0">
-            <TableCell colspan="5" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userDetail.empty') }}</TableCell>
+            <TableCell colspan="5" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.userDetail.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="payment in payments" :key="payment.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -809,7 +854,7 @@ watch(
               <button
                 v-if="payment.order_id"
                 type="button"
-                class="ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+                class="ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
                 :title="t('admin.common.copy')"
                 @click="handleCopyOrderNo(payment.order_no)"
               >
@@ -824,7 +869,7 @@ watch(
                 </router-link>
                 <button
                   type="button"
-                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-border/60 text-muted-foreground hover:text-foreground hover:border-border"
                   :title="t('admin.common.copy')"
                   @click="handleCopyRechargeNo(payment.recharge_no)"
                 >
@@ -839,11 +884,11 @@ watch(
               </div>
             </TableCell>
             <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="paymentStatusClass(payment.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(payment.status)">
                 {{ paymentStatusLabel(payment.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-foreground font-mono">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right text-foreground font-mono tabular-nums">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
           </TableRow>
         </TableBody>
@@ -859,25 +904,29 @@ watch(
       />
     </div>
 
-    <div v-if="activeTab === 'coupons'" class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div v-if="activeTab === 'coupons'" class="mx-panel overflow-x-auto">
       <Table class="min-w-[900px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.coupons.id') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[180px]">{{ t('admin.userDetail.coupons.coupon') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.coupons.type') }}</TableHead>
             <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.userDetail.coupons.products') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.coupons.orderId') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.userDetail.coupons.discount') }}</TableHead>
+            <TableHead class="px-6 py-3 text-right">{{ t('admin.userDetail.coupons.discount') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.userDetail.coupons.createdAt') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="couponsLoading">
-            <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.common.loading') }}</TableCell>
+            <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.common.loading') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-else-if="couponUsages.length === 0">
-            <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userDetail.empty') }}</TableCell>
+            <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.userDetail.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="usage in couponUsages" :key="usage.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -899,7 +948,7 @@ watch(
               </router-link>
               <span v-else>-</span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-foreground font-mono">{{ formatMoney(usage.discount_amount) }}</TableCell>
+            <TableCell class="px-6 py-4 text-right text-foreground font-mono tabular-nums">{{ formatMoney(usage.discount_amount) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(usage.created_at) }}</TableCell>
           </TableRow>
         </TableBody>
@@ -916,24 +965,24 @@ watch(
     </div>
 
     <div v-if="activeTab === 'wallet'" class="space-y-4">
-      <Card class="rounded-lg border-border bg-background shadow-none">
+      <Card class="mx-panel bg-background">
         <CardContent class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
           <div>
-            <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.wallet.balanceLabel') }}</div>
-            <div class="mt-1 text-xl font-bold text-foreground">{{ walletBalanceDisplay }}</div>
+            <div class="mx-label-dim">{{ t('admin.userDetail.wallet.balanceLabel') }}</div>
+            <div class="mt-1 mx-stat-value text-2xl font-semibold text-foreground">{{ walletBalanceDisplay }}</div>
           </div>
           <div>
-            <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.wallet.updatedAtLabel') }}</div>
+            <div class="mx-label-dim">{{ t('admin.userDetail.wallet.updatedAtLabel') }}</div>
             <div class="mt-1 text-sm text-foreground">{{ formatDate(walletAccount?.updated_at) }}</div>
           </div>
         </CardContent>
       </Card>
 
-      <div class="rounded-xl border border-border bg-card p-4">
-        <div class="mb-4 text-sm font-semibold text-foreground">{{ t('admin.userDetail.wallet.adjustTitle') }}</div>
+      <div class="mx-panel p-4">
+        <div class="mb-4 mx-label">{{ t('admin.userDetail.wallet.adjustTitle') }}</div>
         <form class="grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr_2fr_auto]" @submit.prevent="submitWalletAdjust">
           <div>
-            <label class="mb-1.5 block text-xs text-muted-foreground">{{ t('admin.userDetail.wallet.operationLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.userDetail.wallet.operationLabel') }}</label>
             <Select v-model="walletAdjustForm.operation">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.userDetail.wallet.operations.add')" />
@@ -945,48 +994,52 @@ watch(
             </Select>
           </div>
           <div>
-            <label class="mb-1.5 block text-xs text-muted-foreground">{{ t('admin.userDetail.wallet.amountLabel') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.userDetail.wallet.amountLabel') }}</label>
             <Input v-model="walletAdjustForm.amount" :placeholder="t('admin.userDetail.wallet.amountPlaceholder')" />
           </div>
           <div>
-            <label class="mb-1.5 block text-xs text-muted-foreground">
+            <label class="mx-label-dim mb-1.5 block">
               {{ t('admin.userDetail.wallet.remarkLabel') }} <span class="text-destructive" aria-hidden="true">*</span>
             </label>
             <Input v-model="walletAdjustForm.remark" required :placeholder="t('admin.userDetail.wallet.remarkPlaceholder')" />
           </div>
           <div class="flex items-end">
-            <Button type="submit" class="w-full md:w-auto" :disabled="walletSubmitting">
+            <Button type="submit" class="mx-action w-full md:w-auto" :disabled="walletSubmitting">
               {{ walletSubmitting ? t('admin.userDetail.wallet.adjusting') : t('admin.userDetail.wallet.adjustSubmit') }}
             </Button>
           </div>
         </form>
-        <div v-if="walletError" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="walletError" class="mt-3 rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ walletError }}
         </div>
-        <div v-if="walletSuccess" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="walletSuccess" class="mt-3 rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
           {{ walletSuccess }}
         </div>
       </div>
 
-      <div class="rounded-xl border border-border bg-card overflow-x-auto">
+      <div class="mx-panel overflow-x-auto">
         <Table class="min-w-[920px]">
-          <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+          <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             <TableRow>
               <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.id') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.type') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.direction') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.amount') }}</TableHead>
-              <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.balanceAfter') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.userDetail.wallet.table.amount') }}</TableHead>
+              <TableHead class="px-6 py-3 text-right">{{ t('admin.userDetail.wallet.table.balanceAfter') }}</TableHead>
               <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.userDetail.wallet.table.remark') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.userDetail.wallet.table.createdAt') }}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody class="divide-y divide-border">
             <TableRow v-if="walletLoading">
-              <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.common.loading') }}</TableCell>
+              <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.common.loading') }}</span>
+            </TableCell>
             </TableRow>
             <TableRow v-else-if="walletTransactions.length === 0">
-              <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userDetail.empty') }}</TableCell>
+              <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.userDetail.empty') }}</span>
+            </TableCell>
             </TableRow>
             <TableRow v-for="item in walletTransactions" :key="item.id" class="hover:bg-muted/30">
               <TableCell class="px-6 py-4">
@@ -994,12 +1047,12 @@ watch(
               </TableCell>
               <TableCell class="px-6 py-4 text-xs text-foreground">{{ walletTypeLabel(item.type) }}</TableCell>
               <TableCell class="px-6 py-4 text-xs">
-                <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="walletDirectionClass(item.direction)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="walletDirectionClass(item.direction)">
                   {{ walletDirectionLabel(item.direction) }}
                 </span>
               </TableCell>
-              <TableCell class="px-6 py-4 text-xs font-mono text-foreground">{{ formatMoney(item.amount, item.currency) }}</TableCell>
-              <TableCell class="px-6 py-4 text-xs font-mono text-foreground">{{ formatMoney(item.balance_after, item.currency) }}</TableCell>
+              <TableCell class="px-6 py-4 text-right text-xs font-mono tabular-nums text-foreground">{{ formatMoney(item.amount, item.currency) }}</TableCell>
+              <TableCell class="px-6 py-4 text-right text-xs font-mono tabular-nums text-foreground">{{ formatMoney(item.balance_after, item.currency) }}</TableCell>
               <TableCell class="min-w-[220px] px-6 py-4 text-xs text-muted-foreground break-words">{{ item.remark || '-' }}</TableCell>
               <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
             </TableRow>
@@ -1018,3 +1071,19 @@ watch(
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

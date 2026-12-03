@@ -1,8 +1,8 @@
 <template>
   <div
-    class="text-center backdrop-blur-sm theme-slide-up rounded-2xl border"
+    class="text-center backdrop-blur-sm theme-slide-up rounded-md border border-border"
     :class="[
-      variant === 'soft' ? 'bg-card/70 shadow-none' : 'bg-card shadow-sm',
+      variant === 'soft' ? 'bg-card/60' : 'bg-card',
       sizeClass,
     ]"
   >
@@ -12,7 +12,7 @@
       </slot>
     </div>
 
-    <p v-if="title" class="font-medium text-foreground" :class="titleClass">{{ title }}</p>
+    <p v-if="title" class="font-semibold text-foreground" :class="titleClass">{{ title }}</p>
     <p v-if="description" class="mt-2 mx-auto text-muted-foreground" :class="descriptionClass">
       {{ description }}
     </p>

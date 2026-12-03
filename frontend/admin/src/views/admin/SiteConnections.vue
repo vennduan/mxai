@@ -360,11 +360,11 @@ const handleReapplyMarkup = async (conn: AdminSiteConnection) => {
 const statusBadgeClass = (status?: string) => {
   switch (status) {
     case 'active':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-success border-success/30 bg-success/10'
     case 'pending':
-      return 'text-yellow-700 border-yellow-200 bg-yellow-50'
+      return 'text-warning border-warning/30 bg-warning/10'
     default:
-      return 'text-muted-foreground border-border bg-muted/30'
+      return 'text-muted-foreground border-border bg-muted/40'
   }
 }
 
@@ -388,14 +388,19 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('siteConnections.title') }}</h1>
-      <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('siteConnections.createButton') }}</Button>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.siteConnections') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('siteConnections.title') }}</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button class="mx-action w-full rounded-none sm:w-auto" @click="openCreateModal">{{ t('siteConnections.createButton') }}</Button>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[900px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('siteConnections.columns.id') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('siteConnections.columns.name') }}</TableHead>
@@ -414,7 +419,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="connections.length === 0">
-            <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">{{ t('siteConnections.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-6 py-8 text-center"><span class="mx-label-dim">{{ t('siteConnections.empty') }}</span></TableCell>
           </TableRow>
           <TableRow v-for="conn in connections" :key="conn.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -424,14 +429,14 @@ onMounted(() => {
             <TableCell class="min-w-[200px] px-6 py-4 text-xs text-muted-foreground font-mono break-all">{{ conn.base_url }}</TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground break-words">{{ conn.protocol }}</TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">
-              <span v-if="conn.price_markup_percent && Number(conn.price_markup_percent) !== 0" class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+              <span v-if="conn.price_markup_percent && Number(conn.price_markup_percent) !== 0" class="inline-flex items-center rounded-sm border border-info/30 bg-info/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider tabular-nums text-info">
                 +{{ conn.price_markup_percent }}%
               </span>
               <span v-else class="text-muted-foreground">-</span>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
+                class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                 :class="statusBadgeClass(conn.status)"
               >
                 {{ statusLabel(conn.status) }}
@@ -440,10 +445,11 @@ onMounted(() => {
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">{{ formatTime(conn.last_ping_at) }}</TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openEditModal(conn)">{{ t('admin.common.edit') }}</Button>
+                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(conn)">{{ t('admin.common.edit') }}</Button>
                 <Button
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="pingingId === conn.id"
                   @click="handlePing(conn)"
                 >
@@ -453,12 +459,13 @@ onMounted(() => {
                   v-if="(conn.price_markup_percent && Number(conn.price_markup_percent) !== 0) || (conn.exchange_rate != null && Number(conn.exchange_rate) !== 1)"
                   size="sm"
                   variant="outline"
+                  class="rounded-none"
                   :disabled="reapplyingId === conn.id"
                   @click="handleReapplyMarkup(conn)"
                 >
                   {{ reapplyingId === conn.id ? '...' : t('siteConnections.actions.reapplyMarkup') }}
                 </Button>
-                <Button size="sm" variant="outline" @click="handleToggleStatus(conn)">
+                <Button size="sm" variant="outline" class="rounded-none" @click="handleToggleStatus(conn)">
                   {{ conn.status === 'active' ? t('siteConnections.actions.disable') : t('siteConnections.actions.enable') }}
                 </Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(conn)">{{ t('admin.common.delete') }}</Button>
@@ -480,36 +487,36 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value: boolean) => { if (!value) closeModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
-          <DialogTitle>{{ isEditing ? t('siteConnections.editTitle') : t('siteConnections.createTitle') }}</DialogTitle>
+          <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('siteConnections.editTitle') : t('siteConnections.createTitle') }}</DialogTitle>
         </DialogHeader>
 
         <form class="space-y-6" @submit.prevent="handleSubmit">
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div class="md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.name') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.name') }}</label>
               <Input v-model="form.name" required :placeholder="t('siteConnections.form.namePlaceholder')" />
               <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
             </div>
             <div class="md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.baseUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.baseUrl') }}</label>
               <Input v-model="form.base_url" required :placeholder="t('siteConnections.form.baseUrlPlaceholder')" />
               <p v-if="errors.base_url" class="text-xs text-destructive mt-1">{{ errors.base_url }}</p>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.apiKey') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.apiKey') }}</label>
               <Input v-model="form.api_key" :placeholder="t('siteConnections.form.apiKeyPlaceholder')" />
               <p v-if="errors.api_key" class="text-xs text-destructive mt-1">{{ errors.api_key }}</p>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.apiSecret') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.apiSecret') }}</label>
               <Input v-model="form.api_secret" type="password" :placeholder="t('siteConnections.form.apiSecretPlaceholder')" />
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.protocol') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.protocol') }}</label>
               <Select v-model="form.protocol">
-                <SelectTrigger class="h-9 w-full">
+                <SelectTrigger class="rounded-none h-9 w-full">
                   <SelectValue :placeholder="t('siteConnections.form.protocolPlaceholder')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -518,29 +525,29 @@ onMounted(() => {
               </Select>
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.callbackUrl') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.callbackUrl') }}</label>
               <Input v-model="form.callback_url" :placeholder="t('siteConnections.form.callbackUrlPlaceholder')" />
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.retryMax') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.retryMax') }}</label>
               <Input v-model.number="form.retry_max" type="number" min="0" placeholder="3" />
             </div>
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.retryIntervals') }}</label>
+              <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.retryIntervals') }}</label>
               <Input v-model="form.retry_intervals" placeholder="30,60,120" />
             </div>
           </div>
 
           <div class="border-t border-border pt-4">
-            <h3 class="mb-3 text-sm font-medium text-foreground">{{ t('siteConnections.form.markupSection') }}</h3>
+            <h3 class="mx-label mb-3">{{ t('siteConnections.form.markupSection') }}</h3>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.exchangeRate') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.exchangeRate') }}</label>
                 <Input v-model.number="form.exchange_rate" type="number" step="0.000001" min="0" placeholder="1" />
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('siteConnections.form.exchangeRateHint') }}</p>
               </div>
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.priceMarkupPercent') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.priceMarkupPercent') }}</label>
                 <div class="relative">
                   <Input v-model.number="form.price_markup_percent" type="number" step="0.01" min="0" placeholder="0" />
                   <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
@@ -548,9 +555,9 @@ onMounted(() => {
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('siteConnections.form.priceMarkupPercentHint') }}</p>
               </div>
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.priceRoundingMode') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.priceRoundingMode') }}</label>
                 <Select v-model="form.price_rounding_mode">
-                  <SelectTrigger class="h-9 w-full">
+                  <SelectTrigger class="rounded-none h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -561,9 +568,9 @@ onMounted(() => {
                 </Select>
               </div>
               <div>
-                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.autoSyncPrice') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.autoSyncPrice') }}</label>
                 <Select v-model="form.auto_sync_price">
-                  <SelectTrigger class="h-9 w-full">
+                  <SelectTrigger class="rounded-none h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -577,22 +584,22 @@ onMounted(() => {
 
             <div class="mt-4">
               <div class="flex items-center justify-between gap-2">
-                <label class="block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.categoryMarkups') }}</label>
+                <label class="mx-label-dim block">{{ t('siteConnections.form.categoryMarkups') }}</label>
                 <Button
                   v-if="isEditing"
                   type="button"
                   variant="outline"
                   size="sm"
-                  class="h-7 text-xs"
+                  class="h-7 rounded-none text-xs"
                   :disabled="loadingUpstreamCategories"
                   @click="loadUpstreamCategories"
                 >{{ upstreamCategoriesLoaded ? t('siteConnections.form.categoryMarkupsReload') : t('siteConnections.form.categoryMarkupsLoad') }}</Button>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">{{ t('siteConnections.form.categoryMarkupsHint') }}</p>
-              <p v-if="!isEditing" class="mt-2 text-xs text-amber-600">{{ t('siteConnections.form.categoryMarkupsSaveFirst') }}</p>
-              <p v-else-if="upstreamCategoriesLoaded && !upstreamCategoriesSupported" class="mt-2 text-xs text-amber-600">{{ t('siteConnections.form.categoryMarkupsUnsupported') }}</p>
+              <p v-if="!isEditing" class="mt-2 font-mono text-xs text-warning">{{ t('siteConnections.form.categoryMarkupsSaveFirst') }}</p>
+              <p v-else-if="upstreamCategoriesLoaded && !upstreamCategoriesSupported" class="mt-2 font-mono text-xs text-warning">{{ t('siteConnections.form.categoryMarkupsUnsupported') }}</p>
               <p v-else-if="upstreamCategoriesLoaded && categoryRows.length === 0" class="mt-2 text-xs text-muted-foreground">{{ t('siteConnections.form.categoryMarkupsEmpty') }}</p>
-              <div v-else-if="categoryRows.length > 0" class="mt-2 max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+              <div v-else-if="categoryRows.length > 0" class="mt-2 max-h-64 divide-y divide-border overflow-y-auto rounded-sm border border-border">
                 <div v-for="row in categoryRows" :key="row.category.id" class="flex items-center gap-3 px-3 py-2">
                   <span class="min-w-0 flex-1 truncate text-sm text-foreground" :style="{ paddingLeft: `${row.depth * 16}px` }">{{ getLocalizedText(row.category.name) }}</span>
                   <div class="relative w-32 shrink-0">
@@ -611,11 +618,26 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button type="submit" class="w-full sm:w-auto">{{ isEditing ? t('admin.common.save') : t('admin.common.create') }}</Button>
+            <Button type="button" variant="outline" class="w-full rounded-none sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="submit" class="mx-action w-full rounded-none sm:w-auto">{{ isEditing ? t('admin.common.save') : t('admin.common.create') }}</Button>
           </div>
         </form>
       </DialogScrollContent>
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

@@ -1,16 +1,16 @@
 <template>
-  <Card class="group relative overflow-hidden transition-shadow hover:shadow-md">
+  <Card class="group relative overflow-hidden border border-border transition-all hover:border-primary/50 hover:shadow-[0_0_26px_-16px_rgba(0,255,194,0.8)]">
     <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
       <div class="min-w-0">
-        <p class="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{{ label }}</p>
-        <div class="mt-2 truncate text-xl font-black leading-tight text-foreground sm:text-2xl" :class="{ 'font-mono': mono }">
+        <p class="truncate font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{{ label }}</p>
+        <div class="mt-2 truncate font-mono text-xl font-medium tabular-nums leading-tight text-foreground sm:text-2xl" :class="{ 'mx-glow': mono }">
           <slot name="value">{{ value }}</slot>
         </div>
-        <p v-if="hint" class="mt-1 truncate text-xs text-muted-foreground">{{ hint }}</p>
+        <p v-if="hint" class="mt-1 truncate font-mono text-[11px] text-muted-foreground">{{ hint }}</p>
       </div>
       <span
         v-if="icon"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border transition-colors group-hover:border-primary/40"
         :class="toneClass"
       >
         <component :is="icon" class="h-5 w-5" />

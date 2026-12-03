@@ -4,24 +4,24 @@
 
     <div class="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-0 lg:px-6 lg:py-6">
       <aside class="hidden w-60 shrink-0 lg:block">
-        <div class="sticky top-20 rounded-xl border bg-card p-3 shadow-sm">
+        <div class="sticky top-20 mx-panel p-3">
           <nav class="space-y-4">
             <div v-for="group in navGroups" :key="group.key">
-              <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                {{ group.title }}
+              <p class="px-3 pb-1.5">
+                <span class="mx-label-dim">{{ group.title }}</span>
               </p>
               <div class="space-y-1">
                 <RouterLink
                   v-for="item in group.items"
                   :key="item.to"
                   :to="item.to"
-                  class="group relative flex items-center gap-2.5 rounded-lg py-2.5 pl-4 pr-3 text-sm font-semibold transition-colors"
+                  class="group relative flex items-center gap-2.5 border px-3 py-2.5 text-sm font-semibold transition-colors"
                   :class="isActive(item.to)
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground'"
+                    ? 'border-primary/60 bg-primary/10 text-primary shadow-[0_0_18px_-8px_var(--ui-accent)]'
+                    : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'"
                 >
                   <span
-                    class="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all"
+                    class="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 transition-all"
                     :class="isActive(item.to) ? 'bg-primary' : 'bg-transparent'"
                   ></span>
                   <component :is="item.icon" class="h-5 w-5 shrink-0" />
@@ -36,9 +36,9 @@
       <main class="min-w-0 flex-1 px-4 py-6 lg:px-0 lg:py-0">
         <ResellerPageState v-if="!profileReady || profileLoading" loading :title="t('resellerConsole.common.loading')" />
         <RouterView v-else-if="canRenderCurrentModule" />
-        <Card v-else class="p-6 sm:p-8">
+        <div v-else class="mx-panel mx-corner p-6 sm:p-8">
           <div class="mx-auto max-w-xl text-center">
-            <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span class="mx-auto flex h-12 w-12 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <ClipboardCheck class="h-6 w-6" />
             </span>
             <h2 class="mt-4 text-lg font-bold text-foreground">{{ t('resellerConsole.dashboard.inactiveTitle') }}</h2>
@@ -47,7 +47,7 @@
               <RouterLink to="/reseller/apply">{{ t('resellerConsole.nav.apply') }}</RouterLink>
             </Button>
           </div>
-        </Card>
+        </div>
       </main>
     </div>
   </div>
@@ -69,7 +69,6 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import ResellerConsoleTopbar from '../../components/reseller-console/ResellerConsoleTopbar.vue'
 import ResellerPageState from '../../components/reseller-console/ResellerPageState.vue'
 import { useResellerProfile } from '../../composables/reseller/useResellerProfile'

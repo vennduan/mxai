@@ -735,9 +735,9 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) closeModal() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm" @interact-outside="(e) => e.preventDefault()">
       <DialogHeader>
-        <DialogTitle>{{ isEditing ? t('admin.products.modal.editTitle') : t('admin.products.modal.createTitle') }}</DialogTitle>
+        <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.products.modal.editTitle') : t('admin.products.modal.createTitle') }}</DialogTitle>
       </DialogHeader>
       <form class="space-y-6" @submit.prevent="handleSubmit">
         <div class="border-b border-border">
@@ -746,8 +746,8 @@ watch(
               v-for="lang in languages"
               :key="lang.code"
               type="button"
-              class="shrink-0 border-b-2 px-3 py-2 text-sm font-medium sm:px-4"
-              :class="currentLang === lang.code ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
+              class="shrink-0 border-b-2 px-3 py-2 font-mono text-xs uppercase tracking-[0.14em] sm:px-4"
+              :class="currentLang === lang.code ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
               @click="currentLang = lang.code"
             >
               {{ lang.name }}
@@ -757,30 +757,30 @@ watch(
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.title', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.title', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.title[currentLang]" required :placeholder="t('admin.products.form.titlePlaceholder')" />
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.slug') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.slug') }}</label>
             <Input v-model="form.slug" required :placeholder="t('admin.products.form.slugPlaceholder')" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.slugTip') }}</p>
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaKeywords', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.seoMetaKeywords', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.seo_meta.keywords[currentLang]" :placeholder="t('admin.products.form.seoMetaKeywordsPlaceholder')" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.seoMetaKeywordsTip') }}</p>
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaDescription', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.seoMetaDescription', { lang: getCurrentLangName() }) }}</label>
             <Textarea v-model="form.seo_meta.description[currentLang]" :placeholder="t('admin.products.form.seoMetaDescriptionPlaceholder')" class="min-h-[80px]" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.seoMetaDescriptionTip') }}</p>
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.category') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.category') }}</label>
             <Select
               :model-value="form.category_id ? String(form.category_id) : '__none__'"
               @update:modelValue="(value) => { form.category_id = value && value !== '__none__' ? Number(value) : null }"
@@ -805,7 +805,7 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.purchaseType') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.purchaseType') }}</label>
             <Select v-model="form.purchase_type">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.products.purchaseType.member')" />
@@ -818,7 +818,7 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.minPurchaseQuantity') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.minPurchaseQuantity') }}</label>
             <Input
               v-model.number="form.min_purchase_quantity"
               type="number"
@@ -829,7 +829,7 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.maxPurchaseQuantity') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.maxPurchaseQuantity') }}</label>
             <Input
               v-model.number="form.max_purchase_quantity"
               type="number"
@@ -840,7 +840,7 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.stockDisplayMode') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.stockDisplayMode') }}</label>
             <Select v-model="form.stock_display_mode">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.products.form.stockDisplayModes.exact')" />
@@ -855,7 +855,7 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.fulfillmentType') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.fulfillmentType') }}</label>
             <Select v-model="form.fulfillment_type" :disabled="editingIsMapped">
               <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.products.fulfillmentType.manual')" />
@@ -865,11 +865,11 @@ watch(
                 <SelectItem value="auto">{{ t('admin.products.fulfillmentType.auto') }}</SelectItem>
               </SelectContent>
             </Select>
-            <p v-if="editingIsMapped" class="mt-1 text-xs text-indigo-600">{{ t('admin.products.mappedFulfillmentLocked') }}</p>
+            <p v-if="editingIsMapped" class="mt-1 text-xs text-info">{{ t('admin.products.mappedFulfillmentLocked') }}</p>
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualStockTotal') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualStockTotal') }}</label>
             <Input
               v-model.number="form.manual_stock_total"
               type="number"
@@ -883,25 +883,25 @@ watch(
             <p v-else class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.manualStockTotalTip') }}</p>
           </div>
 
-          <div v-if="form.fulfillment_type === 'manual' || editingIsMapped" class="col-span-1 md:col-span-2 rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+          <div v-if="form.fulfillment_type === 'manual' || editingIsMapped" class="col-span-1 md:col-span-2 rounded-sm border border-border bg-muted/20 p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">{{ t('admin.products.form.manualFormSchemaTitle') }}</h3>
                 <p class="text-xs text-muted-foreground mt-1">{{ t('admin.products.form.manualFormSchemaTip') }}</p>
-                <p v-if="editingIsMapped" class="mt-1 text-xs text-indigo-600">{{ t('admin.products.mappedFormSchemaLocked') }}</p>
+                <p v-if="editingIsMapped" class="mt-1 text-xs text-info">{{ t('admin.products.mappedFormSchemaLocked') }}</p>
               </div>
               <Button v-if="!editingIsMapped" type="button" size="sm" variant="outline" @click="addManualFormField">
                 {{ t('admin.products.form.manualFormAddField') }}
               </Button>
             </div>
 
-            <div v-if="!form.manual_form_schema.fields.length" class="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
-              {{ t('admin.products.form.manualFormEmpty') }}
+            <div v-if="!form.manual_form_schema.fields.length" class="rounded-sm border border-dashed border-border p-4">
+              <span class="mx-label-dim">{{ t('admin.products.form.manualFormEmpty') }}</span>
             </div>
 
-            <div v-for="(field, index) in form.manual_form_schema.fields" :key="index" class="rounded-lg border border-border bg-background p-4 space-y-3">
+            <div v-for="(field, index) in form.manual_form_schema.fields" :key="index" class="rounded-sm border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.products.form.manualFormFieldTitle', { index: index + 1 }) }}</div>
+                <div class="mx-label-dim">{{ t('admin.products.form.manualFormFieldTitle', { index: index + 1 }) }}</div>
                 <Button v-if="!editingIsMapped" type="button" variant="destructive" size="sm" @click="removeManualFormField(index)">
                   {{ t('admin.products.form.manualFormRemoveField') }}
                 </Button>
@@ -909,11 +909,11 @@ watch(
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldKey') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldKey') }}</label>
                   <Input v-model="field.key" :placeholder="t('admin.products.form.manualFormFieldKeyPlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldType') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldType') }}</label>
                   <Select v-model="field.type" :disabled="editingIsMapped">
                     <SelectTrigger class="h-9">
                       <SelectValue />
@@ -933,64 +933,64 @@ watch(
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldLabel', { lang: getCurrentLangName() }) }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldLabel', { lang: getCurrentLangName() }) }}</label>
                   <Input v-model="field.label[currentLang]" :placeholder="t('admin.products.form.manualFormFieldLabelPlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldPlaceholder', { lang: getCurrentLangName() }) }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldPlaceholder', { lang: getCurrentLangName() }) }}</label>
                   <Input v-model="field.placeholder[currentLang]" :placeholder="t('admin.products.form.manualFormFieldPlaceholderPlaceholder')" :disabled="editingIsMapped" />
                 </div>
               </div>
 
               <div v-if="isTextLikeField(field.type)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldRegex') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldRegex') }}</label>
                   <Input v-model="field.regex" :placeholder="t('admin.products.form.manualFormFieldRegexPlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldMaxLength') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldMaxLength') }}</label>
                   <Input v-model="field.max_len" type="number" min="1" :placeholder="t('admin.products.form.manualFormFieldMaxLengthPlaceholder')" :disabled="editingIsMapped" />
                 </div>
               </div>
 
               <div v-if="field.type === 'number'" class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldMin') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldMin') }}</label>
                   <Input v-model="field.min" type="number" :placeholder="t('admin.products.form.manualFormFieldMinPlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldMax') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldMax') }}</label>
                   <Input v-model="field.max" type="number" :placeholder="t('admin.products.form.manualFormFieldMaxPlaceholder')" :disabled="editingIsMapped" />
                 </div>
               </div>
 
               <div v-if="field.type === 'select' || field.type === 'radio' || field.type === 'checkbox'">
-                <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.manualFormFieldOptions') }}</label>
+                <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.manualFormFieldOptions') }}</label>
                 <Textarea v-model="field.options_text" rows="4" :placeholder="t('admin.products.form.manualFormFieldOptionsPlaceholder')" :disabled="editingIsMapped" />
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.manualFormFieldOptionsTip') }}</p>
               </div>
             </div>
           </div>
 
-          <div class="col-span-1 md:col-span-2 rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+          <div class="col-span-1 md:col-span-2 rounded-sm border border-border bg-muted/20 p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">{{ t('admin.products.form.skuTitle') }}</h3>
                 <p class="text-xs text-muted-foreground mt-1">{{ t('admin.products.form.skuTip') }}</p>
-                <p v-if="editingIsMapped" class="mt-1 text-xs text-indigo-600">{{ t('admin.products.mappedSkuLocked') }}</p>
+                <p v-if="editingIsMapped" class="mt-1 text-xs text-info">{{ t('admin.products.mappedSkuLocked') }}</p>
               </div>
               <Button v-if="!editingIsMapped" type="button" size="sm" variant="outline" @click="addSKU">
                 {{ t('admin.products.form.skuAdd') }}
               </Button>
             </div>
 
-            <div v-if="!form.skus.length" class="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
-              {{ t('admin.products.form.skuEmpty') }}
+            <div v-if="!form.skus.length" class="rounded-sm border border-dashed border-border p-4">
+              <span class="mx-label-dim">{{ t('admin.products.form.skuEmpty') }}</span>
             </div>
 
-            <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-lg border border-border bg-background p-4 space-y-3">
+            <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-sm border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
+                <div class="mx-label-dim">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
                 <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive" @click="removeSKU(index)">
                   {{ t('admin.products.form.skuRemove') }}
                 </Button>
@@ -998,30 +998,30 @@ watch(
 
               <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
                 <div class="md:col-span-1">
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuCode') }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuCode') }}</label>
                   <Input v-model="sku.sku_code" :placeholder="t('admin.products.form.skuCodePlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div :class="form.fulfillment_type === 'manual' ? 'md:col-span-1' : 'md:col-span-2'">
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
                   <Input v-model="sku.spec_values[currentLang]" :placeholder="t('admin.products.form.skuSpecPlaceholder')" :disabled="editingIsMapped" />
                 </div>
                 <div class="md:col-span-1">
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuPrice') }}</label>
-                  <Input v-model.number="sku.price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" />
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuPrice') }}</label>
+                  <Input v-model.number="sku.price_amount" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" />
                 </div>
                 <div class="md:col-span-1">
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuCostPrice') }}</label>
-                  <Input v-model.number="sku.cost_price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" />
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuCostPrice') }}</label>
+                  <Input v-model.number="sku.cost_price_amount" class="text-right font-mono tabular-nums" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" />
                   <p v-if="editingIsMapped" class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.costPriceAutoFromUpstream') }}</p>
                 </div>
                 <div v-if="form.fulfillment_type === 'manual'" class="md:col-span-1">
-                  <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuManualStock') }}</label>
-                  <Input v-model.number="sku.manual_stock_total" type="number" min="-1" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" />
+                  <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuManualStock') }}</label>
+                  <Input v-model.number="sku.manual_stock_total" class="text-right font-mono tabular-nums" type="number" min="-1" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" />
                 </div>
                 <div class="md:col-span-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuSort') }}</label>
-                    <Input v-model.number="sku.sort_order" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" />
+                    <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.skuSort') }}</label>
+                    <Input v-model.number="sku.sort_order" class="text-right font-mono tabular-nums" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" />
                     <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.skuSortTip') }}</p>
                   </div>
                   <div class="flex items-end">
@@ -1036,9 +1036,10 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.priceAmount') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.priceAmount') }}</label>
             <Input
               v-model.number="form.price_amount"
+              class="text-right font-mono tabular-nums"
               type="number"
               step="0.01"
               min="0"
@@ -1053,9 +1054,10 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.costPriceAmount') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.costPriceAmount') }}</label>
             <Input
               v-model.number="form.cost_price_amount"
+              class="text-right font-mono tabular-nums"
               type="number"
               step="0.01"
               min="0"
@@ -1069,37 +1071,37 @@ watch(
           </div>
 
           <div class="col-span-1">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.sortOrder') }}</label>
-            <Input v-model.number="form.sort_order" type="number" placeholder="0" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.sortOrder') }}</label>
+            <Input v-model.number="form.sort_order" class="text-right font-mono tabular-nums" type="number" placeholder="0" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.sortTip') }}</p>
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.images') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.images') }}</label>
             <MediaPicker v-model="form.images" :multiple="true" scene="product" />
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.description', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.description', { lang: getCurrentLangName() }) }}</label>
             <Textarea v-model="form.description[currentLang]" rows="3" :placeholder="t('admin.products.form.descriptionPlaceholder')" />
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.content', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.content', { lang: getCurrentLangName() }) }}</label>
             <RichEditor :model-value="form.content[currentLang] || ''" @update:model-value="(v: string) => form.content[currentLang] = v" :placeholder="t('admin.products.form.contentPlaceholder')" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.contentTip') }}</p>
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.instructions', { lang: getCurrentLangName() }) }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.instructions', { lang: getCurrentLangName() }) }}</label>
             <RichEditor :model-value="form.instructions[currentLang] || ''" @update:model-value="(v: string) => form.instructions[currentLang] = v" :placeholder="t('admin.products.form.instructionsPlaceholder')" />
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.instructionsTip') }}</p>
           </div>
 
           <div class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.tags') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.tags') }}</label>
             <div class="flex flex-wrap gap-2 mb-2">
-              <span v-for="(tag, index) in form.tags" :key="index" class="rounded-lg border border-border px-3 py-1 text-xs text-muted-foreground flex items-center gap-1">
+              <span v-for="(tag, index) in form.tags" :key="index" class="rounded-sm border border-border px-3 py-1 text-xs text-muted-foreground flex items-center gap-1">
                 {{ tag }}
                 <button type="button" class="hover:text-foreground" @click="removeTag(index)">x</button>
               </span>
@@ -1111,9 +1113,9 @@ watch(
           </div>
 
           <div v-if="paymentChannels.length > 0" class="col-span-1 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.paymentChannels') }}</label>
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.paymentChannels') }}</label>
             <div class="flex flex-wrap gap-2">
-              <div v-for="ch in paymentChannels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs cursor-pointer select-none" :class="form.payment_channel_ids.includes(ch.id) ? 'bg-primary/10 border-primary text-primary' : 'text-muted-foreground hover:border-primary/40'" @click="togglePaymentChannel(ch.id)">
+              <div v-for="ch in paymentChannels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-sm border border-border px-3 py-1.5 text-xs cursor-pointer select-none" :class="form.payment_channel_ids.includes(ch.id) ? 'bg-primary/10 border-primary text-primary' : 'text-muted-foreground hover:border-primary/40'" @click="togglePaymentChannel(ch.id)">
                 <Checkbox
                   :model-value="form.payment_channel_ids.includes(ch.id)"
                   @update:model-value="() => togglePaymentChannel(ch.id)"
@@ -1139,7 +1141,7 @@ watch(
 
         <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button type="submit" class="w-full sm:w-auto" :disabled="submitting">
+          <Button type="submit" class="mx-action w-full sm:w-auto" :disabled="submitting">
             {{ submitting ? t('admin.products.actions.submitting') : isEditing ? t('admin.products.actions.saveChanges') : t('admin.products.actions.createNow') }}
           </Button>
         </div>
@@ -1147,3 +1149,18 @@ watch(
     </DialogScrollContent>
   </Dialog>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

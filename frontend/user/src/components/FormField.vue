@@ -3,7 +3,7 @@
     <label
       v-if="label || $slots.icon"
       :for="fieldId"
-      class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+      class="mx-label-dim mb-2 flex items-center gap-1.5"
     >
       <span v-if="$slots.icon" class="opacity-60 shrink-0"><slot name="icon" /></span>
       <span>{{ label }}</span>
@@ -21,13 +21,13 @@
     <p
       v-if="error"
       :id="errorId"
-      class="mt-1.5 text-xs text-destructive"
+      class="mt-1.5 font-mono text-[11px] leading-relaxed tracking-tight text-danger"
       role="alert"
     >{{ error }}</p>
     <p
       v-else-if="hint"
       :id="hintId"
-      class="mt-1.5 text-xs text-muted-foreground"
+      class="mt-1.5 font-mono text-[11px] leading-relaxed tracking-tight text-muted-foreground"
     >{{ hint }}</p>
   </div>
 </template>

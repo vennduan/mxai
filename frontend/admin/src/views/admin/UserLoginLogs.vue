@@ -100,8 +100,8 @@ const userDetailLink = (userId: number) => adminUrl(`/users/${userId}`)
 const statusLabel = (status: string) => t(`admin.userLoginLogs.status.${status || 'failed'}`)
 
 const statusClass = (status: string) => {
-  if (status === 'success') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-  return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+  if (status === 'success') return 'border-success/30 bg-success/10 text-success'
+  return 'border-destructive/30 bg-destructive/10 text-destructive'
 }
 
 const failReasonLabel = (reason?: string) => {
@@ -119,11 +119,14 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.userLoginLogs.title') }}</h1>
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="space-y-1.5">
+        <div class="mx-label">{{ t('admin.navItems.userLoginLogs') }}</div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.userLoginLogs.title') }}</h1>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-32">
           <Input
@@ -176,7 +179,7 @@ onMounted(() => {
           </Select>
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.userLoginLogs.filterCreatedFrom') }}</span>
+          <span class="mx-label-dim whitespace-nowrap">{{ t('admin.userLoginLogs.filterCreatedFrom') }}</span>
           <Input
             v-model="filters.createdFrom"
             type="datetime-local"
@@ -192,13 +195,13 @@ onMounted(() => {
           />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto rounded-none" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[840px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.userLoginLogs.table.id') }}</TableHead>
             <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.userLoginLogs.table.user') }}</TableHead>
@@ -216,7 +219,9 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="logs.length === 0">
-            <TableCell colspan="7" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.userLoginLogs.empty') }}</TableCell>
+            <TableCell colspan="7" class="px-6 py-10 text-center">
+              <span class="mx-label-dim">{{ t('admin.userLoginLogs.empty') }}</span>
+            </TableCell>
           </TableRow>
           <TableRow v-for="item in logs" :key="item.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4"><IdCell :value="item.id" /></TableCell>
@@ -231,7 +236,7 @@ onMounted(() => {
               <div class="mt-1 break-all text-foreground">{{ item.email || '-' }}</div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}
               </span>
             </TableCell>
@@ -255,3 +260,19 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

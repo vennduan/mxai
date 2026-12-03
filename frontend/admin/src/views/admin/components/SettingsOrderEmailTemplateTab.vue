@@ -151,35 +151,35 @@ defineExpose({ save, submitting })
 
 <template>
   <div class="space-y-6">
-    <div class="rounded-xl border border-border bg-card">
+    <div class="mx-panel">
       <div class="border-b border-border bg-muted/40 px-6 py-4">
-        <h2 class="text-lg font-semibold">{{ t('admin.settings.orderEmailTemplate.title') }}</h2>
+        <h2 class="mx-label">{{ t('admin.settings.orderEmailTemplate.title') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.subtitle') }}</p>
       </div>
 
       <div class="space-y-6 p-6">
         <!-- 可用变量提示 -->
-        <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
-          <h3 class="mb-2 text-sm font-medium text-blue-800 dark:text-blue-300">
+        <div class="rounded-sm border border-info/30 bg-info/10 p-4">
+          <h3 class="mx-label mb-2 text-info">
             {{ t('admin.settings.orderEmailTemplate.variables') }}
           </h3>
           <div class="flex flex-wrap gap-2">
             <span
               v-for="v in templateVariables"
               :key="v.key"
-              class="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-1 text-xs font-mono dark:bg-blue-900/50"
+              class="inline-flex items-center gap-1 rounded-sm border border-info/30 bg-info/10 px-2 py-1 font-mono text-xs"
             >
-              <code class="text-blue-700 dark:text-blue-300" v-text="'{{' + v.key + '}}'"></code>
-              <span class="text-blue-600 dark:text-blue-400">{{ v.label() }}</span>
+              <code class="text-info" v-text="'{{' + v.key + '}}'"></code>
+              <span class="text-muted-foreground">{{ v.label() }}</span>
             </span>
           </div>
         </div>
 
         <!-- 场景选择 -->
         <div class="space-y-2">
-          <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.scene') }}</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.scene') }}</label>
           <Select v-model="currentScene">
-            <SelectTrigger class="w-full sm:w-64">
+            <SelectTrigger class="w-full rounded-none shadow-none sm:w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -191,31 +191,31 @@ defineExpose({ save, submitting })
         </div>
 
         <!-- 当前场景模板编辑 -->
-        <div class="space-y-4 rounded-lg border border-border p-4">
+        <div class="space-y-4 rounded-sm border border-border bg-muted/20 p-4">
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.subject') }}</label>
-            <Input v-model="form.templates[currentScene][currentLang].subject" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.subject') }}</label>
+            <Input v-model="form.templates[currentScene][currentLang].subject" class="rounded-none" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.body') }}</label>
-            <Textarea v-model="form.templates[currentScene][currentLang].body" rows="8" class="font-mono text-sm" />
+            <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.body') }}</label>
+            <Textarea v-model="form.templates[currentScene][currentLang].body" rows="8" class="font-mono text-sm rounded-none shadow-none" />
           </div>
         </div>
 
         <!-- 游客提示 -->
         <div class="space-y-2">
-          <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.guestTip') }}</label>
+          <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.guestTip') }}</label>
           <p class="text-xs text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.guestTipDesc') }}</p>
-          <Textarea v-model="form.guest_tip[currentLang]" rows="2" class="font-mono text-sm" />
+          <Textarea v-model="form.guest_tip[currentLang]" rows="2" class="font-mono text-sm rounded-none shadow-none" />
         </div>
 
         <!-- 操作按钮 -->
         <div class="flex items-center gap-3">
-          <Button :disabled="submitting || resetting" @click="save">
+          <Button class="mx-action" :disabled="submitting || resetting" @click="save">
             <span v-if="submitting" class="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
             {{ submitting ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
           </Button>
-          <Button variant="outline" :disabled="submitting || resetting" @click="resetToDefault">
+          <Button variant="outline" class="rounded-none" :disabled="submitting || resetting" @click="resetToDefault">
             <span v-if="resetting" class="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
             {{ t('admin.settings.orderEmailTemplate.resetToDefault') }}
           </Button>
@@ -224,3 +224,19 @@ defineExpose({ save, submitting })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* MXAI: 直角发丝描边 + 主色 focus */
+input,
+textarea,
+[role='combobox'] {
+  border-radius: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+</style>

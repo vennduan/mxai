@@ -4,15 +4,12 @@ const TEA_THEME_KEY = 'dujiao_theme'
 
 type Theme = 'light' | 'dark'
 
-const getSystemTheme = (): Theme => {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
 const getSavedTheme = (): Theme | null => {
     return localStorage.getItem(TEA_THEME_KEY) as Theme | null
 }
 
-const theme = ref<Theme>(getSavedTheme() || getSystemTheme())
+// MXAI 默认深色「void」主题;系统偏好仅在用户未设置过时作为参考
+const theme = ref<Theme>(getSavedTheme() || 'dark')
 
 const applyTheme = (newTheme: Theme) => {
     const root = document.documentElement

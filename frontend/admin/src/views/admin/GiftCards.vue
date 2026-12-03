@@ -118,13 +118,13 @@ const statusLabel = (card: GiftCardWithRelations) => {
 const statusClass = (card: GiftCardWithRelations) => {
   const status = String(card?.status || '').toLowerCase()
   if (status === 'active' && card?.is_expired) {
-    return 'text-amber-700 border-amber-200 bg-amber-50'
+    return 'text-warning border-warning/30 bg-warning/10'
   }
   if (status === 'active') {
-    return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+    return 'text-success border-success/30 bg-success/10'
   }
   if (status === 'redeemed') {
-    return 'text-sky-700 border-sky-200 bg-sky-50'
+    return 'text-info border-info/30 bg-info/10'
   }
   if (status === 'disabled') {
     return 'text-muted-foreground border-border bg-muted/30'
@@ -449,8 +449,11 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.giftCards.title') }}</h1>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openGenerateModal">
+      <div class="min-w-0">
+        <p class="mx-label">{{ t('admin.navItems.giftCards') }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.giftCards.title') }}</h1>
+      </div>
+      <Button size="sm" class="mx-action w-full gap-2 sm:w-auto" @click="openGenerateModal">
         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -458,7 +461,7 @@ onMounted(() => {
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="mx-panel p-4">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
         <div class="md:col-span-3">
           <Input v-model="filters.code" :placeholder="t('admin.giftCards.filterCode')" @keyup.enter="handleSearch" />
@@ -492,7 +495,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="hasSelectedCards" class="rounded-xl border border-border bg-card p-4 shadow-sm space-y-3">
+    <div v-if="hasSelectedCards" class="mx-panel p-4 space-y-3">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <span class="text-xs text-muted-foreground">{{ t('admin.giftCards.batch.selectedCount', { count: selectedCardIDs.length }) }}</span>
         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -516,17 +519,17 @@ onMounted(() => {
           </Button>
         </div>
       </div>
-      <div v-if="batchActionError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+      <div v-if="batchActionError" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
         {{ batchActionError }}
       </div>
-      <div v-if="batchActionSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+      <div v-if="batchActionSuccess" class="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
         {{ batchActionSuccess }}
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
+    <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[1060px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted/20">
           <TableRow>
             <TableHead class="min-w-[56px] px-4 py-3">
               <Checkbox :model-value="allCurrentPageSelected" @update:model-value="toggleSelectAllCards" />
@@ -534,7 +537,7 @@ onMounted(() => {
             <TableHead class="min-w-[80px] px-4 py-3">{{ t('admin.giftCards.table.id') }}</TableHead>
             <TableHead class="min-w-[80px] px-4 py-3">{{ t('admin.giftCards.table.name') }}</TableHead>
             <TableHead class="min-w-[160px] px-4 py-3">{{ t('admin.giftCards.table.code') }}</TableHead>
-            <TableHead class="min-w-[80px] px-4 py-3">{{ t('admin.giftCards.table.amount') }}</TableHead>
+            <TableHead class="min-w-[80px] px-4 py-3 text-right">{{ t('admin.giftCards.table.amount') }}</TableHead>
             <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.giftCards.table.status') }}</TableHead>
             <TableHead class="min-w-[80px] px-4 py-3">{{ t('admin.giftCards.table.batchNo') }}</TableHead>
             <TableHead class="min-w-[160px] px-4 py-3">{{ t('admin.giftCards.table.redeemedUser') }}</TableHead>
@@ -551,7 +554,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
           <TableRow v-else-if="cards.length === 0">
-            <TableCell colspan="12" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.giftCards.empty') }}</TableCell>
+            <TableCell colspan="12" class="px-4 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.giftCards.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="card in cards" :key="card.id" class="hover:bg-muted/30">
             <TableCell class="min-w-[56px] px-4 py-3">
@@ -563,9 +566,9 @@ onMounted(() => {
             <TableCell class="min-w-[80px] px-4 py-3"><IdCell :value="card.id" /></TableCell>
             <TableCell class="min-w-[80px] px-4 py-3 text-foreground font-medium break-words">{{ card.name || '-' }}</TableCell>
             <TableCell class="min-w-[160px] px-4 py-3 font-mono text-xs text-foreground break-all">{{ card.code || '-' }}</TableCell>
-            <TableCell class="min-w-[80px] px-4 py-3 font-mono text-xs text-foreground">{{ formatMoney(card.amount, card.currency) }}</TableCell>
+            <TableCell class="min-w-[80px] px-4 py-3 font-mono text-xs text-foreground text-right tabular-nums">{{ formatMoney(card.amount, card.currency) }}</TableCell>
             <TableCell class="min-w-[90px] px-4 py-3">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(card)">
+              <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="statusClass(card)">
                 {{ statusLabel(card) }}
               </span>
             </TableCell>
@@ -607,7 +610,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showGenerateModal" @update:open="(value) => { if (!value) closeGenerateModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.giftCards.modal.generateTitle') }}</DialogTitle>
         </DialogHeader>
@@ -632,7 +635,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="generateError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="generateError" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {{ generateError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -646,7 +649,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showEditModal" @update:open="(value) => { if (!value) closeEditModal() }">
-      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.giftCards.modal.editTitle') }}</DialogTitle>
         </DialogHeader>
@@ -676,7 +679,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="editError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="editError" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {{ editError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
