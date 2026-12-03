@@ -28,8 +28,8 @@
     --success: 122 72% 50%;
     --warning: 41 100% 59%;
     --info: 194 82% 62%;
-    --border: 0 0% 100% / 0.09;
-    --input: 0 0% 100% / 0.12;
+    --border: 0 0% 100% / 0.08;
+    --input: 0 0% 100% / 0.16;
     --ring: 167 100% 50%;
     --radius: 0.25rem;
     --grid-line: 0 0% 100% / 0.06;
@@ -60,8 +60,8 @@
     --accent-foreground: 0 0% 100%;
     --destructive: 3 100% 67%;
     --destructive-foreground: 0 0% 4%;
-    --border: 0 0% 100% / 0.09;
-    --input: 0 0% 100% / 0.12;
+    --border: 0 0% 100% / 0.08;
+    --input: 0 0% 100% / 0.16;
     --ring: 167 100% 50%;
     --chart-1: 167 100% 50%;
     --chart-2: 41 100% 59%;

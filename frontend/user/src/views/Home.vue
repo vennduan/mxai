@@ -15,9 +15,9 @@
             <div class="absolute inset-0 bg-black/55"></div>
             <div v-if="bannerLoading" class="relative flex min-h-[200px] flex-col justify-between p-5 sm:min-h-[240px] sm:p-6 md:min-h-[320px] md:p-10">
               <div class="space-y-3">
-                <div class="h-4 w-24 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
-                <div class="h-8 max-w-3xl theme-skeleton md:h-10" style="background: rgba(255,255,255,0.35)"></div>
-                <div class="h-4 max-w-2xl theme-skeleton" style="background: rgba(255,255,255,0.3)"></div>
+                <div class="h-4 w-24 theme-skeleton bg-white/35"></div>
+                <div class="h-8 max-w-3xl theme-skeleton bg-white/35 md:h-10"></div>
+                <div class="h-4 max-w-2xl theme-skeleton bg-white/30"></div>
               </div>
             </div>
             <div v-else class="relative flex min-h-[200px] flex-col justify-between p-5 sm:min-h-[240px] sm:p-6 md:min-h-[320px] md:p-10">
@@ -182,14 +182,14 @@
             </div>
 
             <div class="space-y-4">
-              <div class="h-4 w-28 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-10 max-w-4xl theme-skeleton md:h-14" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-5 max-w-3xl theme-skeleton" style="background: rgba(255,255,255,0.3)"></div>
+              <div class="h-4 w-28 theme-skeleton bg-white/35"></div>
+              <div class="h-10 max-w-4xl theme-skeleton bg-white/35 md:h-14"></div>
+              <div class="h-5 max-w-3xl theme-skeleton bg-white/30"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-6">
-              <div class="h-11 w-36 theme-skeleton" style="background: rgba(255,255,255,0.35)"></div>
-              <div class="h-11 w-28 theme-skeleton" style="background: rgba(255,255,255,0.25)"></div>
+              <div class="h-11 w-36 theme-skeleton bg-white/35"></div>
+              <div class="h-11 w-28 theme-skeleton bg-white/25"></div>
             </div>
           </div>
 
