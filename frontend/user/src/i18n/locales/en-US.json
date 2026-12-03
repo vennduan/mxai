@@ -190,7 +190,18 @@
     "searchBoxPlaceholder": "Search products by name or keyword...",
     "viewDetails": "View Details",
     "quickBuy": "Buy",
-    "catalog": "CATALOG"
+    "catalog": "CATALOG",
+    "filterSort": "Sort",
+    "sortDefault": "Default order",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "sortNewest": "Newest",
+    "filterPriceRange": "Price range",
+    "filterPriceMin": "Min",
+    "filterPriceMax": "Max",
+    "filterTag": "Tag",
+    "filterTagPlaceholder": "Enter a tag"
+
   },
   "productDetail": {
     "description": "Description",

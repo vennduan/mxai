@@ -29,7 +29,7 @@ const publicRelatedPostsLimit = 6
 
 // PublicProductQueries 是公开商品列表/详情所需的最小用例接口。
 type PublicProductQueries interface {
-	ListPublicForTenant(tenant reseller.TenantContext, categoryID, search string, page, pageSize int) ([]productdomain.Product, int64, error)
+	ListPublicForTenantWithQuery(tenant reseller.TenantContext, query productcontract.PublicListQuery) ([]productdomain.Product, int64, error)
 	GetPublicBySlugForTenant(tenant reseller.TenantContext, slug string) (*productdomain.Product, error)
 	ApplyAutoStockCounts(products []productdomain.Product) error
 }
@@ -101,18 +101,43 @@ func tenantFromRequest(c *gin.Context) reseller.TenantContext {
 	return reseller.TenantOrMain(c.Request.Context())
 }
 
+// parsePriceBound 解析价格区间边界；空值或非法值返回 nil（等价于不过滤）。
+func parsePriceBound(raw string) *decimal.Decimal {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	value, err := decimal.NewFromString(trimmed)
+	if err != nil || value.IsNegative() {
+		return nil
+	}
+	return &value
+}
+
 func isResellerTenant(tenant reseller.TenantContext) bool {
 	return tenant.ResellerID != nil && !tenant.IsMain && !tenant.Unavailable
 }
 
 // GetProducts 获取商品列表
+//
+// 查询参数：category_id、search、sort（白名单：price_asc / price_desc / newest；
+// 白名单外回退默认排序且不报错）、price_min / price_max（价格区间，含边界）、tag（标签精确匹配）。
+// price_min / price_max 解析失败的非法值按「未传」处理，避免一个脏参数把整页打成错误。
 func (h *PublicHandler) GetProducts(c *gin.Context) {
 	page, pageSize := ginutil.ParsePagination(c)
-	categoryID := c.Query("category_id")
-	search := strings.TrimSpace(c.Query("search"))
+	query := productcontract.PublicListQuery{
+		CategoryID: c.Query("category_id"),
+		Search:     strings.TrimSpace(c.Query("search")),
+		Sort:       strings.TrimSpace(c.Query("sort")),
+		PriceMin:   parsePriceBound(c.Query("price_min")),
+		PriceMax:   parsePriceBound(c.Query("price_max")),
+		Tag:        strings.TrimSpace(c.Query("tag")),
+		Page:       page,
+		PageSize:   pageSize,
+	}
 	tenant := tenantFromRequest(c)
 
-	products, total, err := h.products.ListPublicForTenant(tenant, categoryID, search, page, pageSize)
+	products, total, err := h.products.ListPublicForTenantWithQuery(tenant, query)
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
 		return

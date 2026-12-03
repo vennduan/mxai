@@ -190,7 +190,18 @@
     "searchBoxPlaceholder": "搜尋商品名稱或關鍵詞...",
     "viewDetails": "查看詳情",
     "quickBuy": "購買",
-    "catalog": "商品目錄"
+    "catalog": "商品目錄",
+    "filterSort": "排序",
+    "sortDefault": "預設排序",
+    "sortPriceAsc": "價格由低到高",
+    "sortPriceDesc": "價格由高到低",
+    "sortNewest": "最新上架",
+    "filterPriceRange": "價格區間",
+    "filterPriceMin": "最低價",
+    "filterPriceMax": "最高價",
+    "filterTag": "標籤",
+    "filterTagPlaceholder": "輸入標籤"
+
   },
   "productDetail": {
     "description": "商品描述",

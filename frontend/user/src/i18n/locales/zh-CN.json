@@ -190,7 +190,18 @@
     "searchBoxPlaceholder": "搜索商品名称或关键词...",
     "viewDetails": "查看详情",
     "quickBuy": "购买",
-    "catalog": "商品目录"
+    "catalog": "商品目录",
+    "filterSort": "排序",
+    "sortDefault": "默认排序",
+    "sortPriceAsc": "价格从低到高",
+    "sortPriceDesc": "价格从高到低",
+    "sortNewest": "最新上架",
+    "filterPriceRange": "价格区间",
+    "filterPriceMin": "最低价",
+    "filterPriceMax": "最高价",
+    "filterTag": "标签",
+    "filterTagPlaceholder": "输入标签"
+
   },
   "blog": {
     "subtitle": "最新文章和动态",

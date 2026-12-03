@@ -48,6 +48,27 @@ func JSONArrayLengthExprByDialect(dialect, column string) string {
 	}
 }
 
+// JSONArrayContainsCondition 返回判断 JSON 字符串数组列是否包含某个值的参数化条件。
+// 条件内只含一个 ? 占位符，调用方把待匹配的值作为参数绑定，不能拼接进 SQL。
+func JSONArrayContainsCondition(db *gorm.DB, column string) string {
+	return JSONArrayContainsConditionByDialect(DialectName(db), column)
+}
+
+func JSONArrayContainsConditionByDialect(dialect, column string) string {
+	switch strings.ToLower(strings.TrimSpace(dialect)) {
+	case "postgres", "postgresql":
+		return fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(%s::jsonb, '[]'::jsonb)) AS tag(value) WHERE tag.value = ?)",
+			column,
+		)
+	default:
+		return fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM json_each(COALESCE(%s, '[]')) AS tag WHERE tag.value = ?)",
+			column,
+		)
+	}
+}
+
 // BuildLocalizedLikeCondition 构建普通列和多语言 JSON 列的模糊查询条件。
 func BuildLocalizedLikeCondition(db *gorm.DB, plainColumns, jsonColumns []string) (string, int) {
 	return BuildLocalizedLikeConditionByDialect(DialectName(db), plainColumns, jsonColumns)

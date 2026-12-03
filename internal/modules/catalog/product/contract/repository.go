@@ -4,6 +4,8 @@ import (
 	"time"
 
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+
+	"github.com/shopspring/decimal"
 )
 
 // ListFilter 描述 Catalog 商品列表的持久化筛选条件。
@@ -25,6 +27,28 @@ type ListFilter struct {
 	IsActive           *bool
 	WithCategory       bool
 	UpdatedAfter       *time.Time
+	// Sort 是前台排序键，由 Store 的白名单映射为固定 ORDER BY；白名单外一律回退默认排序。
+	Sort string
+	// PriceMin / PriceMax 是前台价格区间（含边界），按 products.price_amount 过滤，参数化绑定。
+	PriceMin *decimal.Decimal
+	PriceMax *decimal.Decimal
+	// Tag 是前台标签精确匹配（tags JSON 数组中的一个元素），空值表示不过滤。
+	Tag string
+}
+
+// PublicListQuery 描述前台商品列表的筛选、排序与分页参数。
+//
+// 字段解析与合法性判断在 transport 完成：Sort 原样下传由 Store 白名单兜底，
+// PriceMin / PriceMax 解析失败时为 nil（等价于不过滤）。
+type PublicListQuery struct {
+	CategoryID string
+	Search     string
+	Sort       string
+	PriceMin   *decimal.Decimal
+	PriceMax   *decimal.Decimal
+	Tag        string
+	Page       int
+	PageSize   int
 }
 
 // Repository 定义商品领域需要的持久化能力；事务适配保留在 GORM Store。

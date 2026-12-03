@@ -2,7 +2,11 @@ package producthttp
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
@@ -182,5 +186,81 @@ func TestDecoratePublicProductForTenantInvalidDisplayPricingIsHidden(t *testing.
 				t.Fatalf("expected ErrResellerProductNotListed, got %v", err)
 			}
 		})
+	}
+}
+
+type recordingPublicQueries struct {
+	query productcontract.PublicListQuery
+}
+
+func (r *recordingPublicQueries) ListPublicForTenantWithQuery(_ reseller.TenantContext, query productcontract.PublicListQuery) ([]productdomain.Product, int64, error) {
+	r.query = query
+	return nil, 0, nil
+}
+
+func (r *recordingPublicQueries) GetPublicBySlugForTenant(reseller.TenantContext, string) (*productdomain.Product, error) {
+	return nil, productcontract.ErrNotFound
+}
+
+func (*recordingPublicQueries) ApplyAutoStockCounts([]productdomain.Product) error {
+	return nil
+}
+
+func serveProducts(t *testing.T, target string) (*recordingPublicQueries, *httptest.ResponseRecorder) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	queries := &recordingPublicQueries{}
+	handler := NewPublicHandler(queries, nil, nil, nil, nil, nil, &relatedPostReaderStub{})
+	router := gin.New()
+	RegisterPublicRoutes(router, handler)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, target, nil))
+	return queries, recorder
+}
+
+func TestGetProductsParsesSortPriceAndTag(t *testing.T) {
+	queries, recorder := serveProducts(t, "/products?category_id=3&search=%20keyword%20&sort=price_asc&price_min=10.5&price_max=99&tag=hot&page=2&page_size=8")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	got := queries.query
+	if got.CategoryID != "3" || got.Search != "keyword" || got.Sort != "price_asc" || got.Tag != "hot" {
+		t.Fatalf("unexpected query fields: %#v", got)
+	}
+	if got.Page != 2 || got.PageSize != 8 {
+		t.Fatalf("unexpected pagination: page=%d page_size=%d", got.Page, got.PageSize)
+	}
+	if got.PriceMin == nil || got.PriceMin.String() != "10.5" {
+		t.Fatalf("unexpected price_min: %v", got.PriceMin)
+	}
+	if got.PriceMax == nil || got.PriceMax.String() != "99" {
+		t.Fatalf("unexpected price_max: %v", got.PriceMax)
+	}
+}
+
+func TestGetProductsIgnoresMalformedPriceBounds(t *testing.T) {
+	queries, recorder := serveProducts(t, "/products?price_min=1%20OR%201%3D1&price_max=-5")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if queries.query.PriceMin != nil {
+		t.Fatalf("malformed price_min must be dropped, got %v", queries.query.PriceMin)
+	}
+	if queries.query.PriceMax != nil {
+		t.Fatalf("negative price_max must be dropped, got %v", queries.query.PriceMax)
+	}
+}
+
+func TestGetProductsPassesInjectionAttemptsThroughAsPlainValues(t *testing.T) {
+	queries, recorder := serveProducts(t, "/products?sort=price%3BDROP%20TABLE%20products&tag=%27%20OR%201%3D1--")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	// transport 不做语义判断：非法 sort 原样下传由 store 白名单回退，tag 只作为普通值绑定。
+	if queries.query.Sort != "price;DROP TABLE products" {
+		t.Fatalf("sort must be forwarded verbatim for store whitelist, got %q", queries.query.Sort)
+	}
+	if queries.query.Tag != "' OR 1=1--" {
+		t.Fatalf("tag must be forwarded verbatim as a bound value, got %q", queries.query.Tag)
 	}
 }

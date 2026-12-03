@@ -28,6 +28,19 @@
               <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
             </div>
 
+            <!-- 排序 / 价格区间 / 标签筛选 -->
+            <ProductFilterBar
+              :sort-key="sortKey"
+              :price-min="priceMin"
+              :price-max="priceMax"
+              :tag="tag"
+              :has-active-filters="hasActiveFilters"
+              @update:sort-key="setSort"
+              @update:price-range="setPriceRange"
+              @update:tag="setTag"
+              @clear="clearExtraFilters"
+            />
+
             <!-- 骨架 -->
             <div v-if="listLoading" class="space-y-2.5">
               <div v-for="i in 8" :key="i" class="h-[76px] rounded-md border border-border bg-card"></div>
@@ -68,9 +81,9 @@
 
             <!-- 空态 -->
             <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
-              <component :is="(searchQuery || selectedCategory) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
-              <p>{{ (searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty') }}</p>
-              <Button v-if="searchQuery || selectedCategory" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
+              <component :is="(searchQuery || selectedCategory || hasActiveFilters) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
+              <p>{{ (searchQuery || selectedCategory || hasActiveFilters) ? t('products.emptyFiltered') : t('products.empty') }}</p>
+              <Button v-if="searchQuery || selectedCategory || hasActiveFilters" variant="outline" size="sm" class="mt-2" @click="resetFilters">{{ t('products.clearFilters') }}</Button>
             </div>
           </main>
         </div>
@@ -193,6 +206,7 @@ import VaultProductListItem from './components/VaultProductListItem.vue'
 import VaultCategorySidebar from './components/VaultCategorySidebar.vue'
 import VaultBannerHero from './components/VaultBannerHero.vue'
 import ProductQuickBuy from '../../components/ProductQuickBuy.vue'
+import ProductFilterBar from '../../components/ProductFilterBar.vue'
 import AnnouncementModal from '../../components/AnnouncementModal.vue'
 import { useAnnouncement, type HomeAnnouncement } from '../../composables/useAnnouncement'
 
@@ -222,10 +236,19 @@ const {
   expandedParentIds,
   categoryGroups,
   categoryMap: listCategoryMap,
+  sortKey,
+  priceMin,
+  priceMax,
+  tag,
+  hasActiveFilters,
   selectCategory,
   toggleParentCategory,
   changePage: listChangePage,
   clearSearch,
+  clearExtraFilters,
+  setSort,
+  setPriceRange,
+  setTag,
   initialize: listInitialize,
   cleanup: listCleanup,
 } = useProductList({ pageSize: 20, homeRouteName: 'home' })

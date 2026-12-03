@@ -11,6 +11,36 @@ export interface UseProductListOptions {
   categoryRouteName?: string
 }
 
+/** 前台排序键，与后端白名单保持一致；空串表示默认排序。 */
+export type ProductSortKey = '' | 'price_asc' | 'price_desc' | 'newest'
+
+/** 价格区间输入框的原始文本，解析与合法性由后端兜底。 */
+export interface ProductPriceRange {
+  min: string
+  max: string
+}
+
+const SORT_KEYS: ProductSortKey[] = ['price_asc', 'price_desc', 'newest']
+
+const normalizeSortKey = (raw: unknown): ProductSortKey => {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' && (SORT_KEYS as string[]).includes(value)
+    ? (value as ProductSortKey)
+    : ''
+}
+
+const normalizePriceText = (raw: unknown): string => {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  return /^\d+(\.\d+)?$/.test(trimmed) ? trimmed : ''
+}
+
+const normalizeTagText = (raw: unknown): string => {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' ? value.trim() : ''
+}
+
 export function useProductList(options: UseProductListOptions = {}) {
   const {
     pageSize: defaultPageSize = 20,
@@ -31,15 +61,28 @@ export function useProductList(options: UseProductListOptions = {}) {
   const totalPages = ref(0)
   const showFilterDrawer = ref(false)
   const expandedParentIds = ref<number[]>([])
+  const sortKey = ref<ProductSortKey>('')
+  const priceMin = ref('')
+  const priceMax = ref('')
+  const tag = ref('')
+
+  // 仅统计筛选栏自身的状态（排序/价格/标签）；关键词与分类各自有独立的重置入口。
+  const hasActiveFilters = computed(
+    () => Boolean(sortKey.value || priceMin.value || priceMax.value || tag.value.trim()),
+  )
 
   const categoryGroups = computed(() => buildCategoryGroups(categories.value))
   const categoryMap = computed(() => createCategoryMap(categories.value))
 
   let initializing = true
-  // 记录最近一次真正用于请求的页码/关键词，URL 监听据此判断是否需要重新加载。
+  // 记录最近一次真正用于请求的页码/关键词/筛选，URL 监听据此判断是否需要重新加载。
   // 不能用 currentPage / searchQuery 比对：它们可能已被 changePage、清空搜索等提前改写过。
   let appliedPage = 1
   let appliedKeyword = ''
+  let appliedSort: ProductSortKey = ''
+  let appliedPriceMin = ''
+  let appliedPriceMax = ''
+  let appliedTag = ''
 
   const isParentExpanded = (categoryId: number) => {
     return expandedParentIds.value.includes(categoryId)
@@ -107,6 +150,27 @@ export function useProductList(options: UseProductListOptions = {}) {
     } else {
       delete query.q
     }
+    if (sortKey.value) {
+      query.sort = sortKey.value
+    } else {
+      delete query.sort
+    }
+    if (priceMin.value) {
+      query.price_min = priceMin.value
+    } else {
+      delete query.price_min
+    }
+    if (priceMax.value) {
+      query.price_max = priceMax.value
+    } else {
+      delete query.price_max
+    }
+    const tagValue = tag.value.trim()
+    if (tagValue) {
+      query.tag = tagValue
+    } else {
+      delete query.tag
+    }
     return query
   }
 
@@ -130,6 +194,10 @@ export function useProductList(options: UseProductListOptions = {}) {
     const keyword = searchQuery.value.trim()
     appliedPage = page
     appliedKeyword = keyword
+    appliedSort = sortKey.value
+    appliedPriceMin = priceMin.value
+    appliedPriceMax = priceMax.value
+    appliedTag = tag.value.trim()
     try {
       const params: any = {
         page,
@@ -140,6 +208,18 @@ export function useProductList(options: UseProductListOptions = {}) {
       }
       if (keyword) {
         params.search = keyword
+      }
+      if (appliedSort) {
+        params.sort = appliedSort
+      }
+      if (appliedPriceMin) {
+        params.price_min = appliedPriceMin
+      }
+      if (appliedPriceMax) {
+        params.price_max = appliedPriceMax
+      }
+      if (appliedTag) {
+        params.tag = appliedTag
       }
       const response = await productAPI.list(params)
       products.value = response.data.data || []
@@ -187,6 +267,45 @@ export function useProductList(options: UseProductListOptions = {}) {
       currentPage.value = 1
       debouncedLoadProducts()
     }
+  }
+
+  /** 排序、价格区间、标签统一走一个入口：先写状态，再同步 URL 或直接加载。 */
+  const applyFilterChange = () => {
+    currentPage.value = 1
+    if (!syncQuery()) {
+      debouncedLoadProducts()
+    }
+  }
+
+  const setSort = (value: ProductSortKey) => {
+    if (sortKey.value === value) return
+    sortKey.value = value
+    applyFilterChange()
+  }
+
+  const setPriceRange = (range: ProductPriceRange) => {
+    const nextMin = normalizePriceText(range.min)
+    const nextMax = normalizePriceText(range.max)
+    if (nextMin === priceMin.value && nextMax === priceMax.value) return
+    priceMin.value = nextMin
+    priceMax.value = nextMax
+    applyFilterChange()
+  }
+
+  const setTag = (value: string) => {
+    const next = value.trim()
+    if (next === tag.value.trim()) return
+    tag.value = next
+    applyFilterChange()
+  }
+
+  const clearExtraFilters = () => {
+    if (!sortKey.value && !priceMin.value && !priceMax.value && !tag.value) return
+    sortKey.value = ''
+    priceMin.value = ''
+    priceMax.value = ''
+    tag.value = ''
+    applyFilterChange()
   }
 
   const onSearch = () => {
@@ -269,20 +388,43 @@ export function useProductList(options: UseProductListOptions = {}) {
     },
   )
 
-  // URL 里的 page / q 变化时（包括浏览器后退/前进）同步状态并加载
+  // URL 里的 page / q / 排序 / 价格 / 标签变化时（包括浏览器后退/前进）同步状态并加载
   watch(
-    () => [route.query.page, route.query.q] as const,
+    () => [route.query.page, route.query.q, route.query.sort, route.query.price_min, route.query.price_max, route.query.tag] as const,
     () => {
       if (initializing) return
       const page = readPageFromQuery()
       const keyword = readKeywordFromQuery()
-      if (page === appliedPage && keyword === appliedKeyword) return
+      const nextSort = normalizeSortKey(route.query.sort)
+      const nextPriceMin = normalizePriceText(route.query.price_min)
+      const nextPriceMax = normalizePriceText(route.query.price_max)
+      const nextTag = normalizeTagText(route.query.tag)
+      const unchanged =
+        page === appliedPage &&
+        keyword === appliedKeyword &&
+        nextSort === appliedSort &&
+        nextPriceMin === appliedPriceMin &&
+        nextPriceMax === appliedPriceMax &&
+        nextTag === appliedTag
+      if (unchanged) return
       const keywordChanged = keyword !== appliedKeyword
       currentPage.value = page
       // 只在 URL 与输入框真正不一致时回写（后退/前进、外部链接）。
       // 用 trim 后比较，避免把用户正在输入的尾随空格吃掉。
       if (searchQuery.value.trim() !== keyword) {
         searchQuery.value = keyword
+      }
+      if (sortKey.value !== nextSort) {
+        sortKey.value = nextSort
+      }
+      if (priceMin.value !== nextPriceMin) {
+        priceMin.value = nextPriceMin
+      }
+      if (priceMax.value !== nextPriceMax) {
+        priceMax.value = nextPriceMax
+      }
+      if (tag.value.trim() !== nextTag) {
+        tag.value = nextTag
       }
       debouncedLoadProducts()
       // 关键词变化时已回到第 1 页并重置列表，不需要额外滚动
@@ -297,11 +439,15 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (syncSelectedCategoryFromRoute()) {
       syncExpandedCategoryState()
     }
-    // 初始化时从 URL 恢复关键词和页码
+    // 初始化时从 URL 恢复关键词、排序与筛选，再加载
     const keyword = readKeywordFromQuery()
     if (keyword) {
       searchQuery.value = keyword
     }
+    sortKey.value = normalizeSortKey(route.query.sort)
+    priceMin.value = normalizePriceText(route.query.price_min)
+    priceMax.value = normalizePriceText(route.query.price_max)
+    tag.value = normalizeTagText(route.query.tag)
     currentPage.value = readPageFromQuery()
     await loadProducts()
     initializing = false
@@ -324,6 +470,11 @@ export function useProductList(options: UseProductListOptions = {}) {
     expandedParentIds,
     categoryGroups,
     categoryMap,
+    sortKey,
+    priceMin,
+    priceMax,
+    tag,
+    hasActiveFilters,
     isParentExpanded,
     toggleParentCategory,
     getParentToggleButtonClass,
@@ -332,6 +483,10 @@ export function useProductList(options: UseProductListOptions = {}) {
     loadCategories,
     changePage,
     clearSearch,
+    clearExtraFilters,
+    setSort,
+    setPriceRange,
+    setTag,
     onSearch,
     syncSelectedCategoryFromRoute,
     syncExpandedCategoryState,

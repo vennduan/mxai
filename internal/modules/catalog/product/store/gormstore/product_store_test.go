@@ -18,6 +18,7 @@ import (
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/glebarez/sqlite"
@@ -749,5 +750,160 @@ func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
 	}
 	if !got[skuChanged.ID] || !got[cardChanged.ID] || got[untouched.ID] {
 		t.Fatalf("unexpected incremental rows: sku=%v card=%v untouched=%v", got[skuChanged.ID], got[cardChanged.ID], got[untouched.ID])
+	}
+}
+
+func createSortFilterProduct(t *testing.T, repo *ProductStore, slug string, price int64, sortOrder int, tags ...string) *productdomain.Product {
+	t.Helper()
+	product := &productdomain.Product{
+		CategoryID:       1,
+		Slug:             slug,
+		TitleJSON:        jsonmap.JSON{"zh-CN": slug},
+		PriceAmount:      money.FromDecimal(decimal.NewFromInt(price)),
+		PurchaseType:     constants.ProductPurchaseMember,
+		FulfillmentType:  constants.FulfillmentTypeManual,
+		ManualStockTotal: 10,
+		IsActive:         true,
+		SortOrder:        sortOrder,
+		Tags:             jsonslice.Strings(tags),
+	}
+	if err := repo.Create(product); err != nil {
+		t.Fatalf("create product %s failed: %v", slug, err)
+	}
+	return product
+}
+
+func listSlugsInOrder(t *testing.T, repo *ProductStore, filter productcontract.ListFilter) []string {
+	t.Helper()
+	if filter.Page == 0 {
+		filter.Page = 1
+	}
+	if filter.PageSize == 0 {
+		filter.PageSize = 50
+	}
+	rows, _, err := repo.List(filter)
+	if err != nil {
+		t.Fatalf("list products failed: %v", err)
+	}
+	slugs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		slugs = append(slugs, row.Slug)
+	}
+	return slugs
+}
+
+func TestProductRepositoryListSortWhitelist(t *testing.T) {
+	repo, _ := setupProductStoreTest(t)
+	// sort_order 与价格刻意反向，确保排序键真的生效。
+	createSortFilterProduct(t, repo, "sort-mid", 200, 20)
+	createSortFilterProduct(t, repo, "sort-cheap", 50, 10)
+	createSortFilterProduct(t, repo, "sort-expensive", 900, 30)
+
+	tests := []struct {
+		name string
+		sort string
+		want []string
+	}{
+		{"price ascending", "price_asc", []string{"sort-cheap", "sort-mid", "sort-expensive"}},
+		{"price descending", "price_desc", []string{"sort-expensive", "sort-mid", "sort-cheap"}},
+		{"default sort order", "", []string{"sort-expensive", "sort-mid", "sort-cheap"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := listSlugsInOrder(t, repo, productcontract.ListFilter{Sort: tc.sort, OnlyActive: true})
+			if len(got) != len(tc.want) {
+				t.Fatalf("sort=%q want %v got %v", tc.sort, tc.want, got)
+			}
+			for i := range tc.want {
+				if got[i] != tc.want[i] {
+					t.Fatalf("sort=%q want %v got %v", tc.sort, tc.want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestProductRepositoryListInvalidSortFallsBackToDefaultWithoutError(t *testing.T) {
+	repo, _ := setupProductStoreTest(t)
+	createSortFilterProduct(t, repo, "fallback-low", 10, 1)
+	createSortFilterProduct(t, repo, "fallback-high", 10, 100)
+
+	defaultOrder := listSlugsInOrder(t, repo, productcontract.ListFilter{OnlyActive: true})
+	if len(defaultOrder) != 2 || defaultOrder[0] != "fallback-high" {
+		t.Fatalf("unexpected default order: %v", defaultOrder)
+	}
+
+	for _, sort := range []string{
+		"price;DROP TABLE products",
+		"price_amount DESC; --",
+		"id",
+		"random nonsense",
+	} {
+		got := listSlugsInOrder(t, repo, productcontract.ListFilter{Sort: sort, OnlyActive: true})
+		if len(got) != 2 || got[0] != "fallback-high" || got[1] != "fallback-low" {
+			t.Fatalf("sort=%q must fall back to default order, got %v", sort, got)
+		}
+	}
+
+	var count int64
+	if err := repo.db.Model(&productdomain.Product{}).Count(&count).Error; err != nil {
+		t.Fatalf("count products after injection attempts: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("injection attempts must not mutate table, count=%d", count)
+	}
+}
+
+func TestProductRepositoryListFiltersPriceRange(t *testing.T) {
+	repo, _ := setupProductStoreTest(t)
+	createSortFilterProduct(t, repo, "price-10", 10, 0)
+	createSortFilterProduct(t, repo, "price-50", 50, 0)
+	createSortFilterProduct(t, repo, "price-100", 100, 0)
+	createSortFilterProduct(t, repo, "price-500", 500, 0)
+
+	min := decimal.NewFromInt(50)
+	max := decimal.NewFromInt(100)
+
+	got := listSlugs(t, repo, productcontract.ListFilter{PriceMin: &min, PriceMax: &max, OnlyActive: true})
+	if !got["price-50"] || !got["price-100"] {
+		t.Fatalf("price range [50,100] must include bounds, got %v", got)
+	}
+	if got["price-10"] || got["price-500"] {
+		t.Fatalf("price range [50,100] must exclude out-of-range rows, got %v", got)
+	}
+
+	onlyMin := listSlugs(t, repo, productcontract.ListFilter{PriceMin: &min, OnlyActive: true})
+	if onlyMin["price-10"] || !onlyMin["price-50"] || !onlyMin["price-100"] || !onlyMin["price-500"] {
+		t.Fatalf("price_min=50 filter mismatch: %v", onlyMin)
+	}
+
+	onlyMax := listSlugs(t, repo, productcontract.ListFilter{PriceMax: &max, OnlyActive: true})
+	if !onlyMax["price-10"] || !onlyMax["price-50"] || !onlyMax["price-100"] || onlyMax["price-500"] {
+		t.Fatalf("price_max=100 filter mismatch: %v", onlyMax)
+	}
+}
+
+func TestProductRepositoryListFiltersTag(t *testing.T) {
+	repo, _ := setupProductStoreTest(t)
+	createSortFilterProduct(t, repo, "tag-hot", 10, 0, "hot", "new")
+	createSortFilterProduct(t, repo, "tag-new", 10, 0, "new")
+	createSortFilterProduct(t, repo, "tag-none", 10, 0)
+
+	got := listSlugs(t, repo, productcontract.ListFilter{Tag: "hot", OnlyActive: true})
+	if !got["tag-hot"] || got["tag-new"] || got["tag-none"] {
+		t.Fatalf("tag=hot filter mismatch: %v", got)
+	}
+
+	got = listSlugs(t, repo, productcontract.ListFilter{Tag: "new", OnlyActive: true})
+	if !got["tag-hot"] || !got["tag-new"] || got["tag-none"] {
+		t.Fatalf("tag=new filter mismatch: %v", got)
+	}
+
+	// 注入尝试：作为普通字符串匹配，既不能报错也不能匹配到任何行。
+	for _, tag := range []string{"' OR 1=1 --", "hot' OR '1'='1", "'; DROP TABLE products; --"} {
+		got = listSlugs(t, repo, productcontract.ListFilter{Tag: tag, OnlyActive: true})
+		if len(got) != 0 {
+			t.Fatalf("tag=%q must match nothing, got %v", tag, got)
+		}
 	}
 }
