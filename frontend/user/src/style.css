@@ -446,6 +446,16 @@ html[data-telegram-mini-app="true"] body {
     margin: var(--ui-section-gap) 0;
   }
 
+  /* MXAI 面板 hover:与 admin .mx-panel-hover 同语义——hover 只改边不跳色。
+     边框色由消费方的 hover:border-primary/* 承担(utilities 层优先),此处只出光晕。 */
+  .mx-panel-hover {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .mx-panel-hover:hover {
+    box-shadow: var(--ui-glow-accent);
+  }
+
   /* Skeleton shimmer */
   .theme-skeleton {
     background: linear-gradient(

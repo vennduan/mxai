@@ -3,7 +3,7 @@
     class="group relative overflow-hidden flex flex-row items-center rounded-md border border-border transition-all cursor-pointer theme-slide-up"
     :class="isSoldOut(product)
       ? 'opacity-85 grayscale-[0.25] saturate-50 border-destructive/30'
-      : 'hover:border-primary/60 hover:shadow-[0_0_24px_-14px_rgba(0,255,194,0.7)]'"
+      : 'mx-panel-hover hover:border-primary/45'"
     :style="{ animationDelay: `${index * animationStep}ms` }"
     @click="$emit('click', product.slug)">
 
