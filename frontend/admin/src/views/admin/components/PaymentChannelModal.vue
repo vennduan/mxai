@@ -81,7 +81,7 @@ const epayConfig = reactive({
 const paypalConfig = reactive({
   client_id: '',
   client_secret: '',
-  base_url: 'https://api-m.sandbox.paypal.com',
+  base_url: '',
   return_url: '',
   cancel_url: '',
   webhook_id: '',
@@ -353,7 +353,7 @@ const resetEpayConfig = () => {
 const resetPaypalConfig = () => {
   paypalConfig.client_id = ''
   paypalConfig.client_secret = ''
-  paypalConfig.base_url = 'https://api-m.sandbox.paypal.com'
+  paypalConfig.base_url = ''
   paypalConfig.return_url = ''
   paypalConfig.cancel_url = ''
   paypalConfig.webhook_id = ''
@@ -493,7 +493,7 @@ const applyEpayConfig = (raw: Record<string, unknown>) => {
 const applyPaypalConfig = (raw: Record<string, unknown>) => {
   paypalConfig.client_id = String(raw.client_id || '')
   paypalConfig.client_secret = String(raw.client_secret || '')
-  paypalConfig.base_url = String(raw.base_url || 'https://api-m.sandbox.paypal.com')
+  paypalConfig.base_url = String(raw.base_url || '')
   paypalConfig.return_url = String(raw.return_url || '')
   paypalConfig.cancel_url = String(raw.cancel_url || '')
   paypalConfig.webhook_id = String(raw.webhook_id || '')

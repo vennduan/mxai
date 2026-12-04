@@ -27,8 +27,7 @@ var (
 )
 
 const (
-	defaultSandboxBaseURL = "https://api-m.sandbox.paypal.com"
-	defaultTimeout        = 12 * time.Second
+	defaultTimeout = 12 * time.Second
 
 	paypalWebhookVerifyStatusSuccess = "SUCCESS"
 
@@ -562,10 +561,9 @@ func ToPaymentStatus(eventType, resourceStatus string) (string, bool) {
 func (c *Config) Normalize() {
 	c.ClientID = strings.TrimSpace(c.ClientID)
 	c.ClientSecret = strings.TrimSpace(c.ClientSecret)
+	// 不再为空 base_url 填默认 sandbox 地址：否则 ValidateConfig 的 required 校验
+	// 永远不触发，线上会静默连沙箱收假钱。空值交由 ValidateConfig 报错。
 	c.BaseURL = strings.TrimRight(strings.TrimSpace(c.BaseURL), "/")
-	if c.BaseURL == "" {
-		c.BaseURL = defaultSandboxBaseURL
-	}
 	c.ReturnURL = strings.TrimSpace(c.ReturnURL)
 	c.CancelURL = strings.TrimSpace(c.CancelURL)
 	c.WebhookID = strings.TrimSpace(c.WebhookID)

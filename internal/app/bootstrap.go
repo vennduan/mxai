@@ -2,11 +2,13 @@ package app
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver"
 	"github.com/dujiao-next/internal/app/jobs"
 	jobconsumer "github.com/dujiao-next/internal/app/jobs/consumer"
+	"github.com/dujiao-next/internal/app/paymentcheck"
 	"github.com/dujiao-next/internal/config"
 )
 
@@ -19,6 +21,12 @@ func BuildRunner(cfg *config.Config, mode string) (*Runner, error) {
 	dependencies, err := container.NewContainer(cfg)
 	if err != nil {
 		return nil, err
+	}
+
+	// 支付渠道启动自检：此时数据库已迁移可读，配置错误在启动路径上直接失败（main 会 Fatalf），
+	// 避免 PayPal 漏配连沙箱、OKPay 漏配按 1:1 错价这类静默兜底上线。
+	if problems := paymentcheck.CheckEnabledChannels(dependencies.PaymentService, dependencies.PaymentProviderRegistry, dependencies.SettingService); len(problems) > 0 {
+		return nil, fmt.Errorf("支付渠道启动自检失败: %w", errors.Join(problems...))
 	}
 
 	var services []Service
