@@ -31,6 +31,7 @@ type AdminAuthState struct {
 	TokenVersion       uint64 `json:"token_version"`
 	TokenInvalidBefore int64  `json:"token_invalid_before"`
 	IsSuper            bool   `json:"is_super"`
+	TotpEnabled        bool   `json:"totp_enabled"`
 	UpdatedAt          int64  `json:"updated_at"`
 }
 
@@ -39,7 +40,9 @@ func userAuthStateKey(userID uint) string {
 }
 
 func adminAuthStateKey(adminID uint) string {
-	return fmt.Sprintf("auth:admin:%d", adminID)
+	// v2：快照新增 totp_enabled。换前缀让旧格式条目自然过期，
+	// 避免升级后已绑 2FA 的超管被误判为未绑定。
+	return fmt.Sprintf("auth:admin:v2:%d", adminID)
 }
 
 // BuildUserAuthState 从用户模型构建鉴权快照
@@ -69,6 +72,7 @@ func BuildAdminAuthState(admin *admindomain.Admin) *AdminAuthState {
 		Username:     admin.Username,
 		TokenVersion: admin.TokenVersion,
 		IsSuper:      admin.IsSuper,
+		TotpEnabled:  admin.TOTPEnabledAt != nil,
 		UpdatedAt:    time.Now().Unix(),
 	}
 	if admin.TokenInvalidBefore != nil {

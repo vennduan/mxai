@@ -31,6 +31,7 @@ import (
 const requestIDKey = "request_id"
 const requestIDHeader = "X-Request-ID"
 const adminIsSuperContextKey = "admin_is_super"
+const adminTotpEnabledContextKey = "admin_totp_enabled"
 const authHeaderKey = "Authorization"
 const authSchemeBearer = "Bearer"
 
@@ -211,6 +212,7 @@ func JWTAuthMiddleware(secretKey string, adminRepo admincontract.Store) gin.Hand
 			c.Set("admin_id", claims.AdminID)
 			c.Set("username", claims.Username)
 			c.Set(adminIsSuperContextKey, cached.IsSuper)
+			c.Set(adminTotpEnabledContextKey, cached.TotpEnabled)
 			c.Next()
 			return
 		}
@@ -233,6 +235,7 @@ func JWTAuthMiddleware(secretKey string, adminRepo admincontract.Store) gin.Hand
 		c.Set("admin_id", claims.AdminID)
 		c.Set("username", claims.Username)
 		c.Set(adminIsSuperContextKey, admin.IsSuper)
+		c.Set(adminTotpEnabledContextKey, admin.TOTPEnabledAt != nil)
 		c.Next()
 	}
 }

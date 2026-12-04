@@ -3083,6 +3083,12 @@ const messages = {
           currency: '全站币种',
           currencyTip: '全站仅允许一种币种，商品价格自动继承该币种',
         },
+        adminSecurity: {
+          title: '后台安全策略',
+          subtitle: '控制后台管理员的登录安全要求',
+          requireAdmin2FA: '强制超级管理员绑定两步验证',
+          requireAdmin2FADesc: '开启后，未绑定两步验证的超级管理员登录后必须先完成绑定才能使用后台；普通管理员不受影响。关闭后未绑定的超级管理员可直接登录。',
+        },
         registration: {
           title: '注册配置',
           subtitle: '控制前台用户注册行为',
@@ -7659,6 +7665,12 @@ const messages = {
           currency: '全站幣種',
           currencyTip: '全站僅允許一種幣種，商品價格會自動繼承該幣種',
         },
+        adminSecurity: {
+          title: '後台安全策略',
+          subtitle: '控制後台管理員的登入安全要求',
+          requireAdmin2FA: '強制超級管理員綁定兩步驗證',
+          requireAdmin2FADesc: '開啟後，未綁定兩步驗證的超級管理員登入後必須先完成綁定才能使用後台；普通管理員不受影響。關閉後未綁定的超級管理員可直接登入。',
+        },
         registration: {
           title: '註冊配置',
           subtitle: '控制前台用戶註冊行為',
@@ -12234,6 +12246,12 @@ const messages = {
           siteDescriptionTip: 'Displayed in the front-end footer. Leave empty to use the default text',
           currency: 'Site currency',
           currencyTip: 'Only one currency is allowed across the site, and product prices inherit it automatically',
+        },
+        adminSecurity: {
+          title: 'Admin Security Policy',
+          subtitle: 'Control login security requirements for admin accounts',
+          requireAdmin2FA: 'Require super admins to enable two-factor authentication',
+          requireAdmin2FADesc: 'When enabled, super admins without 2FA must bind it before using the admin panel. Regular admins are unaffected. Disable to let unbound super admins log in directly.',
         },
         registration: {
           title: 'Registration',

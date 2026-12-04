@@ -502,6 +502,10 @@ const (
 
 	SettingKeyOrderRiskControlConfig = "order_risk_control_config"
 
+	// 后台安全策略：超管强制两步验证（默认开启）。
+	SettingKeyAdminSecurityConfig = "admin_security_config"
+	SettingFieldRequireAdmin2FA   = "require_admin_2fa"
+
 	SettingKeyUpstreamSyncConfig        = "upstream_sync_config"
 	SettingFieldUpstreamSyncIntervalMin = "interval_minutes"
 	SettingFieldUpstreamPreOrderCheck   = "pre_order_stock_check_enabled"

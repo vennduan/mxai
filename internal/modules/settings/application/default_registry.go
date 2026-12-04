@@ -68,6 +68,10 @@ var defaultSettingRegistry = MustNewRegistry(
 		Normalize: settingssecurity.NormalizeOrderRiskControlConfigJSON,
 	},
 	Definition{
+		Key:       constants.SettingKeyAdminSecurityConfig,
+		Normalize: settingssecurity.NormalizeAdminSecuritySettingJSON,
+	},
+	Definition{
 		Key:       constants.SettingKeyUpstreamSyncConfig,
 		Normalize: settingsintegration.NormalizeUpstreamSyncConfigJSON,
 	},

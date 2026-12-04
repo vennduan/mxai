@@ -47,6 +47,9 @@ type SiteScriptItem = {
 const siteScriptsMaxCount = 20
 const footerLinksMaxCount = 20
 
+const adminSecurityForm = reactive({
+  require_admin_2fa: true,
+})
 const registrationForm = reactive({
   registration_enabled: true,
   invite_only_enabled: false,
@@ -373,7 +376,7 @@ const notifyErrorIfNeeded = (err: unknown, fallback: string) => {
 const fetchSettings = async () => {
   loading.value = true
   try {
-    const [siteRes, orderRes, smtpRes, captchaRes, telegramRes, googleRes, dashboardRes, registrationRes, orderEmailTmplRes] = await Promise.all([
+    const [siteRes, orderRes, smtpRes, captchaRes, telegramRes, googleRes, dashboardRes, registrationRes, orderEmailTmplRes, adminSecurityRes] = await Promise.all([
       adminAPI.getSettings({ key: 'site_config' }),
       adminAPI.getSettings({ key: 'order_config' }),
       adminAPI.getSMTPSettings(),
@@ -383,6 +386,7 @@ const fetchSettings = async () => {
       adminAPI.getSettings({ key: 'dashboard_config' }),
       adminAPI.getSettings({ key: 'registration_config' }),
       adminAPI.getOrderEmailTemplateSettings(),
+      adminAPI.getSettings({ key: 'admin_security_config' }),
     ])
 
     if (siteRes.data && siteRes.data.data) {
@@ -563,6 +567,12 @@ const fetchSettings = async () => {
       registrationForm.allowed_email_domains_text = joinAllowedEmailDomains(regData.allowed_email_domains)
     }
 
+    if (adminSecurityRes.data && adminSecurityRes.data.data) {
+      const securityData = adminSecurityRes.data.data as Record<string, unknown>
+      // 后端默认强制开启：缺失字段按 true 处理
+      adminSecurityForm.require_admin_2fa = securityData.require_admin_2fa !== false
+    }
+
     if (orderEmailTmplRes.data && orderEmailTmplRes.data.data) {
       const tmplData = orderEmailTmplRes.data.data as Record<string, unknown>
       const templates = tmplData.templates as Record<string, unknown> | undefined
@@ -593,6 +603,15 @@ const fetchSettings = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const saveAdminSecuritySettings = async () => {
+  await adminAPI.updateSettings({
+    key: 'admin_security_config',
+    value: {
+      require_admin_2fa: adminSecurityForm.require_admin_2fa,
+    },
+  })
 }
 
 const saveRegistrationSettings = async () => {
@@ -798,6 +817,7 @@ const saveSettings = async () => {
       await saveDashboardSettings()
     } else {
       await saveRegistrationSettings()
+      await saveAdminSecuritySettings()
       await saveOrderSettings()
       await saveSiteSettings()
     }
@@ -852,6 +872,21 @@ onMounted(() => {
       </TabsList>
 
       <TabsContent value="basic" :forceMount="true" v-show="currentTab === 'basic'" class="space-y-6 mt-0">
+      <div class="mx-panel">
+        <div class="border-b border-border bg-muted/40 px-6 py-4">
+          <h2 class="mx-label">{{ t('admin.settings.adminSecurity.title') }}</h2>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.adminSecurity.subtitle') }}</p>
+        </div>
+        <div class="space-y-4 p-6">
+          <div class="flex flex-col gap-3 rounded-sm border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
+            <Switch id="require-admin-2fa" v-model="adminSecurityForm.require_admin_2fa" />
+            <div>
+              <Label for="require-admin-2fa" class="text-sm font-medium">{{ t('admin.settings.adminSecurity.requireAdmin2FA') }}</Label>
+              <p class="text-xs text-muted-foreground">{{ t('admin.settings.adminSecurity.requireAdmin2FADesc') }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="mx-panel">
         <div class="border-b border-border bg-muted/40 px-6 py-4">
           <h2 class="mx-label">{{ t('admin.settings.registration.title') }}</h2>

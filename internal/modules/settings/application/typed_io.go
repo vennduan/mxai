@@ -11,6 +11,32 @@ import (
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 )
 
+// GetAdminSecuritySetting 获取后台安全策略（超管强制 2FA）。
+func (s *Service) GetAdminSecuritySetting() (settingssecurity.AdminSecuritySetting, error) {
+	fallback := settingssecurity.DefaultAdminSecuritySetting()
+	if s == nil {
+		return fallback, nil
+	}
+	value, err := s.GetByKey(constants.SettingKeyAdminSecurityConfig)
+	if err != nil {
+		return fallback, err
+	}
+	if value == nil {
+		return fallback, nil
+	}
+	return settingssecurity.DecodeAdminSecuritySetting(value, fallback), nil
+}
+
+// IsAdmin2FARequired 判断是否强制超管绑定 2FA。
+// 读取失败按开启处理（fail closed），避免配置故障时静默放宽策略。
+func (s *Service) IsAdmin2FARequired() bool {
+	setting, err := s.GetAdminSecuritySetting()
+	if err != nil {
+		return true
+	}
+	return setting.RequireAdmin2FA
+}
+
 // GetDashboardSetting 获取仪表盘设置（优先 settings，空时回退默认）。
 func (s *Service) GetDashboardSetting() (settingsstorefront.DashboardSetting, error) {
 	fallback := settingsstorefront.DefaultDashboardSetting()

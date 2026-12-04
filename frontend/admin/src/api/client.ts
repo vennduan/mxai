@@ -204,6 +204,17 @@ async function request(method: string, path: string, bodyOrOptions?: any, option
     if (message === 'compliance_required' || message === 'compliance_required_by_super_admin') {
       return Promise.reject(createNotifiedError(message))
     }
+    // 超管强制 2FA：未绑定时后端只放行绑定接口。这里引导到「安全」页完成绑定，
+    // 不弹通用 toast；绑定接口本身在白名单内，不会形成重定向循环。
+    const errorCode = (data?.data as { code?: string } | undefined)?.code
+    if (errorCode === 'admin_2fa_binding_required') {
+      notifyError(message)
+      const securityPath = adminUrl('/security')
+      if (window.location.pathname !== securityPath) {
+        window.location.href = securityPath
+      }
+      return Promise.reject(createNotifiedError(message))
+    }
     notifyError(message)
     return Promise.reject(createNotifiedError(message))
   }
