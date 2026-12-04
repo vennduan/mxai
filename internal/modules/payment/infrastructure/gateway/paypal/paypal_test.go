@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/dujiao-next/internal/constants"
@@ -254,5 +255,25 @@ func TestWebhookEventHelpersCaptureAmountFallback(t *testing.T) {
 	value, currency := event.CaptureAmount()
 	if value != "88.66" || currency != "USD" {
 		t.Fatalf("unexpected fallback amount info: %s %s", value, currency)
+	}
+}
+
+func TestParseConfigEmptyBaseURLFailsValidation(t *testing.T) {
+	raw := map[string]interface{}{
+		"client_id":     "cid",
+		"client_secret": "secret",
+		"return_url":    "https://example.com/return",
+		"cancel_url":    "https://example.com/cancel",
+	}
+	cfg, err := ParseConfig(raw)
+	if err != nil {
+		t.Fatalf("ParseConfig error: %v", err)
+	}
+	if cfg.BaseURL != "" {
+		t.Fatalf("empty base_url must not be normalized to a default, got %q", cfg.BaseURL)
+	}
+	err = ValidateConfig(cfg)
+	if err == nil || !strings.Contains(err.Error(), "base_url is required") {
+		t.Fatalf("ValidateConfig should reject empty base_url, got: %v", err)
 	}
 }

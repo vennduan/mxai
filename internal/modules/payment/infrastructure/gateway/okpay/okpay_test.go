@@ -2,6 +2,7 @@ package okpay
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -188,5 +189,72 @@ func TestConvertAmountByRate(t *testing.T) {
 	}
 	if converted.StringFixed(8) != "0.15000000" {
 		t.Fatalf("unexpected converted amount: %s", converted.StringFixed(8))
+	}
+}
+
+func TestParseExchangeRateRejectsEmpty(t *testing.T) {
+	if _, err := ParseExchangeRate("  "); !errors.Is(err, ErrConfigInvalid) {
+		t.Fatalf("empty exchange_rate should be rejected, got: %v", err)
+	}
+}
+
+func TestConvertAmountByRateEmptyIsOneToOne(t *testing.T) {
+	amount, err := ConvertAmountByRate("12.5", "")
+	if err != nil {
+		t.Fatalf("ConvertAmountByRate with empty rate failed: %v", err)
+	}
+	if amount.String() != "12.5" {
+		t.Fatalf("empty rate should keep amount unchanged, got %s", amount.String())
+	}
+}
+
+func TestParseConfigKeepsEmptyExchangeRate(t *testing.T) {
+	cfg, err := ParseConfig(map[string]interface{}{
+		"merchant_id":    "shop-1",
+		"merchant_token": "token-1",
+		"return_url":     "https://shop.example.com/pay",
+		"callback_url":   "https://api.example.com/api/v1/payments/callback",
+	})
+	if err != nil {
+		t.Fatalf("ParseConfig failed: %v", err)
+	}
+	if cfg.ExchangeRate != "" {
+		t.Fatalf("empty exchange_rate must not be normalized to 1, got %q", cfg.ExchangeRate)
+	}
+	// 保存时无法知道站点币种，空汇率交给启动自检判定，ValidateConfig 本身放行。
+	if err := ValidateConfig(cfg); err != nil {
+		t.Fatalf("ValidateConfig should allow empty exchange_rate, got: %v", err)
+	}
+}
+
+func TestValidateExchangeRateForTarget(t *testing.T) {
+	tests := []struct {
+		name      string
+		rate      string
+		target    string
+		site      string
+		wantError bool
+	}{
+		{name: "site equals settlement allows empty rate", rate: "", target: "USDT", site: "USDT"},
+		{name: "empty rate with different currency rejected", rate: "", target: "USDT", site: "CNY", wantError: true},
+		{name: "rate one with different currency rejected", rate: "1", target: "USDT", site: "CNY", wantError: true},
+		{name: "rate one point zero with different currency rejected", rate: "1.00", target: "USDT", site: "CNY", wantError: true},
+		{name: "explicit rate with different currency passes", rate: "7.2", target: "USDT", site: "CNY"},
+		{name: "empty target skipped", rate: "", target: "", site: "CNY"},
+		{name: "empty site skipped", rate: "", target: "USDT", site: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateExchangeRateForTarget(&Config{ExchangeRate: tt.rate}, tt.target, tt.site)
+			if tt.wantError {
+				if err == nil || !errors.Is(err, ErrConfigInvalid) {
+					t.Fatalf("expected ErrConfigInvalid, got: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("expected pass, got: %v", err)
+			}
+		})
 	}
 }

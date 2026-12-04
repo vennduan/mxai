@@ -102,9 +102,8 @@ func (c *Config) Normalize() {
 	if c.GatewayURL == "" {
 		c.GatewayURL = defaultGatewayURL
 	}
-	if c.ExchangeRate == "" {
-		c.ExchangeRate = "1"
-	}
+	// 不再为空汇率填 "1"：空汇率只在结算币种等于站点币种时才合法，
+	// 由启动自检（ValidateExchangeRateForTarget）按站点币种判定。
 }
 
 func ValidateConfig(cfg *Config) error {
@@ -126,8 +125,13 @@ func ValidateConfig(cfg *Config) error {
 	if gatewayURL := strings.TrimSpace(cfg.GatewayURL); gatewayURL == "" {
 		return fmt.Errorf("%w: gateway_url is required", ErrConfigInvalid)
 	}
-	if _, err := ParseExchangeRate(cfg.ExchangeRate); err != nil {
-		return err
+	// 空 exchange_rate 可能是合法的 1:1（结算币种 == 站点币种），能否为空的判定
+	// 依赖站点币种，放在启动自检 ValidateExchangeRateForTarget 里做；这里只校验
+	// 显式填写的值。
+	if strings.TrimSpace(cfg.ExchangeRate) != "" {
+		if _, err := ParseExchangeRate(cfg.ExchangeRate); err != nil {
+			return err
+		}
 	}
 	if cfg.Coin != "" && !isSupportedCoin(cfg.Coin) {
 		return fmt.Errorf("%w: unsupported coin %s", ErrConfigInvalid, cfg.Coin)
@@ -331,10 +335,12 @@ func VerifyCallback(cfg *Config, data *CallbackData) error {
 	return nil
 }
 
+// ParseExchangeRate 解析汇率。空值不再静默按 1 处理：是否允许 1:1 取决于
+// 结算币种与站点币种是否一致，由 ValidateExchangeRateForTarget 判定。
 func ParseExchangeRate(raw string) (decimal.Decimal, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		trimmed = "1"
+		return decimal.Zero, fmt.Errorf("%w: exchange_rate is required", ErrConfigInvalid)
 	}
 	rate, err := decimal.NewFromString(trimmed)
 	if err != nil {
@@ -346,10 +352,42 @@ func ParseExchangeRate(raw string) (decimal.Decimal, error) {
 	return rate, nil
 }
 
+// ValidateExchangeRateForTarget 校验结算币种与站点币种不一致时必须显式配置非 1 的汇率。
+// targetCurrency 为渠道结算币种（OKPay 用 coin：USDT/TRX）。
+// 只有「明确不一致」（target 与站点币种都非空且不同）且 exchange_rate 为空或等于 1
+// 时才视为错配；两者相同（如站点本身以 USDT 计价）时 1:1 是合法配置。
+func ValidateExchangeRateForTarget(cfg *Config, targetCurrency, siteCurrency string) error {
+	target := strings.ToUpper(strings.TrimSpace(targetCurrency))
+	site := strings.ToUpper(strings.TrimSpace(siteCurrency))
+	if target == "" || site == "" || target == site {
+		return nil
+	}
+	raw := ""
+	if cfg != nil {
+		raw = strings.TrimSpace(cfg.ExchangeRate)
+	}
+	if raw == "" {
+		return fmt.Errorf("%w: exchange_rate is required when settlement currency %s differs from site currency %s", ErrConfigInvalid, target, site)
+	}
+	rate, err := ParseExchangeRate(raw)
+	if err != nil {
+		return err
+	}
+	if rate.Equal(decimal.NewFromInt(1)) {
+		return fmt.Errorf("%w: exchange_rate must not be 1 when settlement currency %s differs from site currency %s", ErrConfigInvalid, target, site)
+	}
+	return nil
+}
+
 func ConvertAmountByRate(baseAmount string, exchangeRate string) (decimal.Decimal, error) {
 	amount, err := decimal.NewFromString(strings.TrimSpace(baseAmount))
 	if err != nil {
 		return decimal.Zero, fmt.Errorf("%w: invalid amount", ErrConfigInvalid)
+	}
+	// 空汇率在运行期按 1:1 处理（不做换算）。跨币种漏配会在启动自检阶段
+	// 被 ValidateExchangeRateForTarget 拦下，不会走到这里还静默错价。
+	if strings.TrimSpace(exchangeRate) == "" {
+		return amount, nil
 	}
 	rate, err := ParseExchangeRate(exchangeRate)
 	if err != nil {
