@@ -71,7 +71,7 @@ const submitEdit = async () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="handleOpenChange">
-    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
+    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-md">
       <DialogHeader>
         <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.cardSecrets.editTitle') }}</DialogTitle>
       </DialogHeader>
@@ -88,7 +88,7 @@ const submitEdit = async () => {
         <div>
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.cardSecrets.editStatus') }}</label>
           <Select v-model="editForm.status">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full rounded-md">
               <SelectValue :placeholder="t('admin.cardSecrets.status.available')" />
             </SelectTrigger>
             <SelectContent>
@@ -98,12 +98,12 @@ const submitEdit = async () => {
             </SelectContent>
           </Select>
         </div>
-        <div v-if="editError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="editError" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ editError }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="editSubmitting">
+          <Button class="mx-action btn-press w-full sm:w-auto" type="submit" :disabled="editSubmitting">
             {{ editSubmitting ? t('admin.common.loading') : t('admin.common.save') }}
           </Button>
         </div>
@@ -113,16 +113,11 @@ const submitEdit = async () => {
 </template>
 
 <style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
+/* MXAI: 圆角走令牌，focus 用白色 ring */
 input:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
 }
 </style>

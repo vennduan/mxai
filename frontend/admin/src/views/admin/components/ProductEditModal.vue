@@ -735,7 +735,7 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) closeModal() }">
-    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm" @interact-outside="(e) => e.preventDefault()">
+    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-md" @interact-outside="(e) => e.preventDefault()">
       <DialogHeader>
         <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.products.modal.editTitle') : t('admin.products.modal.createTitle') }}</DialogTitle>
       </DialogHeader>
@@ -883,7 +883,7 @@ watch(
             <p v-else class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.manualStockTotalTip') }}</p>
           </div>
 
-          <div v-if="form.fulfillment_type === 'manual' || editingIsMapped" class="col-span-1 md:col-span-2 rounded-sm border border-border bg-muted/20 p-4 space-y-4">
+          <div v-if="form.fulfillment_type === 'manual' || editingIsMapped" class="col-span-1 md:col-span-2 rounded-md border border-border bg-muted/20 p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">{{ t('admin.products.form.manualFormSchemaTitle') }}</h3>
@@ -895,11 +895,11 @@ watch(
               </Button>
             </div>
 
-            <div v-if="!form.manual_form_schema.fields.length" class="rounded-sm border border-dashed border-border p-4">
+            <div v-if="!form.manual_form_schema.fields.length" class="rounded-md border border-dashed border-border p-4">
               <span class="mx-label-dim">{{ t('admin.products.form.manualFormEmpty') }}</span>
             </div>
 
-            <div v-for="(field, index) in form.manual_form_schema.fields" :key="index" class="rounded-sm border border-border bg-background p-4 space-y-3">
+            <div v-for="(field, index) in form.manual_form_schema.fields" :key="index" class="rounded-md border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div class="mx-label-dim">{{ t('admin.products.form.manualFormFieldTitle', { index: index + 1 }) }}</div>
                 <Button v-if="!editingIsMapped" type="button" variant="destructive" size="sm" @click="removeManualFormField(index)">
@@ -972,7 +972,7 @@ watch(
             </div>
           </div>
 
-          <div class="col-span-1 md:col-span-2 rounded-sm border border-border bg-muted/20 p-4 space-y-4">
+          <div class="col-span-1 md:col-span-2 rounded-md border border-border bg-muted/20 p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-semibold text-foreground">{{ t('admin.products.form.skuTitle') }}</h3>
@@ -984,11 +984,11 @@ watch(
               </Button>
             </div>
 
-            <div v-if="!form.skus.length" class="rounded-sm border border-dashed border-border p-4">
+            <div v-if="!form.skus.length" class="rounded-md border border-dashed border-border p-4">
               <span class="mx-label-dim">{{ t('admin.products.form.skuEmpty') }}</span>
             </div>
 
-            <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-sm border border-border bg-background p-4 space-y-3">
+            <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-md border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div class="mx-label-dim">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
                 <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive" @click="removeSKU(index)">
@@ -1101,7 +1101,7 @@ watch(
           <div class="col-span-1 md:col-span-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.tags') }}</label>
             <div class="flex flex-wrap gap-2 mb-2">
-              <span v-for="(tag, index) in form.tags" :key="index" class="rounded-sm border border-border px-3 py-1 text-xs text-muted-foreground flex items-center gap-1">
+              <span v-for="(tag, index) in form.tags" :key="index" class="rounded-md border border-border px-3 py-1 text-xs text-muted-foreground flex items-center gap-1">
                 {{ tag }}
                 <button type="button" class="hover:text-foreground" @click="removeTag(index)">x</button>
               </span>
@@ -1115,7 +1115,7 @@ watch(
           <div v-if="paymentChannels.length > 0" class="col-span-1 md:col-span-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.products.form.paymentChannels') }}</label>
             <div class="flex flex-wrap gap-2">
-              <div v-for="ch in paymentChannels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-sm border border-border px-3 py-1.5 text-xs cursor-pointer select-none" :class="form.payment_channel_ids.includes(ch.id) ? 'bg-primary/10 border-primary text-primary' : 'text-muted-foreground hover:border-primary/40'" @click="togglePaymentChannel(ch.id)">
+              <div v-for="ch in paymentChannels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs cursor-pointer select-none" :class="form.payment_channel_ids.includes(ch.id) ? 'bg-primary/10 border-primary text-primary' : 'text-muted-foreground hover:border-primary/40'" @click="togglePaymentChannel(ch.id)">
                 <Checkbox
                   :model-value="form.payment_channel_ids.includes(ch.id)"
                   @update:model-value="() => togglePaymentChannel(ch.id)"
@@ -1141,7 +1141,7 @@ watch(
 
         <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button type="submit" class="mx-action w-full sm:w-auto" :disabled="submitting">
+          <Button type="submit" class="mx-action btn-press w-full sm:w-auto" :disabled="submitting">
             {{ submitting ? t('admin.products.actions.submitting') : isEditing ? t('admin.products.actions.saveChanges') : t('admin.products.actions.createNow') }}
           </Button>
         </div>
@@ -1151,16 +1151,11 @@ watch(
 </template>
 
 <style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
+/* MXAI: 圆角走令牌，focus 用白色 ring */
 input:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
 }
 </style>

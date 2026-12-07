@@ -213,7 +213,7 @@ watch(
         <p class="mx-label">{{ t('admin.navItems.productCategories') }}</p>
         <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.categories.title') }}</h1>
       </div>
-      <Button class="mx-action w-full sm:w-auto" @click="openCreateModal">{{ t('admin.categories.create') }}</Button>
+      <Button class="mx-action btn-press w-full sm:w-auto" @click="openCreateModal">{{ t('admin.categories.create') }}</Button>
     </div>
 
     <div class="mx-panel overflow-x-auto">
@@ -250,7 +250,7 @@ watch(
               <div class="space-y-1" :class="item.depth > 0 ? 'pl-6' : ''">
                 <div class="flex items-start gap-2">
                   <span
-                    class="inline-flex shrink-0 rounded-sm border px-2 py-0.5 text-[11px]"
+                    class="inline-flex shrink-0 rounded-md border px-2 py-0.5 text-[11px]"
                     :class="item.depth > 0 ? 'border-info/30 bg-info/10 text-info' : 'border-border bg-muted/30 text-muted-foreground'"
                   >
                     {{ getCategoryLevelText(item.category) }}
@@ -266,7 +266,7 @@ watch(
             <TableCell class="px-6 py-4 font-mono text-muted-foreground text-right tabular-nums">{{ item.category.sort_order }}</TableCell>
             <TableCell class="px-6 py-4">
               <span
-                class="inline-flex cursor-pointer rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors"
+                class="inline-flex cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors"
                 :class="item.category.is_active ? 'text-success border-success/30 bg-success/10 hover:bg-success/20' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
                 :title="item.category.is_active ? t('admin.categories.status.clickToDeactivate') : t('admin.categories.status.clickToActivate')"
                 @click="toggleActive(item.category)"
