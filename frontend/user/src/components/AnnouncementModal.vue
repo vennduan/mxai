@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
       enter-active-class="transition-opacity duration-300 ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-200 ease-in"
+      leave-active-class="transition-opacity duration-200 ease-out"
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
           enter-active-class="transition duration-300 ease-spring"
           enter-from-class="opacity-0 scale-95 translate-y-3"
           enter-to-class="opacity-100 scale-100 translate-y-0"
-          leave-active-class="transition duration-200 ease-in"
+          leave-active-class="transition duration-200 ease-out"
           leave-from-class="opacity-100 scale-100 translate-y-0"
           leave-to-class="opacity-0 scale-95 translate-y-2"
         >
