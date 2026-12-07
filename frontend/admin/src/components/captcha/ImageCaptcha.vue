@@ -86,7 +86,7 @@ defineExpose({
     <input
       v-model="captchaCode"
       type="text"
-      class="h-10 w-full rounded-sm border border-input bg-background px-3 text-sm focus-visible:border-primary"
+      class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:border-foreground/40"
       placeholder="请输入图片验证码"
       :disabled="disabled"
       autocomplete="off"
