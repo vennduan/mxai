@@ -12,7 +12,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { paymentStatusClass, paymentStatusLabel, rechargeStatusClass, rechargeStatusLabel } from '@/utils/status'
+import { paymentStatusLabel, rechargeStatusLabel } from '@/utils/status'
 import { formatDate, toRFC3339 } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, channelTypeLabel as channelTypeLabelMap } from '@/utils/paymentChannelDisplay'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
@@ -101,7 +101,20 @@ const userLink = (userID: number) => adminUrl(`/users/${userID}`)
 const paymentLink = (paymentID: number) => adminUrl(`/payments?payment_id=${paymentID}`)
 const channelLink = (channelID: number) => adminUrl(`/payment-channels?channel_id=${channelID}`)
 
-const statusClass = (status?: string) => paymentStatusClass(status)
+// 暗色语义色：成功绿 / 失败红 / 待处理黄 / 信息蓝，其余中性
+const paymentTone = (status?: string) => {
+  if (status === 'success') return 'text-success border-success/40 bg-success/10'
+  if (status === 'pending') return 'text-warning border-warning/40 bg-warning/10'
+  if (status === 'failed') return 'text-destructive border-destructive/40 bg-destructive/10'
+  return 'text-muted-foreground border-border bg-muted/40'
+}
+const rechargeTone = (status?: string) => {
+  if (status === 'partially_refunded') return 'text-warning border-warning/40 bg-warning/10'
+  if (status === 'refunded') return 'text-info border-info/40 bg-info/10'
+  return paymentTone(status)
+}
+
+const statusClass = (status?: string) => paymentTone(status)
 const statusLabel = (status?: string) => paymentStatusLabel(t, status)
 
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
@@ -207,13 +220,13 @@ onMounted(() => {
           />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto rounded-none" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto btn-press" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
     <div class="mx-panel overflow-x-auto">
       <Table class="min-w-[960px]">
-        <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+        <TableHeader class="border-b border-border bg-muted font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.walletRecharges.table.id') }}</TableHead>
             <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.walletRecharges.table.rechargeNo') }}</TableHead>
@@ -224,7 +237,7 @@ onMounted(() => {
             <TableHead class="min-w-[140px] px-6 py-3 text-right">{{ t('admin.walletRecharges.table.amount') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.paidAt') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.walletRecharges.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted/40 z-10">{{ t('admin.walletRecharges.detail.actions') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted z-10">{{ t('admin.walletRecharges.detail.actions') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -238,7 +251,7 @@ onMounted(() => {
               <span class="mx-label-dim">{{ t('admin.walletRecharges.empty') }}</span>
             </TableCell>
           </TableRow>
-          <TableRow v-for="item in recharges" :key="item.id" class="hover:bg-muted/30">
+          <TableRow v-for="item in recharges" :key="item.id" class="transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted/60">
             <TableCell class="px-6 py-4">
               <IdCell :value="item.id" />
             </TableCell>
@@ -247,7 +260,7 @@ onMounted(() => {
             </TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground">
               <div class="text-foreground">
-                <a v-if="item.user_id" :href="userLink(item.user_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
+                <a v-if="item.user_id" :href="userLink(item.user_id)" target="_blank" rel="noopener" class="text-foreground underline-offset-4 hover:underline">
                   #{{ item.user_id }}
                 </a>
                 <span v-else>-</span>
@@ -257,13 +270,13 @@ onMounted(() => {
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">
               <div class="text-foreground">
-                <a v-if="item.payment_id" :href="paymentLink(item.payment_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
+                <a v-if="item.payment_id" :href="paymentLink(item.payment_id)" target="_blank" rel="noopener" class="text-foreground underline-offset-4 hover:underline">
                   #{{ item.payment_id }}
                 </a>
                 <span v-else>-</span>
               </div>
               <div v-if="item.payment_status" class="mt-1">
-                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.payment_status)">
+                <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.payment_status)">
                   {{ statusLabel(item.payment_status) }}
                 </span>
               </div>
@@ -273,14 +286,14 @@ onMounted(() => {
               <div class="break-words text-muted-foreground">{{ providerTypeLabel(item.provider_type) }} / {{ channelTypeLabel(item.channel_type) }}</div>
               <div class="mt-1">
                 {{ t('admin.walletRecharges.channelId') }}:
-                <a v-if="item.channel_id" :href="channelLink(item.channel_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
+                <a v-if="item.channel_id" :href="channelLink(item.channel_id)" target="_blank" rel="noopener" class="text-foreground underline-offset-4 hover:underline">
                   #{{ item.channel_id }}
                 </a>
                 <span v-else>-</span>
               </div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeStatusClass(item.status)">
+              <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeTone(item.status)">
                 {{ rechargeStatusLabel(t, item.status) }}
               </span>
             </TableCell>
@@ -293,7 +306,7 @@ onMounted(() => {
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
             <TableCell class="min-w-[140px] px-4 py-3 sticky right-0 bg-card z-10">
               <div class="flex flex-wrap items-center justify-end gap-1.5">
-                <Button size="xs" variant="outline" class="rounded-none" @click="showDetail(item)">{{ t('admin.walletRecharges.detail.view') }}</Button>
+                <Button size="xs" variant="outline" class="btn-press" @click="showDetail(item)">{{ t('admin.walletRecharges.detail.view') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -316,17 +329,11 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
-
+/* MXAI: 圆角走令牌，focus 用白色 ring */
 input:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
 }
 </style>
