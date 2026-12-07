@@ -1,7 +1,7 @@
 <template>
   <div class="mx-auto w-full max-w-[1180px] px-6 pb-10 pt-[22px]">
     <!-- 账户头部 -->
-    <header class="mx-panel mx-corner mb-[22px] flex flex-wrap items-center justify-between gap-[18px] rounded-md border border-border bg-card px-7 py-[26px]">
+    <header class="mx-panel mb-[22px] flex flex-wrap items-center justify-between gap-[18px] rounded-md border border-border bg-card px-7 py-[26px]">
       <div class="flex min-w-0 items-center gap-4">
         <div class="mx-stat-value grid h-[62px] w-[62px] flex-none place-items-center rounded-sm border border-primary/30 bg-primary/10 text-[26px] font-extrabold text-primary">{{ displayInitial }}</div>
         <div class="min-w-0">

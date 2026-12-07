@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-[60vh] items-center justify-center px-4 py-12">
-    <Card class="mx-corner w-full max-w-[420px] p-9">
+    <Card class="w-full max-w-[420px] p-9">
       <div v-if="loading" class="grid justify-items-center gap-4 text-center">
         <span class="h-9 w-9 animate-spin rounded-sm border-[3px] border-border border-t-primary motion-reduce:animate-none" aria-hidden="true"></span>
         <p class="font-mono text-[12px] text-muted-foreground">{{ t('auth.telegramCallback.processing') }}</p>

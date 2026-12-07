@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-h-[60vh] items-center justify-center px-4 py-12">
-    <div class="mx-corner relative w-full max-w-[680px] rounded-md border border-border bg-card p-10 sm:p-12">
-      <div class="mx-scanlines pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="relative w-full max-w-[680px] rounded-md border border-border bg-card p-10 sm:p-12">
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
       <div class="relative z-10 text-center">
         <p class="mx-label">{{ brandSiteName }}</p>
         <p class="mx-glow mt-5 font-mono text-[84px] font-black leading-none text-primary">

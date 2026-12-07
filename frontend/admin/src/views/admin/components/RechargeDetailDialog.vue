@@ -163,7 +163,7 @@ const submitManualRefund = async () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="value => { if (!busy && !confirming) emit('update:modelValue', value) }">
-    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
+    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
       <DialogHeader><DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.walletRecharges.detail.title') }}</DialogTitle></DialogHeader>
       <div v-if="loading" class="h-32 animate-pulse rounded-sm bg-muted/40" />
       <div v-if="error" role="alert" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ error }}</div>

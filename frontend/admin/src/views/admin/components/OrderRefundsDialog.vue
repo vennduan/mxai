@@ -122,7 +122,7 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) emit('update:modelValue', false) }">
-    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-4xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
+    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-4xl shadow-none shadow-none bg-card p-4 sm:p-6 sm:rounded-sm">
       <DialogHeader>
         <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.orderRefunds.detailTitle') }}</DialogTitle>
       </DialogHeader>

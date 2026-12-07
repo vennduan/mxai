@@ -570,7 +570,7 @@ onMounted(fetchDetail)
     </template>
 
     <Dialog v-model:open="showEditDialog">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerProfiles.actions.editDialogTitle', { id: profile?.id || '-' }) }}

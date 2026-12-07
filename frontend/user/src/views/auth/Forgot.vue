@@ -13,7 +13,7 @@
         </Badge>
       </div>
 
-      <div class="mx-panel mx-corner p-7 sm:p-9">
+      <div class="mx-panel p-7 sm:p-9">
         <div class="mb-8 text-center">
           <p class="mx-label mx-glow">{{ brandSiteName }}</p>
           <h1 class="mt-3 text-3xl font-black tracking-tight text-foreground">{{ t('auth.forgot.title') }}</h1>

@@ -675,7 +675,7 @@ onMounted(() => {
     <!-- Detail Dialog -->
     <Dialog v-model:open="showDetail" @update:open="(value: boolean) => { if (!value) closeDetail() }">
       <DialogScrollContent
-        class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6"
+        class="mx-panel w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6"
         @interact-outside="(e: Event) => e.preventDefault()"
         @open-auto-focus="(e: Event) => e.preventDefault()"
       >

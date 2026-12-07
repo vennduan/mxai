@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-panel mx-corner p-7">
+  <div class="mx-panel p-7">
     <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <h3 class="text-lg font-bold tracking-tight text-foreground">{{ t('personalCenter.security.twofa.title') }}</h3>
@@ -152,7 +152,7 @@
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
       @click.self="recoveryCodes = []"
     >
-      <div class="mx-panel mx-corner w-full max-w-md p-6">
+      <div class="mx-panel w-full max-w-md p-6">
         <h4 class="text-lg font-bold tracking-tight text-foreground">{{ t('personalCenter.security.twofa.recoveryTitle') }}</h4>
         <p class="mt-2 text-sm text-muted-foreground">{{ t('personalCenter.security.twofa.recoveryWarning') }}</p>
         <div class="mt-4 grid grid-cols-2 gap-2">

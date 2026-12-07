@@ -36,7 +36,7 @@
       <main class="min-w-0 flex-1 px-4 py-6 lg:px-0 lg:py-0">
         <ResellerPageState v-if="!profileReady || profileLoading" loading :title="t('resellerConsole.common.loading')" />
         <RouterView v-else-if="canRenderCurrentModule" />
-        <div v-else class="mx-panel mx-corner p-6 sm:p-8">
+        <div v-else class="mx-panel p-6 sm:p-8">
           <div class="mx-auto max-w-xl text-center">
             <span class="mx-auto flex h-12 w-12 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
               <ClipboardCheck class="h-6 w-6" />

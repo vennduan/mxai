@@ -11,7 +11,7 @@
         role="dialog"
         aria-modal="true"
         :aria-label="t('auth.invite.dialogTitle')"
-        class="mx-panel mx-corner relative z-10 grid w-full max-w-sm gap-4 p-6"
+        class="mx-panel relative z-10 grid w-full max-w-sm gap-4 p-6"
         @submit.prevent="submit"
       >
         <div>

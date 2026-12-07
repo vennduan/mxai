@@ -39,7 +39,7 @@ const handleBack = () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl mx-panel mx-corner p-6 text-center sm:p-10">
+  <div class="mx-auto max-w-2xl mx-panel p-6 text-center sm:p-10">
     <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 text-destructive">
       <ShieldAlert class="h-7 w-7" />
     </div>

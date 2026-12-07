@@ -13,7 +13,7 @@
         <hr class="mx-divider mt-8" />
       </header>
 
-      <div class="mx-panel mx-corner p-7 md:p-11">
+      <div class="mx-panel p-7 md:p-11">
         <div v-if="hasIntroduction" class="mb-10">
           <p class="text-[15px] md:text-base text-muted-foreground leading-[1.7] whitespace-pre-line">
             {{ introductionText }}

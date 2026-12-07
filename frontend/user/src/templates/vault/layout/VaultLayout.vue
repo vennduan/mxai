@@ -3,7 +3,7 @@
     <!-- 顶栏 -->
     <header class="sticky top-0 z-50 border-b border-border bg-[color:var(--bg)]/90 backdrop-blur-xl">
       <div class="mx-auto flex h-[70px] w-full max-w-[1180px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
-        <RouterLink class="mx-corner inline-flex min-w-0 items-center gap-2.5 pr-3 text-[19px] font-extrabold tracking-[-0.02em] text-foreground" to="/" :title="brandName">
+        <RouterLink class="inline-flex min-w-0 items-center gap-2.5 pr-3 text-[19px] font-extrabold tracking-[-0.02em] text-foreground" to="/" :title="brandName">
           <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="h-8 max-w-[120px] object-contain sm:max-w-[160px]" />
           <span v-else class="truncate">{{ brandName }}</span>
         </RouterLink>
@@ -29,10 +29,6 @@
         <div class="ml-auto flex items-center gap-2">
           <RouterLink class="grid h-10 w-10 flex-none place-items-center rounded-sm border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary" to="/products" :aria-label="t('nav.products')"><Search class="h-[18px] w-[18px]" /></RouterLink>
           <RouterLink v-if="!userAuthStore.isAuthenticated" class="grid h-10 w-10 flex-none place-items-center rounded-sm border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary" to="/guest/orders" :aria-label="t('navbar.guestOrders')" :title="t('navbar.guestOrders')"><ClipboardList class="h-[18px] w-[18px]" /></RouterLink>
-          <button class="grid h-10 w-10 flex-none place-items-center rounded-sm border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary" type="button" :aria-label="t('resellerConsole.common.toggleTheme')" @click="toggleTheme">
-            <Sun v-if="theme === 'dark'" class="h-[18px] w-[18px]" />
-            <Moon v-else class="h-[18px] w-[18px]" />
-          </button>
           <RouterLink class="relative grid h-10 w-10 flex-none place-items-center rounded-sm border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/10 hover:text-primary" to="/cart" :aria-label="t('navbar.cart')">
             <ShoppingCart class="h-[18px] w-[18px]" />
             <span v-if="cartCount > 0" class="absolute -right-[3px] -top-[3px] grid h-[19px] min-w-[19px] place-items-center rounded-sm border border-primary bg-primary px-[5px] font-mono text-[11px] font-bold text-primary-foreground">{{ cartCount }}</span>
@@ -94,7 +90,7 @@
     <footer class="mt-[var(--gap-block)] border-t border-border bg-[color:var(--bg-warm)]">
       <div class="mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-[30px] px-6 pb-9 pt-[52px] sm:grid-cols-2 lg:grid-cols-[1.7fr_repeat(3,1fr)]">
         <div>
-          <RouterLink class="mx-corner inline-flex items-center gap-2.5 pr-3 text-[19px] font-extrabold tracking-[-0.02em] text-foreground" to="/">
+          <RouterLink class="inline-flex items-center gap-2.5 pr-3 text-[19px] font-extrabold tracking-[-0.02em] text-foreground" to="/">
             <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="h-8 max-w-[160px] object-contain" />
             <span v-else>{{ brandName }}</span>
           </RouterLink>
@@ -141,24 +137,22 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  Search, Moon, Sun, ShoppingCart, Languages, Menu, X, User, Info, ClipboardList, LogOut, Github,
+  Search, ShoppingCart, Languages, Menu, X, User, Info, ClipboardList, LogOut, Github,
   LayoutGrid, Send, MessageCircle, Mail, Headphones,
 } from 'lucide-vue-next'
 import { useAppStore } from '../../../stores/app'
 import { useCartStore } from '../../../stores/cart'
 import { useUserAuthStore } from '../../../stores/userAuth'
 import { useNavConfig, type NavItem } from '../../../composables/useNavConfig'
-import { useTheme } from '../../../utils/theme'
 import { getImageUrl } from '../../../utils/image'
 import { getLocalizedText } from '../../../utils/resellerSiteConfig'
-// MXAI 字体（Space Grotesk + JetBrains Mono）由 frontend/user/index.html 全局引入
+// MXAI 字体（Inter Tight + JetBrains Mono）由 frontend/user/index.html 全局引入
 import '../styles/vault.css'
 
 const { t } = useI18n()
 const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
-const { theme, toggleTheme } = useTheme()
 
 const langOpen = ref(false)
 const moreOpen = ref(false)

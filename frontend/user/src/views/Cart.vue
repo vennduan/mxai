@@ -126,7 +126,7 @@
           </article>
         </div>
 
-        <div class="h-fit mx-panel mx-corner p-6 lg:sticky lg:top-24">
+        <div class="h-fit mx-panel p-6 lg:sticky lg:top-24">
           <h2 class="mb-4 text-lg font-bold tracking-tight text-foreground">{{ t('cart.summaryTitle') }}</h2>
           <div class="space-y-3 text-sm">
             <div class="flex items-center justify-between gap-4">

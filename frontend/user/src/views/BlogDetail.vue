@@ -25,7 +25,7 @@
           <span class="truncate max-w-[200px] text-foreground">{{ getLocalizedText(post.title) }}</span>
         </nav>
 
-        <div class="mx-panel mx-corner p-7 md:p-11">
+        <div class="mx-panel p-7 md:p-11">
           <!-- Featured Image -->
           <div v-if="post.thumbnail" class="mb-10 relative h-64 md:h-96 overflow-hidden border border-border">
             <img :src="getImageUrl(post.thumbnail)" :alt="getLocalizedText(post.title)"
@@ -102,7 +102,7 @@
 
       <!-- Error State -->
       <div v-else
-        class="mx-panel mx-corner px-6 py-20 text-center">
+        class="mx-panel px-6 py-20 text-center">
         <AlertCircle class="w-12 h-12 mx-auto text-muted-foreground mb-6" :stroke-width="1.5" />
         <p class="mx-label mb-3">{{ t('blogDetail.notFound') }}</p>
         <Button as-child class="h-11 px-8">

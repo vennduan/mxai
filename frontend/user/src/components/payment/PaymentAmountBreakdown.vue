@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-panel mx-corner p-4">
+  <div class="mx-panel p-4">
     <div class="mx-label-dim">{{ t('payment.payableAmountLabel') }}</div>
     <div class="mt-1.5 font-mono tabular-nums text-2xl font-bold tracking-tight text-foreground mx-glow">{{ payableAmountDisplay }}</div>
     <div class="mt-4 space-y-2 text-xs">

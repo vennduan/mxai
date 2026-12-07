@@ -212,7 +212,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(v) => { if (!v) closeModal() }">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader><DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ isEditing ? t('admin.postCategories.modal.editTitle') : t('admin.postCategories.modal.createTitle') }}</DialogTitle></DialogHeader>
         <form class="space-y-6" @submit.prevent="submit">
           <div class="border-b border-border">

@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-panel mx-corner p-7">
+  <div class="mx-panel p-7">
     <h3 class="text-lg font-bold tracking-tight text-foreground">
       {{ requiresOldPassword ? t('personalCenter.security.passwordTitle') : t('personalCenter.security.setPasswordTitle') }}
     </h3>

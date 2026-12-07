@@ -8,7 +8,7 @@
         <Badge variant="neutral" size="sm">{{ t('navbar.personalCenter') }}</Badge>
       </div>
 
-      <Card class="mx-corner p-7 sm:p-9">
+      <Card class="p-7 sm:p-9">
         <div class="mb-7 text-center">
           <p class="mx-label">{{ brandSiteName }}</p>
           <h1 class="mt-3 text-[30px] font-extrabold tracking-[-0.02em]">{{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}</h1>

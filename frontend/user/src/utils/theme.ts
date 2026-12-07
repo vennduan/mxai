@@ -2,34 +2,22 @@ import { ref, watch } from 'vue'
 
 const TEA_THEME_KEY = 'dujiao_theme'
 
-type Theme = 'light' | 'dark'
+// TokenX 风格只做暗色：主题恒定 dark，保留 useTheme 返回签名以免调用方报错。
+// localStorage 仍记录，仅为兼容旧数据，不参与任何分支。
+const theme = ref<'dark'>('dark')
 
-const getSavedTheme = (): Theme | null => {
-    return localStorage.getItem(TEA_THEME_KEY) as Theme | null
+const applyTheme = () => {
+    document.documentElement.classList.add('dark')
+    localStorage.setItem(TEA_THEME_KEY, 'dark')
 }
 
-// MXAI 默认深色「void」主题;系统偏好仅在用户未设置过时作为参考
-const theme = ref<Theme>(getSavedTheme() || 'dark')
-
-const applyTheme = (newTheme: Theme) => {
-    const root = document.documentElement
-    if (newTheme === 'dark') {
-        root.classList.add('dark')
-    } else {
-        root.classList.remove('dark')
-    }
-    localStorage.setItem(TEA_THEME_KEY, newTheme)
-}
-
-// Watch for changes and apply
-watch(theme, (newVal) => {
-    applyTheme(newVal)
+watch(theme, () => {
+    applyTheme()
 }, { immediate: true })
 
 export const useTheme = () => {
-    const toggleTheme = () => {
-        theme.value = theme.value === 'dark' ? 'light' : 'dark'
-    }
+    // 主题开关已移除；保留空实现避免调用方改动。
+    const toggleTheme = () => {}
 
     return {
         theme,

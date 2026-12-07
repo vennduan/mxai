@@ -39,8 +39,8 @@
   --color-hairline-strong: var(--ui-border-strong);
 
   /*
-   * shadcn-vue 兼容 token —— 映射到本站 --ui-* 调色板(Apple 蓝 + 灰),
-   * 暗色随 .dark 自动翻转。仅供分销控制台的 components/ui/* 使用,
+   * shadcn-vue 兼容 token —— 映射到本站 --ui-* 调色板(TokenX 黑白),
+   * 全站暗色。仅供分销控制台的 components/ui/* 使用,
    * 不改任何既有 storefront 变量。--color-primary 已在上方定义,此处不重复。
    */
   --color-background: var(--ui-bg-page);
@@ -77,68 +77,65 @@
   --default-transition-timing-function: var(--ui-ease-out);
 }
 
+/* MXAI 视觉体系 —— TokenX 风格：纯黑底 / 白色主色 / 实色发丝描边。
+   只做暗色：下面这套值即全站唯一主题；html.dark 仍由 theme.ts 常驻挂载，
+   文件后半段 .dark .dark\:text-* 等兼容收编规则依赖它生效。 */
 :root {
-  /*
-   * MXAI 视觉体系 —— 参考 mxai.site:
-   * 近黑底色 / 霓虹薄荷主色 / 发丝级描边 / 等宽标签 / 硬朗直角。
-   * :root 为浅色「paper」变体,.dark 为深色「void」变体(默认)。
-   */
-  font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
   --ui-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --ui-font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --ui-font-display: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
-  --ui-bg-page: #f2f2ef;
-  --ui-bg-elevated: #ffffff;
-  --ui-bg-soft: #eaeae5;
-  --ui-bg-muted: #e1e1da;
-  --ui-bg-overlay: rgba(242, 242, 239, 0.85);
-  --ui-bg-overlay-strong: rgba(242, 242, 239, 0.95);
-  --ui-text-primary: #0b0b0d;
-  --ui-text-secondary: #2b2b30;
-  --ui-text-muted: #6b6b73;
-  --ui-text-on-accent: #03201a;
-  --ui-border: rgba(0, 0, 0, 0.12);
-  --ui-border-strong: rgba(0, 0, 0, 0.24);
-  --ui-accent: #00916c;
-  --ui-accent-hover: #007a5b;
-  --ui-accent-soft: rgba(0, 145, 108, 0.12);
-  --ui-success: #1f9d3a;
-  --ui-success-soft: rgba(31, 157, 58, 0.14);
-  --ui-warning: #a86c00;
-  --ui-warning-soft: rgba(168, 108, 0, 0.15);
-  --ui-danger: #d33b32;
-  --ui-danger-soft: rgba(211, 59, 50, 0.14);
-  --ui-info: #0284c7;
-  --ui-info-soft: rgba(2, 132, 199, 0.14);
-  --ui-focus-ring: rgba(0, 145, 108, 0.28);
-  --ui-radius-sm: 2px;
-  --ui-radius-md: 3px;
-  --ui-radius-lg: 4px;
-  --ui-radius-xl: 6px;
-  --ui-shadow-1: 0 8px 20px -16px rgba(0, 0, 0, 0.28);
-  --ui-shadow-2: 0 16px 34px -22px rgba(0, 0, 0, 0.32);
-  --ui-shadow-3: 0 28px 60px -32px rgba(0, 0, 0, 0.38);
-  --ui-shadow-soft: 0 10px 28px -22px rgba(0, 0, 0, 0.3);
-  --ui-shadow-card: 0 22px 50px -30px rgba(0, 0, 0, 0.34);
-  --ui-glow-accent: 0 0 0 1px rgba(0, 145, 108, 0.45), 0 0 24px -8px rgba(0, 145, 108, 0.55);
+  --ui-bg-page: #000000;
+  --ui-bg-elevated: #0a0a0a;
+  --ui-bg-soft: #111111;
+  --ui-bg-muted: #1a1a1a;
+  --ui-bg-overlay: rgba(0, 0, 0, 0.85);
+  --ui-bg-overlay-strong: rgba(0, 0, 0, 0.95);
+  --ui-text-primary: #ffffff;
+  --ui-text-secondary: #c6c9ce;
+  --ui-text-muted: #8a8a8a;
+  --ui-text-on-accent: #000000;
+  --ui-border: #1a1a1a;
+  --ui-border-strong: #2e2e2e;
+  --ui-accent: #ffffff;
+  --ui-accent-hover: #e5e5e5;
+  --ui-accent-soft: rgba(255, 255, 255, 0.08);
+  --ui-success: #22c55e;
+  --ui-success-soft: rgba(34, 197, 94, 0.14);
+  --ui-warning: #f59e0b;
+  --ui-warning-soft: rgba(245, 158, 11, 0.14);
+  --ui-danger: #ef4444;
+  --ui-danger-soft: rgba(239, 68, 68, 0.14);
+  --ui-info: #3b82f6;
+  --ui-info-soft: rgba(59, 130, 246, 0.14);
+  --ui-focus-ring: rgba(255, 255, 255, 0.28);
+  --ui-radius-sm: 6px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 10px;
+  --ui-radius-xl: 12px;
+  --ui-shadow-1: 0 10px 26px -20px rgba(0, 0, 0, 0.9);
+  --ui-shadow-2: 0 20px 44px -26px rgba(0, 0, 0, 0.92);
+  --ui-shadow-3: 0 34px 70px -34px rgba(0, 0, 0, 0.95);
+  --ui-shadow-soft: 0 18px 42px -26px rgba(0, 0, 0, 0.9);
+  --ui-shadow-card: 0 26px 64px -32px rgba(0, 0, 0, 0.94);
+  --ui-glow-accent: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 30px rgba(255, 255, 255, 0.05);
   --ui-leading-display: 1.05;
   --ui-leading-title: 1.15;
   --ui-leading-body: 1.65;
   --ui-section-gap: 2.5rem;
-  --ui-grid-line: rgba(0, 0, 0, 0.05);
 
   /* Warm accent colors */
-  --ui-accent-warm: #b45309;
-  --ui-accent-warm-hover: #92400e;
-  --ui-accent-warm-soft: rgba(180, 83, 9, 0.14);
+  --ui-accent-warm: #f59e0b;
+  --ui-accent-warm-hover: #fbbf24;
+  --ui-accent-warm-soft: rgba(245, 158, 11, 0.14);
 
   /* Price tokens */
-  --ui-price-primary: #0b0b0d;
-  --ui-price-promotion: #d33b32;
-  --ui-price-original: #6b6b73;
+  --ui-price-primary: #ffffff;
+  --ui-price-promotion: #ef4444;
+  --ui-price-original: #666666;
 
   /* Animation durations */
   --ui-duration-fast: 150ms;
@@ -171,51 +168,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-.dark {
-  /* MXAI「void」—— mxai.site 主视觉:近黑底 + 霓虹薄荷 + 发丝描边 */
-  --ui-bg-page: #030303;
-  --ui-bg-elevated: #08090b;
-  --ui-bg-soft: #0d0e11;
-  --ui-bg-muted: #141519;
-  --ui-bg-overlay: rgba(5, 6, 8, 0.85);
-  --ui-bg-overlay-strong: rgba(5, 6, 8, 0.95);
-  --ui-text-primary: #ffffff;
-  --ui-text-secondary: #c6c9ce;
-  --ui-text-muted: #888888;
-  --ui-text-on-accent: #001f19;
-  --ui-border: rgba(255, 255, 255, 0.08);
-  --ui-border-strong: rgba(255, 255, 255, 0.16);
-  --ui-accent: #00ffc2;
-  --ui-accent-hover: #5cffe0;
-  --ui-accent-soft: rgba(0, 255, 194, 0.12);
-  --ui-success: #27c93f;
-  --ui-success-soft: rgba(39, 201, 63, 0.16);
-  --ui-warning: #ffbd2e;
-  --ui-warning-soft: rgba(255, 189, 46, 0.16);
-  --ui-danger: #ff5f56;
-  --ui-danger-soft: rgba(255, 95, 86, 0.16);
-  --ui-info: #4cc9f0;
-  --ui-info-soft: rgba(76, 201, 240, 0.16);
-  --ui-focus-ring: rgba(0, 255, 194, 0.35);
-  --ui-shadow-1: 0 10px 26px -20px rgba(0, 0, 0, 0.9);
-  --ui-shadow-2: 0 20px 44px -26px rgba(0, 0, 0, 0.92);
-  --ui-shadow-3: 0 34px 70px -34px rgba(0, 0, 0, 0.95);
-  --ui-shadow-soft: 0 18px 42px -26px rgba(0, 0, 0, 0.9);
-  --ui-shadow-card: 0 26px 64px -32px rgba(0, 0, 0, 0.94);
-  --ui-glow-accent: 0 0 0 1px rgba(0, 255, 194, 0.45), 0 0 28px -6px rgba(0, 255, 194, 0.55);
-  --ui-grid-line: rgba(255, 255, 255, 0.06);
-
-  /* Warm accent colors (dark) */
-  --ui-accent-warm: #ffbd2e;
-  --ui-accent-warm-hover: #ffd166;
-  --ui-accent-warm-soft: rgba(255, 189, 46, 0.16);
-
-  /* Price tokens (dark) */
-  --ui-price-primary: #ffffff;
-  --ui-price-promotion: #ff6b61;
-  --ui-price-original: #6f7278;
 }
 
 html {
@@ -266,25 +218,28 @@ html[data-telegram-mini-app="true"] body {
   }
 }
 
-/* Custom Scrollbar */
+/* Custom Scrollbar —— TokenX：6px / 黑轨 / 深灰滑块 */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #000000;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--ui-border-strong);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+  background: #333333;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ui-text-muted);
+  background: #444444;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #333333 #000000;
 }
 
 @layer components {
@@ -444,16 +399,6 @@ html[data-telegram-mini-app="true"] body {
     height: 1px;
     background: linear-gradient(to right, transparent, var(--ui-border), transparent);
     margin: var(--ui-section-gap) 0;
-  }
-
-  /* MXAI 面板 hover:与 admin .mx-panel-hover 同语义——hover 只改边不跳色。
-     边框色由消费方的 hover:border-primary/* 承担(utilities 层优先),此处只出光晕。 */
-  .mx-panel-hover {
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .mx-panel-hover:hover {
-    box-shadow: var(--ui-glow-accent);
   }
 
   /* Skeleton shimmer */
@@ -784,11 +729,6 @@ html[data-telegram-mini-app="true"] body {
 @layer base {
   body {
     font-family: var(--ui-font-display);
-    background-image:
-      linear-gradient(to right, var(--ui-grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--ui-grid-line) 1px, transparent 1px);
-    background-size: 56px 56px;
-    background-attachment: fixed;
   }
 
   /* 数字、状态码、订单号统一走等宽字体 */
@@ -800,68 +740,12 @@ html[data-telegram-mini-app="true"] body {
   }
 
   ::selection {
-    background: var(--ui-accent);
-    color: var(--ui-text-on-accent);
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--ui-text-primary);
   }
 }
 
 @layer components {
-  /* 终端式角标:左上 / 右下 两段直角描边 */
-  .mx-corner {
-    position: relative;
-  }
-
-  .mx-corner::before,
-  .mx-corner::after {
-    content: '';
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    pointer-events: none;
-    opacity: 0.85;
-  }
-
-  .mx-corner::before {
-    top: -1px;
-    left: -1px;
-    border-top: 1px solid var(--ui-accent);
-    border-left: 1px solid var(--ui-accent);
-  }
-
-  .mx-corner::after {
-    right: -1px;
-    bottom: -1px;
-    border-bottom: 1px solid var(--ui-accent);
-    border-right: 1px solid var(--ui-accent);
-  }
-
-  /* 四角全包 */
-  .mx-corner-all {
-    position: relative;
-  }
-
-  .mx-corner-all::before,
-  .mx-corner-all::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    pointer-events: none;
-    opacity: 0.8;
-    border: 1px solid transparent;
-  }
-
-  .mx-corner-all::before {
-    border-top-color: var(--ui-accent);
-    border-left-color: var(--ui-accent);
-    clip-path: polygon(0 0, 18px 0, 18px 1px, 1px 1px, 1px 18px, 0 18px);
-  }
-
-  .mx-corner-all::after {
-    border-bottom-color: var(--ui-accent);
-    border-right-color: var(--ui-accent);
-    clip-path: polygon(100% 100%, calc(100% - 18px) 100%, calc(100% - 18px) calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) calc(100% - 18px), 100% calc(100% - 18px));
-  }
-
   /* 发丝描边面板 */
   .mx-panel {
     background-color: var(--ui-bg-elevated);
@@ -871,75 +755,73 @@ html[data-telegram-mini-app="true"] body {
   }
 
   .mx-panel-hover {
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: transform 0.3s var(--ui-ease-out), box-shadow 0.3s var(--ui-ease-out);
   }
 
   .mx-panel-hover:hover {
-    border-color: color-mix(in oklab, var(--ui-accent) 45%, transparent);
-    box-shadow: var(--ui-glow-accent);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
   }
 
   /* 等宽小标签 —— MXAI 版 eyebrow */
   .mx-label {
-    font-family: var(--ui-font-mono);
+    font-family: var(--ui-font-display);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--ui-accent);
+    color: var(--ui-text-muted);
   }
 
   .mx-label-dim {
-    font-family: var(--ui-font-mono);
+    font-family: var(--ui-font-display);
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--ui-text-muted);
   }
 
   /* 霓虹辉光文字 */
   .mx-glow {
-    text-shadow: 0 0 18px color-mix(in oklab, var(--ui-accent) 65%, transparent);
+    text-shadow: 0 0 40px rgba(255, 255, 255, 0.1);
   }
 
   /* 主按钮:霓虹描边 + 辉光,直角 */
   .mx-action {
-    font-family: var(--ui-font-mono);
+    font-family: var(--ui-font-display);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     border-radius: var(--ui-radius-sm);
     background-color: var(--ui-accent);
     color: var(--ui-text-on-accent);
     border: 1px solid var(--ui-accent);
-    transition: box-shadow 0.2s ease, transform 0.15s ease, background-color 0.2s ease;
+    transition: background-color 0.2s var(--ui-ease-out), transform 0.15s var(--ui-ease-out);
   }
 
   .mx-action:hover {
     background-color: var(--ui-accent-hover);
     border-color: var(--ui-accent-hover);
-    box-shadow: 0 0 24px -6px color-mix(in oklab, var(--ui-accent) 75%, transparent);
   }
 
   .mx-action:active {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
 
   .mx-action-ghost {
-    font-family: var(--ui-font-mono);
+    font-family: var(--ui-font-display);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     border-radius: var(--ui-radius-sm);
     background-color: transparent;
-    color: var(--ui-accent);
-    border: 1px solid color-mix(in oklab, var(--ui-accent) 45%, transparent);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    color: var(--ui-text-primary);
+    border: 1px solid var(--ui-border);
+    transition: border-color 0.2s var(--ui-ease-out), background-color 0.2s var(--ui-ease-out);
   }
 
   .mx-action-ghost:hover {
-    border-color: var(--ui-accent);
+    border-color: var(--ui-border-strong);
     background-color: var(--ui-accent-soft);
-    box-shadow: 0 0 20px -8px color-mix(in oklab, var(--ui-accent) 70%, transparent);
   }
 
   /* 数据格 */
@@ -950,29 +832,59 @@ html[data-telegram-mini-app="true"] body {
     color: var(--ui-text-primary);
   }
 
-  /* 扫描线叠加 */
-  .mx-scanlines::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.025) 0px,
-      rgba(255, 255, 255, 0.025) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-  }
-
   /* 状态指示点 */
   .mx-dot {
     display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 999px;
-    background: var(--ui-accent);
-    box-shadow: 0 0 10px color-mix(in oklab, var(--ui-accent) 80%, transparent);
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  }
+
+  /* ---- TokenX 效果类 ---- */
+  .glow-text {
+    text-shadow: 0 0 40px rgba(255, 255, 255, 0.1);
+  }
+
+  .glow-border {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1),
+                0 0 30px rgba(255, 255, 255, 0.05);
+  }
+
+  .card-lift {
+    transition: transform 0.3s var(--ui-ease-out),
+                box-shadow 0.3s var(--ui-ease-out);
+  }
+
+  .card-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  .btn-press:active {
+    transform: scale(0.98);
+  }
+
+  .xray-scan {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .xray-scan::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+    transition: left 0.6s var(--ui-ease-out);
+  }
+
+  .xray-scan:hover::before {
+    left: 150%;
   }
 
   /* 分隔线:渐隐发丝线 */
@@ -1173,4 +1085,15 @@ html[data-telegram-mini-app="true"] body {
     color: var(--ui-text-muted) !important;
   }
 
+}
+
+/* TokenX 无障碍兜底 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

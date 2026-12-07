@@ -13,7 +13,7 @@
         </Badge>
       </div>
 
-      <div class="mx-panel mx-corner p-7 sm:p-9">
+      <div class="mx-panel p-7 sm:p-9">
         <div v-if="!registrationEnabled" class="py-8 text-center">
           <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <router-link to="/auth/login" class="mt-4 inline-block text-primary hover:underline text-sm font-semibold">

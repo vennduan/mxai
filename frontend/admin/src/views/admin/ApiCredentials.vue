@@ -316,7 +316,7 @@ onMounted(() => fetchCredentials())
 
     <!-- Detail Dialog -->
     <Dialog v-model:open="showDetail">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('apiCredentials.detail.title') }}</DialogTitle>
         </DialogHeader>
@@ -355,7 +355,7 @@ onMounted(() => fetchCredentials())
 
     <!-- Reject Dialog -->
     <Dialog v-model:open="showReject">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('apiCredentials.reject.title') }}</DialogTitle>
         </DialogHeader>

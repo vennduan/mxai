@@ -8,7 +8,7 @@
         <Badge variant="neutral" size="sm">{{ t('auth.register.title') }}</Badge>
       </div>
 
-      <Card class="mx-corner p-7 sm:p-9">
+      <Card class="p-7 sm:p-9">
         <div v-if="!registrationEnabled" class="py-7 text-center">
           <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <RouterLink to="/auth/login" class="mt-4 inline-block text-sm font-semibold text-primary hover:underline">

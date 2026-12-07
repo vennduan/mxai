@@ -450,7 +450,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showApproveDialog">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerProfiles.actions.approveDialogTitle', { id: selectedProfile?.id || '-' }) }}
@@ -475,7 +475,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showReasonDialog">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectDialogTitle', { id: selectedProfile?.id || '-' }) : t('admin.resellerProfiles.actions.disableDialogTitle', { id: selectedProfile?.id || '-' }) }}
@@ -497,7 +497,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showEditDialog">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerProfiles.actions.editDialogTitle', { id: selectedProfile?.id || '-' }) }}

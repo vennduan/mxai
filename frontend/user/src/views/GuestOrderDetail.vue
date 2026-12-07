@@ -14,7 +14,7 @@
       </div>
 
       <div v-if="viewState === 'auth'"
-        class="mx-panel mx-corner mb-6 p-6">
+        class="mx-panel mb-6 p-6">
         <h2 class="mb-2 text-lg font-bold tracking-tight">{{ t('guestOrderDetail.authTitle') }}</h2>
         <p class="mb-4 font-mono text-[11px] tracking-tight text-muted-foreground">{{ t('guestOrderDetail.authHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

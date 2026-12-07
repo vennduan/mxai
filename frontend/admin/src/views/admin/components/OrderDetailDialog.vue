@@ -667,7 +667,7 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl shadow-none bg-card p-4 shadow-none sm:p-6 sm:rounded-sm">
+    <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl shadow-none bg-card p-4 shadow-none sm:p-6 sm:rounded-sm">
       <DialogHeader>
         <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.orders.detailTitle') }}</DialogTitle>
       </DialogHeader>

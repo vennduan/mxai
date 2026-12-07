@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6 api-panel-enter">
-    <div class="mx-panel mx-corner p-7">
+    <div class="mx-panel p-7">
       <div>
         <div>
           <PanelHeading :title="t('personalCenter.apiPanel.title')" :description="t('personalCenter.apiPanel.subtitle')" :icon="Key">

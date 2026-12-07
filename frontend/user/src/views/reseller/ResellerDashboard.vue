@@ -43,7 +43,7 @@
 
     <template v-else>
       <!-- 概览头 -->
-      <div class="mx-panel mx-corner p-5">
+      <div class="mx-panel p-5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
             <p class="mx-label">{{ t('resellerConsole.dashboard.storeLabel') }}</p>

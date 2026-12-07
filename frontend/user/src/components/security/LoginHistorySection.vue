@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-panel mx-corner p-7">
+  <div class="mx-panel p-7">
     <div class="mb-5 flex items-center justify-between gap-3">
       <h3 class="text-lg font-bold tracking-tight text-foreground">{{ t('personalCenter.security.loginLogsTitle') }}</h3>
       <span class="font-mono text-[11px] tracking-tight text-muted-foreground">{{ t('personalCenter.security.loginLogsTip') }}</span>

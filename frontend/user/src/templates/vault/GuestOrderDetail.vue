@@ -38,7 +38,7 @@
     </div>
 
     <template v-else-if="viewState === 'detail' && order">
-      <div class="mx-panel mx-corner mb-[18px] flex flex-wrap items-start justify-between gap-[18px] rounded-md border border-border bg-card p-[22px]">
+      <div class="mx-panel mb-[18px] flex flex-wrap items-start justify-between gap-[18px] rounded-md border border-border bg-card p-[22px]">
         <div>
           <div class="mx-label-dim">{{ t('orders.orderNo') }}</div>
           <div class="mx-stat-value mt-1 font-bold">{{ order.order_no }}</div>

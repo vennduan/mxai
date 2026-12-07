@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="manualFormProducts.length"
-    class="mx-panel mx-corner p-6"
+    class="mx-panel p-6"
   >
     <h2 class="mx-label mb-2">{{ t('checkout.manualFormTitle') }}</h2>
     <p class="mb-5 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>

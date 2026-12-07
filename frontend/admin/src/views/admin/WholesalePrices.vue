@@ -456,7 +456,7 @@ onMounted(async () => {
     </div>
 
     <Dialog v-model:open="showModal">
-      <DialogScrollContent class="mx-panel mx-corner max-w-2xl">
+      <DialogScrollContent class="mx-panel max-w-2xl">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.wholesalePrices.modal.title') }}</DialogTitle>
         </DialogHeader>
