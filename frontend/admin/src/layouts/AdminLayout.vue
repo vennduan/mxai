@@ -759,7 +759,7 @@ onBeforeUnmount(() => {
         <div v-if="!sidebarCollapsed" class="px-3 pb-2">
           <Input
             v-model="navSearch"
-            class="h-8 rounded-none border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-primary"
+            class="h-8 rounded-md border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-foreground/40"
             :placeholder="t('admin.navSearch.placeholder')"
           />
         </div>
@@ -878,7 +878,7 @@ onBeforeUnmount(() => {
           <div class="px-3 pb-2">
             <Input
               v-model="navSearch"
-              class="h-8 rounded-none border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-primary"
+              class="h-8 rounded-md border-border text-xs placeholder:text-muted-foreground/70 focus-visible:border-foreground/40"
               :placeholder="t('admin.navSearch.placeholder')"
             />
           </div>
