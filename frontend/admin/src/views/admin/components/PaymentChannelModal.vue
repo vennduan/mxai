@@ -1916,18 +1916,3 @@ const closeModal = () => {
     </DialogScrollContent>
   </Dialog>
 </template>
-
-<style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
-input:focus-visible,
-textarea:focus-visible,
-[role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
-}
-</style>

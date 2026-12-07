@@ -279,13 +279,3 @@ const submitManualRefund = async () => {
     </DialogScrollContent>
   </Dialog>
 </template>
-
-<style scoped>
-/* MXAI: 圆角走令牌，focus 用白色 ring */
-input:focus-visible,
-textarea:focus-visible,
-[role='combobox']:focus-visible {
-  border-color: hsl(var(--ring));
-  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
-}
-</style>
