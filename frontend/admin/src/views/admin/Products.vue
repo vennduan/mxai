@@ -747,7 +747,7 @@ watch(
               </div>
               <span
                 v-else
-                class="inline-flex max-w-full cursor-pointer rounded-md border border-border px-2 py-1 text-xs leading-5 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-primary break-words"
+                class="inline-flex max-w-full cursor-pointer rounded-md border border-border px-2 py-1 text-xs leading-5 text-muted-foreground transition-colors hover:border-foreground/40 hover:text-primary break-words"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditCategory(product)"
               >
@@ -769,7 +769,7 @@ watch(
               </div>
               <span
                 v-else
-                class="cursor-pointer rounded-md border border-border px-2 py-1 font-mono tabular-nums text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-primary"
+                class="cursor-pointer rounded-md border border-border px-2 py-1 font-mono tabular-nums text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-primary"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditSort(product)"
               >
