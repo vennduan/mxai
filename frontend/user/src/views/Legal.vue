@@ -8,7 +8,7 @@
         <Loader2 class="w-8 h-8 animate-spin text-primary" />
       </div>
 
-      <div v-else class="mx-panel mx-corner p-7 md:p-11">
+      <div v-else class="mx-panel p-7 md:p-11">
         <header class="mb-9">
           <p class="mx-label">{{ eyebrow }}</p>
           <h1 class="mt-3 text-3xl md:text-4xl font-black text-foreground tracking-tight">

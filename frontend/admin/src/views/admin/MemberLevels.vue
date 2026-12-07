@@ -322,7 +322,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value: boolean) => { if (!value) closeModal() }">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e: Event) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>
             {{ isEditing ? t('admin.memberLevels.form.editTitle') : t('admin.memberLevels.form.createTitle') }}

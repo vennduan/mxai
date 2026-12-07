@@ -25,7 +25,7 @@
 
     <template v-else>
       <!-- 头部 -->
-      <div class="mx-panel mx-corner mb-[18px] flex flex-wrap items-start justify-between gap-[18px] rounded-md border border-border bg-card p-[22px]">
+      <div class="mx-panel mb-[18px] flex flex-wrap items-start justify-between gap-[18px] rounded-md border border-border bg-card p-[22px]">
         <div>
           <div class="mx-label-dim">{{ t('personalCenter.wallet.rechargeNoLabel') }}</div>
           <div class="mx-stat-value mt-1 font-bold">{{ recharge.recharge_no }}</div>

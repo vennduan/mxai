@@ -44,7 +44,7 @@ watch(
 <template>
   <Dialog :open="open" @update:open="(v) => { if (acknowledged) emit('update:open', v) }">
     <DialogScrollContent
-      class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md bg-card p-4 shadow-none sm:p-6 sm:rounded-sm"
+      class="mx-panel w-[calc(100vw-1rem)] max-w-md bg-card p-4 shadow-none sm:p-6 sm:rounded-sm"
       @interact-outside="(e: Event) => e.preventDefault()"
     >
       <DialogHeader>

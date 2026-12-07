@@ -38,7 +38,7 @@
     </div>
 
     <!-- 结果视图 -->
-    <div v-else-if="showResultView" class="mb-[18px] mx-panel mx-corner rounded-md border border-border bg-card p-[22px]">
+    <div v-else-if="showResultView" class="mb-[18px] mx-panel rounded-md border border-border bg-card p-[22px]">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 class="text-[19px] font-bold">{{ paymentResultTitle }}</h2>
@@ -232,7 +232,7 @@
       </div>
 
       <!-- 右栏：操作 -->
-      <aside class="mx-panel mx-corner sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
+      <aside class="mx-panel sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
         <h2 class="mb-[18px] flex items-center gap-2.5 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('payment.actionTitle') }}</h2>
         <div v-if="showCountdown" class="mb-3 font-mono text-[11.5px] text-muted-foreground">{{ t('payment.countdownLabel') }}：<span class="tabular-nums">{{ countdownText }}</span></div>
         <div v-if="paymentAlert" class="mb-3 rounded-sm border px-3 py-2.5 font-mono text-[12px] font-semibold" :class="paymentAlert.level === 'error' ? 'border-danger/40 bg-danger/10 text-danger' : (paymentAlert.level === 'success' ? 'border-info/40 bg-info/10 text-info' : 'border-warning/40 bg-warning/10 text-warning')">{{ paymentAlert.message }}</div>

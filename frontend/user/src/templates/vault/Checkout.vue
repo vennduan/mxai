@@ -119,7 +119,7 @@
       </div>
 
       <!-- 右栏：汇总 + 支付 -->
-      <aside class="mx-panel mx-corner sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
+      <aside class="mx-panel sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
         <h2 class="mb-[18px] flex items-center gap-2.5 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('checkout.submitTitle') }}</h2>
         <p class="mb-4 rounded-sm border border-border bg-secondary px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground">{{ t('checkout.submitHint') }}</p>
 

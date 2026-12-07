@@ -1,8 +1,7 @@
 /* =========================================================================
-   MXAI × vault 模板设计令牌
-   方向: 近黑底 + 霓虹薄荷 + 发丝描边 + 等宽标签（对齐 mxai.site）
+   MXAI × vault 模板设计令牌 —— TokenX 风格
+   方向: 纯黑底 + 白色主色 + 实色发丝描边 + Inter Tight；只做暗色。
    作用域: 全部选择器限定在 .vault-scope / body.vault-tokens 下，不影响 classic 模板。
-           暗色跟随全局 .dark（document.documentElement）。
 
    为什么令牌要额外挂一份到 body.vault-tokens:
            Toast / ConfirmDialog / 公告弹窗 / reka-ui 的 SelectContent 等浮层都
@@ -12,57 +11,57 @@
            注意：只有「令牌」双挂，背景/flex 布局那几条仍只作用于 .vault-scope，
            否则会改掉 body 自身的布局。
 
-   字体：Space Grotesk（正文/标题）+ JetBrains Mono（数据/标签），
+   字体：Inter Tight（正文/标题）+ JetBrains Mono（数据/标签），
         由 frontend/user/index.html 的 Google Fonts 引入，不依赖本地 fontsource。
    ========================================================================= */
 
-/* ---------- Tokens: 亮色「paper」（默认） ---------- */
+/* ---------- Tokens：TokenX 暗色（唯一主题） ---------- */
 .vault-scope,
 body.vault-tokens {
-  --font-head: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-body: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-head: "Inter Tight", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter Tight", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #f2f2ef;
-  --bg-warm: #e1e1da;
-  --surface: #ffffff;
-  --surface-2: #eaeae5;
-  --ink: #0b0b0d;
-  --ink-2: #2b2b30;
-  --ink-3: #6b6b73;
-  --border: rgba(0, 0, 0, 0.1);
-  --border-strong: rgba(0, 0, 0, 0.2);
+  --bg: #000000;
+  --bg-warm: #1a1a1a;
+  --surface: #0a0a0a;
+  --surface-2: #111111;
+  --ink: #ffffff;
+  --ink-2: #a3a3a3;
+  --ink-3: #8a8a8a;
+  --border: #1a1a1a;
+  --border-strong: #2e2e2e;
 
-  --red: #00916c;
-  --red-strong: #007a5b;
-  --red-soft: rgba(0, 145, 108, 0.12);
-  --gold: #b45309;
-  --gold-strong: #92400e;
-  --gold-soft: rgba(180, 83, 9, 0.12);
-  --teal: #0284c7;
-  --teal-strong: #0369a1;
-  --teal-soft: rgba(2, 132, 199, 0.12);
-  --plum: #7c3aed;
-  --plum-soft: rgba(124, 58, 237, 0.12);
+  --red: #ffffff;
+  --red-strong: #e5e5e5;
+  --red-soft: rgba(255, 255, 255, 0.08);
+  --gold: #f59e0b;
+  --gold-strong: #fbbf24;
+  --gold-soft: rgba(245, 158, 11, 0.14);
+  --teal: #3b82f6;
+  --teal-strong: #60a5fa;
+  --teal-soft: rgba(59, 130, 246, 0.14);
+  --plum: #a78bfa;
+  --plum-soft: rgba(167, 139, 250, 0.14);
 
-  --on-red: #03201a;
-  --on-gold: #ffffff;
-  --on-teal: #ffffff;
+  --on-red: #000000;
+  --on-gold: #0b0b0d;
+  --on-teal: #000000;
 
-  --success: #1f9d3a;
-  --warning: #a86c00;
-  --danger: #d33b32;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
 
-  --r-sm: 2px;
-  --r: 3px;
-  --r-lg: 4px;
-  --r-xl: 6px;
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
   --r-pill: 999px;
 
-  --shadow-sm: 0 6px 16px -12px rgba(0, 0, 0, 0.28);
-  --shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 26px 50px -30px rgba(0, 0, 0, 0.34);
-  --ring: 0 0 0 3px rgba(0, 145, 108, 0.28);
+  --shadow-sm: 0 6px 16px -12px rgba(0, 0, 0, 0.8);
+  --shadow: 0 16px 32px -22px rgba(0, 0, 0, 0.9);
+  --shadow-lg: 0 28px 54px -26px rgba(0, 0, 0, 0.94);
+  --ring: 0 0 0 3px rgba(255, 255, 255, 0.2);
   --sheen: rgba(255, 255, 255, 0.26);
 
   --gap-block: 56px;
@@ -91,11 +90,11 @@ body.vault-tokens {
   --ui-accent-warm-hover: var(--gold-strong);
   --ui-accent-warm-soft: var(--gold-soft);
   --ui-success: var(--success);
-  --ui-success-soft: var(--teal-soft);
+  --ui-success-soft: rgba(34, 197, 94, 0.14);
   --ui-warning: var(--warning);
-  --ui-warning-soft: var(--gold-soft);
+  --ui-warning-soft: rgba(245, 158, 11, 0.14);
   --ui-danger: var(--danger);
-  --ui-danger-soft: var(--red-soft);
+  --ui-danger-soft: rgba(239, 68, 68, 0.14);
   --ui-info: var(--teal);
   --ui-info-soft: var(--teal-soft);
   --ui-focus-ring: var(--ring);
@@ -119,50 +118,6 @@ body.vault-tokens {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-image:
-    linear-gradient(to right, var(--ui-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ui-grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-/* ---------- Tokens: 暗色「void」（跟随全局 .dark） ---------- */
-.dark .vault-scope,
-.dark body.vault-tokens {
-  --bg: #030303;
-  --bg-warm: #141519;
-  --surface: #08090b;
-  --surface-2: #0d0e11;
-  --ink: #ffffff;
-  --ink-2: #c6c9ce;
-  --ink-3: #888888;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
-
-  --red: #00ffc2;
-  --red-strong: #5cffe0;
-  --red-soft: rgba(0, 255, 194, 0.12);
-  --gold: #ffbd2e;
-  --gold-strong: #ffd166;
-  --gold-soft: rgba(255, 189, 46, 0.14);
-  --teal: #4cc9f0;
-  --teal-strong: #7ad9f7;
-  --teal-soft: rgba(76, 201, 240, 0.14);
-  --plum: #a78bfa;
-  --plum-soft: rgba(167, 139, 250, 0.14);
-
-  --on-red: #001f19;
-  --on-gold: #0b0b0d;
-  --on-teal: #03201a;
-
-  --success: #27c93f;
-  --warning: #ffbd2e;
-  --danger: #ff5f56;
-
-  --shadow-sm: 0 6px 16px -12px rgba(0, 0, 0, 0.8);
-  --shadow: 0 16px 32px -22px rgba(0, 0, 0, 0.9);
-  --shadow-lg: 0 28px 54px -26px rgba(0, 0, 0, 0.94);
-  --ring: 0 0 0 3px rgba(0, 255, 194, 0.35);
-  --sheen: rgba(255, 255, 255, 0.26);
 }
 
 /* ---------- Base（限定在作用域内） ----------
@@ -188,7 +143,7 @@ body.vault-tokens {
   .vault-scope button { font-family: inherit; cursor: pointer; }
   .vault-scope ul { margin: 0; }
   .vault-scope :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-  .vault-scope ::selection { background: var(--red); color: var(--on-red); }
+  .vault-scope ::selection { background: rgba(255, 255, 255, 0.15); color: var(--ink); }
   .vault-scope code,
   .vault-scope kbd,
   .vault-scope pre,

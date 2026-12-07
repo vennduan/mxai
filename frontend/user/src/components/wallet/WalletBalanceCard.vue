@@ -10,7 +10,7 @@
       <AlertDescription>{{ alert.message }}</AlertDescription>
     </Alert>
 
-    <div class="mx-panel mx-corner mb-4 p-5 sm:p-6">
+    <div class="mx-panel mb-4 p-5 sm:p-6">
       <div class="flex items-center gap-2">
         <span class="mx-dot" aria-hidden="true"></span>
         <p class="mx-label">{{ t('personalCenter.wallet.balanceLabel') }}</p>

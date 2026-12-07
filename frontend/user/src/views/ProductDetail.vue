@@ -44,7 +44,7 @@
 
         <!-- Main Info Card -->
         <div
-          class="mx-panel mx-corner overflow-hidden mb-8">
+          class="mx-panel overflow-hidden mb-8">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-0">
             <!-- Product Images (Left) -->
             <ProductImageGallery

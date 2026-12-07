@@ -307,7 +307,7 @@ onMounted(() => {
 
     <!-- Create Dialog -->
     <Dialog v-model:open="showCreateDialog">
-      <DialogContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
+      <DialogContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('telegramBot.channelClients.createTitle') }}</DialogTitle>
           <DialogDescription>{{ t('telegramBot.channelClients.createDesc') }}</DialogDescription>
@@ -344,7 +344,7 @@ onMounted(() => {
 
     <!-- Edit Dialog -->
     <Dialog v-model:open="showEditDialog">
-      <DialogContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-lg rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
+      <DialogContent class="mx-panel w-[calc(100vw-1rem)] max-w-lg rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('telegramBot.channelClients.editTitle') }}</DialogTitle>
           <DialogDescription>{{ t('telegramBot.channelClients.editDesc') }}</DialogDescription>
@@ -388,7 +388,7 @@ onMounted(() => {
 
     <!-- Confirm Dialog (Reset Secret / Delete) -->
     <Dialog :open="!!confirmAction" @update:open="(v: boolean) => { if (!v) closeConfirm() }">
-      <DialogContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-md rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
+      <DialogContent class="mx-panel w-[calc(100vw-1rem)] max-w-md rounded-md bg-card p-4 shadow-none sm:rounded-md sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ confirmAction === 'reset' ? t('telegramBot.channelClients.resetSecretTitle') : t('telegramBot.channelClients.deleteTitle') }}

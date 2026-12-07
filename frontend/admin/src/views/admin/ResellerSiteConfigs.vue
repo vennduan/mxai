@@ -446,7 +446,7 @@ onMounted(() => {
     />
 
     <Dialog v-model:open="showEditor" @update:open="(value) => { if (!value) selectedRow = null }">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerSiteConfigs.editor.title', { id: selectedRow?.reseller_id || '-' }) }}

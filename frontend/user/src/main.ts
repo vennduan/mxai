@@ -8,6 +8,9 @@ import i18n, { detectLocale, setI18nLocale, warmupLocaleMessages } from './i18n'
 import { useTelegramMiniAppStore } from './stores/telegramMiniApp'
 import { initTemplateOverride } from './templates/registry'
 
+// 全站只做暗色：在 createApp 之前挂 .dark，保证首屏就命中 dark: 变体，不闪亮色
+document.documentElement.classList.add('dark')
+
 // 预览用：?template=vault 持久化激活模板（站长正式切换走站点配置）
 initTemplateOverride()
 

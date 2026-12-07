@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen bg-background text-foreground pt-20 pb-16">
     <div class="container mx-auto px-4">
-      <div class="mx-panel mx-corner relative max-w-3xl mx-auto mt-12 p-8 md:p-12">
-        <div class="mx-scanlines pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      <div class="mx-panel relative max-w-3xl mx-auto mt-12 p-8 md:p-12">
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
         <div class="relative z-10 text-center">
           <p class="mx-label">{{ brandSiteName }}</p>
 

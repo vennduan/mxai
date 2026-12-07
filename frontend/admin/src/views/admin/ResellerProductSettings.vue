@@ -514,7 +514,7 @@ onMounted(() => {
     />
 
     <Dialog v-model:open="showEditor" @update:open="(value) => { if (!value) closeEditor() }">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-6xl p-4 sm:p-6" @interact-outside="(event) => event.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-6xl p-4 sm:p-6" @interact-outside="(event) => event.preventDefault()">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">
             {{ t('admin.resellerProductSettings.actions.edit') }} · #{{ selectedScope?.resellerId || '-' }} / {{ productDetailTitle() }}

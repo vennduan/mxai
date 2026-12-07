@@ -183,7 +183,7 @@ onUnmounted(() => {
 
 <template>
   <div class="relative min-h-screen bg-background text-foreground flex items-center justify-center overflow-hidden px-6">
-    <div class="mx-scanlines pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
     <div class="relative w-full max-w-md">
       <div class="mb-6 flex flex-col items-center gap-3 text-center">
         <div class="flex items-center gap-2">
@@ -198,7 +198,7 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <Card class="mx-panel mx-corner border-border">
+      <Card class="mx-panel border-border">
         <CardHeader>
           <CardTitle class="mx-label-dim">
             {{ step === 'password' ? t('admin.login.title') : t('admin.login.totp.title') }}

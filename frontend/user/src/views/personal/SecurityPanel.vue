@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <div class="mx-panel mx-corner p-7">
+    <div class="mx-panel p-7">
       <PanelHeading
         :title="t('personalCenter.security.title')"
         :description="requiresOldEmailCode ? t('personalCenter.security.subtitle') : t('personalCenter.security.subtitleBindOnly')"

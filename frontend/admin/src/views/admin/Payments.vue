@@ -554,7 +554,7 @@ watch(
     </div>
 
     <Dialog v-model:open="showDetail" @update:open="(value) => { if (!value) closeDetail() }">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.payments.detailTitle') }}</DialogTitle>
         </DialogHeader>

@@ -74,7 +74,7 @@
       </div>
 
       <!-- 汇总 -->
-      <aside class="mx-panel mx-corner sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
+      <aside class="mx-panel sticky top-[90px] rounded-md border border-border bg-card p-[22px]">
         <h2 class="mb-4 flex items-center gap-2.5 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('cart.summaryTitle') }}</h2>
         <div class="grid gap-3">
           <div class="flex items-center justify-between font-mono text-[12.5px] text-muted-foreground">

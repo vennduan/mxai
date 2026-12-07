@@ -178,7 +178,7 @@
           </div>
         </div>
 
-        <div class="h-fit mx-panel mx-corner p-6 lg:sticky lg:top-24">
+        <div class="h-fit mx-panel p-6 lg:sticky lg:top-24">
           <h2 class="mb-4 text-lg font-bold tracking-tight text-foreground">{{ t('checkout.submitTitle') }}</h2>
           <p class="mb-4 rounded-sm border border-border bg-secondary/50 p-3 text-xs text-muted-foreground">
             {{ t('checkout.submitHint') }}

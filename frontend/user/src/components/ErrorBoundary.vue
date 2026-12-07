@@ -1,7 +1,7 @@
 <template>
   <slot v-if="!error" />
   <div v-else class="flex flex-col items-center justify-center py-16 px-4 text-center">
-    <Card class="mx-corner rounded-md p-8 max-w-md w-full border border-border">
+    <Card class="rounded-md p-8 max-w-md w-full border border-border">
       <AlertCircle class="mx-auto h-12 w-12 text-muted-foreground opacity-50" :stroke-width="1.5" />
       <h3 class="mt-4 font-mono text-sm uppercase tracking-[0.2em] text-danger">{{ t('common.error') }}</h3>
       <p class="mt-2 text-sm text-muted-foreground">{{ displayMessage }}</p>

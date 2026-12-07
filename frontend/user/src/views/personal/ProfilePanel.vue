@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-panel mx-corner p-7">
+  <div class="mx-panel p-7">
     <PanelHeading :title="t('personalCenter.profile.title')" :description="t('personalCenter.profile.subtitle')" :icon="UserCircle">
       <template #actions>
         <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.profile') }}</Badge>

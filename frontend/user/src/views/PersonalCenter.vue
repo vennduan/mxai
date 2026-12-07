@@ -1,7 +1,7 @@
 <template>
   <div class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
     <div class="container relative z-10 mx-auto px-4">
-      <header class="mx-panel mx-corner relative mb-8 overflow-hidden p-6 lg:p-8">
+      <header class="mx-panel relative mb-8 overflow-hidden p-6 lg:p-8">
         <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex min-w-0 items-center gap-4">
             <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-sm border border-primary/40 bg-primary/10 text-2xl font-black text-primary">

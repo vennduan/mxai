@@ -400,7 +400,7 @@ onMounted(() => {
     </div>
 
     <Dialog v-model:open="showGenerateModal">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.generateTitle') }}</DialogTitle>
         </DialogHeader>
@@ -445,7 +445,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showResultModal">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.resultTitle', { count: generatedCodes.length }) }}</DialogTitle>
         </DialogHeader>
@@ -463,7 +463,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showEditModal">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.editTitle', { code: editingCode?.code || '' }) }}</DialogTitle>
         </DialogHeader>
@@ -499,7 +499,7 @@ onMounted(() => {
     </Dialog>
 
     <Dialog v-model:open="showUsersModal">
-      <DialogScrollContent class="mx-panel mx-corner w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6">
+      <DialogScrollContent class="mx-panel w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{{ t('admin.inviteCodes.modal.usersTitle', { code: usersCode?.code || '' }) }}</DialogTitle>
         </DialogHeader>

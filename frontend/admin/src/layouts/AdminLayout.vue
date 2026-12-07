@@ -34,8 +34,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Home,
-  Sun,
-  Moon,
   Link,
   Truck,
   ClipboardCheck,
@@ -106,15 +104,14 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const authStore = useAdminAuthStore()
 
-// 导航项状态样式：激活 = 薄荷描边 + 辉光 + 左侧高亮条；未激活 = 发丝边框 + 弱化文字
+// 导航项状态样式：激活 = 白色发丝描边 + 淡白辉光 + 左侧高亮条；未激活 = 发丝边框 + 弱化文字
 const NAV_ACTIVE =
-  'border-primary/60 border-l-2 border-l-primary bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
+  'border-primary/60 border-l-2 border-l-primary bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(255,255,255,0.35)]'
 // 折叠态只有图标，去掉左侧高亮条避免挤压居中
 const NAV_ACTIVE_ICON =
-  'border-primary/60 bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(0,255,194,0.65)]'
+  'border-primary/60 bg-primary/10 text-primary shadow-[0_0_20px_-8px_rgba(255,255,255,0.35)]'
 const NAV_INACTIVE =
   'border-transparent text-muted-foreground hover:border-border hover:bg-primary/5 hover:text-foreground'
-const isDark = ref(false)
 const appVersion = ref('')
 const siteUrl = ref('')
 
@@ -675,19 +672,10 @@ const isItemActive = (to: string) => {
   return true
 }
 
-const applyTheme = (theme: 'light' | 'dark') => {
-  isDark.value = theme === 'dark'
-  const root = document.documentElement
-  if (theme === 'dark') {
-    root.classList.add('dark')
-  } else {
-    root.classList.remove('dark')
-  }
-  localStorage.setItem('admin_theme', theme)
-}
-
-const toggleTheme = () => {
-  applyTheme(isDark.value ? 'light' : 'dark')
+// TokenX 风格只做暗色：主题开关已移除，App 常驻 .dark
+const applyTheme = () => {
+  document.documentElement.classList.add('dark')
+  localStorage.setItem('admin_theme', 'dark')
 }
 
 const applyLocale = (value: string) => {
@@ -714,13 +702,7 @@ const handleLogout = () => {
 }
 
 onMounted(() => {
-  const savedTheme = localStorage.getItem('admin_theme')
-  if (savedTheme === 'light' || savedTheme === 'dark') {
-    applyTheme(savedTheme)
-  } else {
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    applyTheme(prefersDark ? 'dark' : 'light')
-  }
+  applyTheme()
 
   const savedLocale = localStorage.getItem('admin_locale')
   if (savedLocale) {
@@ -987,10 +969,6 @@ onBeforeUnmount(() => {
                 <SelectItem value="en-US">{{ t('admin.common.lang.enUS') }}</SelectItem>
               </SelectContent>
             </Select>
-            <Button size="icon-sm" variant="outline" class="rounded-none" @click="toggleTheme">
-              <Sun v-if="isDark" class="h-4 w-4" />
-              <Moon v-else class="h-4 w-4" />
-            </Button>
             <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
               <Button size="icon-sm" variant="outline" class="rounded-none" :title="t('admin.layout.homePage')">
                 <Home class="h-4 w-4" />

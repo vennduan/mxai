@@ -27,7 +27,7 @@
             ref="dialogRef"
             role="alertdialog"
             aria-modal="true"
-            class="mx-panel mx-corner relative z-10 w-full max-w-sm p-6"
+            class="mx-panel relative z-10 w-full max-w-sm p-6"
           >
             <h3 class="text-lg font-bold tracking-tight text-foreground">{{ options.title }}</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ options.message }}</p>

@@ -22,7 +22,7 @@
 
       <div v-else class="space-y-6">
         <!-- 头部信息 -->
-        <div class="mx-panel mx-corner p-6">
+        <div class="mx-panel p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div class="mx-label-dim">{{ t('personalCenter.wallet.rechargeNoLabel') }}</div>

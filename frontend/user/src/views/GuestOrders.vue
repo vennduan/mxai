@@ -11,7 +11,7 @@
         <hr class="mx-divider mt-6" />
       </div>
 
-      <div class="mx-panel mx-corner mb-8 p-6">
+      <div class="mx-panel mb-8 p-6">
         <div v-if="hasSavedAuth"
           class="mb-4 flex flex-col gap-3 rounded-sm border border-border px-4 py-3 font-mono text-[11px] tracking-tight text-muted-foreground md:flex-row md:items-center md:justify-between">
           <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>

@@ -38,7 +38,7 @@
       </div>
 
       <div v-else-if="showGuestAuthForm"
-        class="mx-panel mx-corner p-6">
+        class="mx-panel p-6">
         <h2 class="text-lg font-bold tracking-tight mb-2">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -438,7 +438,7 @@
           </div>
         </div>
 
-        <div class="h-fit mx-panel mx-corner p-6 lg:sticky lg:top-24">
+        <div class="h-fit mx-panel p-6 lg:sticky lg:top-24">
           <h2 class="text-lg font-bold tracking-tight mb-4 text-foreground">{{ t('payment.actionTitle') }}</h2>
           <div v-if="showCountdown" class="mb-3 text-xs text-muted-foreground font-mono">
             {{ t('payment.countdownLabel') }}：<span class="tabular-nums">{{ countdownText }}</span>

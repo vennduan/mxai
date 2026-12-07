@@ -377,7 +377,7 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
     </template>
 
     <Dialog v-model:open="showModal">
-      <DialogScrollContent class="mx-panel mx-corner max-w-xl">
+      <DialogScrollContent class="mx-panel max-w-xl">
         <DialogHeader>
           <DialogTitle class="font-mono text-sm uppercase tracking-[0.16em]">{{ t('admin.userPrices.modalTitle') }}</DialogTitle>
         </DialogHeader>
