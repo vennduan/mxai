@@ -741,7 +741,7 @@ onMounted(async () => {
         <p class="mx-label">{{ t('admin.navItems.cardSecrets') }}</p>
         <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.cardSecrets.title') }}</h1>
       </div>
-      <Button class="mx-action w-full sm:w-auto" as-child>
+      <Button class="mx-action btn-press w-full sm:w-auto" as-child>
         <RouterLink to="/card-secret-imports">
           <Upload class="mr-2 h-4 w-4" />
           {{ t('admin.cardSecrets.importAction') }}
@@ -751,21 +751,21 @@ onMounted(async () => {
 
     <div v-if="!currentProductId" class="rounded-md border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-lg space-y-4 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-md bg-primary/10">
           <PackagePlus class="h-8 w-8 text-primary" />
         </div>
         <h2 class="text-xl font-semibold text-foreground">{{ t('admin.cardSecrets.guide.title') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('admin.cardSecrets.guide.description') }}</p>
         <div class="flex flex-col gap-4 pt-2 text-left sm:flex-row sm:items-start sm:justify-center sm:gap-6">
           <div class="flex items-start gap-3">
-            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary text-xs font-bold text-primary-foreground">1</div>
+            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">1</div>
             <div>
               <p class="text-sm font-medium text-foreground">{{ t('admin.cardSecrets.guide.step1Title') }}</p>
               <p class="text-xs text-muted-foreground">{{ t('admin.cardSecrets.guide.step1Desc') }}</p>
             </div>
           </div>
           <div class="flex items-start gap-3">
-            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary text-xs font-bold text-primary-foreground">2</div>
+            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">2</div>
             <div>
               <p class="text-sm font-medium text-foreground">{{ t('admin.cardSecrets.guide.step2Title') }}</p>
               <p class="text-xs text-muted-foreground">{{ t('admin.cardSecrets.guide.step2Desc') }}</p>
@@ -924,18 +924,18 @@ onMounted(async () => {
                 <p class="text-sm font-medium text-foreground">{{ batch.batch_no || `#${batch.id}` }}</p>
                 <p class="text-xs text-muted-foreground">#{{ batch.id }} · {{ batchSkuLabel(batch) }}</p>
               </div>
-              <span class="rounded-sm bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+              <span class="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
                 {{ batch.total_count }}
               </span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2 text-[11px]">
-              <span class="rounded-sm border border-success/30 bg-success/10 px-2 py-1 text-success">
+              <span class="rounded-md border border-success/30 bg-success/10 px-2 py-1 text-success">
                 {{ t('admin.cardSecrets.stats.available') }} {{ batch.available_count }}
               </span>
-              <span class="rounded-sm border border-warning/30 bg-warning/10 px-2 py-1 text-warning">
+              <span class="rounded-md border border-warning/30 bg-warning/10 px-2 py-1 text-warning">
                 {{ t('admin.cardSecrets.stats.reserved') }} {{ batch.reserved_count }}
               </span>
-              <span class="rounded-sm border border-border bg-muted/40 px-2 py-1 text-muted-foreground">
+              <span class="rounded-md border border-border bg-muted/40 px-2 py-1 text-muted-foreground">
                 {{ t('admin.cardSecrets.stats.used') }} {{ batch.used_count }}
               </span>
             </div>
@@ -1055,12 +1055,12 @@ onMounted(async () => {
             </div>
 
             <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span class="rounded-sm bg-muted px-2.5 py-1">
+              <span class="rounded-md bg-muted px-2.5 py-1">
                 {{ t('admin.cardSecrets.batch.scopeCount', { scope: currentScopeLabel, count: currentScopeCount }) }}
               </span>
               <span
                 v-if="operationScope === 'selected' && selectedSecretCount > 0"
-                class="rounded-sm border border-primary/20 bg-primary/5 px-2.5 py-1 text-primary"
+                class="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-1 text-primary"
               >
                 {{ t('admin.cardSecrets.batch.selectedCount', { count: selectedSecretCount }) }}
               </span>
@@ -1126,7 +1126,7 @@ onMounted(async () => {
                   <div class="break-words">{{ secretSkuLabel(secret) }}</div>
                 </TableCell>
                 <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                  <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="cardSecretStatusClass(secret.status)">
+                  <span class="inline-flex rounded-md border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="cardSecretStatusClass(secret.status)">
                     {{ cardSecretStatusLabel(secret.status) }}
                   </span>
                 </TableCell>

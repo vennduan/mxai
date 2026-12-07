@@ -320,7 +320,7 @@ onMounted(async () => {
 
     <div v-if="!currentProductId" class="rounded-md border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-xl space-y-4 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-md bg-primary/10">
           <PackagePlus class="h-8 w-8 text-primary" />
         </div>
         <h2 class="text-xl font-semibold text-foreground">{{ t('admin.cardSecretImports.emptyTitle') }}</h2>

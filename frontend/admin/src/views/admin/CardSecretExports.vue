@@ -509,7 +509,7 @@ onMounted(async () => {
 
     <div v-if="!currentProductId" class="rounded-md border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-xl space-y-4 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-primary/10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-md bg-primary/10">
           <PackageCheck class="h-8 w-8 text-primary" />
         </div>
         <h2 class="text-xl font-semibold text-foreground">{{ t('admin.cardSecretExports.emptyTitle') }}</h2>
@@ -620,7 +620,7 @@ onMounted(async () => {
     >
       <div class="w-full max-w-md overflow-hidden mx-panel shadow-2xl">
         <div class="flex items-start gap-3 border-b border-border px-5 py-4">
-          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-warning/20 text-warning">
+          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-warning/20 text-warning">
             <AlertTriangle class="h-5 w-5" />
           </div>
           <div class="min-w-0 flex-1">
@@ -629,7 +629,7 @@ onMounted(async () => {
           </div>
           <button
             type="button"
-            class="rounded-sm p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            class="rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
             :aria-label="t('admin.common.cancel')"
             @click="confirmExportOpen = false"
           >
@@ -679,7 +679,7 @@ onMounted(async () => {
               }}
             </p>
           </div>
-          <div class="rounded-sm border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
+          <div class="rounded-md border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
             {{ exportResult.format.toUpperCase() }}
           </div>
         </div>

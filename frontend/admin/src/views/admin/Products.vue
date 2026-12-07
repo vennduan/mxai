@@ -503,7 +503,7 @@ watch(
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.products.title') }}</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button class="mx-action w-full rounded-none sm:w-auto" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
+        <Button class="mx-action btn-press w-full rounded-md sm:w-auto" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
       </div>
     </div>
 
@@ -526,7 +526,7 @@ watch(
         </div>
         <div class="w-full md:w-56">
           <Select v-model="stockStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="rounded-md h-9 w-full">
               <SelectValue :placeholder="t('admin.products.filters.stockStatusPlaceholder')" />
             </SelectTrigger>
             <SelectContent>
@@ -539,7 +539,7 @@ watch(
         </div>
         <div class="w-full md:w-56">
           <Select v-model="categoryFilter" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="rounded-md h-9 w-full">
               <SelectValue :placeholder="t('admin.products.filters.categoryPlaceholder')" />
             </SelectTrigger>
             <SelectContent>
@@ -558,7 +558,7 @@ watch(
         </div>
         <div class="w-full md:w-48">
           <Select v-model="statusFilter" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="rounded-md h-9 w-full">
               <SelectValue :placeholder="t('admin.products.filters.statusPlaceholder')" />
             </SelectTrigger>
             <SelectContent>
@@ -570,7 +570,7 @@ watch(
         </div>
         <div class="w-full md:w-48">
           <Select v-model="wholesaleStatus" @update:modelValue="handleWholesaleStatusChange">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="rounded-md h-9 w-full">
               <SelectValue :placeholder="t('admin.products.filters.wholesalePlaceholder')" />
             </SelectTrigger>
             <SelectContent>
@@ -580,7 +580,7 @@ watch(
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" size="sm" class="h-9 w-full rounded-none sm:w-auto" @click="resetFilters">
+        <Button variant="outline" size="sm" class="h-9 w-full rounded-md sm:w-auto" @click="resetFilters">
           {{ t('admin.common.reset') }}
         </Button>
       </div>
@@ -594,7 +594,7 @@ watch(
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
         <div class="flex items-center gap-1">
           <Select v-model="batchCategoryId">
-            <SelectTrigger class="rounded-none h-8 w-[160px] text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
+            <SelectTrigger class="rounded-md h-8 w-[160px] text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
             <SelectContent>
               <SelectItem
                 v-for="item in flattenAdminCategories(categories).map(i => ({ ...i, selectable: isAdminProductCategorySelectable(i.category, categoryChildCountMap) }))"
@@ -611,7 +611,7 @@ watch(
         </div>
         <div class="flex items-center gap-1">
           <Select v-model="batchStockDisplayMode">
-            <SelectTrigger class="rounded-none h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.stockDisplayPlaceholder')" /></SelectTrigger>
+            <SelectTrigger class="rounded-md h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.stockDisplayPlaceholder')" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="mode in stockDisplayModes" :key="mode" :value="mode">{{ t(`admin.products.form.stockDisplayModes.${mode}`) }}</SelectItem>
             </SelectContent>
@@ -620,7 +620,7 @@ watch(
         </div>
         <div class="flex items-center gap-1">
           <Select v-model="batchPurchaseType">
-            <SelectTrigger class="rounded-none h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.purchaseTypePlaceholder')" /></SelectTrigger>
+            <SelectTrigger class="rounded-md h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.purchaseTypePlaceholder')" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="type in purchaseTypes" :key="type" :value="type">{{ t(`admin.products.purchaseType.${type}`) }}</SelectItem>
             </SelectContent>
@@ -666,7 +666,7 @@ watch(
             </TableCell>
             <TableCell class="px-6 py-4">
               <div class="flex min-w-[320px] items-center gap-4">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/40 text-xs text-muted-foreground">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40 text-xs text-muted-foreground">
                   <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
@@ -674,34 +674,34 @@ watch(
                   <div class="font-medium text-foreground break-words">{{ getLocalizedText(product.title) }}</div>
                   <div class="text-xs text-muted-foreground font-mono break-all">{{ product.slug }}</div>
                   <div class="mt-2 flex flex-wrap gap-2">
-                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="purchaseTypeBadgeClass(product)">
+                    <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="purchaseTypeBadgeClass(product)">
                       {{ product.purchase_type === 'guest' ? t('admin.products.purchaseType.guest') : t('admin.products.purchaseType.member') }}
                     </span>
-                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="fulfillmentTypeBadgeClass(product)">
+                    <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="fulfillmentTypeBadgeClass(product)">
                       {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
                     </span>
                     <span
                       v-if="product.is_mapped"
-                      class="inline-flex items-center rounded-sm border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-primary"
+                      class="inline-flex items-center rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-primary"
                     >
                       {{ t('admin.products.mappedProduct') }}
                     </span>
                     <span
-                      class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                      class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                       :class="product.is_affiliate_enabled ? 'border-info/30 bg-info/10 text-info' : 'border-border bg-muted/40 text-muted-foreground'"
                     >
                       {{ product.is_affiliate_enabled ? t('admin.products.affiliate.enabled') : t('admin.products.affiliate.disabled') }}
                     </span>
                     <span
                       v-if="product.fulfillment_type === 'manual'"
-                      class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                      class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                       :class="manualStockBadgeClass(product)"
                     >
                       {{ formatManualStockSummary(product) }}
                     </span>
                     <span
                       v-if="product.fulfillment_type === 'auto'"
-                      class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
+                      class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider"
                       :class="autoStockBadgeClass(product)"
                     >
                       {{ formatAutoStockSummary(product) }}
@@ -709,7 +709,7 @@ watch(
                     <span
                       v-for="(tag, index) in (product.tags || []).slice(0, 3)"
                       :key="index"
-                      class="inline-flex items-center rounded-sm border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
+                      class="inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
                     >
                       # {{ tag }}
                     </span>
@@ -729,7 +729,7 @@ watch(
                   :modelValue="String(product.category_id || '')"
                   @update:modelValue="(val) => saveCategory(product, val)"
                 >
-                  <SelectTrigger class="rounded-none h-7 w-full text-xs">
+                  <SelectTrigger class="rounded-md h-7 w-full text-xs">
                     <SelectValue :placeholder="t('admin.products.uncategorized')" />
                   </SelectTrigger>
                   <SelectContent>
@@ -747,7 +747,7 @@ watch(
               </div>
               <span
                 v-else
-                class="inline-flex max-w-full cursor-pointer rounded-sm border border-border px-2 py-1 text-xs leading-5 text-muted-foreground transition-colors hover:border-primary hover:text-primary break-words"
+                class="inline-flex max-w-full cursor-pointer rounded-md border border-border px-2 py-1 text-xs leading-5 text-muted-foreground transition-colors hover:border-primary hover:text-primary break-words"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditCategory(product)"
               >
@@ -769,7 +769,7 @@ watch(
               </div>
               <span
                 v-else
-                class="cursor-pointer rounded-sm border border-border px-2 py-1 font-mono tabular-nums text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                class="cursor-pointer rounded-md border border-border px-2 py-1 font-mono tabular-nums text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditSort(product)"
               >
@@ -778,7 +778,7 @@ watch(
             </TableCell>
             <TableCell class="px-6 py-4">
               <span
-                class="inline-flex cursor-pointer items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
+                class="inline-flex cursor-pointer items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
                 :class="product.is_active ? 'text-success border-success/30 bg-success/10 hover:bg-success/20' : 'text-muted-foreground border-border bg-muted/40 hover:bg-muted/60'"
                 :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
                 @click="toggleStatus(product)"
@@ -788,7 +788,7 @@ watch(
             </TableCell>
             <TableCell class="px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
+                <Button size="sm" variant="outline" class="rounded-md" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(product)">{{ t('admin.products.actions.delete') }}</Button>
               </div>
             </TableCell>
@@ -819,16 +819,11 @@ watch(
 </template>
 
 <style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
+/* MXAI: 圆角走令牌，focus 用白色 ring */
 input:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
 }
 </style>

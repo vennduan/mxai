@@ -178,15 +178,15 @@ const handleImport = async () => {
           </div>
           <Switch id="card-secret-batch-deduplicate" v-model="batchForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="batchError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="batchError" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ batchError }}
         </div>
-        <div v-if="batchSuccess" class="rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
+        <div v-if="batchSuccess" class="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
           {{ batchSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="resetBatchForm">{{ t('admin.common.reset') }}</Button>
-          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="batchSubmitting || !!(props.requireSkuSelection && !props.skuId)">
+          <Button class="mx-action btn-press w-full sm:w-auto" type="submit" :disabled="batchSubmitting || !!(props.requireSkuSelection && !props.skuId)">
             {{ batchSubmitting ? t('admin.cardSecrets.submitting') : t('admin.cardSecrets.submitBatch') }}
           </Button>
         </div>
@@ -228,15 +228,15 @@ const handleImport = async () => {
           </div>
           <Switch id="card-secret-csv-deduplicate" v-model="importForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="importError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="importError" class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ importError }}
         </div>
-        <div v-if="importSuccess" class="rounded-sm border border-success/30 bg-success/10 p-3 text-sm text-success">
+        <div v-if="importSuccess" class="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
           {{ importSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="resetImportForm">{{ t('admin.common.reset') }}</Button>
-          <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="importSubmitting || !!(props.requireSkuSelection && !props.skuId)">
+          <Button class="mx-action btn-press w-full sm:w-auto" type="submit" :disabled="importSubmitting || !!(props.requireSkuSelection && !props.skuId)">
             {{ importSubmitting ? t('admin.cardSecrets.importing') : t('admin.cardSecrets.startImport') }}
           </Button>
         </div>
@@ -246,16 +246,11 @@ const handleImport = async () => {
 </template>
 
 <style scoped>
-/* MXAI: 直角发丝描边 + 主色 focus */
-input,
-textarea,
-[role='combobox'] {
-  border-radius: 0;
-}
+/* MXAI: 圆角走令牌，focus 用白色 ring */
 input:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  border-color: hsl(var(--primary) / 0.6);
-  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 1px hsl(var(--ring) / 0.28);
 }
 </style>
