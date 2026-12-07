@@ -236,7 +236,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.parent') }}</label>
             <Select :model-value="String(form.parent_id || 0)" @update:modelValue="(value) => { form.parent_id = Number(value || 0) || 0 }">
-              <SelectTrigger class="h-9 w-full rounded-none"><SelectValue :placeholder="t('admin.categories.form.parentPlaceholder')" /></SelectTrigger>
+              <SelectTrigger class="h-9 w-full"><SelectValue :placeholder="t('admin.categories.form.parentPlaceholder')" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="0">{{ t('admin.categories.form.parentRoot') }}</SelectItem>
                 <SelectItem v-for="cat in parentCategoryOptions" :key="cat.id" :value="String(cat.id)">{{ getCategoryPath(cat) }}</SelectItem>

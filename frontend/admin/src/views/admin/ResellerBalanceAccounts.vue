@@ -141,7 +141,7 @@ onMounted(() => {
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">
-              <SelectTrigger class="rounded-none h-9 w-full">
+              <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.resellerBalanceAccounts.filters.statusAll')" />
               </SelectTrigger>
               <SelectContent>

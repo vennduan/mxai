@@ -491,7 +491,7 @@ onMounted(() => {
               <div class="grid gap-1">
                 <span class="mx-label-dim">{{ t('admin.resellerSiteConfigs.fields.announcementType') }}</span>
                 <Select v-model="form.announcement.type">
-                  <SelectTrigger class="rounded-none h-9 w-44"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="h-9 w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem v-for="opt in announcementTypeOptions" :key="opt.value" :value="opt.value">
                       <span class="flex items-center gap-2">

@@ -960,7 +960,7 @@ onBeforeUnmount(() => {
               :model-value="locale"
               @update:modelValue="(value) => { if (value) applyLocale(String(value)) }"
             >
-              <SelectTrigger class="h-8 w-[100px] rounded-none border-border text-xs md:w-[140px]">
+              <SelectTrigger class="h-8 w-[100px] border-border text-xs md:w-[140px]">
                 <SelectValue :placeholder="t('admin.common.lang.zhCN')" />
               </SelectTrigger>
               <SelectContent>

@@ -256,7 +256,7 @@ defineExpose({ save, submitting })
                 {{ t('admin.settings.navigation.custom.fields.linkType') }}
               </label>
               <Select v-model="item.link_type">
-                <SelectTrigger class="h-10 rounded-none shadow-none">
+                <SelectTrigger class="h-10 shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -284,7 +284,7 @@ defineExpose({ save, submitting })
                 {{ t('admin.settings.navigation.custom.fields.target') }}
               </label>
               <Select v-model="item.target">
-                <SelectTrigger class="h-10 rounded-none shadow-none">
+                <SelectTrigger class="h-10 shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

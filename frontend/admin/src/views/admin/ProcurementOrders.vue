@@ -498,7 +498,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.columns.status') }}</label>
         <Select v-model="filters.status" @update:model-value="handleSearch">
-          <SelectTrigger class="h-9 w-full rounded-none sm:w-36">
+          <SelectTrigger class="h-9 w-full sm:w-36">
             <SelectValue :placeholder="t('procurement.filters.allStatus')" />
           </SelectTrigger>
           <SelectContent>
@@ -511,7 +511,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.columns.connection') }}</label>
         <Select v-model="filters.connection_id" @update:model-value="handleSearch">
-          <SelectTrigger class="h-9 w-full rounded-none sm:w-44">
+          <SelectTrigger class="h-9 w-full sm:w-44">
             <SelectValue :placeholder="t('procurement.filters.allConnections')" />
           </SelectTrigger>
           <SelectContent>

@@ -391,7 +391,7 @@ watch(
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.providerType" @update:modelValue="handleProviderTypeChange">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.payments.filterProviderAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -404,7 +404,7 @@ watch(
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue placeholder="全部支付方式" />
             </SelectTrigger>
             <SelectContent>
@@ -435,7 +435,7 @@ watch(
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.payments.filterStatusAll')" />
           </SelectTrigger>
           <SelectContent>

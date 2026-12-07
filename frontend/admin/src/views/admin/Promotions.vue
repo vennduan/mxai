@@ -481,7 +481,7 @@ watch(
         </div>
         <div class="w-full md:w-60">
           <Select v-model="filters.scopeRefId" @update:modelValue="handleScopeFilterChange">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.promotions.filterScope')" />
             </SelectTrigger>
             <SelectContent>
@@ -494,7 +494,7 @@ watch(
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.isActive" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.promotions.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -594,7 +594,7 @@ watch(
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.type') }} *</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.common.discountTypes.percent')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -642,7 +642,7 @@ watch(
                   </Button>
                 </div>
                 <Select v-model="modalScopeValue" @update:modelValue="handleModalScopeChange">
-                  <SelectTrigger class="h-9 w-full rounded-none">
+                  <SelectTrigger class="h-9 w-full">
                     <SelectValue :placeholder="t('admin.promotions.modal.scopePlaceholder')" />
                   </SelectTrigger>
                   <SelectContent>

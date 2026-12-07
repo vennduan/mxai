@@ -131,7 +131,7 @@ onMounted(() => {
             <div class="space-y-1">
               <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.menuActionType') }}</Label>
               <Select v-model="item.action.type">
-                <SelectTrigger class="rounded-none">
+                <SelectTrigger class="">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

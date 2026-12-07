@@ -402,7 +402,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.pricingMode" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.pricingMode')" />
             </SelectTrigger>
             <SelectContent>
@@ -413,7 +413,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-36">
           <Select v-model="filters.listed" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.listed')" />
             </SelectTrigger>
             <SelectContent>
@@ -538,7 +538,7 @@ onMounted(() => {
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                 <Select v-model="productForm.pricing_mode">
-                  <SelectTrigger class="rounded-none mt-2 h-9 w-full">
+                  <SelectTrigger class="mt-2 h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -594,7 +594,7 @@ onMounted(() => {
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                   <Select :model-value="skuFormFor(sku.id).pricing_mode" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), pricing_mode: String(value) })">
-                    <SelectTrigger class="rounded-none mt-2 h-9 w-full">
+                    <SelectTrigger class="mt-2 h-9 w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

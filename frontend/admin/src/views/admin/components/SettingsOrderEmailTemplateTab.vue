@@ -179,7 +179,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.scene') }}</label>
           <Select v-model="currentScene">
-            <SelectTrigger class="w-full rounded-none shadow-none sm:w-64">
+            <SelectTrigger class="w-full shadow-none sm:w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

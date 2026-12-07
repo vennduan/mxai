@@ -161,7 +161,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.provider') }}</label>
           <Select v-model="form.provider">
-            <SelectTrigger class="h-10 rounded-none shadow-none">
+            <SelectTrigger class="h-10 shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

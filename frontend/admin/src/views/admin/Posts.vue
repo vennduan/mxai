@@ -508,7 +508,7 @@ watch(
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.type') }}</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.posts.form.typeBlog')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -522,7 +522,7 @@ watch(
             <div v-if="form.type === 'blog'">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.category') }}</label>
               <Select :model-value="form.category_id != null ? String(form.category_id) : '__none__'" @update:model-value="(v) => { form.category_id = v === '__none__' ? null : Number(v) || null }">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.posts.form.categoryPlaceholder')" />
                 </SelectTrigger>
                 <SelectContent>

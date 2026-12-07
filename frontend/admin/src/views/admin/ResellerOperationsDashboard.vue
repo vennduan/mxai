@@ -149,7 +149,7 @@ onMounted(() => {
           <div>
             <div class="mx-label-dim mb-1.5">{{ t('admin.resellerOperations.filters.range') }}</div>
             <Select v-model="filters.range">
-              <SelectTrigger class="rounded-none h-9 w-full">
+              <SelectTrigger class="h-9 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

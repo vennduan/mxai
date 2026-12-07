@@ -140,7 +140,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.type') }}</Label>
           <Select v-model="form.type">
-            <SelectTrigger class="h-10 w-full sm:w-60 rounded-none shadow-none">
+            <SelectTrigger class="h-10 w-full sm:w-60 shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

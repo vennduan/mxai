@@ -323,7 +323,7 @@ defineExpose({ save, submitting })
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.defaultLocale') }}</label>
             <Select v-model="form.default_locale">
-              <SelectTrigger class="h-10 rounded-none shadow-none">
+              <SelectTrigger class="h-10 shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -363,7 +363,7 @@ defineExpose({ save, submitting })
                 </div>
                 <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Select v-model="selectedIgnoredProductValue">
-                    <SelectTrigger class="h-10 rounded-none shadow-none">
+                    <SelectTrigger class="h-10 shadow-none">
                       <SelectValue :placeholder="t('admin.settings.notification.inventory.selectPlaceholder')" />
                     </SelectTrigger>
                     <SelectContent>
@@ -492,7 +492,7 @@ defineExpose({ save, submitting })
                 <div class="space-y-2">
                   <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.notification.channels.feishu.receiveIDType') }}</label>
                   <Select v-model="form.channels.feishu.receive_id_type">
-                    <SelectTrigger class="h-10 rounded-none shadow-none">
+                    <SelectTrigger class="h-10 shadow-none">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

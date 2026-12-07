@@ -281,7 +281,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.statusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -295,7 +295,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.settlementStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.settlementAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -515,7 +515,7 @@ onMounted(() => {
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger class="rounded-none">
+              <SelectTrigger class="">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

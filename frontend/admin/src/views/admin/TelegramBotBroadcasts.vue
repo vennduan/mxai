@@ -147,7 +147,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.recipientType">
-            <SelectTrigger class="w-full rounded-none">
+            <SelectTrigger class="w-full">
               <SelectValue :placeholder="t('telegramBot.broadcasts.filterRecipientTypeAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -159,7 +159,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.status">
-            <SelectTrigger class="w-full rounded-none">
+            <SelectTrigger class="w-full">
               <SelectValue :placeholder="t('telegramBot.broadcasts.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
