@@ -135,7 +135,7 @@
   /* Price tokens */
   --ui-price-primary: #ffffff;
   --ui-price-promotion: #ef4444;
-  --ui-price-original: #666666;
+  --ui-price-original: #8a8a8a;
 
   /* Animation durations */
   --ui-duration-fast: 150ms;
@@ -390,7 +390,7 @@ html[data-telegram-mini-app="true"] body {
   .theme-price-original {
     color: var(--ui-price-original);
     text-decoration: line-through;
-    opacity: 0.8;
+    opacity: 1;
   }
 
   /* Section divider */
