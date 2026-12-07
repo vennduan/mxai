@@ -18,23 +18,18 @@ export const orderStatusLabel = (t: TranslateFn, status?: string) => {
 
 export const orderStatusClass = (status?: string) => {
   switch (status) {
-    case 'pending_payment':
-      return 'text-amber-700 border-amber-200 bg-amber-50'
     case 'paid':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
-    case 'partially_delivered':
-      return 'text-orange-700 border-orange-200 bg-orange-50'
-    case 'partially_refunded':
-      return 'text-orange-700 border-orange-200 bg-orange-50'
     case 'delivered':
     case 'completed':
-      return 'text-slate-800 border-slate-200 bg-slate-50'
-    case 'canceled':
-      return 'text-slate-500 border-slate-200 bg-slate-50'
+      return 'text-success border-success/40 bg-success/10'
+    case 'pending_payment':
+    case 'partially_delivered':
+    case 'partially_refunded':
+      return 'text-warning border-warning/40 bg-warning/10'
     case 'refunded':
-      return 'text-blue-700 border-blue-200 bg-blue-50'
+      return 'text-info border-info/40 bg-info/10'
     default:
-      return 'text-slate-600 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted/40'
   }
 }
 
@@ -61,15 +56,13 @@ export const paymentExceptionLabel = (t: TranslateFn, code?: string) => {
 export const paymentStatusClass = (status?: string) => {
   switch (status) {
     case 'success':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-success border-success/40 bg-success/10'
     case 'pending':
-      return 'text-amber-700 border-amber-200 bg-amber-50'
+      return 'text-warning border-warning/40 bg-warning/10'
     case 'failed':
-      return 'text-rose-700 border-rose-200 bg-rose-50'
-    case 'expired':
-      return 'text-slate-500 border-slate-200 bg-slate-50'
+      return 'text-destructive border-destructive/40 bg-destructive/10'
     default:
-      return 'text-slate-600 border-slate-200 bg-slate-50'
+      return 'text-muted-foreground border-border bg-muted/40'
   }
 }
 
@@ -81,7 +74,8 @@ export const rechargeStatusLabel = (t: TranslateFn, status?: string) => {
 }
 
 export const rechargeStatusClass = (status?: string) => {
-  if (status === 'partially_refunded' || status === 'refunded') return orderStatusClass(status)
+  if (status === 'partially_refunded') return 'text-warning border-warning/40 bg-warning/10'
+  if (status === 'refunded') return 'text-info border-info/40 bg-info/10'
   return paymentStatusClass(status)
 }
 
@@ -95,7 +89,7 @@ export const userStatusLabel = (t: TranslateFn, status?: string) => {
 }
 
 export const userStatusClass = (status?: string) => {
-  if (status === 'active') return 'text-emerald-700 border-emerald-200 bg-emerald-50'
-  if (status === 'disabled') return 'text-rose-700 border-rose-200 bg-rose-50'
-  return 'text-slate-600 border-slate-200 bg-slate-50'
+  if (status === 'active') return 'text-success border-success/40 bg-success/10'
+  if (status === 'disabled') return 'text-destructive border-destructive/40 bg-destructive/10'
+  return 'text-muted-foreground border-border bg-muted/40'
 }

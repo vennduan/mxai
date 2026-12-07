@@ -12,8 +12,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
+  orderStatusClass,
   orderStatusLabel,
   paymentExceptionLabel as paymentExceptionLabelMap,
+  paymentStatusClass,
   paymentStatusLabel as paymentStatusLabelMap,
 } from '@/utils/status'
 import {
@@ -81,40 +83,9 @@ const promotionLink = (promotionId: number) => adminUrl(`/promotions?id=${promot
 const paymentLink = (paymentId: number) => adminUrl(`/payments?payment_id=${paymentId}`)
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
-// MXAI 状态徽章：沿用原有状态归类，仅替换为暗色语义色
-const statusClass = (status: string) => {
-  switch (status) {
-    case 'paid':
-    case 'delivered':
-    case 'completed':
-      return 'text-success border-success/30 bg-success/10'
-    case 'pending_payment':
-    case 'partially_delivered':
-    case 'partially_refunded':
-      return 'text-warning border-warning/30 bg-warning/10'
-    case 'refunded':
-      return 'text-info border-info/30 bg-info/10'
-    default:
-      return 'text-muted-foreground border-border bg-muted/40'
-  }
-}
 const fulfillmentTypeLabel = (type: string) => fulfillmentTypeLabelMap(t, type, 'admin.orders')
 const fulfillmentStatusLabel = (status: string) => fulfillmentStatusLabelMap(t, status, 'admin.orders')
 const paymentStatusLabel = (status: string) => paymentStatusLabelMap(t, status)
-// MXAI 支付状态徽章：沿用原有状态归类，仅替换为暗色语义色
-const paymentStatusClass = (status: string) => {
-  switch (status) {
-    case 'success':
-      return 'text-success border-success/30 bg-success/10'
-    case 'pending':
-      return 'text-warning border-warning/30 bg-warning/10'
-    case 'failed':
-      return 'text-destructive border-destructive/30 bg-destructive/10'
-    default:
-      return 'text-muted-foreground border-border bg-muted/40'
-  }
-}
-
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
 const paymentChannelTypeLabel = (payment: AdminPayment) => paymentChannelTypeLabelMap(t, payment)
 
@@ -928,7 +899,7 @@ watch(
                     <div class="text-xs text-muted-foreground mt-1">{{ t('orderDetail.childOrderAmount') }}：{{ formatMoney(child.total_amount, child.currency || selectedOrder.currency) }}</div>
                   </div>
                   <div class="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
-                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(child.status)">
+                    <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="orderStatusClass(child.status)">
                       {{ statusLabel(child.status) }}
                     </span>
                     <Button v-if="canCreateChildFulfillment(child)" size="sm" variant="secondary" class="w-full sm:w-auto" @click="handleOpenFulfillment(child, selectedOrder.id)">

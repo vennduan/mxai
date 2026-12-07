@@ -158,7 +158,7 @@ watch(
                   <button
                     v-if="detailRefund.order_no"
                     type="button"
-                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-foreground/30 hover:text-foreground"
+                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-300 ease-out hover:border-foreground/30 hover:text-foreground"
                     :title="t('admin.common.copy')"
                     @click="handleCopyOrderNo(detailRefund.order_no)"
                   >

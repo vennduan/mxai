@@ -15,7 +15,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { copyText } from '@/utils/clipboard'
-import { orderStatusLabel } from '@/utils/status'
+import { orderStatusClass, orderStatusLabel } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
@@ -230,27 +230,6 @@ const handleDetailOpenFulfillment = (order: AdminOrder, parentId?: number) => {
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
 
-// 暗色语义色：成功绿 / 失败红 / 待处理黄 / 信息蓝，其余中性
-const statusTone = (status: string) => {
-  switch (status) {
-    case 'paid':
-    case 'delivered':
-    case 'completed':
-      return 'text-success border-success/40 bg-success/10'
-    case 'pending_payment':
-      return 'text-warning border-warning/40 bg-warning/10'
-    case 'refunded':
-      return 'text-info border-info/40 bg-info/10'
-    case 'partially_delivered':
-    case 'partially_refunded':
-      return 'text-warning border-warning/40 bg-warning/10'
-    default:
-      return 'text-muted-foreground border-border bg-muted/40'
-  }
-}
-
-const statusClass = (status: string) => statusTone(status)
-
 onMounted(() => {
   const initialUserId = toQueryText(route.query.user_id)
   filters.userId = initialUserId
@@ -392,14 +371,14 @@ watch(
           <TableRow v-else-if="orders.length === 0">
             <TableCell colspan="10" class="px-4 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.orders.empty') }}</TableCell>
           </TableRow>
-          <TableRow v-for="order in orders" :key="order.id" class="transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted/60">
+          <TableRow v-for="order in orders" :key="order.id" class="transition-colors duration-300 ease-out hover:bg-muted/60">
             <TableCell class="px-4 py-3">
               <IdCell :value="order.id" />
             </TableCell>
             <TableCell class="min-w-[140px] px-4 py-3">
               <div class="flex items-center gap-1.5">
                 <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
-                <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-foreground/30 hover:text-foreground" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
+                <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-300 ease-out hover:border-foreground/30 hover:text-foreground" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
                   <Copy class="h-3 w-3" />
                 </button>
               </div>
@@ -431,7 +410,7 @@ watch(
             <TableCell class="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{{ order.client_ip || '-' }}</TableCell>
             <TableCell class="px-4 py-3 font-mono text-xs text-foreground text-right tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-4 py-3">
-              <span class="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(order.status)">
+              <span class="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="orderStatusClass(order.status)">
                 {{ statusLabel(order.status) }}
               </span>
             </TableCell>

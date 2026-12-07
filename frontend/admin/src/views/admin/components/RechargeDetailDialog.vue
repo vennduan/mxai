@@ -15,7 +15,7 @@ import { confirmAction } from '@/utils/confirm'
 import { adminUrl } from '@/utils/adminBase'
 import { formatDate, formatMoney, hasPositiveAmount } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, paymentChannelTypeLabel as paymentChannelTypeLabelMap, formatFeeRate } from '@/utils/paymentChannelDisplay'
-import { paymentStatusLabel, rechargeStatusLabel } from '@/utils/status'
+import { paymentStatusClass, paymentStatusLabel, rechargeStatusClass, rechargeStatusLabel } from '@/utils/status'
 
 const props = defineProps<{ modelValue: boolean; recharge: AdminWalletRecharge | null }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; updated: [] }>()
@@ -43,24 +43,6 @@ const canConfirm = computed(() => ['pending', 'expired', 'failed', 'canceled'].i
 const showRefund = computed(() => !refundWindowExpired.value && ['success', 'partially_refunded', 'refunded'].includes(item.value?.status || ''))
 const canRefund = computed(() => showRefund.value && ['success', 'partially_refunded'].includes(item.value?.status || '') && Number(refundableAmount.value) > 0)
 const money = (value?: string | number) => formatMoney(value, item.value?.currency)
-// MXAI 状态徽章：沿用原有状态归类，仅替换为暗色语义色
-const paymentStatusClass = (status?: string) => {
-  switch (status) {
-    case 'success':
-      return 'text-success border-success/30 bg-success/10'
-    case 'pending':
-      return 'text-warning border-warning/30 bg-warning/10'
-    case 'failed':
-      return 'text-destructive border-destructive/30 bg-destructive/10'
-    default:
-      return 'text-muted-foreground border-border bg-muted/40'
-  }
-}
-const rechargeStatusClass = (status?: string) => {
-  if (status === 'partially_refunded') return 'text-warning border-warning/30 bg-warning/10'
-  if (status === 'refunded') return 'text-info border-info/30 bg-info/10'
-  return paymentStatusClass(status)
-}
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
 const paymentChannelTypeLabel = (payment: AdminPayment) => paymentChannelTypeLabelMap(t, payment)
 const fetchDetail = async () => {
@@ -217,7 +199,7 @@ const submitManualRefund = async () => {
                 </TableRow>
               </TableHeader>
               <TableBody class="divide-y divide-border">
-                <TableRow class="transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted/60">
+                <TableRow class="transition-colors duration-300 ease-out hover:bg-muted/60">
                   <TableCell class="px-4 py-3">
                     <div class="flex items-center gap-2">
                       <IdCell :value="payment.id" />
@@ -270,7 +252,7 @@ const submitManualRefund = async () => {
           <div class="mb-3">
             <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
             <div v-if="payment" class="space-y-2" role="radiogroup">
-              <label class="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-xs transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" :class="confirmPaymentID === payment.id ? 'border-border-strong bg-white/[0.06]' : 'border-border hover:border-border-strong'">
+              <label class="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-xs transition-colors duration-300 ease-out" :class="confirmPaymentID === payment.id ? 'border-border-strong bg-white/[0.06]' : 'border-border hover:border-border-strong'">
                 <input v-model="confirmPaymentID" type="radio" name="recharge-confirm-payment" class="mt-0.5" :value="payment.id" :disabled="busy || confirming" />
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">

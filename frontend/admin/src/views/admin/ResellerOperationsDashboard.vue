@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, formatMoney, toRFC3339 } from '@/utils/format'
 import {
+  buildResellerOperationsAlertClass,
   formatResellerOperationsPeriod,
   hasFinancePermission,
   normalizeCurrencyRows,
@@ -130,13 +131,6 @@ const alertLabel = (item: AdminResellerOperationsAlert) =>
 
 const money = (amount?: string | number, currency?: string) => formatMoney(amount, currency)
 
-const alertClass = (level?: string) => {
-  if (level === 'warning') return 'border-warning/30 bg-warning/10 text-warning'
-  if (level === 'danger') return 'border-destructive/30 bg-destructive/10 text-destructive'
-  if (level === 'info') return 'border-info/30 bg-info/10 text-info'
-  return 'border-border bg-muted/40 text-muted-foreground'
-}
-
 onMounted(() => {
   loadAll()
 })
@@ -216,7 +210,7 @@ onMounted(() => {
           v-for="item in overview.alerts"
           :key="item.type"
           class="rounded-sm border px-4 py-3 text-sm"
-          :class="alertClass(item.level)"
+          :class="buildResellerOperationsAlertClass(item.level)"
         >
           <div class="mx-label-dim">{{ alertLabel(item) }}</div>
           <div class="mx-stat-value mt-1 text-xl font-semibold">{{ item.value }}</div>

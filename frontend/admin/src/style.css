@@ -117,6 +117,8 @@
 
   --font-mono: var(--font-mono);
   --font-sans: var(--font-sans);
+
+  --ease-out: var(--ease-out);
 }
 
 @layer base {

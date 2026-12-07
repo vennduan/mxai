@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
       enter-active-class="transition-opacity duration-300 ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-200 ease-in"
+      leave-active-class="transition-opacity duration-200 ease-out"
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
@@ -121,10 +121,10 @@ onBeforeUnmount(() => {
       >
         <div class="fixed inset-0 bg-black/55 backdrop-blur-md" aria-hidden="true" />
         <Transition
-          enter-active-class="transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+          enter-active-class="transition duration-300 ease-spring"
           enter-from-class="opacity-0 scale-95 translate-y-3"
           enter-to-class="opacity-100 scale-100 translate-y-0"
-          leave-active-class="transition duration-200 ease-in"
+          leave-active-class="transition duration-200 ease-out"
           leave-from-class="opacity-100 scale-100 translate-y-0"
           leave-to-class="opacity-0 scale-95 translate-y-2"
         >
