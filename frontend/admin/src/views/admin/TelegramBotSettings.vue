@@ -70,7 +70,7 @@ onMounted(() => {
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.defaultLocale') }}</Label>
             <Select v-model="form.default_locale">
-              <SelectTrigger class="">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

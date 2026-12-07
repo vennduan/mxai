@@ -588,7 +588,7 @@ onMounted(fetchDetail)
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger class="">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
