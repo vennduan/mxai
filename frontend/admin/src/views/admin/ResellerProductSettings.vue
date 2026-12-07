@@ -32,7 +32,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { confirmAction } from '@/utils/confirm'
 import { formatDate, getLocalizedText } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/notify'
-import { getAdminResellerProductSettingOwnerLabel } from '@/utils/resellerProductSettings'
+import { buildResellerProductSettingStatusClass, getAdminResellerProductSettingOwnerLabel } from '@/utils/resellerProductSettings'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -274,11 +274,6 @@ const skuLabel = (sku: AdminResellerProductSettingSKU) => {
   return specs || sku.sku_code || `#${sku.id}`
 }
 
-const listedStatusClass = (listed?: boolean) => {
-  if (listed === false) return 'border-destructive/30 bg-destructive/10 text-destructive'
-  return 'border-success/30 bg-success/10 text-success'
-}
-
 const pricingModeKey = (mode?: string) => {
   if (mode === RESELLER_PRICING_MODE_INHERIT) return 'inherit'
   if (mode === RESELLER_PRICING_MODE_MARKUP_PERCENT) return 'markupPercent'
@@ -475,7 +470,7 @@ onMounted(() => {
                 {{ item.sku_id || 0 }}
               </TableCell>
               <TableCell class="px-6 py-4">
-                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="listedStatusClass(item.is_listed)">
+                <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="buildResellerProductSettingStatusClass(item.is_listed)">
                   {{ item.is_listed ? t('admin.resellerProductSettings.status.listed') : t('admin.resellerProductSettings.status.hidden') }}
                 </span>
               </TableCell>

@@ -6,8 +6,8 @@ type AdminResellerProductSettingLike = {
 }
 
 export const buildResellerProductSettingStatusClass = (listed?: boolean) => {
-  if (listed === false) return 'border-rose-200 bg-rose-50 text-rose-700'
-  return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (listed === false) return 'text-destructive border-destructive/40 bg-destructive/10'
+  return 'text-success border-success/40 bg-success/10'
 }
 
 export const getAdminResellerProductSettingOwnerLabel = (row: AdminResellerProductSettingLike) => {

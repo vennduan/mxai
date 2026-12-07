@@ -22,8 +22,11 @@ import {
   managedOAuthProvider,
 } from '@/utils/oauthIdentity'
 import {
+  orderStatusClass,
   orderStatusLabel as orderStatusLabelMap,
+  paymentStatusClass,
   paymentStatusLabel as paymentStatusLabelMap,
+  userStatusClass,
   userStatusLabel,
 } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
@@ -292,48 +295,8 @@ const paymentDetailLink = (paymentId: number) => `/payments?payment_id=${payment
 const orderListLink = computed(() => `/orders?user_id=${userId.value}`)
 const paymentListLink = computed(() => `/payments?user_id=${userId.value}`)
 
-// MXAI 状态徽章配色：判定逻辑沿用 utils/status.ts，仅替换视觉语义色
-const statusClass = (status?: string) => {
-  if (status === 'active') return 'border-success/30 bg-success/10 text-success'
-  if (status === 'disabled') return 'border-destructive/30 bg-destructive/10 text-destructive'
-  return 'border-border bg-muted/40 text-muted-foreground'
-}
 const statusLabel = (status?: string) => userStatusLabel(t, status)
-const orderStatusClass = (status?: string) => {
-  switch (status) {
-    case 'pending_payment':
-      return 'border-warning/30 bg-warning/10 text-warning'
-    case 'paid':
-      return 'border-success/30 bg-success/10 text-success'
-    case 'partially_delivered':
-    case 'partially_refunded':
-      return 'border-warning/30 bg-warning/10 text-warning'
-    case 'delivered':
-    case 'completed':
-      return 'border-success/30 bg-success/10 text-success'
-    case 'canceled':
-      return 'border-border bg-muted/40 text-muted-foreground'
-    case 'refunded':
-      return 'border-info/30 bg-info/10 text-info'
-    default:
-      return 'border-border bg-muted/40 text-muted-foreground'
-  }
-}
 const orderStatusLabel = (status?: string) => orderStatusLabelMap(t, status)
-const paymentStatusClass = (status?: string) => {
-  switch (status) {
-    case 'success':
-      return 'border-success/30 bg-success/10 text-success'
-    case 'pending':
-      return 'border-warning/30 bg-warning/10 text-warning'
-    case 'failed':
-      return 'border-destructive/30 bg-destructive/10 text-destructive'
-    case 'expired':
-      return 'border-border bg-muted/40 text-muted-foreground'
-    default:
-      return 'border-border bg-muted/40 text-muted-foreground'
-  }
-}
 const paymentStatusLabel = (status?: string) => paymentStatusLabelMap(t, status)
 const emailVerified = computed(() => Boolean(user.value?.email_verified_at))
 const emailVerificationClass = computed(() => emailVerified.value ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning')
@@ -573,7 +536,7 @@ watch(
         <CardContent class="p-3">
           <div class="mx-label-dim">{{ t('admin.userDetail.fields.status') }}</div>
           <div class="text-sm text-foreground">
-            <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(user?.status)">
+            <span class="inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="userStatusClass(user?.status)">
               {{ statusLabel(user?.status) }}
             </span>
           </div>

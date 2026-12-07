@@ -12,7 +12,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { paymentStatusLabel, rechargeStatusLabel } from '@/utils/status'
+import { paymentStatusClass, paymentStatusLabel, rechargeStatusClass, rechargeStatusLabel } from '@/utils/status'
 import { formatDate, toRFC3339 } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, channelTypeLabel as channelTypeLabelMap } from '@/utils/paymentChannelDisplay'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
@@ -101,20 +101,6 @@ const userLink = (userID: number) => adminUrl(`/users/${userID}`)
 const paymentLink = (paymentID: number) => adminUrl(`/payments?payment_id=${paymentID}`)
 const channelLink = (channelID: number) => adminUrl(`/payment-channels?channel_id=${channelID}`)
 
-// 暗色语义色：成功绿 / 失败红 / 待处理黄 / 信息蓝，其余中性
-const paymentTone = (status?: string) => {
-  if (status === 'success') return 'text-success border-success/40 bg-success/10'
-  if (status === 'pending') return 'text-warning border-warning/40 bg-warning/10'
-  if (status === 'failed') return 'text-destructive border-destructive/40 bg-destructive/10'
-  return 'text-muted-foreground border-border bg-muted/40'
-}
-const rechargeTone = (status?: string) => {
-  if (status === 'partially_refunded') return 'text-warning border-warning/40 bg-warning/10'
-  if (status === 'refunded') return 'text-info border-info/40 bg-info/10'
-  return paymentTone(status)
-}
-
-const statusClass = (status?: string) => paymentTone(status)
 const statusLabel = (status?: string) => paymentStatusLabel(t, status)
 
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
@@ -251,7 +237,7 @@ onMounted(() => {
               <span class="mx-label-dim">{{ t('admin.walletRecharges.empty') }}</span>
             </TableCell>
           </TableRow>
-          <TableRow v-for="item in recharges" :key="item.id" class="transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted/60">
+          <TableRow v-for="item in recharges" :key="item.id" class="transition-colors duration-300 ease-out hover:bg-muted/60">
             <TableCell class="px-6 py-4">
               <IdCell :value="item.id" />
             </TableCell>
@@ -276,7 +262,7 @@ onMounted(() => {
                 <span v-else>-</span>
               </div>
               <div v-if="item.payment_status" class="mt-1">
-                <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(item.payment_status)">
+                <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="paymentStatusClass(item.payment_status)">
                   {{ statusLabel(item.payment_status) }}
                 </span>
               </div>
@@ -293,7 +279,7 @@ onMounted(() => {
               </div>
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeTone(item.status)">
+              <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="rechargeStatusClass(item.status)">
                 {{ rechargeStatusLabel(t, item.status) }}
               </span>
             </TableCell>

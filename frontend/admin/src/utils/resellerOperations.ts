@@ -4,10 +4,10 @@ export const hasFinancePermission = (hasPermission: (permission: string) => bool
   hasPermission(resellerOperationsFinancePermission)
 
 export const buildResellerOperationsAlertClass = (level?: string) => {
-  if (level === 'warning') return 'border-amber-200 bg-amber-50 text-amber-800'
-  if (level === 'danger') return 'border-rose-200 bg-rose-50 text-rose-800'
-  if (level === 'info') return 'border-sky-200 bg-sky-50 text-sky-800'
-  return 'border-border bg-muted/30 text-muted-foreground'
+  if (level === 'warning') return 'text-warning border-warning/40 bg-warning/10'
+  if (level === 'danger') return 'text-destructive border-destructive/40 bg-destructive/10'
+  if (level === 'info') return 'text-info border-info/40 bg-info/10'
+  return 'text-muted-foreground border-border bg-muted/40'
 }
 
 export const normalizeCurrencyRows = <T extends { currency?: string }>(rows?: T[] | null) =>

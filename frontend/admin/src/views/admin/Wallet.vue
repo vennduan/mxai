@@ -100,7 +100,7 @@ onMounted(() => {
         <div class="border-t border-border pt-4">
           <Label class="mx-label-dim mb-2 block">{{ t('admin.settings.wallet.rechargeChannels') }}</Label>
           <div v-if="channels.length > 0" class="flex flex-wrap gap-2">
-            <Label v-for="ch in channels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider cursor-pointer select-none transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" :class="form.recharge_channel_ids.includes(ch.id) ? 'border-border-strong bg-white/[0.06] text-foreground' : 'border-border text-muted-foreground hover:border-border-strong hover:text-foreground'">
+            <Label v-for="ch in channels" :key="ch.id" class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider cursor-pointer select-none transition-colors duration-300 ease-out" :class="form.recharge_channel_ids.includes(ch.id) ? 'border-border-strong bg-white/[0.06] text-foreground' : 'border-border text-muted-foreground hover:border-border-strong hover:text-foreground'">
               <Checkbox :model-value="form.recharge_channel_ids.includes(ch.id)" @update:model-value="() => toggleChannel(ch.id)" />
               {{ ch.name }}
             </Label>
