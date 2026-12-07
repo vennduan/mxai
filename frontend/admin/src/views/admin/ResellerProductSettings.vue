@@ -389,20 +389,20 @@ onMounted(() => {
     <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-64">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProductSettings.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProductSettings.filters.keyword')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerProductSettings.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerProductSettings.filters.resellerId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.resellerProductSettings.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.userId" :placeholder="t('admin.resellerProductSettings.filters.userId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.productId" :placeholder="t('admin.resellerProductSettings.filters.productId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.productId" :placeholder="t('admin.resellerProductSettings.filters.productId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.pricingMode" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.pricingMode')" />
             </SelectTrigger>
             <SelectContent>
@@ -413,7 +413,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-36">
           <Select v-model="filters.listed" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProductSettings.filters.listed')" />
             </SelectTrigger>
             <SelectContent>
@@ -538,7 +538,7 @@ onMounted(() => {
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                 <Select v-model="productForm.pricing_mode">
-                  <SelectTrigger class="rounded-none mt-2 h-9 w-full">
+                  <SelectTrigger class="mt-2 h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -548,15 +548,15 @@ onMounted(() => {
               </div>
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
-                <Input v-model="productForm.markup_percent" class="rounded-none mt-2 h-9 font-mono" />
+                <Input v-model="productForm.markup_percent" class="mt-2 h-9 font-mono" />
               </div>
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
-                <Input v-model="productForm.fixed_markup_amount" class="rounded-none mt-2 h-9 font-mono" />
+                <Input v-model="productForm.fixed_markup_amount" class="mt-2 h-9 font-mono" />
               </div>
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
-                <Input v-model="productForm.fixed_price_amount" class="rounded-none mt-2 h-9 font-mono" />
+                <Input v-model="productForm.fixed_price_amount" class="mt-2 h-9 font-mono" />
               </div>
               <div>
                 <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
@@ -594,7 +594,7 @@ onMounted(() => {
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.columns.pricingMode') }}</Label>
                   <Select :model-value="skuFormFor(sku.id).pricing_mode" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), pricing_mode: String(value) })">
-                    <SelectTrigger class="rounded-none mt-2 h-9 w-full">
+                    <SelectTrigger class="mt-2 h-9 w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -604,15 +604,15 @@ onMounted(() => {
                 </div>
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.markupPercent') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).markup_percent" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), markup_percent: String(value) })" />
+                  <Input :model-value="skuFormFor(sku.id).markup_percent" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), markup_percent: String(value) })" />
                 </div>
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedMarkup') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).fixed_markup_amount" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_markup_amount: String(value) })" />
+                  <Input :model-value="skuFormFor(sku.id).fixed_markup_amount" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_markup_amount: String(value) })" />
                 </div>
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.modes.fixedPrice') }}</Label>
-                  <Input :model-value="skuFormFor(sku.id).fixed_price_amount" class="rounded-none mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_price_amount: String(value) })" />
+                  <Input :model-value="skuFormFor(sku.id).fixed_price_amount" class="mt-2 h-9 font-mono" @update:modelValue="(value) => updateSkuForm(sku.id, { ...skuFormFor(sku.id), fixed_price_amount: String(value) })" />
                 </div>
                 <div>
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>

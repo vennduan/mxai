@@ -360,7 +360,7 @@ onMounted(fetchDetail)
                     v-model.trim="systemDomainForm.subdomain"
                     :placeholder="t('admin.resellerProfileDetail.systemDomain.inputPlaceholder')"
                     :disabled="savingSystemDomain"
-                   class="rounded-none"/>
+                  />
                 </div>
                 <div class="flex items-end">
                   <Button type="submit" class="w-full md:w-auto" :disabled="savingSystemDomain || !systemDomainForm.subdomain.trim()">
@@ -579,16 +579,16 @@ onMounted(fetchDetail)
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.defaultMarkup') }}</Label>
-            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
           </div>
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.maxMarkup') }}</Label>
-            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
           </div>
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfileDetail.editDialog.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger class="rounded-none">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -599,7 +599,7 @@ onMounted(fetchDetail)
           </div>
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
-            <Textarea v-model="editForm.reason" rows="3"  class="rounded-none"/>
+            <Textarea v-model="editForm.reason" rows="3" />
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfileDetail.editDialog.hint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">

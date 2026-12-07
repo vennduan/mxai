@@ -495,20 +495,20 @@ watch(
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.title', { lang: getCurrentLangName() }) }}
               </label>
-              <Input v-model="form.title[currentLang]" class="rounded-none" />
+              <Input v-model="form.title[currentLang]" />
               <p v-if="errors.title" class="text-xs text-destructive mt-1">{{ errors.title }}</p>
             </div>
 
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.slug') }}</label>
-              <Input v-model="form.slug" class="rounded-none" :placeholder="t('admin.posts.form.slugPlaceholder')" />
+              <Input v-model="form.slug" :placeholder="t('admin.posts.form.slugPlaceholder')" />
               <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
             </div>
 
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.type') }}</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.posts.form.typeBlog')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -522,7 +522,7 @@ watch(
             <div v-if="form.type === 'blog'">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.category') }}</label>
               <Select :model-value="form.category_id != null ? String(form.category_id) : '__none__'" @update:model-value="(v) => { form.category_id = v === '__none__' ? null : Number(v) || null }">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.posts.form.categoryPlaceholder')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -536,7 +536,7 @@ watch(
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.summary', { lang: getCurrentLangName() }) }}
               </label>
-              <Textarea v-model="form.summary[currentLang]" class="rounded-none" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
+              <Textarea v-model="form.summary[currentLang]" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
             </div>
 
             <div class="col-span-1 md:col-span-2">
@@ -584,7 +584,7 @@ watch(
                 {{ t('admin.posts.form.relatedProductsEmpty') }}
               </p>
 
-              <Input v-model="productSearch" class="rounded-none" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
+              <Input v-model="productSearch" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
               <div v-if="productSearch.trim()" class="mt-2 max-h-60 overflow-y-auto rounded-sm border border-border">
                 <div v-if="productSearchLoading" class="px-3 py-3 text-center text-xs text-muted-foreground">
                   ...

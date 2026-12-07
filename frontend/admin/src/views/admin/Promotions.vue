@@ -457,7 +457,7 @@ watch(
         <div class="w-full md:w-60">
           <Input
             v-model="filters.name"
-            class="rounded-none"
+
             :placeholder="t('admin.promotions.filterNamePlaceholder')"
             @keyup.enter="handleSearch"
           />
@@ -465,7 +465,7 @@ watch(
         <div class="flex w-full flex-col gap-2 md:w-72 sm:flex-row sm:items-center">
           <Input
             v-model="productKeyword"
-            class="rounded-none"
+
             :placeholder="t('admin.promotions.filterScopeSearchPlaceholder')"
             @keyup.enter="handleSearchProducts"
           />
@@ -481,7 +481,7 @@ watch(
         </div>
         <div class="w-full md:w-60">
           <Select v-model="filters.scopeRefId" @update:modelValue="handleScopeFilterChange">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.promotions.filterScope')" />
             </SelectTrigger>
             <SelectContent>
@@ -494,7 +494,7 @@ watch(
         </div>
         <div class="w-full md:w-48">
           <Select v-model="filters.isActive" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.promotions.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -588,13 +588,13 @@ watch(
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.name') }} *</label>
-              <Input v-model="form.name" required class="rounded-none" :placeholder="t('admin.promotions.modal.namePlaceholder')" />
+              <Input v-model="form.name" required :placeholder="t('admin.promotions.modal.namePlaceholder')" />
               <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
             </div>
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.type') }} *</label>
               <Select v-model="form.type">
-                <SelectTrigger class="h-9 w-full rounded-none">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('admin.common.discountTypes.percent')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -606,7 +606,7 @@ watch(
             </div>
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.value') }} *</label>
-              <Input v-model.number="form.value" type="number" step="0.01" required class="rounded-none" placeholder="10" />
+              <Input v-model.number="form.value" type="number" step="0.01" required placeholder="10" />
               <p v-if="errors.value" class="text-xs text-destructive mt-1">{{ errors.value }}</p>
               <p class="mt-1 text-[11px] leading-5 text-muted-foreground">{{ promotionValueHint }}</p>
               <div
@@ -626,7 +626,7 @@ watch(
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <Input
                     v-model="productKeyword"
-                    class="rounded-none"
+
                     :placeholder="t('admin.promotions.modal.scopeSearchPlaceholder')"
                     @keyup.enter="handleSearchProducts"
                   />
@@ -642,7 +642,7 @@ watch(
                   </Button>
                 </div>
                 <Select v-model="modalScopeValue" @update:modelValue="handleModalScopeChange">
-                  <SelectTrigger class="h-9 w-full rounded-none">
+                  <SelectTrigger class="h-9 w-full">
                     <SelectValue :placeholder="t('admin.promotions.modal.scopePlaceholder')" />
                   </SelectTrigger>
                   <SelectContent>
@@ -656,16 +656,16 @@ watch(
             </div>
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.minAmount') }}</label>
-              <Input v-model.number="form.min_amount" type="number" step="0.01" class="rounded-none" placeholder="0" />
+              <Input v-model.number="form.min_amount" type="number" step="0.01" placeholder="0" />
               <p class="mt-1 text-[11px] leading-5 text-muted-foreground">{{ t('admin.promotions.modal.minAmountHint') }}</p>
             </div>
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.startsAt') }}</label>
-              <Input v-model="form.starts_at" type="datetime-local" class="rounded-none" />
+              <Input v-model="form.starts_at" type="datetime-local" />
             </div>
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.promotions.modal.endsAt') }}</label>
-              <Input v-model="form.ends_at" type="datetime-local" class="rounded-none" />
+              <Input v-model="form.ends_at" type="datetime-local" />
             </div>
             <div class="flex flex-col gap-2 md:col-span-2 sm:flex-row sm:items-center">
               <Switch v-model="form.is_active" />

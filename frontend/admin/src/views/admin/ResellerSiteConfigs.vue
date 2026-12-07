@@ -360,10 +360,10 @@ onMounted(() => {
     <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-60">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerSiteConfigs.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerSiteConfigs.filters.keyword')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-36">
-          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerSiteConfigs.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerSiteConfigs.filters.resellerId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
         <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
@@ -467,7 +467,7 @@ onMounted(() => {
           <TabsContent value="brand" class="mt-4 space-y-4">
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.siteName') }}</Label>
-              <Input v-model="form.site_name"  class="rounded-none"/>
+              <Input v-model="form.site_name" />
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="grid gap-2">
@@ -491,7 +491,7 @@ onMounted(() => {
               <div class="grid gap-1">
                 <span class="mx-label-dim">{{ t('admin.resellerSiteConfigs.fields.announcementType') }}</span>
                 <Select v-model="form.announcement.type">
-                  <SelectTrigger class="rounded-none h-9 w-44"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="h-9 w-44"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem v-for="opt in announcementTypeOptions" :key="opt.value" :value="opt.value">
                       <span class="flex items-center gap-2">
@@ -509,7 +509,7 @@ onMounted(() => {
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.announcementTitle') }}</Label>
-              <Input v-model="form.announcement.title[activeLocale]"  class="rounded-none"/>
+              <Input v-model="form.announcement.title[activeLocale]" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.announcementContent') }}</Label>
@@ -521,19 +521,19 @@ onMounted(() => {
           <TabsContent value="support" class="mt-4 grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.telegram') }}</Label>
-              <Input v-model="form.support.telegram"  class="rounded-none"/>
+              <Input v-model="form.support.telegram" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.whatsapp') }}</Label>
-              <Input v-model="form.support.whatsapp"  class="rounded-none"/>
+              <Input v-model="form.support.whatsapp" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.email') }}</Label>
-              <Input v-model="form.support.email"  class="rounded-none"/>
+              <Input v-model="form.support.email" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.supportUrl') }}</Label>
-              <Input v-model="form.support.support_url"  class="rounded-none"/>
+              <Input v-model="form.support.support_url" />
             </div>
           </TabsContent>
 
@@ -545,15 +545,15 @@ onMounted(() => {
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoTitle') }}</Label>
-              <Input v-model="form.seo.title[activeLocale]"  class="rounded-none"/>
+              <Input v-model="form.seo.title[activeLocale]" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoKeywords') }}</Label>
-              <Input v-model="form.seo.keywords[activeLocale]"  class="rounded-none"/>
+              <Input v-model="form.seo.keywords[activeLocale]" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.seoDescription') }}</Label>
-              <Textarea v-model="form.seo.description[activeLocale]" rows="3"  class="rounded-none"/>
+              <Textarea v-model="form.seo.description[activeLocale]" rows="3" />
             </div>
             <div class="grid gap-2">
               <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.ogImage') }}</Label>
@@ -573,11 +573,11 @@ onMounted(() => {
               <div v-for="(link, index) in form.footer_links" :key="index" class="grid gap-3 rounded-sm border border-border p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div class="grid gap-1">
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.linkName') }} · {{ localeLabels[activeLocale] }}</Label>
-                  <Input v-model="link.name[activeLocale]"  class="rounded-none"/>
+                  <Input v-model="link.name[activeLocale]" />
                 </div>
                 <div class="grid gap-1">
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.linkUrl') }}</Label>
-                  <Input v-model="link.url"  class="rounded-none"/>
+                  <Input v-model="link.url" />
                 </div>
                 <Button type="button" size="sm" variant="outline" class="rounded-none text-destructive" @click="removeFooterLink(index)">
                   {{ t('admin.resellerSiteConfigs.actions.removeLink') }}

@@ -70,7 +70,7 @@ onMounted(() => {
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.defaultLocale') }}</Label>
             <Select v-model="form.default_locale">
-              <SelectTrigger class="rounded-none">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -95,15 +95,15 @@ onMounted(() => {
       <div class="space-y-4 p-5">
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.displayName') }}</Label>
-          <Input v-model="form.basic.display_name" class="rounded-none" :placeholder="t('telegramBot.settings.displayNamePlaceholder')" />
+          <Input v-model="form.basic.display_name" :placeholder="t('telegramBot.settings.displayNamePlaceholder')" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.description') }}</Label>
-          <Textarea v-model="form.basic.description[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.descriptionPlaceholder')" rows="2" />
+          <Textarea v-model="form.basic.description[currentLang]" :placeholder="t('telegramBot.settings.descriptionPlaceholder')" rows="2" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.supportUrl') }}</Label>
-          <Input v-model="form.basic.support_url" class="rounded-none" :placeholder="t('telegramBot.settings.supportUrlPlaceholder')" />
+          <Input v-model="form.basic.support_url" :placeholder="t('telegramBot.settings.supportUrlPlaceholder')" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.coverUrl') }}</Label>
@@ -128,7 +128,7 @@ onMounted(() => {
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.welcomeMessage') }}</Label>
-          <Textarea v-model="form.welcome.message[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.welcomeMessagePlaceholder')" rows="3" />
+          <Textarea v-model="form.welcome.message[currentLang]" :placeholder="t('telegramBot.settings.welcomeMessagePlaceholder')" rows="3" />
         </div>
       </div>
     </div>

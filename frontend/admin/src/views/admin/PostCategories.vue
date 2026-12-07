@@ -223,20 +223,20 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.name', { lang: getCurrentLangName() }) }}</label>
-            <Input v-model="form.name[currentLang]" class="rounded-none" :placeholder="t('admin.categories.form.namePlaceholder')" />
+            <Input v-model="form.name[currentLang]" :placeholder="t('admin.categories.form.namePlaceholder')" />
             <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
           </div>
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.slug') }}</label>
-            <Input v-model="form.slug" class="rounded-none" :placeholder="t('admin.categories.form.slugPlaceholder')" />
+            <Input v-model="form.slug" :placeholder="t('admin.categories.form.slugPlaceholder')" />
             <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
           </div>
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.parent') }}</label>
             <Select :model-value="String(form.parent_id || 0)" @update:modelValue="(value) => { form.parent_id = Number(value || 0) || 0 }">
-              <SelectTrigger class="h-9 w-full rounded-none"><SelectValue :placeholder="t('admin.categories.form.parentPlaceholder')" /></SelectTrigger>
+              <SelectTrigger class="h-9 w-full"><SelectValue :placeholder="t('admin.categories.form.parentPlaceholder')" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="0">{{ t('admin.categories.form.parentRoot') }}</SelectItem>
                 <SelectItem v-for="cat in parentCategoryOptions" :key="cat.id" :value="String(cat.id)">{{ getCategoryPath(cat) }}</SelectItem>
@@ -254,7 +254,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.sortOrder') }}</label>
-            <Input v-model.number="form.sort_order" type="number" class="rounded-none" placeholder="0" />
+            <Input v-model.number="form.sort_order" type="number" placeholder="0" />
             <p class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.sortTip') }}</p>
           </div>
 

@@ -140,7 +140,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.type') }}</Label>
           <Select v-model="form.type">
-            <SelectTrigger class="h-10 w-full sm:w-60 rounded-none shadow-none">
+            <SelectTrigger class="h-10 w-full sm:w-60 shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -157,7 +157,7 @@ defineExpose({ save, submitting })
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.announceTitle') }}</Label>
             <span class="rounded-sm border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{{ currentLang }}</span>
           </div>
-          <Input v-model="form.title[currentLang]" :placeholder="t('admin.settings.homeAnnouncement.announceTitlePlaceholder')" class="rounded-none" />
+          <Input v-model="form.title[currentLang]" :placeholder="t('admin.settings.homeAnnouncement.announceTitlePlaceholder')" />
         </div>
 
         <!-- 公告内容 -->
@@ -173,11 +173,11 @@ defineExpose({ save, submitting })
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.startAt') }}</Label>
-            <Input v-model="form.start_at" type="datetime-local" class="rounded-none" />
+            <Input v-model="form.start_at" type="datetime-local" />
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.homeAnnouncement.endAt') }}</Label>
-            <Input v-model="form.end_at" type="datetime-local" class="rounded-none" />
+            <Input v-model="form.end_at" type="datetime-local" />
           </div>
         </div>
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.homeAnnouncement.scheduleHint') }}</p>

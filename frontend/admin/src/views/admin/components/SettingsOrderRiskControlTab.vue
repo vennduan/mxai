@@ -240,22 +240,22 @@ onMounted(loadConfig)
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxPendingPerIP') }}</Label>
-            <Input v-model.number="form.guest.max_pending_orders_per_ip" type="number" min="0" max="100" class="rounded-none" />
+            <Input v-model.number="form.guest.max_pending_orders_per_ip" type="number" min="0" max="100" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxPendingPerIPHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxQuantityPerProduct') }}</Label>
-            <Input v-model.number="form.guest.max_quantity_per_product_per_order" type="number" min="0" max="100000" class="rounded-none" />
+            <Input v-model.number="form.guest.max_quantity_per_product_per_order" type="number" min="0" max="100000" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxQuantityPerProductHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.maxPendingQuantityPerIPProduct') }}</Label>
-            <Input v-model.number="form.guest.max_pending_quantity_per_ip_product" type="number" min="0" max="100000" class="rounded-none" />
+            <Input v-model.number="form.guest.max_pending_quantity_per_ip_product" type="number" min="0" max="100000" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.maxPendingQuantityPerIPProductHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.guest.paymentExpireMinutes') }}</Label>
-            <Input v-model.number="form.guest.payment_expire_minutes" type="number" min="0" max="10080" class="rounded-none" />
+            <Input v-model.number="form.guest.payment_expire_minutes" type="number" min="0" max="10080" />
             <p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.paymentExpireMinutesHint') }}</p>
           </div>
         </div>
@@ -276,9 +276,9 @@ onMounted(loadConfig)
             <Switch v-model="form.guest.rate_limit.enabled" />
           </div>
           <div v-show="form.guest.rate_limit.enabled" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.window_seconds" type="number" min="10" max="3600" class="rounded-none" /></div>
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.guest.rate_limit.max_requests" type="number" min="1" max="100" class="rounded-none" /></div>
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.block_seconds" type="number" min="0" max="86400" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.window_seconds" type="number" min="10" max="3600" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.guest.rate_limit.max_requests" type="number" min="1" max="100" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.guest.rate_limit.block_seconds" type="number" min="0" max="86400" /></div>
           </div>
         </div>
       </div>
@@ -299,9 +299,9 @@ onMounted(loadConfig)
       </div>
       <div v-show="form.member.enabled" class="space-y-6 p-5">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUser') }}</Label><Input v-model.number="form.member.max_pending_orders_per_user" type="number" min="0" max="100" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUserHint') }}</p></div>
-          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIP') }}</Label><Input v-model.number="form.member.max_pending_orders_per_ip" type="number" min="0" max="100" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIPHint') }}</p></div>
-          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProduct') }}</Label><Input v-model.number="form.member.max_quantity_per_product_per_order" type="number" min="0" max="100000" class="rounded-none" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProductHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUser') }}</Label><Input v-model.number="form.member.max_pending_orders_per_user" type="number" min="0" max="100" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerUserHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIP') }}</Label><Input v-model.number="form.member.max_pending_orders_per_ip" type="number" min="0" max="100" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxPendingPerIPHint') }}</p></div>
+          <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProduct') }}</Label><Input v-model.number="form.member.max_quantity_per_product_per_order" type="number" min="0" max="100000" /><p class="text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.member.maxQuantityPerProductHint') }}</p></div>
         </div>
         <div class="rounded-sm border border-border bg-muted/20 p-4">
           <div class="mb-4 flex items-center justify-between gap-4">
@@ -309,9 +309,9 @@ onMounted(loadConfig)
             <Switch v-model="form.member.rate_limit.enabled" />
           </div>
           <div v-show="form.member.rate_limit.enabled" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.member.rate_limit.window_seconds" type="number" min="10" max="3600" class="rounded-none" /></div>
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.member.rate_limit.max_requests" type="number" min="1" max="100" class="rounded-none" /></div>
-            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.member.rate_limit.block_seconds" type="number" min="0" max="86400" class="rounded-none" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.windowSeconds') }}</Label><Input v-model.number="form.member.rate_limit.window_seconds" type="number" min="10" max="3600" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.maxRequests') }}</Label><Input v-model.number="form.member.rate_limit.max_requests" type="number" min="1" max="100" /></div>
+            <div class="space-y-2"><Label class="mx-label-dim text-[11px]">{{ t('admin.settings.orderRiskControl.rateLimit.blockSeconds') }}</Label><Input v-model.number="form.member.rate_limit.block_seconds" type="number" min="0" max="86400" /></div>
           </div>
         </div>
       </div>
@@ -322,7 +322,7 @@ onMounted(loadConfig)
         <h3 class="mx-label">{{ t('admin.settings.orderRiskControl.ipBlacklist.title') }}</h3>
         <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ t('admin.settings.orderRiskControl.ipBlacklist.subtitle') }}</p>
       </div>
-      <Textarea v-model="form.common.ip_blacklist_text" :placeholder="t('admin.settings.orderRiskControl.ipBlacklist.placeholder')" rows="6" class="font-mono text-sm rounded-none shadow-none" />
+      <Textarea v-model="form.common.ip_blacklist_text" :placeholder="t('admin.settings.orderRiskControl.ipBlacklist.placeholder')" rows="6" class="font-mono text-sm shadow-none" />
     </section>
   </div>
 </template>

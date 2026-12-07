@@ -498,7 +498,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.columns.status') }}</label>
         <Select v-model="filters.status" @update:model-value="handleSearch">
-          <SelectTrigger class="h-9 w-full rounded-none sm:w-36">
+          <SelectTrigger class="h-9 w-full sm:w-36">
             <SelectValue :placeholder="t('procurement.filters.allStatus')" />
           </SelectTrigger>
           <SelectContent>
@@ -511,7 +511,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.columns.connection') }}</label>
         <Select v-model="filters.connection_id" @update:model-value="handleSearch">
-          <SelectTrigger class="h-9 w-full rounded-none sm:w-44">
+          <SelectTrigger class="h-9 w-full sm:w-44">
             <SelectValue :placeholder="t('procurement.filters.allConnections')" />
           </SelectTrigger>
           <SelectContent>
@@ -524,18 +524,18 @@ onMounted(() => {
       </div>
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.filters.orderNo') }}</label>
-        <Input v-model="filters.order_no" class="h-9 w-full rounded-none sm:w-44" :placeholder="t('procurement.filters.orderNoPlaceholder')" @update:modelValue="debouncedSearch" @keyup.enter="handleSearch" />
+        <Input v-model="filters.order_no" class="h-9 w-full sm:w-44" :placeholder="t('procurement.filters.orderNoPlaceholder')" @update:modelValue="debouncedSearch" @keyup.enter="handleSearch" />
       </div>
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.filters.upstreamOrderNo') }}</label>
-        <Input v-model="filters.upstream_order_no" class="h-9 w-full rounded-none sm:w-44" :placeholder="t('procurement.filters.upstreamOrderNoPlaceholder')" @update:modelValue="debouncedSearch" @keyup.enter="handleSearch" />
+        <Input v-model="filters.upstream_order_no" class="h-9 w-full sm:w-44" :placeholder="t('procurement.filters.upstreamOrderNoPlaceholder')" @update:modelValue="debouncedSearch" @keyup.enter="handleSearch" />
       </div>
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('procurement.filters.dateRange') }}</label>
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-          <Input v-model="filters.created_from" type="datetime-local" class="h-9 w-full rounded-none sm:w-44" @change="handleSearch" />
+          <Input v-model="filters.created_from" type="datetime-local" class="h-9 w-full sm:w-44" @change="handleSearch" />
           <span class="hidden text-xs text-muted-foreground sm:inline">—</span>
-          <Input v-model="filters.created_to" type="datetime-local" class="h-9 w-full rounded-none sm:w-44" @change="handleSearch" />
+          <Input v-model="filters.created_to" type="datetime-local" class="h-9 w-full sm:w-44" @change="handleSearch" />
         </div>
       </div>
       <Button size="sm" class="mx-action h-9 w-full rounded-none sm:w-auto" @click="handleSearch">{{ t('procurement.filters.search') }}</Button>

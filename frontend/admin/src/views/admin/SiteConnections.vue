@@ -516,7 +516,7 @@ onMounted(() => {
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.protocol') }}</label>
               <Select v-model="form.protocol">
-                <SelectTrigger class="rounded-none h-9 w-full">
+                <SelectTrigger class="h-9 w-full">
                   <SelectValue :placeholder="t('siteConnections.form.protocolPlaceholder')" />
                 </SelectTrigger>
                 <SelectContent>
@@ -557,7 +557,7 @@ onMounted(() => {
               <div>
                 <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.priceRoundingMode') }}</label>
                 <Select v-model="form.price_rounding_mode">
-                  <SelectTrigger class="rounded-none h-9 w-full">
+                  <SelectTrigger class="h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -570,7 +570,7 @@ onMounted(() => {
               <div>
                 <label class="mx-label-dim mb-1.5 block">{{ t('siteConnections.form.autoSyncPrice') }}</label>
                 <Select v-model="form.auto_sync_price">
-                  <SelectTrigger class="rounded-none h-9 w-full">
+                  <SelectTrigger class="h-9 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

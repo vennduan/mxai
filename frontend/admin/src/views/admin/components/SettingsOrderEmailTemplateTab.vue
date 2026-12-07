@@ -179,7 +179,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.scene') }}</label>
           <Select v-model="currentScene">
-            <SelectTrigger class="w-full rounded-none shadow-none sm:w-64">
+            <SelectTrigger class="w-full shadow-none sm:w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -194,11 +194,11 @@ defineExpose({ save, submitting })
         <div class="space-y-4 rounded-sm border border-border bg-muted/20 p-4">
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.subject') }}</label>
-            <Input v-model="form.templates[currentScene][currentLang].subject" class="rounded-none" />
+            <Input v-model="form.templates[currentScene][currentLang].subject" />
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.body') }}</label>
-            <Textarea v-model="form.templates[currentScene][currentLang].body" rows="8" class="font-mono text-sm rounded-none shadow-none" />
+            <Textarea v-model="form.templates[currentScene][currentLang].body" rows="8" class="font-mono text-sm shadow-none" />
           </div>
         </div>
 
@@ -206,7 +206,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.orderEmailTemplate.guestTip') }}</label>
           <p class="text-xs text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.guestTipDesc') }}</p>
-          <Textarea v-model="form.guest_tip[currentLang]" rows="2" class="font-mono text-sm rounded-none shadow-none" />
+          <Textarea v-model="form.guest_tip[currentLang]" rows="2" class="font-mono text-sm shadow-none" />
         </div>
 
         <!-- 操作按钮 -->

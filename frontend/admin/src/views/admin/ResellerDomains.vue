@@ -183,20 +183,20 @@ onMounted(() => {
     <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-52">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerDomains.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerDomains.filters.keyword')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerDomains.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.resellerId" :placeholder="t('admin.resellerDomains.filters.resellerId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.resellerDomains.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.userId" :placeholder="t('admin.resellerDomains.filters.userId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-52">
-          <Input v-model="filters.domain" :placeholder="t('admin.resellerDomains.filters.domain')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.domain" :placeholder="t('admin.resellerDomains.filters.domain')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.type" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerDomains.filters.typeAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -208,7 +208,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerDomains.filters.statusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -221,7 +221,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.verificationStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerDomains.filters.verificationAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -234,9 +234,9 @@ onMounted(() => {
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerDomains.filters.createdRange') }}</span>
-          <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
         <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>

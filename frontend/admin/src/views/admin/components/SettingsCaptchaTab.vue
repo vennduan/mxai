@@ -161,7 +161,7 @@ defineExpose({ save, submitting })
         <div class="space-y-2">
           <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.provider') }}</label>
           <Select v-model="form.provider">
-            <SelectTrigger class="h-10 rounded-none shadow-none">
+            <SelectTrigger class="h-10 shadow-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -205,31 +205,31 @@ defineExpose({ save, submitting })
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.length') }}</label>
-              <Input v-model.number="form.image.length" type="number" min="4" max="8" class="rounded-none" />
+              <Input v-model.number="form.image.length" type="number" min="4" max="8" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.width') }}</label>
-              <Input v-model.number="form.image.width" type="number" min="100" class="rounded-none" />
+              <Input v-model.number="form.image.width" type="number" min="100" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.height') }}</label>
-              <Input v-model.number="form.image.height" type="number" min="40" class="rounded-none" />
+              <Input v-model.number="form.image.height" type="number" min="40" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.expireSeconds') }}</label>
-              <Input v-model.number="form.image.expire_seconds" type="number" min="30" max="3600" class="rounded-none" />
+              <Input v-model.number="form.image.expire_seconds" type="number" min="30" max="3600" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.noiseCount') }}</label>
-              <Input v-model.number="form.image.noise_count" type="number" min="0" class="rounded-none" />
+              <Input v-model.number="form.image.noise_count" type="number" min="0" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.showLine') }}</label>
-              <Input v-model.number="form.image.show_line" type="number" min="0" class="rounded-none" />
+              <Input v-model.number="form.image.show_line" type="number" min="0" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.image.maxStore') }}</label>
-              <Input v-model.number="form.image.max_store" type="number" min="100" class="rounded-none" />
+              <Input v-model.number="form.image.max_store" type="number" min="100" />
             </div>
           </div>
         </div>
@@ -241,22 +241,22 @@ defineExpose({ save, submitting })
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
             <div class="space-y-2 md:col-span-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.siteKey') }}</label>
-              <Input v-model="form.turnstile.site_key" class="rounded-none" />
+              <Input v-model="form.turnstile.site_key" />
             </div>
             <div class="space-y-2 md:col-span-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.secretKey') }}</label>
-              <Input v-model="form.turnstile.secret_key" type="password" :placeholder="t('admin.settings.captcha.turnstile.secretKeyPlaceholder')" class="rounded-none" />
+              <Input v-model="form.turnstile.secret_key" type="password" :placeholder="t('admin.settings.captcha.turnstile.secretKeyPlaceholder')" />
               <p class="text-xs text-muted-foreground">
                 {{ form.turnstile.has_secret ? t('admin.settings.captcha.turnstile.secretHintKeep') : t('admin.settings.captcha.turnstile.secretHintEmpty') }}
               </p>
             </div>
             <div class="space-y-2 md:col-span-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.verifyURL') }}</label>
-              <Input v-model="form.turnstile.verify_url" class="rounded-none" />
+              <Input v-model="form.turnstile.verify_url" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.captcha.turnstile.timeoutMS') }}</label>
-              <Input v-model.number="form.turnstile.timeout_ms" type="number" min="500" max="10000" class="rounded-none" />
+              <Input v-model.number="form.turnstile.timeout_ms" type="number" min="500" max="10000" />
             </div>
           </div>
         </div>

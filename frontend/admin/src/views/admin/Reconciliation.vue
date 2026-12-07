@@ -274,7 +274,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.columns.status') }}</label>
         <Select v-model="filters.status">
-          <SelectTrigger class="h-9 w-full rounded-none md:w-40">
+          <SelectTrigger class="h-9 w-full md:w-40">
             <SelectValue :placeholder="t('reconciliation.filters.allStatus')" />
           </SelectTrigger>
           <SelectContent>
@@ -287,7 +287,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.columns.type') }}</label>
         <Select v-model="filters.type">
-          <SelectTrigger class="h-9 w-full rounded-none md:w-40">
+          <SelectTrigger class="h-9 w-full md:w-40">
             <SelectValue :placeholder="t('reconciliation.filters.allTypes')" />
           </SelectTrigger>
           <SelectContent>
@@ -300,7 +300,7 @@ onMounted(() => {
       <div class="w-full sm:w-auto">
         <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.filters.connectionId') }}</label>
         <Select v-model="filters.connection_id">
-          <SelectTrigger class="h-9 w-full rounded-none md:w-48">
+          <SelectTrigger class="h-9 w-full md:w-48">
             <SelectValue :placeholder="t('reconciliation.filters.allConnections')" />
           </SelectTrigger>
           <SelectContent>
@@ -405,7 +405,7 @@ onMounted(() => {
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.connectionId') }}</label>
             <Select v-model="newJobForm.connection_id">
-              <SelectTrigger class="h-9 rounded-none">
+              <SelectTrigger class="h-9">
                 <SelectValue :placeholder="t('reconciliation.form.selectConnection')" />
               </SelectTrigger>
               <SelectContent>
@@ -418,7 +418,7 @@ onMounted(() => {
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.type') }}</label>
             <Select v-model="newJobForm.type">
-              <SelectTrigger class="h-9 rounded-none">
+              <SelectTrigger class="h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -430,11 +430,11 @@ onMounted(() => {
           </div>
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeStart') }}</label>
-            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9 rounded-none" />
+            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9" />
           </div>
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeEnd') }}</label>
-            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9 rounded-none" />
+            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>

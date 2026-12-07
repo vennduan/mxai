@@ -315,21 +315,21 @@ onMounted(() => {
         <div class="space-y-4">
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.name') }}</Label>
-            <Input v-model="createForm.name" class="rounded-none" :placeholder="t('telegramBot.channelClients.namePlaceholder')" />
+            <Input v-model="createForm.name" :placeholder="t('telegramBot.channelClients.namePlaceholder')" />
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.botToken') }}</Label>
-            <Input v-model="createForm.bot_token" class="rounded-none font-mono" :placeholder="t('telegramBot.channelClients.botTokenPlaceholder')" />
+            <Input v-model="createForm.bot_token" class="font-mono" :placeholder="t('telegramBot.channelClients.botTokenPlaceholder')" />
             <p class="text-xs text-muted-foreground">{{ t('telegramBot.channelClients.botTokenHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.callbackUrl') }}</Label>
-            <Input v-model="createForm.callback_url" class="rounded-none font-mono" :placeholder="t('telegramBot.channelClients.callbackUrlPlaceholder')" />
+            <Input v-model="createForm.callback_url" class="font-mono" :placeholder="t('telegramBot.channelClients.callbackUrlPlaceholder')" />
             <p class="text-xs text-muted-foreground">{{ t('telegramBot.channelClients.callbackUrlHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.description') }}</Label>
-            <Textarea v-model="createForm.description" class="rounded-none" :placeholder="t('telegramBot.channelClients.descriptionPlaceholder')" rows="2" />
+            <Textarea v-model="createForm.description" :placeholder="t('telegramBot.channelClients.descriptionPlaceholder')" rows="2" />
           </div>
         </div>
         <DialogFooter class="flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
@@ -352,11 +352,11 @@ onMounted(() => {
         <div class="space-y-4">
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.name') }}</Label>
-            <Input v-model="editForm.name" class="rounded-none" :placeholder="t('telegramBot.channelClients.namePlaceholder')" />
+            <Input v-model="editForm.name" :placeholder="t('telegramBot.channelClients.namePlaceholder')" />
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.botToken') }}</Label>
-            <Input v-model="editForm.bot_token" class="rounded-none font-mono" :placeholder="t('telegramBot.channelClients.botTokenEditPlaceholder')" />
+            <Input v-model="editForm.bot_token" class="font-mono" :placeholder="t('telegramBot.channelClients.botTokenEditPlaceholder')" />
             <p class="text-xs text-muted-foreground">
               <template v-if="editingClient?.bot_token_set">
                 {{ t('telegramBot.channelClients.botTokenCurrentSet') }}
@@ -368,12 +368,12 @@ onMounted(() => {
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.callbackUrl') }}</Label>
-            <Input v-model="editForm.callback_url" class="rounded-none font-mono" :placeholder="t('telegramBot.channelClients.callbackUrlPlaceholder')" />
+            <Input v-model="editForm.callback_url" class="font-mono" :placeholder="t('telegramBot.channelClients.callbackUrlPlaceholder')" />
             <p class="text-xs text-muted-foreground">{{ t('telegramBot.channelClients.callbackUrlHint') }}</p>
           </div>
           <div class="space-y-2">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.channelClients.description') }}</Label>
-            <Textarea v-model="editForm.description" class="rounded-none" :placeholder="t('telegramBot.channelClients.descriptionPlaceholder')" rows="2" />
+            <Textarea v-model="editForm.description" :placeholder="t('telegramBot.channelClients.descriptionPlaceholder')" rows="2" />
           </div>
         </div>
         <DialogFooter class="flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">

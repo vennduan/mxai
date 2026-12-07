@@ -158,23 +158,23 @@ onMounted(() => {
       <div class="mx-panel p-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div class="w-full md:w-56">
-            <Input v-model="filters.keyword" :placeholder="t('admin.resellerLedgerEntries.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.keyword" :placeholder="t('admin.resellerLedgerEntries.filters.keyword')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerLedgerEntries.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerLedgerEntries.filters.resellerId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-32">
-            <Input v-model="filters.userId" :placeholder="t('admin.resellerLedgerEntries.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.userId" :placeholder="t('admin.resellerLedgerEntries.filters.userId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.orderId" :placeholder="t('admin.resellerLedgerEntries.filters.orderId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.orderId" :placeholder="t('admin.resellerLedgerEntries.filters.orderId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-52">
-            <Input v-model="filters.orderNo" :placeholder="t('admin.resellerLedgerEntries.filters.orderNo')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.orderNo" :placeholder="t('admin.resellerLedgerEntries.filters.orderNo')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.type" @update:modelValue="handleSearch">
-              <SelectTrigger class="rounded-none h-9 w-full">
+              <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.resellerLedgerEntries.filters.typeAll')" />
               </SelectTrigger>
               <SelectContent>
@@ -189,7 +189,7 @@ onMounted(() => {
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">
-              <SelectTrigger class="rounded-none h-9 w-full">
+              <SelectTrigger class="h-9 w-full">
                 <SelectValue :placeholder="t('admin.resellerLedgerEntries.filters.statusAll')" />
               </SelectTrigger>
               <SelectContent>
@@ -204,9 +204,9 @@ onMounted(() => {
           </div>
           <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
             <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerLedgerEntries.filters.createdRange') }}</span>
-            <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
             <span class="hidden text-muted-foreground md:inline">-</span>
-            <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           </div>
           <div class="hidden flex-1 sm:block"></div>
           <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>

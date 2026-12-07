@@ -274,14 +274,14 @@ onMounted(() => {
     <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-56">
-          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProfiles.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.keyword" :placeholder="t('admin.resellerProfiles.filters.keyword')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.resellerProfiles.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+          <Input v-model="filters.userId" :placeholder="t('admin.resellerProfiles.filters.userId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.statusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -295,7 +295,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-44">
           <Select v-model="filters.settlementStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="rounded-none h-9 w-full">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.resellerProfiles.filters.settlementAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -307,9 +307,9 @@ onMounted(() => {
         </div>
         <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerProfiles.filters.createdRange') }}</span>
-          <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+          <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
         <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
@@ -459,11 +459,11 @@ onMounted(() => {
         <div class="space-y-4">
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
-            <Input v-model="approveForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="approveForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
           </div>
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
-            <Input v-model="approveForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="approveForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
             <p class="text-xs text-muted-foreground">{{ t('admin.resellerProfiles.actions.maxMarkupZeroHint') }}</p>
           </div>
           <div class="flex justify-end gap-2">
@@ -484,7 +484,7 @@ onMounted(() => {
         <div class="space-y-4">
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.rejectReasonPrompt') : t('admin.resellerProfiles.actions.disableReasonPrompt') }}</Label>
-            <Textarea v-model="reasonForm.reason" rows="4"  class="rounded-none"/>
+            <Textarea v-model="reasonForm.reason" rows="4" />
           </div>
           <div class="flex justify-end gap-2">
             <Button variant="outline" class="rounded-none" @click="showReasonDialog = false">{{ t('admin.common.cancel') }}</Button>
@@ -506,16 +506,16 @@ onMounted(() => {
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.defaultMarkup') }}</Label>
-            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="editForm.defaultMarkup" inputmode="decimal" placeholder="0.00" />
           </div>
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.maxMarkup') }}</Label>
-            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00"  class="rounded-none"/>
+            <Input v-model="editForm.maxMarkup" inputmode="decimal" placeholder="0.00" />
           </div>
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.table.settlement') }}</Label>
             <Select v-model="editForm.settlementStatus">
-              <SelectTrigger class="rounded-none">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -526,7 +526,7 @@ onMounted(() => {
           </div>
           <div class="grid gap-2 sm:col-span-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerProfiles.actions.operationReason') }}</Label>
-            <Textarea v-model="editForm.reason" rows="3"  class="rounded-none"/>
+            <Textarea v-model="editForm.reason" rows="3" />
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfiles.actions.editHint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">

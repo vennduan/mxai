@@ -116,7 +116,7 @@ watch(
             maxlength="6"
             placeholder="123456"
             autocomplete="one-time-code"
-            class="rounded-none"
+
           />
         </div>
       </div>

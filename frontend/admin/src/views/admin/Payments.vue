@@ -381,17 +381,17 @@ watch(
     <div class="mx-panel p-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-32">
-          <Input v-model="filters.userId" class="rounded-none" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.userId" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.orderId" class="rounded-none" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.orderId" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.channelId" class="rounded-none" :placeholder="t('admin.payments.filterChannelId')" @update:modelValue="debouncedSearch" />
+          <Input v-model="filters.channelId" :placeholder="t('admin.payments.filterChannelId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.providerType" @update:modelValue="handleProviderTypeChange">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.payments.filterProviderAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -404,7 +404,7 @@ watch(
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
               <SelectValue placeholder="全部支付方式" />
             </SelectTrigger>
             <SelectContent>
@@ -420,7 +420,7 @@ watch(
           <Input
             v-model="filters.createdFrom"
             type="datetime-local"
-            class="h-9 w-full rounded-none md:w-auto"
+            class="h-9 w-full md:w-auto"
             :placeholder="t('admin.payments.filterCreatedFrom')"
             @update:modelValue="handleSearch"
           />
@@ -428,14 +428,14 @@ watch(
           <Input
             v-model="filters.createdTo"
             type="datetime-local"
-            class="h-9 w-full rounded-none md:w-auto"
+            class="h-9 w-full md:w-auto"
             :placeholder="t('admin.payments.filterCreatedTo')"
             @update:modelValue="handleSearch"
           />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full rounded-none">
+            <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.payments.filterStatusAll')" />
           </SelectTrigger>
           <SelectContent>

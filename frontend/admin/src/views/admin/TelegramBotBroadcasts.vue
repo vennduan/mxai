@@ -143,11 +143,11 @@ onMounted(() => {
     <div class="mx-panel p-4">
       <div class="flex flex-wrap items-center gap-3">
         <div class="w-full md:w-56">
-          <Input v-model="filters.keyword" class="rounded-none" :placeholder="t('telegramBot.broadcasts.filterTitleKeyword')" @keyup.enter="handleSearch" />
+          <Input v-model="filters.keyword" :placeholder="t('telegramBot.broadcasts.filterTitleKeyword')" @keyup.enter="handleSearch" />
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.recipientType">
-            <SelectTrigger class="w-full rounded-none">
+            <SelectTrigger class="w-full">
               <SelectValue :placeholder="t('telegramBot.broadcasts.filterRecipientTypeAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -159,7 +159,7 @@ onMounted(() => {
         </div>
         <div class="w-full md:w-40">
           <Select v-model="filters.status">
-            <SelectTrigger class="w-full rounded-none">
+            <SelectTrigger class="w-full">
               <SelectValue :placeholder="t('telegramBot.broadcasts.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -172,10 +172,10 @@ onMounted(() => {
           </Select>
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none font-mono text-xs" />
+          <Input v-model="filters.createdFrom" type="datetime-local" class="font-mono text-xs" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none font-mono text-xs" />
+          <Input v-model="filters.createdTo" type="datetime-local" class="font-mono text-xs" />
         </div>
         <Button size="sm" class="w-full rounded-none sm:w-auto" @click="handleSearch">{{ t('telegramBot.broadcasts.search') }}</Button>
         <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" @click="resetFilters">{{ t('telegramBot.broadcasts.resetFilters') }}</Button>
