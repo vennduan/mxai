@@ -30,6 +30,7 @@
     --warning: 38 92% 50%;
     --info: 199 89% 48%;
     --border: 0 0% 15%;
+    --border-strong: 0 0% 18%;
     --input: 0 0% 15%;
     --ring: 0 0% 100%;
     --radius: 0.5rem;
@@ -66,6 +67,7 @@
     --warning: 38 92% 50%;
     --info: 199 89% 48%;
     --border: 0 0% 15%;
+    --border-strong: 0 0% 18%;
     --input: 0 0% 15%;
     --ring: 0 0% 100%;
     --code-surface: 0 0% 100% / 0.07;
@@ -98,6 +100,7 @@
   --color-warning: hsl(var(--warning));
   --color-info: hsl(var(--info));
   --color-border: hsl(var(--border));
+  --color-border-strong: hsl(var(--border-strong));
   --color-input: hsl(var(--input));
   --color-code-surface: hsl(var(--code-surface));
   --color-ring: hsl(var(--ring));

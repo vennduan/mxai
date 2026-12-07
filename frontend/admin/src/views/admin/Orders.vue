@@ -15,10 +15,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { copyText } from '@/utils/clipboard'
-import {
-  orderStatusClass,
-  orderStatusLabel,
-} from '@/utils/status'
+import { orderStatusLabel } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
@@ -233,7 +230,26 @@ const handleDetailOpenFulfillment = (order: AdminOrder, parentId?: number) => {
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
 
-const statusClass = (status: string) => orderStatusClass(status)
+// 暗色语义色：成功绿 / 失败红 / 待处理黄 / 信息蓝，其余中性
+const statusTone = (status: string) => {
+  switch (status) {
+    case 'paid':
+    case 'delivered':
+    case 'completed':
+      return 'text-success border-success/40 bg-success/10'
+    case 'pending_payment':
+      return 'text-warning border-warning/40 bg-warning/10'
+    case 'refunded':
+      return 'text-info border-info/40 bg-info/10'
+    case 'partially_delivered':
+    case 'partially_refunded':
+      return 'text-warning border-warning/40 bg-warning/10'
+    default:
+      return 'text-muted-foreground border-border bg-muted/40'
+  }
+}
+
+const statusClass = (status: string) => statusTone(status)
 
 onMounted(() => {
   const initialUserId = toQueryText(route.query.user_id)
@@ -347,13 +363,13 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" class="mx-action btn-press w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
     <div class="mx-panel overflow-x-auto relative">
       <Table class="min-w-[880px]">
-        <TableHeader class="bg-muted/20">
+        <TableHeader class="border-b border-border bg-muted">
           <TableRow>
             <TableHead class="px-4 py-3">{{ t('admin.orders.table.id') }}</TableHead>
             <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
@@ -364,7 +380,7 @@ watch(
             <TableHead class="px-4 py-3">{{ t('admin.orders.table.status') }}</TableHead>
             <TableHead class="px-4 py-3">{{ t('admin.orders.table.createdAt') }}</TableHead>
             <TableHead class="px-4 py-3">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted/40 z-10">{{ t('admin.orders.table.action') }}</TableHead>
+            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted z-10">{{ t('admin.orders.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
@@ -376,14 +392,14 @@ watch(
           <TableRow v-else-if="orders.length === 0">
             <TableCell colspan="10" class="px-4 py-8 text-center text-muted-foreground font-mono text-[11px] uppercase tracking-[0.16em]">{{ t('admin.orders.empty') }}</TableCell>
           </TableRow>
-          <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
+          <TableRow v-for="order in orders" :key="order.id" class="transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted/60">
             <TableCell class="px-4 py-3">
               <IdCell :value="order.id" />
             </TableCell>
             <TableCell class="min-w-[140px] px-4 py-3">
               <div class="flex items-center gap-1.5">
                 <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
-                <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
+                <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-foreground/30 hover:text-foreground" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
                   <Copy class="h-3 w-3" />
                 </button>
               </div>
@@ -405,7 +421,7 @@ watch(
                 <div class="break-words text-foreground">{{ order.user_display_name || '-' }}</div>
                 <div class="break-all text-muted-foreground">{{ order.user_email || '-' }}</div>
                 <div class="mt-0.5">
-                  <a :href="userDetailLink(order.user_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
+                  <a :href="userDetailLink(order.user_id)" target="_blank" rel="noopener" class="text-foreground underline-offset-4 hover:underline">
                     #{{ order.user_id }}
                   </a>
                 </div>
@@ -415,7 +431,7 @@ watch(
             <TableCell class="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{{ order.client_ip || '-' }}</TableCell>
             <TableCell class="px-4 py-3 font-mono text-xs text-foreground text-right tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-4 py-3">
-              <span class="inline-flex rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" :class="statusClass(order.status)">
+              <span class="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider" :class="statusClass(order.status)">
                 {{ statusLabel(order.status) }}
               </span>
             </TableCell>
@@ -439,16 +455,16 @@ watch(
                     <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button v-if="canUpdateStatus(order)" size="xs" variant="outline" @click="updateStatus(order)">
+                <Button v-if="canUpdateStatus(order)" size="xs" variant="outline" class="btn-press" @click="updateStatus(order)">
                   {{ t('admin.orders.update') }}
                 </Button>
-                <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" @click="openFulfillment(order)">
+                <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" class="btn-press" @click="openFulfillment(order)">
                   {{ t('admin.orders.fulfillmentCreate') }}
                 </Button>
-                <Button v-if="order.status === 'delivered'" size="xs" variant="outline" @click="markCompleted(order)">
+                <Button v-if="order.status === 'delivered'" size="xs" variant="outline" class="btn-press" @click="markCompleted(order)">
                   {{ t('admin.orders.markCompleted') }}
                 </Button>
-                <Button size="xs" variant="outline" @click="openDetail(order)">
+                <Button size="xs" variant="outline" class="btn-press" @click="openDetail(order)">
                   {{ t('admin.orders.view') }}
                 </Button>
               </div>
