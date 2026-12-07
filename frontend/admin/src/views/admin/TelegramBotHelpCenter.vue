@@ -78,19 +78,19 @@ onMounted(() => {
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpCenterTitle') }}</Label>
-          <Input v-model="form.help.title[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpCenterTitlePlaceholder')" />
+          <Input v-model="form.help.title[currentLang]" :placeholder="t('telegramBot.settings.helpCenterTitlePlaceholder')" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpIntro') }}</Label>
-          <Textarea v-model="form.help.intro[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpIntroPlaceholder')" rows="2" />
+          <Textarea v-model="form.help.intro[currentLang]" :placeholder="t('telegramBot.settings.helpIntroPlaceholder')" rows="2" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpCenterHint') }}</Label>
-          <Textarea v-model="form.help.center_hint[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpCenterHintPlaceholder')" rows="2" />
+          <Textarea v-model="form.help.center_hint[currentLang]" :placeholder="t('telegramBot.settings.helpCenterHintPlaceholder')" rows="2" />
         </div>
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpSupportHint') }}</Label>
-          <Textarea v-model="form.help.support_hint[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpSupportHintPlaceholder')" rows="2" />
+          <Textarea v-model="form.help.support_hint[currentLang]" :placeholder="t('telegramBot.settings.helpSupportHintPlaceholder')" rows="2" />
         </div>
         <div v-if="form.help.items.length === 0" class="rounded-sm border border-dashed border-border p-6 text-center">
           <span class="mx-label-dim">{{ t('telegramBot.settings.helpEmpty') }}</span>
@@ -105,7 +105,7 @@ onMounted(() => {
             <Input
               v-model="item.key"
               :placeholder="t('telegramBot.settings.helpKeyPlaceholder')"
-              class="w-full min-w-[120px] flex-1 rounded-none font-mono"
+              class="w-full min-w-[120px] flex-1 font-mono"
             />
             <Button
               type="button"
@@ -133,20 +133,20 @@ onMounted(() => {
           </div>
           <div class="space-y-1">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpSummary') }}</Label>
-            <Input v-model="item.summary[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpSummaryPlaceholder')" />
+            <Input v-model="item.summary[currentLang]" :placeholder="t('telegramBot.settings.helpSummaryPlaceholder')" />
           </div>
           <div class="space-y-1">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpItemTitle') }}</Label>
-            <Input v-model="item.title[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpItemTitlePlaceholder')" />
+            <Input v-model="item.title[currentLang]" :placeholder="t('telegramBot.settings.helpItemTitlePlaceholder')" />
           </div>
           <div class="space-y-1">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpContent') }}</Label>
-            <Textarea v-model="item.content[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.helpContentPlaceholder')" rows="4" />
+            <Textarea v-model="item.content[currentLang]" :placeholder="t('telegramBot.settings.helpContentPlaceholder')" rows="4" />
           </div>
           <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div class="space-y-1">
               <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.helpOrder') }}</Label>
-              <Input v-model.number="item.order" type="number" class="rounded-none font-mono tabular-nums" />
+              <Input v-model.number="item.order" type="number" class="font-mono tabular-nums" />
             </div>
             <div class="flex items-center gap-2 pt-6">
               <Switch :id="`help-support-link-${index}`" v-model="item.show_support_link" />

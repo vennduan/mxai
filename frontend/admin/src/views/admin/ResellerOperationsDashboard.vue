@@ -162,11 +162,11 @@ onMounted(() => {
           </div>
           <div>
             <div class="mx-label-dim mb-1.5">{{ t('admin.resellerOperations.filters.from') }}</div>
-            <Input v-model="filters.from" type="datetime-local" class="rounded-none h-9" />
+            <Input v-model="filters.from" type="datetime-local" class="h-9" />
           </div>
           <div>
             <div class="mx-label-dim mb-1.5">{{ t('admin.resellerOperations.filters.to') }}</div>
-            <Input v-model="filters.to" type="datetime-local" class="rounded-none h-9" />
+            <Input v-model="filters.to" type="datetime-local" class="h-9" />
           </div>
           <Button size="sm" class="mx-action" :disabled="loadingOverview || loadingFinance" @click="loadAll">
             <RefreshCw class="size-4" :class="{ 'animate-spin': loadingOverview || loadingFinance }" />

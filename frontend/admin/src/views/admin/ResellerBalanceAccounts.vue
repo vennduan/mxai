@@ -131,13 +131,13 @@ onMounted(() => {
       <div class="mx-panel p-4">
         <div class="flex flex-wrap items-center gap-3">
           <div class="w-full md:w-56">
-            <Input v-model="filters.keyword" :placeholder="t('admin.resellerBalanceAccounts.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.keyword" :placeholder="t('admin.resellerBalanceAccounts.filters.keyword')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerBalanceAccounts.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerBalanceAccounts.filters.resellerId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-32">
-            <Input v-model="filters.userId" :placeholder="t('admin.resellerBalanceAccounts.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.userId" :placeholder="t('admin.resellerBalanceAccounts.filters.userId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">

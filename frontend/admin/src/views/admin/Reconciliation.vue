@@ -430,11 +430,11 @@ onMounted(() => {
           </div>
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeStart') }}</label>
-            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9 rounded-none" />
+            <Input v-model="newJobForm.time_range_start" type="datetime-local" class="h-9" />
           </div>
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.timeRangeEnd') }}</label>
-            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9 rounded-none" />
+            <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>

@@ -223,13 +223,13 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.name', { lang: getCurrentLangName() }) }}</label>
-            <Input v-model="form.name[currentLang]" class="rounded-none" :placeholder="t('admin.categories.form.namePlaceholder')" />
+            <Input v-model="form.name[currentLang]" :placeholder="t('admin.categories.form.namePlaceholder')" />
             <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
           </div>
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.slug') }}</label>
-            <Input v-model="form.slug" class="rounded-none" :placeholder="t('admin.categories.form.slugPlaceholder')" />
+            <Input v-model="form.slug" :placeholder="t('admin.categories.form.slugPlaceholder')" />
             <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
           </div>
 
@@ -254,7 +254,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
 
           <div>
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.categories.form.sortOrder') }}</label>
-            <Input v-model.number="form.sort_order" type="number" class="rounded-none" placeholder="0" />
+            <Input v-model.number="form.sort_order" type="number" placeholder="0" />
             <p class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.sortTip') }}</p>
           </div>
 

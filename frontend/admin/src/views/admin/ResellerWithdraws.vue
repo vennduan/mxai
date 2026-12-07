@@ -188,13 +188,13 @@ onMounted(() => {
       <div class="mx-panel p-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div class="w-full md:w-56">
-            <Input v-model="filters.keyword" :placeholder="t('admin.resellerWithdraws.filters.keyword')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.keyword" :placeholder="t('admin.resellerWithdraws.filters.keyword')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-36">
-            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerWithdraws.filters.resellerId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.resellerId" :placeholder="t('admin.resellerWithdraws.filters.resellerId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-32">
-            <Input v-model="filters.userId" :placeholder="t('admin.resellerWithdraws.filters.userId')" @update:modelValue="debouncedSearch"  class="rounded-none"/>
+            <Input v-model="filters.userId" :placeholder="t('admin.resellerWithdraws.filters.userId')" @update:modelValue="debouncedSearch" />
           </div>
           <div class="w-full md:w-44">
             <Select v-model="filters.status" @update:modelValue="handleSearch">
@@ -211,9 +211,9 @@ onMounted(() => {
           </div>
           <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
             <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.resellerWithdraws.filters.createdRange') }}</span>
-            <Input v-model="filters.createdFrom" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdFrom" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
             <span class="hidden text-muted-foreground md:inline">-</span>
-            <Input v-model="filters.createdTo" type="datetime-local" class="rounded-none h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
+            <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           </div>
           <div class="hidden flex-1 sm:block"></div>
           <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
@@ -331,7 +331,7 @@ onMounted(() => {
         <div class="space-y-4">
           <div class="grid gap-2">
             <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerWithdraws.actions.rejectReasonPrompt') }}</Label>
-            <Textarea v-model="rejectForm.reason" rows="4" class="rounded-none" />
+            <Textarea v-model="rejectForm.reason" rows="4" />
           </div>
           <div class="flex justify-end gap-2">
             <Button variant="outline" class="rounded-none" @click="showRejectDialog = false">{{ t('admin.common.cancel') }}</Button>

@@ -91,7 +91,7 @@ onMounted(() => {
               <Input
                 v-model="item.key"
                 :placeholder="t('telegramBot.settings.menuKeyPlaceholder')"
-                class="min-w-0 w-full flex-1 rounded-none font-mono"
+                class="min-w-0 w-full flex-1 font-mono"
               />
             </div>
             <div class="flex flex-wrap gap-2">
@@ -125,7 +125,7 @@ onMounted(() => {
           </div>
           <div class="space-y-1">
             <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.menuLabel') }}</Label>
-            <Input v-model="item.label[currentLang]" class="rounded-none" :placeholder="t('telegramBot.settings.menuLabelPlaceholder')" />
+            <Input v-model="item.label[currentLang]" :placeholder="t('telegramBot.settings.menuLabelPlaceholder')" />
           </div>
           <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div class="space-y-1">
@@ -143,14 +143,14 @@ onMounted(() => {
             </div>
             <div class="space-y-1">
               <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.menuActionValue') }}</Label>
-              <Input v-model="item.action.value" class="rounded-none font-mono" :placeholder="getMenuActionValuePlaceholder(item.action.type)" />
+              <Input v-model="item.action.value" class="font-mono" :placeholder="getMenuActionValuePlaceholder(item.action.type)" />
               <p class="text-xs text-muted-foreground">
                 {{ getMenuActionValueHint(item.action.type) }}
               </p>
             </div>
             <div class="space-y-1">
               <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.settings.menuOrder') }}</Label>
-              <Input v-model.number="item.order" type="number" class="rounded-none font-mono tabular-nums" />
+              <Input v-model.number="item.order" type="number" class="font-mono tabular-nums" />
             </div>
           </div>
         </div>

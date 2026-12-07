@@ -495,13 +495,13 @@ watch(
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.title', { lang: getCurrentLangName() }) }}
               </label>
-              <Input v-model="form.title[currentLang]" class="rounded-none" />
+              <Input v-model="form.title[currentLang]" />
               <p v-if="errors.title" class="text-xs text-destructive mt-1">{{ errors.title }}</p>
             </div>
 
             <div>
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.posts.form.slug') }}</label>
-              <Input v-model="form.slug" class="rounded-none" :placeholder="t('admin.posts.form.slugPlaceholder')" />
+              <Input v-model="form.slug" :placeholder="t('admin.posts.form.slugPlaceholder')" />
               <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
             </div>
 
@@ -536,7 +536,7 @@ watch(
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.posts.form.summary', { lang: getCurrentLangName() }) }}
               </label>
-              <Textarea v-model="form.summary[currentLang]" class="rounded-none" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
+              <Textarea v-model="form.summary[currentLang]" rows="2" :placeholder="t('admin.posts.form.summaryPlaceholder')" />
             </div>
 
             <div class="col-span-1 md:col-span-2">
@@ -584,7 +584,7 @@ watch(
                 {{ t('admin.posts.form.relatedProductsEmpty') }}
               </p>
 
-              <Input v-model="productSearch" class="rounded-none" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
+              <Input v-model="productSearch" :placeholder="t('admin.posts.form.relatedProductsSearch')" />
               <div v-if="productSearch.trim()" class="mt-2 max-h-60 overflow-y-auto rounded-sm border border-border">
                 <div v-if="productSearchLoading" class="px-3 py-3 text-center text-xs text-muted-foreground">
                   ...

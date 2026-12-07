@@ -247,7 +247,7 @@ defineExpose({ save, submitting })
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.title') }} ({{ props.currentLang }})
               </label>
-              <Input v-model="item.title[props.currentLang]" :placeholder="t('admin.settings.navigation.custom.fields.title')" class="rounded-none" />
+              <Input v-model="item.title[props.currentLang]" :placeholder="t('admin.settings.navigation.custom.fields.title')" />
             </div>
 
             <!-- 链接类型 -->
@@ -274,7 +274,7 @@ defineExpose({ save, submitting })
               <Input
                 v-model="item.url"
                 :placeholder="item.link_type === 'internal' ? t('admin.settings.navigation.custom.fields.urlPlaceholderInternal') : t('admin.settings.navigation.custom.fields.urlPlaceholderExternal')"
-                class="rounded-none"
+
               />
             </div>
 
@@ -299,7 +299,7 @@ defineExpose({ save, submitting })
               <label class="mx-label-dim mb-1.5 block">
                 {{ t('admin.settings.navigation.custom.fields.sortOrder') }}
               </label>
-              <Input v-model.number="item.sort_order" type="number" placeholder="0" class="rounded-none" />
+              <Input v-model.number="item.sort_order" type="number" placeholder="0" />
             </div>
           </div>
         </div>

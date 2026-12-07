@@ -231,7 +231,7 @@ onMounted(() => {
       <div class="space-y-4 p-5">
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldTitle') }}</Label>
-          <Input v-model="form.title" class="rounded-none" :placeholder="t('telegramBot.broadcasts.fieldTitlePlaceholder')" />
+          <Input v-model="form.title" :placeholder="t('telegramBot.broadcasts.fieldTitlePlaceholder')" />
         </div>
 
         <div class="space-y-2">
@@ -289,7 +289,7 @@ onMounted(() => {
 
         <div class="space-y-2">
           <Label class="mx-label-dim text-[11px] mb-1.5 block">{{ t('telegramBot.broadcasts.fieldMessageHtml') }}</Label>
-          <Textarea v-model="form.message_html" class="rounded-none font-mono text-sm" :placeholder="t('telegramBot.broadcasts.fieldMessageHtmlPlaceholder')" rows="8" />
+          <Textarea v-model="form.message_html" class="font-mono text-sm" :placeholder="t('telegramBot.broadcasts.fieldMessageHtmlPlaceholder')" rows="8" />
           <p class="text-xs text-muted-foreground">{{ t('telegramBot.broadcasts.htmlHint') }}</p>
         </div>
       </div>
@@ -308,12 +308,12 @@ onMounted(() => {
       </div>
       <div class="space-y-4 p-5">
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Input v-model="filters.keyword" class="rounded-none" :placeholder="t('telegramBot.broadcasts.filterKeyword')" />
-          <Input v-model="filters.display_name" class="rounded-none" :placeholder="t('telegramBot.broadcasts.filterDisplayName')" />
-          <Input v-model="filters.telegram_username" class="rounded-none font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUsername')" />
-          <Input v-model="filters.telegram_user_id" class="rounded-none font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUserId')" />
-          <Input v-model="filters.created_from" type="datetime-local" class="rounded-none font-mono text-xs" />
-          <Input v-model="filters.created_to" type="datetime-local" class="rounded-none font-mono text-xs" />
+          <Input v-model="filters.keyword" :placeholder="t('telegramBot.broadcasts.filterKeyword')" />
+          <Input v-model="filters.display_name" :placeholder="t('telegramBot.broadcasts.filterDisplayName')" />
+          <Input v-model="filters.telegram_username" class="font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUsername')" />
+          <Input v-model="filters.telegram_user_id" class="font-mono" :placeholder="t('telegramBot.broadcasts.filterTelegramUserId')" />
+          <Input v-model="filters.created_from" type="datetime-local" class="font-mono text-xs" />
+          <Input v-model="filters.created_to" type="datetime-local" class="font-mono text-xs" />
         </div>
 
         <div class="flex flex-wrap gap-2">

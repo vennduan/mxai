@@ -180,30 +180,30 @@ defineExpose({ save, submitting, smtpTesting })
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.host') }}</label>
-            <Input v-model="form.host" :placeholder="t('admin.settings.smtp.hostPlaceholder')" class="rounded-none" />
+            <Input v-model="form.host" :placeholder="t('admin.settings.smtp.hostPlaceholder')" />
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.port') }}</label>
-            <Input v-model.number="form.port" type="number" :placeholder="t('admin.settings.smtp.portPlaceholder')" class="rounded-none" />
+            <Input v-model.number="form.port" type="number" :placeholder="t('admin.settings.smtp.portPlaceholder')" />
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.username') }}</label>
-            <Input v-model="form.username" :placeholder="t('admin.settings.smtp.usernamePlaceholder')" class="rounded-none" />
+            <Input v-model="form.username" :placeholder="t('admin.settings.smtp.usernamePlaceholder')" />
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.password') }}</label>
-            <Input v-model="form.password" type="password" :placeholder="t('admin.settings.smtp.passwordPlaceholder')" class="rounded-none" />
+            <Input v-model="form.password" type="password" :placeholder="t('admin.settings.smtp.passwordPlaceholder')" />
             <p class="text-xs text-muted-foreground">
               {{ form.has_password ? t('admin.settings.smtp.passwordHintKeep') : t('admin.settings.smtp.passwordHintEmpty') }}
             </p>
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.from') }}</label>
-            <Input v-model="form.from" :placeholder="t('admin.settings.smtp.fromPlaceholder')" class="rounded-none" />
+            <Input v-model="form.from" :placeholder="t('admin.settings.smtp.fromPlaceholder')" />
           </div>
           <div class="space-y-2">
             <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.fromName') }}</label>
-            <Input v-model="form.from_name" :placeholder="t('admin.settings.smtp.fromNamePlaceholder')" class="rounded-none" />
+            <Input v-model="form.from_name" :placeholder="t('admin.settings.smtp.fromNamePlaceholder')" />
           </div>
         </div>
 
@@ -214,19 +214,19 @@ defineExpose({ save, submitting, smtpTesting })
           <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.expireMinutes') }}</label>
-              <Input v-model.number="form.verify_code.expire_minutes" type="number" min="1" class="rounded-none" />
+              <Input v-model.number="form.verify_code.expire_minutes" type="number" min="1" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.sendIntervalSeconds') }}</label>
-              <Input v-model.number="form.verify_code.send_interval_seconds" type="number" min="1" class="rounded-none" />
+              <Input v-model.number="form.verify_code.send_interval_seconds" type="number" min="1" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.maxAttempts') }}</label>
-              <Input v-model.number="form.verify_code.max_attempts" type="number" min="1" class="rounded-none" />
+              <Input v-model.number="form.verify_code.max_attempts" type="number" min="1" />
             </div>
             <div class="space-y-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.smtp.verifyCode.length') }}</label>
-              <Input v-model.number="form.verify_code.length" type="number" min="4" max="10" class="rounded-none" />
+              <Input v-model.number="form.verify_code.length" type="number" min="4" max="10" />
             </div>
           </div>
         </div>
@@ -235,7 +235,7 @@ defineExpose({ save, submitting, smtpTesting })
           <h3 class="mx-label">{{ t('admin.settings.smtp.testTitle') }}</h3>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.smtp.testSubtitle') }}</p>
           <div class="mt-3 flex flex-col gap-3 md:flex-row">
-            <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" class="rounded-none" />
+            <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" />
             <Button variant="secondary" class="rounded-none" :disabled="smtpTesting" @click="testSMTPSettings">
               {{ smtpTesting ? t('admin.settings.smtp.testing') : t('admin.settings.smtp.testButton') }}
             </Button>

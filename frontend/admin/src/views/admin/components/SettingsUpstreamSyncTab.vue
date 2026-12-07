@@ -97,7 +97,7 @@ onMounted(() => {
       </div>
       <div class="space-y-1">
         <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.interval.minutesLabel') }}</label>
-        <Input v-model.number="form.interval_minutes" type="number" min="5" max="1440" class="rounded-none" />
+        <Input v-model.number="form.interval_minutes" type="number" min="5" max="1440" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.interval.minutesHint') }}</p>
       </div>
       <div class="rounded-sm border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
@@ -124,7 +124,7 @@ onMounted(() => {
       </div>
       <div class="space-y-1">
         <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.pageSize.label') }}</label>
-        <Input v-model.number="form.sync_page_size" type="number" min="10" max="200" class="rounded-none" />
+        <Input v-model.number="form.sync_page_size" type="number" min="10" max="200" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.pageSize.hint') }}</p>
       </div>
     </div>
@@ -136,7 +136,7 @@ onMounted(() => {
       </div>
       <div class="space-y-1">
         <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.maxPages.label') }}</label>
-        <Input v-model.number="form.sync_max_pages" type="number" min="10" max="500" class="rounded-none" />
+        <Input v-model.number="form.sync_max_pages" type="number" min="10" max="500" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.maxPages.hint') }}</p>
       </div>
     </div>
@@ -148,7 +148,7 @@ onMounted(() => {
       </div>
       <div class="space-y-1">
         <label class="mx-label-dim mb-1.5 block">{{ t('admin.settings.upstreamSync.concurrency.label') }}</label>
-        <Input v-model.number="form.sync_conn_concurrency" type="number" min="1" max="10" class="rounded-none" />
+        <Input v-model.number="form.sync_conn_concurrency" type="number" min="1" max="10" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.concurrency.hint') }}</p>
       </div>
     </div>
