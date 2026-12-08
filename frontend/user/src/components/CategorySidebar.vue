@@ -74,7 +74,7 @@
             <div class="space-y-1">
               <div class="flex items-stretch gap-1.5">
                 <button @click="$emit('selectCategory', group.id, true)"
-                  class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-md transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
+                  class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-md transition-all duration-200 border flex items-center gap-2 btn-press min-h-[44px]"
                   :class="selectedCategory === group.id
                     ? 'border-primary/50 bg-primary/10 text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
@@ -97,7 +97,7 @@
               <ul v-if="group.children.length > 0 && expandedParentIds.includes(group.id)" class="space-y-1 pl-3">
                 <li v-for="child in group.children" :key="child.id">
                   <button @click="$emit('selectCategory', child.id, true)"
-                    class="w-full text-left px-3 py-2.5 rounded-md transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
+                    class="w-full text-left px-3 py-2.5 rounded-md transition-all duration-200 border flex items-center gap-2 btn-press min-h-[44px]"
                     :class="selectedCategory === child.id
                       ? 'border-primary/50 bg-primary/10 text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
@@ -155,7 +155,7 @@
           <div :class="compact ? 'space-y-1' : 'space-y-1.5'">
             <div class="flex items-stretch gap-1.5">
               <button @click="$emit('selectCategory', group.id)"
-                class="flex-1 min-w-0 text-left rounded-md transition-colors duration-200 border flex items-center gap-2"
+                class="flex-1 min-w-0 text-left rounded-md transition-all duration-200 border flex items-center gap-2 btn-press"
                 :class="[
                   compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                   selectedCategory === group.id
@@ -189,7 +189,7 @@
               class="space-y-1 pl-3">
               <li v-for="child in group.children" :key="child.id">
                 <button @click="$emit('selectCategory', child.id)"
-                  class="w-full text-left rounded-md transition-colors duration-200 border flex items-center gap-2"
+                  class="w-full text-left rounded-md transition-all duration-200 border flex items-center gap-2 btn-press"
                   :class="[
                     compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                     selectedCategory === child.id
