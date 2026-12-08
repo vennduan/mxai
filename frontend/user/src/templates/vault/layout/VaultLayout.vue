@@ -53,7 +53,7 @@
             <RouterLink class="inline-flex items-center gap-2 rounded-sm border border-border px-3.5 py-1.5 text-[13px] font-bold text-foreground transition-colors hover:border-primary/60 hover:text-primary max-[900px]:hidden" to="/me"><User class="h-[18px] w-[18px]" /> {{ t('navbar.personalCenter') }}</RouterLink>
             <button type="button" class="grid h-10 w-10 flex-none place-items-center rounded-sm border border-border bg-secondary text-muted-foreground transition-colors hover:border-danger/60 hover:bg-danger/10 hover:text-danger" :aria-label="t('navbar.logout')" :title="t('navbar.logout')" @click="userAuthStore.logout()"><LogOut class="h-[18px] w-[18px]" /></button>
           </template>
-          <RouterLink v-else class="mx-action inline-flex items-center gap-2 rounded-sm bg-primary px-3.5 py-1.5 text-[13px] font-bold text-primary-foreground transition-colors hover:bg-primary/85 max-[900px]:hidden" to="/auth/login">{{ t('navbar.login') }}</RouterLink>
+          <RouterLink v-else class="mx-action mx-press inline-flex items-center gap-2 rounded-sm bg-primary px-3.5 py-1.5 text-[13px] font-bold text-primary-foreground transition-colors hover:bg-primary/85 max-[900px]:hidden" to="/auth/login">{{ t('navbar.login') }}</RouterLink>
 
           <!-- 移动端：更多菜单 -->
           <div class="relative hidden max-[900px]:block" ref="moreEl">
