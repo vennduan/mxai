@@ -1,5 +1,5 @@
 <template>
-  <Card class="group relative overflow-hidden border border-border transition-all mx-panel-hover hover:border-primary/50">
+  <Card class="group relative overflow-hidden border border-border mx-panel-hover hover:border-primary/50">
     <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
       <div class="min-w-0">
         <p class="truncate font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{{ label }}</p>

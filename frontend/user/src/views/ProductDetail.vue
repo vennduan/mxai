@@ -349,7 +349,7 @@
               v-for="rp in relatedPosts"
               :key="rp.id"
               :to="`/blog/${rp.slug}`"
-              class="group mx-panel mx-panel-hover overflow-hidden flex flex-col transition"
+              class="group mx-panel mx-panel-hover overflow-hidden flex flex-col"
             >
               <div v-if="rp.thumbnail" class="h-32 overflow-hidden relative">
                 <img :src="getImageUrl(rp.thumbnail)" :alt="getLocalizedText(rp.title)" loading="lazy"
