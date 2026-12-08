@@ -66,16 +66,22 @@
                 </div>
               </div>
 
+              <!--
+                分页控件只在「商品数 > pageSize」时渲染（listTotalPages > 1）。
+                当前测试数据下首页走分组列表、不分页，所以这三处**未被运行时直接观察到**；
+                形态按 templates/vault/Products.vue 的同构控件验证（同一套 min-w-10 分页样式）。
+                商品数量增加到需要分页时，请重新验证这三处的按压反馈（应为 .mx-press 0.97/120ms）。
+              -->
               <nav v-if="listTotalPages > 1" class="mt-[30px] flex flex-wrap justify-center gap-2">
-                <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage <= 1" @click="listChangePage(listCurrentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
+                <button class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage <= 1" @click="listChangePage(listCurrentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
                 <button
                   v-for="p in listPageWindow"
                   :key="p"
-                  class="grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
+                  class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
                   :class="p === listCurrentPage ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
                   @click="listChangePage(p)"
                 >{{ p }}</button>
-                <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage >= listTotalPages" @click="listChangePage(listCurrentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
+                <button class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage >= listTotalPages" @click="listChangePage(listCurrentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
               </nav>
             </div>
 
