@@ -8,10 +8,20 @@
     <meta name="color-scheme" content="dark" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 字体异步加载：preload 不阻塞解析，也不推迟 window load，加载完切回 stylesheet。
+         系统字体 fallback 保证 Google Fonts 不可达时首屏照常渲染。 -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <title>Dujiao-Next Admin</title>
   </head>
   <body>
