@@ -2,7 +2,10 @@
 
 用法:  python docs/圆角判据扫描.py <run-name>
 前提:  本地起一个带 release,fullstack 构建的二进制监听 127.0.0.1:18080，
-       并在脚本同级放 user_token.txt / user4_token.txt（登录 token）。
+       并在 $MXAI_SCAN_ROOT（默认 <系统临时目录>/mxai-run）放
+       user_token.txt / user4_token.txt（登录 token）与 dujiao-api-*.exe。
+       仓库路径默认取脚本上一级目录（MXAI_REPO 可覆盖），二进制名用
+       PROBE_BIN 覆盖。换人换机器不用改代码。
 输出:  shots/bPage9/<run-name>.json，含 commit / dirty / bin / bin_md5 / injected / units。
 
 两条判据（同一份 DOM 快照上同时算旧口径与新口径，便于逐格对差异）:
@@ -27,34 +30,28 @@
     会导致族恒空、C=0 假绿）。
   * 需要交互才出现的族（status-alert）单独建 unit，否则族空、C=0 无意义。
 """
-"""Final spec scanner: computes OLD and NEW criteria on the SAME DOM snapshot.
-
-Reviewer's decisions folded in:
-  A rows     NEW = CT centre-in-interval with OR  (OLD = centre-y equality)
-  C groups   NEW = region-scoped, border-transparent INCLUDED,
-             other-surface EXCLUDED from C and emitted as a triaged list
-  region     NEW = nearest role in {banner,navigation,main,complementary,contentinfo}
-             else nearest tag in {header,nav,main,aside,footer}
-             else nearest full-width ancestor (>=95% viewport)
-             else 'overlay' when inside a fixed/absolute layer teleported to body
-             else 'none'
-  counts     every group reports its instance count; a bare 0 is not accepted.
-
-Both criteria run per snapshot so the diff table cannot be polluted by re-run
-jitter. Read-only: no application files are touched.
-"""
-import hashlib, json, os, subprocess, sys, time
+# 原脚本说明（保留）：判据在 OLD / NEW 两套口径下于同一份 DOM 快照上同时计算，
+# 差异表因此不会被两次抓取的抖动污染。region 取值顺序 role -> 标签名 ->
+# 全宽祖先 -> overlay -> none。仅读运行时，不写应用文件。
+import hashlib, json, os, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
-ROOT = r'C:\Users\Venn\AppData\Local\Temp\mxai-run'
+ROOT = os.environ.get('MXAI_SCAN_ROOT') or os.path.join(tempfile.gettempdir(), 'mxai-run')
 OUT = os.path.join(ROOT, 'shots', 'bPage9')
 os.makedirs(OUT, exist_ok=True)
 BASE = 'http://127.0.0.1:18080'
 RUN = sys.argv[1] if len(sys.argv) > 1 else 'final1'
 TAU = 24
 MIN_ELS = 15
-REPO = 'M:/.orca/mxai/tokenx-b0'
-BIN = os.path.join(ROOT, os.environ.get('PROBE_BIN', 'dujiao-api-b9b.exe'))
+REPO = os.environ.get('MXAI_REPO') or os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+BIN_NAME = os.environ.get('PROBE_BIN')
+if BIN_NAME:
+    BIN = os.path.join(ROOT, BIN_NAME)
+else:
+    # 默认取 SCAN_ROOT 下最新的二进制，避免把某一次构建的文件名写死。
+    _exes = sorted((os.path.join(ROOT, f) for f in os.listdir(ROOT) if f.endswith('.exe')),
+                   key=os.path.getmtime)
+    BIN = _exes[-1] if _exes else os.path.join(ROOT, 'dujiao-api.exe')
 
 def _git(*a):
     try:
