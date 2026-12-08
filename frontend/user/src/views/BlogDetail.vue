@@ -71,7 +71,7 @@
                 v-for="rp in relatedProducts"
                 :key="rp.id"
                 :to="`/products/${rp.slug}`"
-                class="group flex items-center gap-4 border border-border bg-card p-3 transition-colors hover:border-primary/50"
+                class="group flex items-center gap-4 rounded-md border border-border bg-card p-3 transition-colors hover:border-primary/50"
               >
                 <div v-if="rp.image"
                   class="h-14 w-14 shrink-0 overflow-hidden border border-border bg-muted">
