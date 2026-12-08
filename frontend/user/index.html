@@ -8,10 +8,21 @@
   <meta name="color-scheme" content="dark" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- 字体异步加载：preload 不阻塞解析，也不推迟 window load，加载完切回 stylesheet。
+       之前是同步 <link rel=stylesheet>，fonts.googleapis.com 不可达时会阻塞到超时（实测 21s 白屏）；
+       style.css 已有系统字体 fallback，不需要等 Google 字体才能首屏渲染。 -->
   <link
     href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
-    rel="stylesheet"
+    rel="preload"
+    as="style"
+    onload="this.onload=null;this.rel='stylesheet'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
   <title></title>
 </head>
 
