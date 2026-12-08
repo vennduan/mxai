@@ -54,7 +54,7 @@
           <div class="flex flex-wrap items-center gap-3 pt-1.5">
             <button
               type="button"
-              class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-sm bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
+              class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
               @click="goToHeroLink"
             >
               {{ heroPrimaryButtonText }}

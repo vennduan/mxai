@@ -53,7 +53,7 @@
       <button
         v-else
         type="button"
-        class="mx-action inline-flex flex-none items-center gap-1.5 rounded-sm bg-primary px-3.5 py-1.5 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/85"
+        class="mx-action inline-flex flex-none items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-[13px] font-bold text-primary-foreground transition hover:bg-primary/85"
         :aria-label="t('products.quickBuyAria')"
         @click.prevent.stop="$emit('quickBuy', product)"
       >

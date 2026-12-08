@@ -57,7 +57,7 @@
       <button
         v-if="!soldOut"
         type="button"
-        class="mx-action grid h-9 w-9 flex-none place-items-center rounded-sm bg-primary text-primary-foreground transition hover:bg-primary/85"
+        class="mx-action grid h-9 w-9 flex-none place-items-center rounded-md bg-primary text-primary-foreground transition hover:bg-primary/85"
         :aria-label="t('products.quickBuyAria')"
         @click.prevent.stop="$emit('quickBuy', product)"
       >
