@@ -78,7 +78,7 @@ defineExpose({
         v-if="imageBase64"
         :src="imageBase64"
         alt="captcha"
-        class="h-10 rounded-sm border border-border bg-muted"
+        class="h-10 rounded-md border border-border bg-muted"
       />
       <button
         type="button"
@@ -92,7 +92,7 @@ defineExpose({
     <input
       v-model="captchaCode"
       type="text"
-      class="h-10 w-full rounded-sm border border-input bg-background px-3 font-mono text-sm tracking-[0.1em] text-foreground focus:border-primary focus:outline-none"
+      class="h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-sm tracking-[0.1em] text-foreground focus:border-primary focus:outline-none"
       :placeholder="t('auth.common.captchaCodePlaceholder')"
       :disabled="disabled"
       autocomplete="off"
