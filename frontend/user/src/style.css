@@ -877,26 +877,51 @@ html[data-telegram-mini-app="true"] body {
     box-shadow: var(--ui-shadow-1);
   }
 
-  /* 按下反馈：决策动作稍重（200ms），与浏览动作的 150ms 分开。
+  /* 按压反馈按「这个动作的代价」分档，不按元素类型堆。
+       判据：按下之后要撤销它的成本有多高？
+         - 可撤销、无后果（点缩略图切换主图、数量加减、选择规格）
+           → 轻档 .mx-press：只给即时触觉感，scale 0.97 / 120ms，
+             动效本身不承担「你做了决定」的语义。
+         - 有后果（加入购物车、立即购买、提交表单）
+           → 重档 .btn-press：scale 0.98 / 200ms。
+     重档略小于轻档是因为它在更大的按钮上（h-12），同样的百分比
+     会产生更大的位移；两者视觉「重量」因此接近。 */
+  /* 必须 !important：这些按钮常带 transition-all/transition-colors
+     （utilities 层），会把这里的时长盖掉——实测按下读到的仍是 0.25s。
+     仓库既有做法相同（见 .rounded-lg 降级块）。 */
+  .mx-press:active {
+    transform: scale(0.97) !important;
+    transition-duration: 120ms !important;
+    transition-timing-function: var(--ui-ease-out) !important;
+  }
+
+  /* 决策动作：按下反馈稍重（200ms），与浏览动作的 150ms 分开。
      只改 transform 的时长，不覆盖元素自己的 transition 声明。 */
   .btn-press {
-    transition-duration: var(--ui-duration-fast);
+    transition-duration: var(--ui-duration-fast) !important;
   }
 
   .btn-press:active {
-    transform: scale(0.98);
-    transition-duration: 200ms;
+    transform: scale(0.98) !important;
+    transition-duration: 200ms !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .mx-panel-hover,
     .mx-panel-hover:hover,
-    .mx-panel-hover:active,
-    .btn-press,
-    .btn-press:active {
+    .mx-panel-hover:active {
       transition: none;
       transform: none;
       translate: none;
+    }
+
+    /* 带 !important 的按下/抬升规则在同一媒体查询里也要 !important，
+       否则特异性输给上面的声明，减弱动效的人照样会看到缩放。 */
+    .mx-press:active,
+    .btn-press:active {
+      transition: none !important;
+      transform: none !important;
+      translate: none !important;
     }
   }
 

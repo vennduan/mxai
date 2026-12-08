@@ -230,7 +230,7 @@
                       v-for="sku in activeSkus"
                       :key="sku.id"
                       type="button"
-                      class="flex flex-col items-start rounded-sm border px-3 py-2 text-sm transition-all min-h-[44px]"
+                      class="mx-press flex flex-col items-start rounded-sm border px-3 py-2 text-sm transition-all min-h-[44px]"
                       :class="[
                         normalizeSkuId(sku.id) === selectedSkuId ? 'border-primary/50 bg-primary/10' : 'border-border bg-secondary/40 text-foreground',
                         isSkuPurchasable(sku) ? 'hover:border-primary/50' : 'cursor-not-allowed opacity-55 border-dashed',
@@ -270,7 +270,7 @@
                   <div class="flex items-center rounded-sm border border-border overflow-hidden w-fit">
                     <button
                       type="button"
-                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
+                      class="mx-press w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
                       :disabled="quantity <= quantityEffectiveMin"
                       @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                     >
@@ -286,7 +286,7 @@
                     />
                     <button
                       type="button"
-                      class="w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
+                      class="mx-press w-10 h-10 flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-primary transition-colors disabled:opacity-30"
                       :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
                       @click="quantity = quantity + 1"
                     >
