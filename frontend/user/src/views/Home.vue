@@ -38,7 +38,7 @@
                   <span class="mx-dot"></span>
                   {{ heroBadge }}
                 </span>
-                <h1 class="max-w-4xl text-xl font-bold tracking-[-0.02em] text-white sm:text-2xl md:text-3xl">
+                <h1 class="glow-text max-w-4xl text-xl font-bold tracking-[-0.02em] text-white sm:text-2xl md:text-3xl">
                   {{ heroTitle }}
                 </h1>
                 <p class="max-w-3xl text-xs leading-relaxed text-gray-100 sm:text-sm">
@@ -242,7 +242,7 @@
                 <span class="mx-dot"></span>
                 {{ heroBadge }}
               </span>
-              <h1 class="max-w-4xl text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl md:text-[2.85rem]">
+              <h1 class="glow-text max-w-4xl text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl md:text-[2.85rem]">
                 {{ heroTitle }}
               </h1>
               <p class="max-w-3xl text-xs leading-relaxed text-gray-100 sm:text-sm md:text-base">
@@ -254,7 +254,7 @@
               <button
                 type="button"
                 @click="goToHeroLink"
-                class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action btn-press inline-flex min-h-[40px] items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ heroPrimaryButtonText }}
                 <ArrowRight class="h-4 w-4" />
@@ -262,7 +262,7 @@
               <router-link
                 v-if="!hasHeroLink"
                 to="/products"
-                class="mx-action-ghost inline-flex min-h-[40px] items-center rounded-md px-4 py-2.5 text-sm font-medium sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action-ghost btn-press inline-flex min-h-[40px] items-center rounded-md px-4 py-2.5 text-sm font-medium sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ t('home.featured.viewAll') }}
               </router-link>

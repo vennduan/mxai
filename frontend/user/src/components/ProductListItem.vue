@@ -1,6 +1,6 @@
 <template>
   <Card
-    class="group relative overflow-hidden flex flex-row items-center rounded-md border border-border transition-all cursor-pointer theme-slide-up"
+    class="group relative overflow-hidden flex flex-row items-center rounded-md border border-border cursor-pointer theme-slide-up"
     :class="isSoldOut(product)
       ? 'opacity-85 grayscale-[0.25] saturate-50 border-destructive/30'
       : 'mx-panel-hover hover:border-primary/45'"

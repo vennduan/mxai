@@ -48,13 +48,13 @@
           <span class="inline-flex items-center gap-1.5 rounded-sm border border-primary/50 bg-black/65 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-primary backdrop-blur-sm">
             <Zap class="h-3.5 w-3.5" /> {{ heroBadge }}
           </span>
-          <h2 class="text-xl font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[2rem]">{{ heroTitle }}</h2>
+          <h2 class="glow-text text-xl font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[2rem]">{{ heroTitle }}</h2>
           <p class="line-clamp-2 max-w-[52ch] text-sm leading-relaxed text-white/85 sm:text-base">{{ heroSubtitle }}</p>
 
           <div class="flex flex-wrap items-center gap-3 pt-1.5">
             <button
               type="button"
-              class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
+              class="mx-action btn-press inline-flex min-h-[40px] items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
               @click="goToHeroLink"
             >
               {{ heroPrimaryButtonText }}

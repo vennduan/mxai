@@ -754,13 +754,24 @@ html[data-telegram-mini-app="true"] body {
     position: relative;
   }
 
+  /* 悬停抬升：浏览动作，快而轻。
+     商品卡是密集列表，4px 抬升 + 300ms 会让整页 hover 时像在呼吸，
+     所以按 mxai 的内容密度调到 2px + 150ms（主人 2026-12-09 定：
+     风格学 TokenX 但不必原样，动效节奏按内容调）。
+
+     用 translate 属性而不是 transform：商品卡同时带 .theme-slide-up 入场动画，
+     它的 fill-mode:both 会把动画结束后的 transform 锁在 translateY(0)，
+     hover 的 transform 会被动画值覆盖（实测 classic 商品卡 hover 不动）。
+     两者分开后入场用 transform、悬停用 translate，互不抢。 */
   .mx-panel-hover {
-    transition: transform 0.3s var(--ui-ease-out), box-shadow 0.3s var(--ui-ease-out);
+    transition: translate var(--ui-duration-fast) var(--ui-ease-out),
+                box-shadow var(--ui-duration-fast) var(--ui-ease-out),
+                border-color var(--ui-duration-fast) var(--ui-ease-out);
   }
 
   .mx-panel-hover:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    translate: 0 -2px;
+    box-shadow: var(--ui-shadow-card);
   }
 
   /* 等宽小标签 —— MXAI 版 eyebrow */
@@ -852,18 +863,41 @@ html[data-telegram-mini-app="true"] body {
                 0 0 30px rgba(255, 255, 255, 0.05);
   }
 
-  .card-lift {
-    transition: transform 0.3s var(--ui-ease-out),
-                box-shadow 0.3s var(--ui-ease-out);
+  /* 卡片悬浮：状态集按状态给，不是按元素堆。
+     idle 无动效（简约干净）/ hover 描边发光 + 抬升（我在看这里）/
+     focus-visible 焦点环（键盘可达）/ active 轻微下沉（我按了）。
+     glow 只在交互时出现，不常驻。 */
+  .mx-panel-hover:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-glow-accent);
   }
 
-  .card-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  .mx-panel-hover:active {
+    translate: 0 0;
+    box-shadow: var(--ui-shadow-1);
+  }
+
+  /* 按下反馈：决策动作稍重（200ms），与浏览动作的 150ms 分开。
+     只改 transform 的时长，不覆盖元素自己的 transition 声明。 */
+  .btn-press {
+    transition-duration: var(--ui-duration-fast);
   }
 
   .btn-press:active {
     transform: scale(0.98);
+    transition-duration: 200ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mx-panel-hover,
+    .mx-panel-hover:hover,
+    .mx-panel-hover:active,
+    .btn-press,
+    .btn-press:active {
+      transition: none;
+      transform: none;
+      translate: none;
+    }
   }
 
   .xray-scan {
