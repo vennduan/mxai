@@ -405,11 +405,11 @@
         :title="t('productDetail.notFound')"
       >
         <template #action>
-          <Button class="rounded-sm h-10" @click="loadProduct">
+          <Button class="h-10" @click="loadProduct">
             <RotateCw />
             {{ t('errorBoundary.retry') }}
           </Button>
-          <Button variant="secondary" as-child class="rounded-sm h-10">
+          <Button variant="secondary" as-child class="h-10">
             <router-link :to="backToListTo">{{ t('productDetail.backToProducts') }}</router-link>
           </Button>
         </template>

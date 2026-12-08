@@ -2,7 +2,7 @@
   <form class="space-y-6" @submit.prevent="$emit('submit')">
     <div>
       <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.security.currentEmailLabel') }}</Label>
-      <Input :model-value="currentEmailDisplay" disabled class="h-11 rounded-sm font-mono" />
+      <Input :model-value="currentEmailDisplay" disabled class="h-11 font-mono" />
       <p v-if="!requiresOldEmailCode" class="mt-2 text-xs text-muted-foreground">
         {{ t('personalCenter.security.bindOnlyTip') }}
       </p>
@@ -15,7 +15,7 @@
         @update:model-value="(v) => $emit('update:newEmail', String(v))"
         type="email"
         :placeholder="t('personalCenter.security.newEmailPlaceholder')"
-        class="h-11 rounded-sm"
+        class="h-11"
       />
     </div>
 
@@ -27,7 +27,7 @@
             :model-value="oldCode"
             @update:model-value="(v) => $emit('update:oldCode', String(v))"
             :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 rounded-sm flex-1 font-mono"
+            class="h-11 flex-1 font-mono"
           />
           <Button
             type="button"
@@ -49,7 +49,7 @@
             :model-value="newCode"
             @update:model-value="(v) => $emit('update:newCode', String(v))"
             :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 rounded-sm flex-1 font-mono"
+            class="h-11 flex-1 font-mono"
           />
           <Button
             type="button"

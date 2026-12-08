@@ -254,7 +254,7 @@
               <button
                 type="button"
                 @click="goToHeroLink"
-                class="mx-action inline-flex min-h-[40px] items-center gap-2 px-4 py-2.5 text-sm font-semibold sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action inline-flex min-h-[40px] items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ heroPrimaryButtonText }}
                 <ArrowRight class="h-4 w-4" />
@@ -262,7 +262,7 @@
               <router-link
                 v-if="!hasHeroLink"
                 to="/products"
-                class="mx-action-ghost inline-flex min-h-[40px] items-center px-4 py-2.5 text-sm font-medium sm:min-h-[44px] sm:px-5 sm:py-3"
+                class="mx-action-ghost inline-flex min-h-[40px] items-center rounded-md px-4 py-2.5 text-sm font-medium sm:min-h-[44px] sm:px-5 sm:py-3"
               >
                 {{ t('home.featured.viewAll') }}
               </router-link>

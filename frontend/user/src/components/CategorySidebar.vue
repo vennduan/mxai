@@ -1,7 +1,7 @@
 <template>
   <!-- Mobile Filter Button -->
   <Button variant="outline" @click="$emit('update:showDrawer', true)"
-    class="lg:hidden w-full justify-between gap-2 rounded-sm text-sm min-h-[44px]">
+    class="lg:hidden w-full justify-between gap-2 text-sm min-h-[44px]">
     <span class="flex items-center gap-2">
       <Filter class="w-4 h-4" />
       {{ t('products.filter') }}
@@ -51,7 +51,7 @@
             <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
               class="min-w-0 flex-1"
               :placeholder="t('products.searchPlaceholder')" />
-            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
+            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap text-xs" @click="$emit('clearSearch')">
               {{ t('common.cancel') }}
             </Button>
           </div>
@@ -127,7 +127,7 @@
           <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
             class="min-w-0 flex-1"
             :placeholder="t('products.searchPlaceholder')" />
-          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
+          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap text-xs" @click="$emit('clearSearch')">
             {{ t('common.cancel') }}
           </Button>
         </div>
