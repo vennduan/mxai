@@ -196,7 +196,7 @@
                 </div>
 
                 <!-- 批发价规则展示 -->
-                <div v-if="selectedSkuWholesaleRules.length" class="mb-8 rounded-sm border border-success/40 bg-success/10 px-4 py-3">
+                <div v-if="selectedSkuWholesaleRules.length" class="mb-8 rounded-md border border-success/40 bg-success/10 px-4 py-3">
                   <h2 class="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-success">
                     {{ t('products.wholesaleRulesTitle') }}
                   </h2>
@@ -208,7 +208,7 @@
                 </div>
 
                 <!-- 活动规则展示 -->
-                <div v-if="hasPromotionRules(product)" class="mb-8 rounded-sm border border-warning/40 bg-warning/10 px-4 py-3">
+                <div v-if="hasPromotionRules(product)" class="mb-8 rounded-md border border-warning/40 bg-warning/10 px-4 py-3">
                   <h2 class="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-warning flex items-center gap-1.5">
                     <Tag class="w-3.5 h-3.5" />
                     {{ t('products.promotionRulesTitle') }}

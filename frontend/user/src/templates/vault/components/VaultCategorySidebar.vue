@@ -8,7 +8,7 @@
       <div class="flex gap-1.5 overflow-x-auto pb-0.5 lg:grid lg:gap-1 lg:overflow-visible lg:pb-0">
         <button
           type="button"
-          class="flex-none whitespace-nowrap rounded-sm border px-3.5 py-2 font-mono text-[12.5px] transition-colors lg:w-full lg:px-3 lg:py-2.5 lg:text-left"
+          class="flex-none whitespace-nowrap rounded-md border px-3.5 py-2 font-mono text-[12.5px] transition-colors lg:w-full lg:px-3 lg:py-2.5 lg:text-left"
           :class="selectedCategory === null
             ? 'border-primary/60 bg-primary/10 text-primary'
             : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground lg:bg-transparent lg:hover:bg-secondary'"
@@ -20,7 +20,7 @@
           <div class="flex flex-none items-center gap-0.5 lg:w-full lg:min-w-0">
             <button
               type="button"
-              class="flex min-w-0 max-w-[65vw] flex-none items-center gap-2.5 rounded-sm border px-3.5 py-2 font-mono text-[12.5px] transition-colors lg:w-full lg:max-w-none lg:flex-1 lg:px-3 lg:py-2.5 lg:text-left"
+              class="flex min-w-0 max-w-[65vw] flex-none items-center gap-2.5 rounded-md border px-3.5 py-2 font-mono text-[12.5px] transition-colors lg:w-full lg:max-w-none lg:flex-1 lg:px-3 lg:py-2.5 lg:text-left"
               :class="selectedCategory === grp.id
                 ? 'border-primary/60 bg-primary/10 text-primary'
                 : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground lg:bg-transparent lg:hover:bg-secondary'"
@@ -32,7 +32,7 @@
             <button
               v-if="grp.children.length"
               type="button"
-              class="hidden h-9 w-9 flex-none place-items-center rounded-sm border border-border transition-colors hover:border-primary/40 hover:text-foreground lg:grid"
+              class="hidden h-9 w-9 flex-none place-items-center rounded-md border border-border transition-colors hover:border-primary/40 hover:text-foreground lg:grid"
               :class="expandedParentIds.includes(grp.id) ? 'text-primary' : 'text-muted-foreground'"
               :aria-expanded="expandedParentIds.includes(grp.id)"
               :aria-label="catName(grp)"
@@ -46,7 +46,7 @@
               v-for="child in grp.children"
               :key="child.id"
               type="button"
-              class="hidden w-full min-w-0 truncate rounded-sm py-2 pl-9 pr-3 text-left font-mono text-[12.5px] transition-colors lg:block"
+              class="hidden w-full min-w-0 truncate rounded-md py-2 pl-9 pr-3 text-left font-mono text-[12.5px] transition-colors lg:block"
               :class="selectedCategory === child.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
               @click="$emit('select', child.id)"
             >
