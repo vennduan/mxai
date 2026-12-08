@@ -282,7 +282,7 @@
                   :disabled="isChannelDisabledForAmount(channel)"
                   :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
                   @click="handleSelectChannel(channel)"
-                  class="text-left rounded-sm border p-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                  class="mx-press text-left rounded-sm border p-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                   :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-primary/50 bg-primary/10' : 'bg-card border-border hover:border-primary/40 hover:bg-secondary'">
                   <div class="flex items-center gap-2">
                     <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 object-contain shrink-0" />

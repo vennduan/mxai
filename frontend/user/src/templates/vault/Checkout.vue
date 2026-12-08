@@ -167,7 +167,7 @@
                 v-for="channel in paymentChannels"
                 :key="channel.id"
                 type="button"
-                class="rounded-sm border bg-card p-2.5 text-left transition-colors"
+                class="mx-press rounded-sm border bg-card p-2.5 text-left transition-colors"
                 :class="[
                   selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50',
                   isChannelDisabledForAmount(channel) ? 'cursor-not-allowed opacity-55' : '',
