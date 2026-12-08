@@ -155,7 +155,7 @@
                   <h3 class="text-sm font-semibold text-foreground">{{
                     t('orderDetail.childFulfillmentTitle') }}</h3>
                   <button v-if="child.fulfillment?.status === 'delivered'"
-                    class="inline-flex items-center gap-1 rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
+                    class="mx-press inline-flex items-center gap-1 rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
                     :class="fulfillmentCopied ? 'border-success/40 bg-success/10 text-success' : 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/20'"
                     @click="handleCopyFulfillment(child.fulfillment)">
                     <Copy v-if="!fulfillmentCopied" class="w-3.5 h-3.5" :stroke-width="2" />
@@ -171,7 +171,7 @@
                   <div v-if="isFulfillmentTruncated(child.fulfillment)" class="mt-3">
                     <div class="flex items-center justify-between mb-2">
                       <span class="text-sm text-muted-foreground">{{ t('orderDetail.fulfillmentTotalLines', { count: child.fulfillment.payload_line_count }) }}</span>
-                      <button class="inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+                      <button class="mx-press inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
                         :disabled="fulfillmentDownloading"
                         @click="handleDownloadFulfillment(child.order_no || order.order_no)">
                         <Download class="w-3.5 h-3.5" :stroke-width="2" />
@@ -215,14 +215,14 @@
             <h2 class="text-lg font-bold tracking-tight">{{ t('orderDetail.fulfillmentTitle') }}</h2>
             <div class="flex items-center gap-2">
               <button v-if="isFulfillmentTruncated(order.fulfillment)"
-                class="inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+                class="mx-press inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
                 :disabled="fulfillmentDownloading"
                 @click="handleDownloadFulfillment(order.order_no)">
                 <Download class="w-4 h-4" :stroke-width="2" />
                 {{ fulfillmentDownloading ? t('orderDetail.fulfillmentDownloading') : t('orderDetail.fulfillmentDownload') }}
               </button>
               <button v-if="order.fulfillment.status === 'delivered' && !isFulfillmentTruncated(order.fulfillment)"
-                class="inline-flex items-center gap-1 rounded-sm border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
+                class="mx-press inline-flex items-center gap-1 rounded-sm border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors"
                 :class="fulfillmentCopied ? 'border-success/40 bg-success/10 text-success' : 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/20'"
                 @click="handleCopyFulfillment(order.fulfillment)">
                 <Copy v-if="!fulfillmentCopied" class="w-4 h-4" :stroke-width="2" />

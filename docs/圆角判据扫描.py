@@ -243,6 +243,12 @@ SCAN = r"""([tau]) => {
         // "grid h-10 min-w-10 place-items-center"。它们是导航控件，不是卡片；
         // 不单独成族会被 card-panel 的几何判据或 other-surface 吞掉。
         isPager:/(^|\s)min-w-10(\s|$)/.test(c) && c.includes('place-items-center'),
+        // 订单操作按钮：订单详情里的复制卡密 / 下载卡密 / 展开收起。
+        // 统一的视觉签名是 "items-center gap-1" + font-mono + 小字号 + 圆角边框，
+        // 两模板（classic 原生 button / vault 的 Button 原语）都命中。
+        isOrderAction:/(^|\s)items-center(\s|$)/.test(c) && /(^|\s)gap-1(\s|$)/.test(c)
+          && c.includes('font-mono') && c.includes('uppercase') && /rounded-/.test(c)
+          && /text-\[11px\]|text-\[12px\]/.test(c),
         isIcon:/h-10 w-10|h-9 w-9|size-8/.test(c),
         combobox:e.getAttribute('role')==='combobox',
         // generic role, needed by the status-alert predicate: classic renders
@@ -324,6 +330,7 @@ SCAN = r"""([tau]) => {
     if(e.isUploadPreview) g.push('upload-preview');
     if(e.isInlineCell) g.push('inline-cell');
     if(e.isPager) g.push('pager');
+    if(e.isOrderAction) g.push('order-action');
     // card-panel's geometry rule is a catch-all; it must not swallow a more
     // specific family (notice blocks, chips, upload previews, nav).
     // Exclusions verified by data: without these the geometry rule also
@@ -334,7 +341,7 @@ SCAN = r"""([tau]) => {
         ||['input','textarea'].includes(e.tag)
         ||e.combobox||e.mxAction||e.btnPrim
         ||e.isTab||e.isOrdersTab||e.isResellerNav||e.isMeNav||e.isTopNavLink
-        ||e.isInlineCell||e.isHeaderLink||e.isPager||asideCat;
+        ||e.isInlineCell||e.isHeaderLink||e.isPager||e.isOrderAction||asideCat;
     if((e.isCardPanel||e.isCardPanelGeom) && !moreSpecific) g.push('card-panel');
     if(e.isProductChip) g.push('product-chip');
     if(e.isDiscountBlock) g.push('discount-block');
