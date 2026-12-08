@@ -847,7 +847,7 @@ onMounted(() => {
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
+            class="shrink-0 rounded-md px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
             :class="currentLang === lang.code ? 'border border-primary/40 bg-primary/10 text-primary' : 'border border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
@@ -999,7 +999,7 @@ onMounted(() => {
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteIconTip')"
                 @click="openSiteIconPicker"
               >
@@ -1022,7 +1022,7 @@ onMounted(() => {
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteLogoTip')"
                 @click="openSiteLogoPicker"
               >

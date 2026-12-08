@@ -40,7 +40,7 @@ onMounted(() => {
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-sm border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors"
+            class="shrink-0 rounded-md border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors"
             :class="currentLang === lang.code ? 'border-primary/40 bg-primary/10 text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
