@@ -284,8 +284,8 @@ onBeforeUnmount(() => {
             <button v-for="color in presetColors" :key="color" type="button" class="h-6 w-6 rounded border border-border hover:scale-110 transition-transform" :style="{ backgroundColor: color }" :title="color" @click="setColor(color)"></button>
           </div>
           <div class="flex items-center space-x-2 pt-2 border-t border-border">
-            <input v-model="currentColor" type="color" class="w-8 h-8 rounded cursor-pointer" @input="setColor(currentColor)" />
-            <input v-model="currentColor" type="text" class="flex-1 rounded border border-border bg-background px-2 py-1 text-xs" @change="setColor(currentColor)" />
+            <input v-model="currentColor" type="color" class="w-8 h-8 rounded-md cursor-pointer" @input="setColor(currentColor)" />
+            <input v-model="currentColor" type="text" class="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs" @change="setColor(currentColor)" />
           </div>
         </div>
       </div>
