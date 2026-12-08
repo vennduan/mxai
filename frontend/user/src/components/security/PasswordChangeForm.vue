@@ -15,7 +15,7 @@
           @update:model-value="(v) => $emit('update:oldPassword', String(v))"
           type="password"
           :placeholder="t('personalCenter.security.passwordPlaceholder')"
-          class="h-11 rounded-sm"
+          class="h-11"
         />
       </div>
 
@@ -27,7 +27,7 @@
             @update:model-value="(v) => $emit('update:newPassword', String(v))"
             type="password"
             :placeholder="t('personalCenter.security.passwordPlaceholder')"
-            class="h-11 rounded-sm"
+            class="h-11"
           />
         </div>
 
@@ -38,7 +38,7 @@
             @update:model-value="(v) => $emit('update:confirmPassword', String(v))"
             type="password"
             :placeholder="t('personalCenter.security.passwordPlaceholder')"
-            class="h-11 rounded-sm"
+            class="h-11"
           />
         </div>
       </div>

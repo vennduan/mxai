@@ -17,7 +17,7 @@
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
       <Select :model-value="modelValue.pricing_mode" @update:model-value="(v) => updateString('pricing_mode', v)">
-        <SelectTrigger class="rounded-sm">
+        <SelectTrigger>
           <SelectValue :placeholder="t('personalCenter.reseller.productSettings.pricingMode')" />
         </SelectTrigger>
         <SelectContent>

@@ -5,7 +5,7 @@
       <label class="block min-w-0 md:w-44">
         <span class="mx-label-dim mb-1.5 block">{{ t('products.filterSort') }}</span>
         <Select :model-value="sortKey || DEFAULT_SORT" @update:model-value="onSortChange">
-          <SelectTrigger class="h-9 w-full rounded-sm font-mono text-xs">
+          <SelectTrigger class="h-9 w-full font-mono text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -24,7 +24,7 @@
             :model-value="priceMin"
             type="text"
             inputmode="decimal"
-            class="h-9 rounded-sm font-mono text-xs"
+            class="h-9 font-mono text-xs"
             :placeholder="t('products.filterPriceMin')"
             :aria-label="t('products.filterPriceMin')"
             @update:model-value="onPriceInput('min', $event)"
@@ -36,7 +36,7 @@
             :model-value="priceMax"
             type="text"
             inputmode="decimal"
-            class="h-9 rounded-sm font-mono text-xs"
+            class="h-9 font-mono text-xs"
             :placeholder="t('products.filterPriceMax')"
             :aria-label="t('products.filterPriceMax')"
             @update:model-value="onPriceInput('max', $event)"
@@ -52,7 +52,7 @@
         <Input
           :model-value="tag"
           type="text"
-          class="h-9 rounded-sm text-xs"
+          class="h-9 text-xs"
           :placeholder="t('products.filterTagPlaceholder')"
           :aria-label="t('products.filterTag')"
           @update:model-value="onTagInput"
@@ -66,7 +66,7 @@
         <Button
           variant="outline"
           size="sm"
-          class="h-9 rounded-sm font-mono text-xs uppercase tracking-[0.08em]"
+          class="h-9 font-mono text-xs uppercase tracking-[0.08em]"
           :disabled="!hasActiveFilters"
           @click="$emit('clear')"
         >

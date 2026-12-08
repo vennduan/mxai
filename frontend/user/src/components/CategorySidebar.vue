@@ -1,7 +1,7 @@
 <template>
   <!-- Mobile Filter Button -->
   <Button variant="outline" @click="$emit('update:showDrawer', true)"
-    class="lg:hidden w-full justify-between gap-2 rounded-sm text-sm min-h-[44px]">
+    class="lg:hidden w-full justify-between gap-2 text-sm min-h-[44px]">
     <span class="flex items-center gap-2">
       <Filter class="w-4 h-4" />
       {{ t('products.filter') }}
@@ -51,7 +51,7 @@
             <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
               class="min-w-0 flex-1"
               :placeholder="t('products.searchPlaceholder')" />
-            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
+            <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap text-xs" @click="$emit('clearSearch')">
               {{ t('common.cancel') }}
             </Button>
           </div>
@@ -63,7 +63,7 @@
         <ul class="space-y-1">
           <li>
             <button @click="$emit('selectCategory', null, true)"
-              class="w-full text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border min-h-[44px] font-mono text-[12px] uppercase tracking-[0.12em]"
+              class="w-full text-left px-3 py-2.5 rounded-md transition-colors duration-200 border min-h-[44px] font-mono text-[12px] uppercase tracking-[0.12em]"
               :class="selectedCategory === null
                 ? 'border-primary/50 bg-primary/10 text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
@@ -74,7 +74,7 @@
             <div class="space-y-1">
               <div class="flex items-stretch gap-1.5">
                 <button @click="$emit('selectCategory', group.id, true)"
-                  class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
+                  class="flex-1 min-w-0 text-left px-3 py-2.5 rounded-md transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
                   :class="selectedCategory === group.id
                     ? 'border-primary/50 bg-primary/10 text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
@@ -86,7 +86,7 @@
                 <button
                   v-if="group.children.length > 0"
                   type="button"
-                  class="h-10 w-10 shrink-0 self-center rounded-sm border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
+                  class="h-10 w-10 shrink-0 self-center rounded-md border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
                   :class="expandedParentIds.includes(group.id) ? 'border-primary/50 text-primary bg-primary/10' : 'text-muted-foreground'"
                   @click.stop="$emit('toggleParent', group.id)"
                 >
@@ -97,7 +97,7 @@
               <ul v-if="group.children.length > 0 && expandedParentIds.includes(group.id)" class="space-y-1 pl-3">
                 <li v-for="child in group.children" :key="child.id">
                   <button @click="$emit('selectCategory', child.id, true)"
-                    class="w-full text-left px-3 py-2.5 rounded-sm transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
+                    class="w-full text-left px-3 py-2.5 rounded-md transition-colors duration-200 border flex items-center gap-2 min-h-[44px]"
                     :class="selectedCategory === child.id
                       ? 'border-primary/50 bg-primary/10 text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-secondary'">
@@ -127,7 +127,7 @@
           <Input :model-value="searchQuery" @update:model-value="$emit('update:searchQuery', String($event))" type="text"
             class="min-w-0 flex-1"
             :placeholder="t('products.searchPlaceholder')" />
-          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap rounded-sm text-xs" @click="$emit('clearSearch')">
+          <Button v-if="searchQuery" variant="secondary" size="sm" type="button" class="shrink-0 whitespace-nowrap text-xs" @click="$emit('clearSearch')">
             {{ t('common.cancel') }}
           </Button>
         </div>
@@ -141,7 +141,7 @@
       <ul :class="compact ? 'space-y-1' : 'space-y-1.5'">
         <li>
           <button @click="$emit('selectCategory', null)"
-            class="w-full text-left rounded-sm transition-colors duration-200 border font-mono text-[12px] uppercase tracking-[0.12em]"
+            class="w-full text-left rounded-md transition-colors duration-200 border font-mono text-[12px] uppercase tracking-[0.12em]"
             :class="[
               compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
               selectedCategory === null
@@ -155,7 +155,7 @@
           <div :class="compact ? 'space-y-1' : 'space-y-1.5'">
             <div class="flex items-stretch gap-1.5">
               <button @click="$emit('selectCategory', group.id)"
-                class="flex-1 min-w-0 text-left rounded-sm transition-colors duration-200 border flex items-center gap-2"
+                class="flex-1 min-w-0 text-left rounded-md transition-colors duration-200 border flex items-center gap-2"
                 :class="[
                   compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                   selectedCategory === group.id
@@ -171,7 +171,7 @@
               <button
                 v-if="group.children.length > 0"
                 type="button"
-                class="shrink-0 self-center rounded-sm border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
+                class="shrink-0 self-center rounded-md border border-border bg-card flex items-center justify-center transition-colors duration-200 hover:border-primary/50 hover:text-primary"
                 :class="[
                   compact ? 'h-9 w-9' : 'h-10 w-10',
                   expandedParentIds.includes(group.id) ? 'border-primary/50 text-primary bg-primary/10' : 'text-muted-foreground'
@@ -189,7 +189,7 @@
               class="space-y-1 pl-3">
               <li v-for="child in group.children" :key="child.id">
                 <button @click="$emit('selectCategory', child.id)"
-                  class="w-full text-left rounded-sm transition-colors duration-200 border flex items-center gap-2"
+                  class="w-full text-left rounded-md transition-colors duration-200 border flex items-center gap-2"
                   :class="[
                     compact ? 'px-3 py-2.5 text-sm' : 'px-3 py-2.5 text-[13px]',
                     selectedCategory === child.id

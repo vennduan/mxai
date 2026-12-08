@@ -74,7 +74,7 @@
         <div>
           <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.affiliate.withdrawChannelLabel') }}</Label>
           <Select v-if="channelOptions.length > 0" v-model="withdrawForm.channel">
-            <SelectTrigger class="h-11 w-full rounded-sm"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
+            <SelectTrigger class="h-11 w-full"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="channel in channelOptions" :key="channel" :value="channel">{{ channel }}</SelectItem>
             </SelectContent>

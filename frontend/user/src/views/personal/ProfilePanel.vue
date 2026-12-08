@@ -30,7 +30,7 @@
         <div>
           <Label class="mx-label-dim mb-2 block">{{ t('personalCenter.profile.localeLabel') }}</Label>
           <Select v-model="profileForm.locale">
-            <SelectTrigger class="h-11 w-full rounded-sm">
+            <SelectTrigger class="h-11 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

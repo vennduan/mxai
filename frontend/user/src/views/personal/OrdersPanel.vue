@@ -57,7 +57,7 @@
           <div class="w-full lg:w-56">
             <Label class="mx-label-dim mb-1 block">{{ t('orders.filters.status') }}</Label>
             <Select v-model="orderStatusProxy">
-              <SelectTrigger class="h-11 w-full rounded-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="item in orderStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
                   {{ item.label }}
@@ -166,7 +166,7 @@
           <div class="w-full lg:w-56">
             <Label class="mx-label-dim mb-1 block">{{ t('orders.filters.status') }}</Label>
             <Select v-model="rechargeStatusProxy">
-              <SelectTrigger class="h-11 w-full rounded-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="item in rechargeStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
                   {{ item.label }}

@@ -15,7 +15,7 @@
       <!-- Search Box -->
       <div class="mb-10 max-w-xl">
         <div
-          class="relative flex items-center border border-border bg-card px-4 py-2.5 transition-colors focus-within:border-primary/60">
+          class="relative flex items-center rounded-md border border-border bg-card px-4 py-2.5 transition-colors focus-within:border-primary/60">
           <Search class="w-4 h-4 text-muted-foreground shrink-0" />
           <input v-model="searchKeyword" type="text" :placeholder="t('blog.searchPlaceholder')"
             class="flex-1 bg-transparent border-none outline-none px-3 text-sm text-foreground placeholder:text-muted-foreground" />

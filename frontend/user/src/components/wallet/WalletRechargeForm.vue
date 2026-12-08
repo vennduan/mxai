@@ -10,7 +10,7 @@
           type="text"
           inputmode="decimal"
           :placeholder="t('personalCenter.wallet.amountPlaceholder')"
-          class="h-11 rounded-sm font-mono tabular-nums"
+          class="h-11 font-mono tabular-nums"
         />
       </div>
       <div>
@@ -20,7 +20,7 @@
           @update:model-value="(v) => $emit('update:channelId', Number(v))"
           :disabled="!hasChannels || channelLoading || recharging"
         >
-          <SelectTrigger class="h-11 w-full rounded-sm">
+          <SelectTrigger class="h-11 w-full">
             <SelectValue :placeholder="t('personalCenter.wallet.channelPlaceholder')" />
           </SelectTrigger>
           <SelectContent>
@@ -38,7 +38,7 @@
           @update:model-value="(v) => $emit('update:remark', String(v).trim())"
           type="text"
           :placeholder="t('personalCenter.wallet.remarkPlaceholder')"
-          class="h-11 rounded-sm"
+          class="h-11"
         />
       </div>
       <div class="flex items-end">

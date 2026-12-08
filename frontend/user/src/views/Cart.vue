@@ -74,7 +74,7 @@
                     variant="outline"
                     size="sm"
                     @click="removeWithUndo(item)"
-                    class="shrink-0 min-h-[44px] gap-1.5 rounded-sm border-border text-muted-foreground hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="shrink-0 min-h-[44px] gap-1.5 border-border text-muted-foreground hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
                   >
                     <Trash2 class="h-4 w-4" />
                     <span>{{ t('cart.remove') }}</span>
@@ -88,7 +88,7 @@
                       size="icon"
                       @click="updateQty(item, item.quantity - 1)"
                       :disabled="item.quantity <= itemPurchaseMin(item)"
-                      class="h-10 w-10 rounded-sm text-base font-medium"
+                      class="h-10 w-10 text-base font-medium"
                     >
                       -
                     </Button>
@@ -107,7 +107,7 @@
                       size="icon"
                       @click="updateQty(item, item.quantity + 1)"
                       :disabled="item.quantity >= itemMaxQuantity(item)"
-                      class="h-10 w-10 rounded-sm text-base font-medium"
+                      class="h-10 w-10 text-base font-medium"
                     >
                       +
                     </Button>

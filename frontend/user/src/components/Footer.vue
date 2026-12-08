@@ -87,7 +87,7 @@
 
       <!-- 终端状态条 -->
       <div
-        class="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 border border-border bg-muted/40 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+        class="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
         <span class="inline-flex items-center gap-2 text-primary">
           <span class="mx-dot"></span>
           {{ t('footer.systemStatus') }}
