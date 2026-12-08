@@ -249,6 +249,13 @@ SCAN = r"""([tau]) => {
         isOrderAction:/(^|\s)items-center(\s|$)/.test(c) && /(^|\s)gap-1(\s|$)/.test(c)
           && c.includes('font-mono') && c.includes('uppercase') && /rounded-/.test(c)
           && /text-\[11px\]|text-\[12px\]/.test(c),
+        // 开关：role=switch。轨道宽度固定（w-11/w-9），缩放在轨道上会把滑块挤出
+        // 边框，所以它是「不该加按压反馈」的一类，但仍是有表面的控件，需要成族。
+        isSwitch:e.role==='switch',
+        // 面板动作按钮（API 面板「生成 API Secret」等）：带按压档类 + 字体签名 +
+        // 圆角边框，但不一定含 gap-1。与 order-action 同族语义（面板里的动作）。
+        isPanelAction:/(^|\s)(btn-press|mx-press)(\s|$)/.test(c) && c.includes('font-mono')
+          && c.includes('uppercase') && /rounded-/.test(c) && /border-/.test(c),
         isIcon:/h-10 w-10|h-9 w-9|size-8/.test(c),
         combobox:e.getAttribute('role')==='combobox',
         // generic role, needed by the status-alert predicate: classic renders
@@ -331,6 +338,8 @@ SCAN = r"""([tau]) => {
     if(e.isInlineCell) g.push('inline-cell');
     if(e.isPager) g.push('pager');
     if(e.isOrderAction) g.push('order-action');
+    if(e.isSwitch) g.push('switch');
+    if(e.isPanelAction) g.push('order-action');
     // card-panel's geometry rule is a catch-all; it must not swallow a more
     // specific family (notice blocks, chips, upload previews, nav).
     // Exclusions verified by data: without these the geometry rule also
@@ -341,7 +350,7 @@ SCAN = r"""([tau]) => {
         ||['input','textarea'].includes(e.tag)
         ||e.combobox||e.mxAction||e.btnPrim
         ||e.isTab||e.isOrdersTab||e.isResellerNav||e.isMeNav||e.isTopNavLink
-        ||e.isInlineCell||e.isHeaderLink||e.isPager||e.isOrderAction||asideCat;
+        ||e.isInlineCell||e.isHeaderLink||e.isPager||e.isOrderAction||e.isPanelAction||e.isSwitch||asideCat;
     if((e.isCardPanel||e.isCardPanelGeom) && !moreSpecific) g.push('card-panel');
     if(e.isProductChip) g.push('product-chip');
     if(e.isDiscountBlock) g.push('discount-block');

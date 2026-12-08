@@ -79,7 +79,7 @@
                     <button
                       type="button"
                       :disabled="submitting"
-                      class="mt-3 inline-flex items-center rounded-sm border border-info/40 bg-info/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-info transition-colors hover:bg-info/20 disabled:cursor-not-allowed disabled:opacity-60"
+                      class="btn-press mt-3 inline-flex items-center rounded-sm border border-info/40 bg-info/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-info transition-colors hover:bg-info/20 disabled:cursor-not-allowed disabled:opacity-60"
                       @click="handleFirstGenerate"
                     >
                       {{ submitting ? t('personalCenter.apiPanel.regenerating') : t('personalCenter.apiPanel.generateSecret') }}
@@ -137,7 +137,7 @@
                       </span>
                       <button
                         type="button"
-                        class="inline-flex items-center rounded-sm border border-success/40 bg-success/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-success transition-colors hover:bg-success/20"
+                        class="mx-press inline-flex items-center rounded-sm border border-success/40 bg-success/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-success transition-colors hover:bg-success/20"
                         @click="copyToClipboard(newSecret)"
                       >
                         {{ t('personalCenter.apiPanel.copySecret') }}
