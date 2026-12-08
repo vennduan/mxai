@@ -216,7 +216,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.broadcasts.createTitle') }}</h1>
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.createSubtitle') }}</p>
       </div>
-      <Button variant="outline" class="w-full rounded-none sm:w-auto" as-child>
+      <Button variant="outline" class="w-full sm:w-auto" as-child>
         <RouterLink to="/telegram-bot/broadcasts">
           {{ t('telegramBot.broadcasts.backToList') }}
         </RouterLink>
@@ -266,7 +266,7 @@ onMounted(() => {
                 <div class="font-mono text-sm text-foreground">{{ form.attachment_name || t('telegramBot.broadcasts.attachmentUploaded') }}</div>
                 <div class="break-all font-mono text-xs text-muted-foreground">{{ form.attachment_url }}</div>
               </div>
-              <Button variant="outline" size="sm" class="rounded-none" @click="clearAttachment">
+              <Button variant="outline" size="sm" @click="clearAttachment">
                 <Trash2 class="mr-2 h-4 w-4" />
                 {{ t('telegramBot.broadcasts.removeAttachment') }}
               </Button>
@@ -277,7 +277,7 @@ onMounted(() => {
                 :disabled="uploading"
                 @change="handleAttachmentChange"
               />
-              <Button variant="outline" type="button" class="rounded-none" @click="mediaPickerRef?.openPicker()">
+              <Button variant="outline" type="button" @click="mediaPickerRef?.openPicker()">
                 <ImageIcon class="mr-2 h-4 w-4" />
                 {{ t('admin.mediaPicker.selectFromLibrary') }}
               </Button>
@@ -317,11 +317,11 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <Button variant="outline" class="rounded-none" :disabled="loadingUsers" @click="fetchUsers(1)">
+          <Button variant="outline" :disabled="loadingUsers" @click="fetchUsers(1)">
             <Search class="mr-2 h-4 w-4" />
             {{ t('telegramBot.broadcasts.searchUsers') }}
           </Button>
-          <Button variant="outline" class="rounded-none" :disabled="loadingUsers" @click="resetFilters">
+          <Button variant="outline" :disabled="loadingUsers" @click="resetFilters">
             {{ t('telegramBot.broadcasts.resetFilters') }}
           </Button>
         </div>
@@ -377,13 +377,13 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page <= 1" @click="fetchUsers(pagination.page - 1)">
+          <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="fetchUsers(pagination.page - 1)">
             {{ t('telegramBot.broadcasts.prevPage') }}
           </Button>
           <span class="mx-label-dim">
             {{ t('telegramBot.broadcasts.pageSummary', { page: pagination.page, total: pagination.total_page }) }}
           </span>
-          <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page >= pagination.total_page" @click="fetchUsers(pagination.page + 1)">
+          <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.total_page" @click="fetchUsers(pagination.page + 1)">
             {{ t('telegramBot.broadcasts.nextPage') }}
           </Button>
         </div>
@@ -391,7 +391,7 @@ onMounted(() => {
     </div>
 
     <div class="flex justify-end">
-      <Button class="w-full rounded-none sm:w-auto" :disabled="submitting || uploading" @click="handleSubmit">
+      <Button class="w-full sm:w-auto" :disabled="submitting || uploading" @click="handleSubmit">
         <Send class="mr-2 h-4 w-4" />
         {{ submitting ? t('admin.common.loading') : t('telegramBot.broadcasts.submit') }}
       </Button>

@@ -96,7 +96,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.status.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.status.subtitle') }}</p>
       </div>
-      <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
+      <Button variant="outline" size="sm" class="w-full sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
         <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />
         {{ t('telegramBot.overview.refreshStatus') }}
       </Button>

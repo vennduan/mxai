@@ -61,7 +61,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.broadcasts.detailTitle') }}</h1>
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.detailSubtitle') }}</p>
       </div>
-      <Button variant="outline" class="w-full rounded-none sm:w-auto" as-child>
+      <Button variant="outline" class="w-full sm:w-auto" as-child>
         <RouterLink to="/telegram-bot/broadcasts">
           <ArrowLeft class="mr-2 h-4 w-4" />
           {{ t('telegramBot.broadcasts.backToList') }}

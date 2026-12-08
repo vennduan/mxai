@@ -394,7 +394,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('siteConnections.title') }}</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button class="mx-action w-full rounded-none sm:w-auto" @click="openCreateModal">{{ t('siteConnections.createButton') }}</Button>
+        <Button class="mx-action w-full sm:w-auto" @click="openCreateModal">{{ t('siteConnections.createButton') }}</Button>
       </div>
     </div>
 
@@ -445,11 +445,11 @@ onMounted(() => {
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">{{ formatTime(conn.last_ping_at) }}</TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(conn)">{{ t('admin.common.edit') }}</Button>
+                <Button size="sm" variant="outline" @click="openEditModal(conn)">{{ t('admin.common.edit') }}</Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="pingingId === conn.id"
                   @click="handlePing(conn)"
                 >
@@ -459,13 +459,13 @@ onMounted(() => {
                   v-if="(conn.price_markup_percent && Number(conn.price_markup_percent) !== 0) || (conn.exchange_rate != null && Number(conn.exchange_rate) !== 1)"
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="reapplyingId === conn.id"
                   @click="handleReapplyMarkup(conn)"
                 >
                   {{ reapplyingId === conn.id ? '...' : t('siteConnections.actions.reapplyMarkup') }}
                 </Button>
-                <Button size="sm" variant="outline" class="rounded-none" @click="handleToggleStatus(conn)">
+                <Button size="sm" variant="outline" @click="handleToggleStatus(conn)">
                   {{ conn.status === 'active' ? t('siteConnections.actions.disable') : t('siteConnections.actions.enable') }}
                 </Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(conn)">{{ t('admin.common.delete') }}</Button>
@@ -590,7 +590,7 @@ onMounted(() => {
                   type="button"
                   variant="outline"
                   size="sm"
-                  class="h-7 rounded-none text-xs"
+                  class="h-7 text-xs"
                   :disabled="loadingUpstreamCategories"
                   @click="loadUpstreamCategories"
                 >{{ upstreamCategoriesLoaded ? t('siteConnections.form.categoryMarkupsReload') : t('siteConnections.form.categoryMarkupsLoad') }}</Button>
@@ -618,8 +618,8 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" class="w-full rounded-none sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-            <Button type="submit" class="mx-action w-full rounded-none sm:w-auto">{{ isEditing ? t('admin.common.save') : t('admin.common.create') }}</Button>
+            <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="submit" class="mx-action w-full sm:w-auto">{{ isEditing ? t('admin.common.save') : t('admin.common.create') }}</Button>
           </div>
         </form>
       </DialogScrollContent>

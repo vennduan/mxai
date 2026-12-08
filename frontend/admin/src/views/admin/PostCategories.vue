@@ -202,7 +202,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEdit(item.category)">{{ t('admin.categories.actions.edit') }}</Button>
+                <Button size="sm" variant="outline" @click="openEdit(item.category)">{{ t('admin.categories.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(item.category)">{{ t('admin.categories.actions.delete') }}</Button>
               </div>
             </TableCell>
@@ -259,7 +259,7 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
           </div>
 
           <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" class="w-full rounded-none sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
             <Button type="submit" class="mx-action w-full sm:w-auto" :disabled="submitting">{{ isEditing ? t('admin.categories.actions.saveChanges') : t('admin.categories.actions.createNow') }}</Button>
           </div>
         </form>

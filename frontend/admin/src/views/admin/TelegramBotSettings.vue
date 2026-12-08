@@ -47,7 +47,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button class="w-full rounded-none sm:w-auto" :disabled="saving || loading" @click="saveConfig">
+        <Button class="w-full sm:w-auto" :disabled="saving || loading" @click="saveConfig">
           <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           <Save v-else class="mr-2 h-4 w-4" />
           {{ t('telegramBot.settings.save') }}

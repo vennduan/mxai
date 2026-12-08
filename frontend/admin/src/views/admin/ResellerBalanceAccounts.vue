@@ -154,7 +154,7 @@ onMounted(() => {
             </Select>
           </div>
           <div class="flex-1"></div>
-          <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+          <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
 

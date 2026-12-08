@@ -205,7 +205,7 @@ const changePassword = async () => {
                   placeholder="123456"
                 />
               </div>
-              <Button variant="outline" size="sm" class="rounded-none" @click="submitRegen">
+              <Button variant="outline" size="sm" @click="submitRegen">
                 {{ t('admin.twofa.regenerate.button') }}
               </Button>
             </div>
@@ -237,7 +237,7 @@ const changePassword = async () => {
                   :placeholder="t('admin.twofa.disable.recoveryPlaceholder')"
                 />
               </div>
-              <Button variant="destructive" size="sm" class="rounded-none" @click="submitDisable">
+              <Button variant="destructive" size="sm" @click="submitDisable">
                 {{ t('admin.twofa.disable.button') }}
               </Button>
             </div>

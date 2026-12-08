@@ -366,7 +366,7 @@ onMounted(() => {
           <Input v-model="filters.resellerId" :placeholder="t('admin.resellerSiteConfigs.filters.resellerId')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
           {{ t('admin.common.refresh') }}
         </Button>
       </div>
@@ -416,10 +416,10 @@ onMounted(() => {
               <TableCell class="px-6 py-4 text-sm text-muted-foreground">{{ formatDate(item.updated_at) }}</TableCell>
               <TableCell class="px-6 py-4">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingId === item.reseller_id || !canEditResellerSiteConfig(item.profile)" @click="openEditor(item)">
+                  <Button size="sm" variant="outline" :disabled="operatingId === item.reseller_id || !canEditResellerSiteConfig(item.profile)" @click="openEditor(item)">
                     {{ t('admin.resellerSiteConfigs.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="rounded-none text-destructive" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
+                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
                     {{ t('admin.resellerSiteConfigs.actions.reset') }}
                   </Button>
                 </div>
@@ -565,7 +565,7 @@ onMounted(() => {
           <TabsContent value="footer" class="mt-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <ResellerLocaleSwitch v-model="activeLocale" :labels="localeLabels" />
-              <Button type="button" size="sm" variant="outline" class="rounded-none" @click="addFooterLink">
+              <Button type="button" size="sm" variant="outline" @click="addFooterLink">
                 {{ t('admin.resellerSiteConfigs.actions.addLink') }}
               </Button>
             </div>
@@ -579,7 +579,7 @@ onMounted(() => {
                   <Label class="mx-label-dim mb-1.5 block text-[11px]">{{ t('admin.resellerSiteConfigs.fields.linkUrl') }}</Label>
                   <Input v-model="link.url" />
                 </div>
-                <Button type="button" size="sm" variant="outline" class="rounded-none text-destructive" @click="removeFooterLink(index)">
+                <Button type="button" size="sm" variant="outline" class="text-destructive" @click="removeFooterLink(index)">
                   {{ t('admin.resellerSiteConfigs.actions.removeLink') }}
                 </Button>
               </div>
@@ -597,7 +597,7 @@ onMounted(() => {
         </Tabs>
 
         <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" class="rounded-none" :disabled="saving" @click="showEditor = false">
+          <Button variant="outline" :disabled="saving" @click="showEditor = false">
             {{ t('admin.common.cancel') }}
           </Button>
           <Button class="mx-action" :disabled="saving" @click="saveConfig">

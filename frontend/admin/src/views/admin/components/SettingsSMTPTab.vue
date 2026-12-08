@@ -236,7 +236,7 @@ defineExpose({ save, submitting, smtpTesting })
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.smtp.testSubtitle') }}</p>
           <div class="mt-3 flex flex-col gap-3 md:flex-row">
             <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" />
-            <Button variant="secondary" class="rounded-none" :disabled="smtpTesting" @click="testSMTPSettings">
+            <Button variant="secondary" :disabled="smtpTesting" @click="testSMTPSettings">
               {{ smtpTesting ? t('admin.settings.smtp.testing') : t('admin.settings.smtp.testButton') }}
             </Button>
           </div>

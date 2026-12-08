@@ -102,7 +102,7 @@ watch(
           <Label class="mx-label-dim text-[11px]">{{ t('admin.twofa.setup.secretLabel') }}</Label>
           <div class="flex gap-2">
             <code class="flex-1 break-all rounded-sm border border-border bg-muted/40 px-3 py-2 font-mono text-xs">{{ setupData.secret }}</code>
-            <Button type="button" variant="outline" size="sm" class="rounded-none" @click="copySecret">
+            <Button type="button" variant="outline" size="sm" @click="copySecret">
               {{ t('admin.twofa.setup.copy') }}
             </Button>
           </div>
@@ -122,7 +122,7 @@ watch(
       </div>
 
       <div class="flex justify-end gap-2 pt-4">
-        <Button variant="outline" class="rounded-none" @click="close" :disabled="submitting">
+        <Button variant="outline" @click="close" :disabled="submitting">
           {{ t('admin.common.cancel') }}
         </Button>
         <Button class="mx-action" @click="submit" :disabled="loading || submitting || code.length !== 6">

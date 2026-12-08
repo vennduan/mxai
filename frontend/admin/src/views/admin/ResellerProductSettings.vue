@@ -424,7 +424,7 @@ onMounted(() => {
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">
           {{ t('admin.common.refresh') }}
         </Button>
       </div>
@@ -479,10 +479,10 @@ onMounted(() => {
               <TableCell class="px-6 py-4 text-sm text-muted-foreground">{{ formatDate(item.updated_at) }}</TableCell>
               <TableCell class="px-6 py-4">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingId === item.id" @click="openEditor(item)">
+                  <Button size="sm" variant="outline" :disabled="operatingId === item.id" @click="openEditor(item)">
                     {{ t('admin.resellerProductSettings.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="rounded-none text-destructive" :disabled="operatingId === item.id" @click="resetSetting(item)">
+                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.id" @click="resetSetting(item)">
                     {{ t('admin.resellerProductSettings.actions.reset') }}
                   </Button>
                 </div>
@@ -632,7 +632,7 @@ onMounted(() => {
           </section>
 
           <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="rounded-none" :disabled="saving" @click="showEditor = false">
+            <Button variant="outline" :disabled="saving" @click="showEditor = false">
               {{ t('admin.common.cancel') }}
             </Button>
             <Button class="mx-action" :disabled="saving" @click="saveSettings">

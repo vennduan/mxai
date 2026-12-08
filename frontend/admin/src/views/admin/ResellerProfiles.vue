@@ -312,7 +312,7 @@ onMounted(() => {
           <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
@@ -382,7 +382,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   as="a"
                   :href="profileDetailLink(item.id)"
                 >
@@ -391,7 +391,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="operatingId === item.id"
                   @click="openEditDialog(item)"
                 >
@@ -408,7 +408,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canReject"
                   @click="openReasonDialog(item, 'reject')"
                 >
@@ -417,7 +417,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canDisable"
                   @click="openReasonDialog(item, 'disable')"
                 >
@@ -426,7 +426,7 @@ onMounted(() => {
                 <Button
                   size="sm"
                   variant="outline"
-                  class="rounded-none"
+                  
                   :disabled="operatingId === item.id || !getResellerProfileActionState(item.status).canRestore"
                   @click="restoreProfile(item)"
                 >
@@ -467,7 +467,7 @@ onMounted(() => {
             <p class="text-xs text-muted-foreground">{{ t('admin.resellerProfiles.actions.maxMarkupZeroHint') }}</p>
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" class="rounded-none" @click="showApproveDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" @click="showApproveDialog = false">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action" :disabled="operatingId === selectedProfile?.id" @click="submitApproveProfile">{{ t('admin.resellerProfiles.actions.approveConfirm') }}</Button>
           </div>
         </div>
@@ -487,8 +487,8 @@ onMounted(() => {
             <Textarea v-model="reasonForm.reason" rows="4" />
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" class="rounded-none" @click="showReasonDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button :variant="reasonAction === 'disable' ? 'destructive' : 'default'" :class="reasonAction === 'disable' ? 'rounded-none' : 'mx-action'" :disabled="operatingId === selectedProfile?.id" @click="submitReasonAction">
+            <Button variant="outline" @click="showReasonDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button :variant="reasonAction === 'disable' ? 'destructive' : 'default'" :class="reasonAction === 'disable' ? undefined : 'mx-action'" :disabled="operatingId === selectedProfile?.id" @click="submitReasonAction">
               {{ reasonAction === 'reject' ? t('admin.resellerProfiles.actions.confirmReject') : t('admin.resellerProfiles.actions.confirmDisable') }}
             </Button>
           </div>
@@ -530,7 +530,7 @@ onMounted(() => {
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfiles.actions.editHint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">
-            <Button variant="outline" class="rounded-none" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action" :disabled="operatingId === selectedProfile?.id" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
           </div>
         </div>

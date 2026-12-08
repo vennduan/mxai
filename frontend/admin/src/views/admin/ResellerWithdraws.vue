@@ -216,7 +216,7 @@ onMounted(() => {
             <Input v-model="filters.createdTo" type="datetime-local" class="h-9 w-full md:w-auto" @update:modelValue="handleSearch" />
           </div>
           <div class="hidden flex-1 sm:block"></div>
-          <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
+          <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
 
@@ -289,7 +289,7 @@ onMounted(() => {
                   <Button
                     size="sm"
                     variant="outline"
-                    class="rounded-none"
+                    
                     :disabled="operating || item.status !== RESELLER_WITHDRAW_STATUS_PENDING"
                     @click="openRejectDialog(item)"
                   >
@@ -334,8 +334,8 @@ onMounted(() => {
             <Textarea v-model="rejectForm.reason" rows="4" />
           </div>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" class="rounded-none" @click="showRejectDialog = false">{{ t('admin.common.cancel') }}</Button>
-            <Button variant="destructive" class="rounded-none" :disabled="operating" @click="rejectWithdraw">
+            <Button variant="outline" @click="showRejectDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="destructive" :disabled="operating" @click="rejectWithdraw">
               {{ t('admin.resellerWithdraws.actions.reject') }}
             </Button>
           </div>

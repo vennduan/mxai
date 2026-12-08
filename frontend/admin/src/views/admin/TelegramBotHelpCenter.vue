@@ -48,7 +48,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button class="w-full rounded-none sm:w-auto" :disabled="saving || loading" @click="saveConfig">
+        <Button class="w-full sm:w-auto" :disabled="saving || loading" @click="saveConfig">
           <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           <Save v-else class="mr-2 h-4 w-4" />
           {{ t('telegramBot.settings.save') }}
@@ -64,7 +64,7 @@ onMounted(() => {
         </div>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <span class="mx-label-dim w-fit rounded-sm border border-border bg-muted/40 px-2 py-1">{{ currentLang }}</span>
-          <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addHelpItem">
+          <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addHelpItem">
             <Plus class="mr-1 h-4 w-4" />
             {{ t('telegramBot.settings.helpAdd') }}
           </Button>
@@ -111,7 +111,7 @@ onMounted(() => {
               type="button"
               size="icon"
               variant="ghost"
-              class="rounded-none"
+              
               :disabled="index === 0"
               @click="moveHelpItem(index, 'up')"
             >
@@ -121,13 +121,13 @@ onMounted(() => {
               type="button"
               size="icon"
               variant="ghost"
-              class="rounded-none"
+              
               :disabled="index === form.help.items.length - 1"
               @click="moveHelpItem(index, 'down')"
             >
               <ArrowDown class="h-4 w-4" />
             </Button>
-            <Button type="button" size="icon" variant="ghost" class="rounded-none" @click="removeHelpItem(index)">
+            <Button type="button" size="icon" variant="ghost" @click="removeHelpItem(index)">
               <Trash2 class="h-4 w-4 text-destructive" />
             </Button>
           </div>

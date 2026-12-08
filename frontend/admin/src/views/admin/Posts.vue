@@ -441,7 +441,7 @@ watch(
             <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(post.created_at) }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="icon-sm" variant="outline" class="rounded-none" @click="openEditModal(post)">
+                <Button size="icon-sm" variant="outline" @click="openEditModal(post)">
                   <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
@@ -575,7 +575,7 @@ watch(
                     <div class="truncate text-sm font-medium text-foreground">{{ getLocalizedText(p.title) }}</div>
                     <div class="truncate font-mono text-xs text-muted-foreground">/{{ p.slug }}</div>
                   </div>
-                  <Button type="button" size="sm" variant="outline" class="rounded-none" @click="removeRelatedProduct(p.id)">
+                  <Button type="button" size="sm" variant="outline" @click="removeRelatedProduct(p.id)">
                     {{ t('admin.posts.form.relatedProductsRemove') }}
                   </Button>
                 </div>
@@ -615,7 +615,7 @@ watch(
                     type="button"
                     size="sm"
                     variant="outline"
-                    class="rounded-none"
+                    
                     @click="addRelatedProduct(p)"
                   >
                     {{ t('admin.posts.form.relatedProductsAdd') }}
@@ -632,7 +632,7 @@ watch(
           </div>
 
           <div class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" class="w-full rounded-none sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" variant="outline" class="w-full sm:w-auto" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
             <Button type="submit" class="mx-action w-full sm:w-auto" :disabled="submitting">
               {{ isEditing ? t('admin.posts.actions.saveChanges') : t('admin.posts.actions.publishNow') }}
             </Button>

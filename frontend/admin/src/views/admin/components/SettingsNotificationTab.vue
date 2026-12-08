@@ -357,7 +357,7 @@ defineExpose({ save, submitting })
                     @keyup.enter="searchProducts"
 
                   />
-                  <Button variant="outline" class="rounded-none sm:w-auto" :disabled="productOptionsLoading" @click="searchProducts">
+                  <Button variant="outline" class="sm:w-auto" :disabled="productOptionsLoading" @click="searchProducts">
                     {{ productOptionsLoading ? t('admin.common.loading') : t('admin.settings.notification.inventory.searchAction') }}
                   </Button>
                 </div>
@@ -372,7 +372,7 @@ defineExpose({ save, submitting })
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button variant="secondary" class="rounded-none sm:w-auto" @click="addIgnoredProduct">
+                  <Button variant="secondary" class="sm:w-auto" @click="addIgnoredProduct">
                     {{ t('admin.settings.notification.inventory.addAction') }}
                   </Button>
                 </div>

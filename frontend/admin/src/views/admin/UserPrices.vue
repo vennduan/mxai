@@ -357,8 +357,8 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
               <TableCell class="px-6 py-4 text-right font-mono font-medium tabular-nums text-success">{{ formatPrice(row.price_amount) }}</TableCell>
               <TableCell class="px-6 py-4 text-right">
                 <div class="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" class="rounded-none" @click="openEdit(row)">{{ t('admin.userPrices.edit') }}</Button>
-                  <Button size="sm" variant="destructive" class="rounded-none" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
+                  <Button size="sm" variant="outline" @click="openEdit(row)">{{ t('admin.userPrices.edit') }}</Button>
+                  <Button size="sm" variant="destructive" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
                 </div>
               </TableCell>
             </TableRow>
@@ -438,7 +438,7 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
           </template>
 
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" class="rounded-none" @click="showModal = false">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" variant="outline" @click="showModal = false">{{ t('admin.common.cancel') }}</Button>
             <Button type="button" class="mx-action" :disabled="submitting || !editingProduct" @click="savePrice">
               {{ submitting ? t('admin.userPrices.saving') : t('admin.userPrices.save') }}
             </Button>

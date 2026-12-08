@@ -937,13 +937,13 @@ onBeforeUnmount(() => {
       <div class="flex-1 flex flex-col min-w-0">
         <header class="flex items-center justify-between border-b border-border bg-background px-4 md:px-8 py-3 md:py-4 gap-2">
           <div class="flex items-center gap-3">
-            <Button size="icon-sm" variant="ghost" class="md:hidden rounded-none" @click="mobileNavOpen = true">
+            <Button size="icon-sm" variant="ghost" class="md:hidden" @click="mobileNavOpen = true">
               <Menu class="h-5 w-5" />
             </Button>
             <Button
               size="icon-sm"
               variant="ghost"
-              class="hidden md:inline-flex rounded-none"
+              class="hidden md:inline-flex"
               @click="toggleSidebar"
               :title="sidebarCollapsed ? t('admin.layout.expandSidebar') : t('admin.layout.collapseSidebar')"
             >
@@ -970,11 +970,11 @@ onBeforeUnmount(() => {
               </SelectContent>
             </Select>
             <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
-              <Button size="icon-sm" variant="outline" class="rounded-none" :title="t('admin.layout.homePage')">
+              <Button size="icon-sm" variant="outline" :title="t('admin.layout.homePage')">
                 <Home class="h-4 w-4" />
               </Button>
             </a>
-            <Button variant="outline" size="sm" class="gap-2 rounded-none" @click="handleLogout">
+            <Button variant="outline" size="sm" class="gap-2" @click="handleLogout">
               <LogOut class="h-4 w-4" />
               <span class="hidden sm:inline">{{ t('admin.common.logout') }}</span>
             </Button>
