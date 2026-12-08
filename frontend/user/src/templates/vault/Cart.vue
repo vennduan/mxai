@@ -43,7 +43,7 @@
                   <Badge variant="success" size="sm">{{ item.fulfillmentType === 'auto' ? t('products.fulfillmentType.auto') : t('products.fulfillmentType.manual') }}</Badge>
                 </div>
               </div>
-              <button type="button" class="inline-flex h-10 flex-none items-center gap-1.5 rounded-sm border border-border px-3 font-mono text-[12px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-danger hover:bg-danger/10 hover:text-danger" @click="removeWithUndo(item)">
+              <button type="button" class="mx-press inline-flex h-10 flex-none items-center gap-1.5 rounded-sm border border-border px-3 font-mono text-[12px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-danger hover:bg-danger/10 hover:text-danger" @click="removeWithUndo(item)">
                 <Trash2 class="h-4 w-4" />
                 <span>{{ t('cart.remove') }}</span>
               </button>
@@ -51,7 +51,7 @@
 
             <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
               <div class="inline-flex items-center overflow-hidden rounded-sm border border-border">
-                <button type="button" class="grid h-10 w-[38px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('cart.remove')" :disabled="item.quantity <= itemPurchaseMin(item)" @click="updateQty(item, item.quantity - 1)"><Minus class="h-4 w-4" /></button>
+                <button type="button" class="mx-press grid h-10 w-[38px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('cart.remove')" :disabled="item.quantity <= itemPurchaseMin(item)" @click="updateQty(item, item.quantity - 1)"><Minus class="h-4 w-4" /></button>
                 <input
                   type="number"
                   class="h-10 w-[46px] border-x border-border bg-card text-center font-mono text-sm font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -60,7 +60,7 @@
                   :max="itemMaxQuantity(item)"
                   @change="handleQtyChange(item, $event)"
                 />
-                <button type="button" class="grid h-10 w-[38px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('cart.remove')" :disabled="item.quantity >= itemMaxQuantity(item)" @click="updateQty(item, item.quantity + 1)"><Plus class="h-4 w-4" /></button>
+                <button type="button" class="mx-press grid h-10 w-[38px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('cart.remove')" :disabled="item.quantity >= itemMaxQuantity(item)" @click="updateQty(item, item.quantity + 1)"><Plus class="h-4 w-4" /></button>
               </div>
               <div class="text-right">
                 <span class="mx-label-dim block">{{ t('checkout.totalPriceLabel') }}</span>

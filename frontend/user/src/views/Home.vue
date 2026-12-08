@@ -339,7 +339,7 @@
           <article
             v-for="post in posts"
             :key="post.id"
-            class="cursor-pointer mx-panel mx-panel-hover p-5 flex flex-col transition"
+            class="cursor-pointer mx-panel mx-panel-hover p-5 flex flex-col"
             @click="goToPost(post.slug)"
           >
             <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ formatDate(post.published_at) }}</div>

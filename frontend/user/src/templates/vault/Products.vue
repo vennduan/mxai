@@ -66,15 +66,15 @@
           </div>
 
           <nav v-if="totalPages > 1" class="mt-[30px] flex justify-center gap-2">
-            <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
+            <button class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)"><ChevronLeft class="h-[17px] w-[17px]" /></button>
             <button
               v-for="p in pageWindow"
               :key="p"
-              class="grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
+              class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border px-3 font-mono text-sm tabular-nums"
               :class="p === currentPage ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary'"
               @click="changePage(p)"
             >{{ p }}</button>
-            <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
+            <button class="mx-press grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
           </nav>
         </template>
 

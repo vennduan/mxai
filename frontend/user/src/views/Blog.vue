@@ -36,7 +36,7 @@
       <div v-else-if="posts.length > 0">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <article v-for="post in posts" :key="post.id"
-            class="group mx-panel mx-panel-hover flex cursor-pointer flex-col overflow-hidden transition-all"
+            class="group mx-panel mx-panel-hover flex cursor-pointer flex-col overflow-hidden"
             @click="goToPost(post.slug)">
             <!-- Thumbnail -->
             <div v-if="post.thumbnail" class="relative h-48 overflow-hidden border-b border-border">
