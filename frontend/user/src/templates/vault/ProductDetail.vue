@@ -31,7 +31,7 @@
             <button
               v-for="(img, idx) in images"
               :key="idx"
-              class="h-[60px] w-[74px] overflow-hidden rounded-sm border bg-secondary transition-colors"
+              class="mx-press h-[60px] w-[74px] overflow-hidden rounded-sm border bg-secondary transition-colors"
               :class="img === currentImage ? 'border-primary' : 'border-border hover:border-primary/50'"
               @click="currentImage = img"
             >
@@ -140,7 +140,7 @@
                 v-for="sku in activeSkus"
                 :key="sku.id"
                 type="button"
-                class="flex min-w-[86px] flex-col items-start gap-0.5 rounded-sm border px-4 py-2.5 font-mono text-[13px] font-semibold transition-colors"
+                class="mx-press flex min-w-[86px] flex-col items-start gap-0.5 rounded-sm border px-4 py-2.5 font-mono text-[13px] font-semibold transition-colors"
                 :class="[
                   normalizeSkuId(sku.id) === selectedSkuId ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground hover:border-primary/50',
                   !isSkuPurchasable(sku) ? 'cursor-not-allowed opacity-[0.42]' : '',
@@ -159,9 +159,9 @@
           <div class="my-5">
             <div class="mx-label-dim mb-2.5">{{ t('productDetail.quantity') }}</div>
             <div class="inline-flex items-center overflow-hidden rounded-sm border border-border">
-              <button type="button" class="grid h-11 w-[42px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('productDetail.quantity')" :disabled="quantity <= quantityEffectiveMin" @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"><Minus class="h-[17px] w-[17px]" /></button>
+              <button type="button" class="mx-press grid h-11 w-[42px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('productDetail.quantity')" :disabled="quantity <= quantityEffectiveMin" @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"><Minus class="h-[17px] w-[17px]" /></button>
               <input inputmode="numeric" class="h-11 w-[50px] border-x border-border bg-card text-center font-mono text-sm font-bold tabular-nums outline-none" :value="quantity" :aria-label="t('productDetail.quantity')" @change="handleQuantityInput($event)" @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()" />
-              <button type="button" class="grid h-11 w-[42px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('productDetail.quantity')" :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit" @click="quantity = quantity + 1"><Plus class="h-[17px] w-[17px]" /></button>
+              <button type="button" class="mx-press grid h-11 w-[42px] place-items-center bg-card text-foreground disabled:opacity-35" :aria-label="t('productDetail.quantity')" :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit" @click="quantity = quantity + 1"><Plus class="h-[17px] w-[17px]" /></button>
             </div>
           </div>
 

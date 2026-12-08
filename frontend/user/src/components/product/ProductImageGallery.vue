@@ -14,7 +14,7 @@
     <!-- Thumbnail Gallery: horizontal scroll on mobile, grid on desktop -->
     <div v-if="images.length > 1" class="flex md:grid md:grid-cols-5 gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 -mx-1 px-1 snap-x snap-mandatory">
       <div v-for="(image, index) in images" :key="index" @click="$emit('update:currentImage', image)"
-        class="cursor-pointer rounded-sm overflow-hidden border transition-all duration-200 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
+        class="mx-press cursor-pointer rounded-sm overflow-hidden border transition-all duration-200 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
         :class="currentImage === image ? 'border-primary opacity-100' : 'border-border opacity-60 hover:opacity-100 hover:border-primary/50'">
         <img :src="image" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" />
       </div>
