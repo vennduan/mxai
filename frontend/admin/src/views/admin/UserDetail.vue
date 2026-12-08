@@ -491,10 +491,10 @@ watch(
         </div>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto rounded-none">
+        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto">
           <router-link :to="orderListLink">{{ t('admin.userDetail.actions.orders') }}</router-link>
         </Button>
-        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto rounded-none">
+        <Button as-child size="sm" variant="outline" class="w-full sm:w-auto">
           <router-link :to="paymentListLink">{{ t('admin.userDetail.actions.payments') }}</router-link>
         </Button>
       </div>

@@ -350,7 +350,7 @@ onMounted(() => {
         </div>
         <div class="hidden flex-1 sm:block"></div>
         <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Button size="sm" variant="outline" class="w-full sm:w-auto rounded-none" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
+          <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
           <Button size="sm" class="mx-action w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
@@ -451,10 +451,10 @@ onMounted(() => {
             <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px]" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button as-child size="sm" variant="outline" class="rounded-none">
+                <Button as-child size="sm" variant="outline">
                   <router-link :to="userDetailLink(user.id)">{{ t('admin.users.actions.detail') }}</router-link>
                 </Button>
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(user)">
+                <Button size="sm" variant="outline" @click="openEditModal(user)">
                   {{ t('admin.users.actions.edit') }}
                 </Button>
               </div>
@@ -477,7 +477,7 @@ onMounted(() => {
             <Button
               size="sm"
               variant="outline"
-              class="rounded-none border-success/40 text-success hover:bg-success/10"
+              class="border-success/40 text-success hover:bg-success/10"
               @click="batchUpdateStatus('active')"
             >
               {{ t('admin.users.batch.enable') }}
@@ -485,7 +485,7 @@ onMounted(() => {
             <Button
               size="sm"
               variant="outline"
-              class="rounded-none border-destructive/40 text-destructive hover:bg-destructive/10"
+              class="border-destructive/40 text-destructive hover:bg-destructive/10"
               @click="batchUpdateStatus('disabled')"
             >
               {{ t('admin.users.batch.disable') }}
@@ -565,7 +565,7 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button class="w-full sm:w-auto rounded-none" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
           </div>
         </form>

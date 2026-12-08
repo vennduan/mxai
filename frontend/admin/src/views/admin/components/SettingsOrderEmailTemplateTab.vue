@@ -215,7 +215,7 @@ defineExpose({ save, submitting })
             <span v-if="submitting" class="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
             {{ submitting ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
           </Button>
-          <Button variant="outline" class="rounded-none" :disabled="submitting || resetting" @click="resetToDefault">
+          <Button variant="outline" :disabled="submitting || resetting" @click="resetToDefault">
             <span v-if="resetting" class="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
             {{ t('admin.settings.orderEmailTemplate.resetToDefault') }}
           </Button>

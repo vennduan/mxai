@@ -202,7 +202,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.channelClients.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.channelClients.subtitle') }}</p>
       </div>
-      <Button size="sm" class="w-full rounded-none sm:w-auto" @click="showCreateDialog = true">
+      <Button size="sm" class="w-full sm:w-auto" @click="showCreateDialog = true">
         <Plus class="mr-2 h-4 w-4" />
         {{ t('telegramBot.channelClients.create') }}
       </Button>
@@ -244,7 +244,7 @@ onMounted(() => {
             <TableCell class="min-w-[160px]">
               <div class="flex items-center gap-1">
                 <code class="block max-w-[180px] break-all rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]">{{ client.channel_key }}</code>
-                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 rounded-none p-0" @click="copyToClipboard(client.channel_key)">
+                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 p-0" @click="copyToClipboard(client.channel_key)">
                   <Copy class="h-3 w-3" />
                 </Button>
               </div>
@@ -252,7 +252,7 @@ onMounted(() => {
             <TableCell class="min-w-[160px]">
               <div class="flex items-center gap-1">
                 <code class="block max-w-[180px] break-all rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]">{{ client.channel_secret }}</code>
-                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 rounded-none p-0" @click="copyToClipboard(client.channel_secret)">
+                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 p-0" @click="copyToClipboard(client.channel_secret)">
                   <Copy class="h-3 w-3" />
                 </Button>
               </div>
@@ -270,7 +270,7 @@ onMounted(() => {
             <TableCell class="min-w-[180px]">
               <div v-if="client.callback_url" class="flex items-center gap-1">
                 <code class="block max-w-[220px] break-all rounded-sm border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]">{{ client.callback_url }}</code>
-                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 rounded-none p-0" @click="copyToClipboard(client.callback_url)">
+                <Button variant="ghost" size="sm" class="h-6 w-6 shrink-0 p-0" @click="copyToClipboard(client.callback_url)">
                   <Copy class="h-3 w-3" />
                 </Button>
               </div>
@@ -286,16 +286,16 @@ onMounted(() => {
             </TableCell>
             <TableCell class="min-w-[160px]">
               <div class="flex flex-wrap items-center gap-1">
-                <Button variant="outline" size="sm" class="rounded-none" @click="openEditDialog(client)" :title="t('telegramBot.channelClients.edit')">
+                <Button variant="outline" size="sm" @click="openEditDialog(client)" :title="t('telegramBot.channelClients.edit')">
                   <Pencil class="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="outline" size="sm" class="rounded-none" @click="handleToggleStatus(client)">
+                <Button variant="outline" size="sm" @click="handleToggleStatus(client)">
                   {{ client.status === 1 ? t('telegramBot.channelClients.disable') : t('telegramBot.channelClients.enable') }}
                 </Button>
-                <Button variant="outline" size="sm" class="rounded-none" @click="openConfirm('reset', client)" :title="t('telegramBot.channelClients.resetSecret')">
+                <Button variant="outline" size="sm" @click="openConfirm('reset', client)" :title="t('telegramBot.channelClients.resetSecret')">
                   <RotateCcw class="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="outline" size="sm" class="rounded-none text-destructive hover:text-destructive" @click="openConfirm('delete', client)" :title="t('telegramBot.channelClients.delete')">
+                <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="openConfirm('delete', client)" :title="t('telegramBot.channelClients.delete')">
                   <Trash2 class="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -333,8 +333,8 @@ onMounted(() => {
           </div>
         </div>
         <DialogFooter class="flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-          <Button class="w-full rounded-none sm:w-auto" variant="outline" @click="showCreateDialog = false">{{ t('telegramBot.channelClients.cancel') }}</Button>
-          <Button class="w-full rounded-none sm:w-auto" :disabled="creating || !createForm.name" @click="handleCreate">
+          <Button class="w-full sm:w-auto" variant="outline" @click="showCreateDialog = false">{{ t('telegramBot.channelClients.cancel') }}</Button>
+          <Button class="w-full sm:w-auto" :disabled="creating || !createForm.name" @click="handleCreate">
             <Loader2 v-if="creating" class="mr-2 h-4 w-4 animate-spin" />
             {{ t('telegramBot.channelClients.create') }}
           </Button>
@@ -377,8 +377,8 @@ onMounted(() => {
           </div>
         </div>
         <DialogFooter class="flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-          <Button class="w-full rounded-none sm:w-auto" variant="outline" @click="showEditDialog = false">{{ t('telegramBot.channelClients.cancel') }}</Button>
-          <Button class="w-full rounded-none sm:w-auto" :disabled="editing || !editForm.name" @click="handleEdit">
+          <Button class="w-full sm:w-auto" variant="outline" @click="showEditDialog = false">{{ t('telegramBot.channelClients.cancel') }}</Button>
+          <Button class="w-full sm:w-auto" :disabled="editing || !editForm.name" @click="handleEdit">
             <Loader2 v-if="editing" class="mr-2 h-4 w-4 animate-spin" />
             {{ t('telegramBot.channelClients.save') }}
           </Button>
@@ -398,8 +398,8 @@ onMounted(() => {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-          <Button class="w-full rounded-none sm:w-auto" variant="outline" @click="closeConfirm">{{ t('telegramBot.channelClients.cancel') }}</Button>
-          <Button class="w-full rounded-none sm:w-auto" :variant="confirmAction === 'delete' ? 'destructive' : 'default'" :disabled="confirmLoading" @click="handleConfirmAction">
+          <Button class="w-full sm:w-auto" variant="outline" @click="closeConfirm">{{ t('telegramBot.channelClients.cancel') }}</Button>
+          <Button class="w-full sm:w-auto" :variant="confirmAction === 'delete' ? 'destructive' : 'default'" :disabled="confirmLoading" @click="handleConfirmAction">
             <Loader2 v-if="confirmLoading" class="mr-2 h-4 w-4 animate-spin" />
             {{ t('telegramBot.channelClients.confirm') }}
           </Button>

@@ -311,7 +311,7 @@ onMounted(() => {
           </SelectContent>
         </Select>
       </div>
-      <Button size="sm" variant="outline" class="h-9 w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+      <Button size="sm" variant="outline" class="h-9 w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
     </div>
 
     <!-- Table -->
@@ -375,7 +375,7 @@ onMounted(() => {
               {{ formatTime(job.created_at) }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-right" @click.stop>
-              <Button size="sm" variant="outline" class="rounded-none" @click="openDetail(job)">
+              <Button size="sm" variant="outline" @click="openDetail(job)">
                 {{ t('reconciliation.detail.title') }}
               </Button>
             </TableCell>
@@ -437,7 +437,7 @@ onMounted(() => {
             <Input v-model="newJobForm.time_range_end" type="datetime-local" class="h-9" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" class="w-full sm:w-auto" @click="showNewJob = false">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action w-full sm:w-auto" :disabled="submitting || !newJobForm.connection_id || !newJobForm.time_range_start || !newJobForm.time_range_end" @click="handleNewJob">
               {{ t('reconciliation.form.submit') }}
             </Button>
@@ -551,7 +551,7 @@ onMounted(() => {
                         v-if="!item.resolved"
                         size="sm"
                         variant="outline"
-                        class="rounded-none"
+                        
                         @click="openResolve(item)"
                       >
                         {{ t('reconciliation.items.resolve') }}
@@ -562,11 +562,11 @@ onMounted(() => {
                 </TableBody>
               </Table>
               <div v-if="detailItemsTotal > 20" class="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-                <Button variant="outline" size="sm" class="h-7 rounded-none" :disabled="detailItemsPage <= 1" @click="loadDetailItems(detailItemsPage - 1)">
+                <Button variant="outline" size="sm" class="h-7" :disabled="detailItemsPage <= 1" @click="loadDetailItems(detailItemsPage - 1)">
                   {{ t('admin.common.prevPage') }}
                 </Button>
                 <span class="font-mono text-xs tabular-nums text-muted-foreground">{{ detailItemsPage }}</span>
-                <Button variant="outline" size="sm" class="h-7 rounded-none" :disabled="detailItemsPage * 20 >= detailItemsTotal" @click="loadDetailItems(detailItemsPage + 1)">
+                <Button variant="outline" size="sm" class="h-7" :disabled="detailItemsPage * 20 >= detailItemsTotal" @click="loadDetailItems(detailItemsPage + 1)">
                   {{ t('admin.common.nextPage') }}
                 </Button>
               </div>
@@ -574,7 +574,7 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col-reverse border-t border-border pt-4 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" class="w-full sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
           </div>
         </div>
       </DialogScrollContent>
@@ -592,7 +592,7 @@ onMounted(() => {
             <Textarea v-model="resolveRemark" :placeholder="t('reconciliation.items.remarkPlaceholder')" rows="3" />
           </div>
           <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="showResolve = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" class="w-full sm:w-auto" @click="showResolve = false">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action w-full sm:w-auto" :disabled="resolving" @click="handleResolve">{{ t('reconciliation.items.resolve') }}</Button>
           </div>
         </div>

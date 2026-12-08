@@ -58,8 +58,8 @@ watch(
       </div>
 
       <div class="flex gap-2 mt-3">
-        <Button variant="outline" class="flex-1 rounded-none" @click="copyAll">{{ t('admin.twofa.recovery.copyAll') }}</Button>
-        <Button variant="outline" class="flex-1 rounded-none" @click="downloadTxt">{{ t('admin.twofa.recovery.download') }}</Button>
+        <Button variant="outline" class="flex-1" @click="copyAll">{{ t('admin.twofa.recovery.copyAll') }}</Button>
+        <Button variant="outline" class="flex-1" @click="downloadTxt">{{ t('admin.twofa.recovery.download') }}</Button>
       </div>
 
       <label class="mt-4 flex cursor-pointer items-center gap-2 text-sm">

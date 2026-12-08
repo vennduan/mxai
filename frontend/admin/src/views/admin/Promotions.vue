@@ -471,7 +471,7 @@ watch(
           />
           <Button
             size="sm"
-            class="w-full rounded-none sm:w-auto"
+            class="w-full sm:w-auto"
             variant="outline"
             :disabled="productOptionsLoading"
             @click="handleSearchProducts"
@@ -505,7 +505,7 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
@@ -560,7 +560,7 @@ watch(
             </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
+                <Button size="sm" variant="outline" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(promo)">{{ t('admin.promotions.actions.delete') }}</Button>
               </div>
             </TableCell>
@@ -631,7 +631,7 @@ watch(
                     @keyup.enter="handleSearchProducts"
                   />
                   <Button
-                    class="w-full rounded-none sm:w-auto"
+                    class="w-full sm:w-auto"
                     type="button"
                     size="sm"
                     variant="outline"
@@ -678,7 +678,7 @@ watch(
           </div>
 
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button class="w-full rounded-none sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
           </div>
         </form>

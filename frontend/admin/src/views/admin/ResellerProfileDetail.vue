@@ -225,7 +225,7 @@ onMounted(fetchDetail)
       <div class="space-y-1.5">
         <div class="mx-label">{{ t('admin.navItems.resellerProfiles') }}</div>
         <div class="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" class="rounded-none" @click="router.back()">{{ t('admin.resellerProfileDetail.back') }}</Button>
+          <Button size="sm" variant="outline" @click="router.back()">{{ t('admin.resellerProfileDetail.back') }}</Button>
           <span class="font-mono text-xs text-muted-foreground">R#{{ profileId }}</span>
         </div>
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.resellerProfileDetail.title') }}</h1>
@@ -234,7 +234,7 @@ onMounted(fetchDetail)
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" class="rounded-none" :disabled="loading" @click="fetchDetail">{{ t('admin.common.refresh') }}</Button>
+        <Button variant="outline" :disabled="loading" @click="fetchDetail">{{ t('admin.common.refresh') }}</Button>
         <Button class="mx-action" :disabled="!profile" @click="openEditDialog">{{ t('admin.resellerProfileDetail.editOperations') }}</Button>
       </div>
     </div>
@@ -404,7 +404,7 @@ onMounted(fetchDetail)
                   <TableCell class="px-4 py-3 text-xs">{{ domain.is_primary && isActiveVerifiedDomain(domain) ? t('admin.common.yes') : t('admin.common.no') }}</TableCell>
                   <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(domain.verified_at) || '-' }}</TableCell>
                   <TableCell class="px-4 py-3 text-right">
-                    <Button size="sm" variant="outline" class="rounded-none" :disabled="operatingDomainId === domain.id || !canSetPrimary(domain)" @click="setPrimaryDomain(domain)">
+                    <Button size="sm" variant="outline" :disabled="operatingDomainId === domain.id || !canSetPrimary(domain)" @click="setPrimaryDomain(domain)">
                       {{ t('admin.resellerProfileDetail.domainTable.setPrimary') }}
                     </Button>
                   </TableCell>
@@ -440,7 +440,7 @@ onMounted(fetchDetail)
                   <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.resellerProfileDetail.site.brandInfo') }}</p>
                 </div>
               </div>
-              <Button as="a" variant="outline" class="rounded-none" :href="siteConfigLink">{{ t('admin.resellerProfileDetail.site.openConfig') }}</Button>
+              <Button as="a" variant="outline" :href="siteConfigLink">{{ t('admin.resellerProfileDetail.site.openConfig') }}</Button>
             </div>
             <div class="mt-4 grid gap-3 md:grid-cols-3">
               <div class="rounded-sm border border-border bg-muted/10 p-3">
@@ -466,7 +466,7 @@ onMounted(fetchDetail)
                 <div class="mx-label">{{ t('admin.resellerProfileDetail.products.summaryTitle') }}</div>
                 <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.resellerProfileDetail.products.summary', { configured: detail.product_summary.configured_products, hidden: detail.product_summary.hidden_products, sku: detail.product_summary.sku_overrides, pricing: detail.product_summary.pricing_overrides }) }}</p>
               </div>
-              <Button as="a" variant="outline" class="rounded-none" :href="productSettingsLink">{{ t('admin.resellerProfileDetail.products.openRules') }}</Button>
+              <Button as="a" variant="outline" :href="productSettingsLink">{{ t('admin.resellerProfileDetail.products.openRules') }}</Button>
             </div>
           </div>
         </TabsContent>
@@ -509,7 +509,7 @@ onMounted(fetchDetail)
             <div class="mx-panel overflow-x-auto">
               <div class="flex items-center justify-between border-b border-border px-4 py-3">
                 <div class="mx-label">{{ t('admin.resellerProfileDetail.finance.recentLedger') }}</div>
-                <Button as="a" size="sm" variant="outline" class="rounded-none" :href="ledgerLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
+                <Button as="a" size="sm" variant="outline" :href="ledgerLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
               </div>
               <Table class="min-w-[620px]">
                 <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -538,7 +538,7 @@ onMounted(fetchDetail)
             <div class="mx-panel overflow-x-auto">
               <div class="flex items-center justify-between border-b border-border px-4 py-3">
                 <div class="mx-label">{{ t('admin.resellerProfileDetail.finance.recentWithdraws') }}</div>
-                <Button as="a" size="sm" variant="outline" class="rounded-none" :href="withdrawLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
+                <Button as="a" size="sm" variant="outline" :href="withdrawLink">{{ t('admin.resellerProfileDetail.finance.viewAll') }}</Button>
               </div>
               <Table class="min-w-[620px]">
                 <TableHeader class="border-b border-border bg-muted/40 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -603,7 +603,7 @@ onMounted(fetchDetail)
           </div>
           <p class="text-xs text-muted-foreground sm:col-span-2">{{ t('admin.resellerProfileDetail.editDialog.hint') }}</p>
           <div class="flex justify-end gap-2 sm:col-span-2">
-            <Button variant="outline" class="rounded-none" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" @click="showEditDialog = false">{{ t('admin.common.cancel') }}</Button>
             <Button class="mx-action" :disabled="saving" @click="submitEditProfile">{{ t('admin.resellerProfiles.actions.saveConfig') }}</Button>
           </div>
         </div>

@@ -132,7 +132,7 @@ onMounted(() => {
         <h1 class="text-2xl font-semibold tracking-tight">{{ t('telegramBot.broadcasts.title') }}</h1>
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.broadcasts.subtitle') }}</p>
       </div>
-      <Button class="w-full rounded-none sm:w-auto" as-child>
+      <Button class="w-full sm:w-auto" as-child>
         <RouterLink to="/telegram-bot/broadcasts/create">
           <Send class="mr-2 h-4 w-4" />
           {{ t('telegramBot.broadcasts.create') }}
@@ -177,8 +177,8 @@ onMounted(() => {
         <div class="w-full md:w-48">
           <Input v-model="filters.createdTo" type="datetime-local" class="font-mono text-xs" />
         </div>
-        <Button size="sm" class="w-full rounded-none sm:w-auto" @click="handleSearch">{{ t('telegramBot.broadcasts.search') }}</Button>
-        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" @click="resetFilters">{{ t('telegramBot.broadcasts.resetFilters') }}</Button>
+        <Button size="sm" class="w-full sm:w-auto" @click="handleSearch">{{ t('telegramBot.broadcasts.search') }}</Button>
+        <Button variant="outline" size="sm" class="w-full sm:w-auto" @click="resetFilters">{{ t('telegramBot.broadcasts.resetFilters') }}</Button>
       </div>
     </div>
 
@@ -228,7 +228,7 @@ onMounted(() => {
             <TableCell class="min-w-[100px] font-mono text-xs text-muted-foreground">{{ formatDate(item.completed_at || '') || '-' }}</TableCell>
             <TableCell class="min-w-[100px] text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button variant="outline" size="sm" class="rounded-none" as-child>
+                <Button variant="outline" size="sm" as-child>
                   <RouterLink :to="`/telegram-bot/broadcasts/${item.id}`">
                     <Eye class="mr-2 h-4 w-4" />
                     {{ t('telegramBot.broadcasts.detail') }}
@@ -237,7 +237,7 @@ onMounted(() => {
                 <Button
                   variant="destructive"
                   size="sm"
-                  class="rounded-none"
+                  
                   :disabled="!canDelete(item) || deletingId === item.id"
                   @click="handleDelete(item)"
                 >
@@ -252,13 +252,13 @@ onMounted(() => {
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-3">
-      <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page <= 1" @click="changePage(pagination.page - 1)">
+      <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="changePage(pagination.page - 1)">
         {{ t('telegramBot.broadcasts.prevPage') }}
       </Button>
       <span class="mx-label-dim">
         {{ t('telegramBot.broadcasts.pageSummary', { page: pagination.page, total: pagination.total_page }) }}
       </span>
-      <Button variant="outline" size="sm" class="rounded-none" :disabled="pagination.page >= pagination.total_page" @click="changePage(pagination.page + 1)">
+      <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.total_page" @click="changePage(pagination.page + 1)">
         {{ t('telegramBot.broadcasts.nextPage') }}
       </Button>
     </div>

@@ -40,14 +40,14 @@ onMounted(() => {
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-sm border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors"
+            class="shrink-0 rounded-md border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors"
             :class="currentLang === lang.code ? 'border-primary/40 bg-primary/10 text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
             {{ lang.name }}
           </button>
         </div>
-        <Button class="w-full rounded-none sm:w-auto" :disabled="saving || loading" @click="saveConfig">
+        <Button class="w-full sm:w-auto" :disabled="saving || loading" @click="saveConfig">
           <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           <Save v-else class="mr-2 h-4 w-4" />
           {{ t('telegramBot.settings.save') }}

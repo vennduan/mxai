@@ -847,7 +847,7 @@ onMounted(() => {
           <button
             v-for="lang in languages"
             :key="lang.code"
-            class="shrink-0 rounded-sm px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
+            class="shrink-0 rounded-md px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors"
             :class="currentLang === lang.code ? 'border border-primary/40 bg-primary/10 text-primary' : 'border border-transparent text-muted-foreground hover:text-foreground'"
             @click="currentLang = lang.code"
           >
@@ -999,7 +999,7 @@ onMounted(() => {
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteIconTip')"
                 @click="openSiteIconPicker"
               >
@@ -1022,7 +1022,7 @@ onMounted(() => {
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 :title="t('admin.settings.brand.siteLogoTip')"
                 @click="openSiteLogoPicker"
               >
@@ -1097,7 +1097,7 @@ onMounted(() => {
             <h2 class="mx-label">{{ t('admin.settings.footerLinks.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.footerLinks.subtitle') }}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addFooterLinkItem">
+          <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addFooterLinkItem">
             {{ t('admin.settings.footerLinks.add') }}
           </Button>
         </div>
@@ -1111,7 +1111,7 @@ onMounted(() => {
               <Input v-model="link.name" :placeholder="t('admin.settings.footerLinks.namePlaceholder')" />
               <Input v-model="link.url" :placeholder="t('admin.settings.footerLinks.urlPlaceholder')" />
             </div>
-            <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeFooterLinkItem(index)">
+            <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeFooterLinkItem(index)">
               {{ t('admin.common.delete') }}
             </Button>
           </div>
@@ -1124,7 +1124,7 @@ onMounted(() => {
             <h2 class="mx-label">{{ t('admin.settings.scripts.title') }}</h2>
             <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.scripts.subtitle') }}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addSiteScriptItem">
+          <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addSiteScriptItem">
             {{ t('admin.settings.scripts.addScript') }}
           </Button>
         </div>
@@ -1141,7 +1141,7 @@ onMounted(() => {
           <div v-for="(script, index) in form.scripts" :key="`site-script-${index}`" class="space-y-4 rounded-sm border border-border bg-muted/10 p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 class="mx-label">{{ t('admin.settings.scripts.scriptItem', { index: index + 1 }) }}</h3>
-              <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeSiteScriptItem(index)">
+              <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeSiteScriptItem(index)">
                 {{ t('admin.common.delete') }}
               </Button>
             </div>
@@ -1354,7 +1354,7 @@ onMounted(() => {
           <div class="rounded-sm border border-border bg-card">
             <div class="flex flex-col gap-3 border-b border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 class="mx-label">{{ t('admin.settings.about.servicesTitle') }}</h3>
-              <Button type="button" size="sm" variant="outline" class="w-full rounded-none sm:w-auto" @click="addAboutServiceItem">
+              <Button type="button" size="sm" variant="outline" class="w-full sm:w-auto" @click="addAboutServiceItem">
                 {{ t('admin.settings.about.addServiceItem') }}
               </Button>
             </div>
@@ -1371,7 +1371,7 @@ onMounted(() => {
               <div v-for="(item, index) in form.about.services.items" :key="`about-service-${index}`" class="rounded-sm border border-border bg-muted/10 p-3">
                 <div class="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <label class="mx-label-dim">{{ t('admin.settings.about.serviceItem', { index: index + 1 }) }}</label>
-                  <Button type="button" size="sm" variant="destructive" class="w-full rounded-none sm:w-auto" @click="removeAboutServiceItem(index)">
+                  <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeAboutServiceItem(index)">
                     {{ t('admin.common.delete') }}
                   </Button>
                 </div>

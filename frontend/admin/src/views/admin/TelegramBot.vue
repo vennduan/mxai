@@ -90,11 +90,11 @@ onMounted(() => {
         <p class="text-sm text-muted-foreground">{{ t('telegramBot.overview.subtitle') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
+        <Button variant="outline" size="sm" class="w-full sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
           <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />
           {{ t('telegramBot.overview.refreshStatus') }}
         </Button>
-        <Button class="w-full rounded-none sm:w-auto" as-child>
+        <Button class="w-full sm:w-auto" as-child>
           <RouterLink to="/telegram-bot/broadcasts/create">
             <Send class="mr-2 h-4 w-4" />
             {{ t('telegramBot.overview.createBroadcast') }}
@@ -119,7 +119,7 @@ onMounted(() => {
             </p>
           </div>
         </div>
-        <Button as-child size="sm" class="w-full rounded-none sm:w-auto">
+        <Button as-child size="sm" class="w-full sm:w-auto">
           <a :href="LICENSE_PURCHASE_URL" target="_blank" rel="noopener noreferrer">
             {{ t('telegramBot.licensePurchase.action') }}
             <ExternalLink class="ml-1.5 h-3.5 w-3.5" />
@@ -238,11 +238,11 @@ onMounted(() => {
     <div class="mx-panel p-5">
       <p class="mx-label">{{ t('telegramBot.overview.quickActions') }}</p>
       <div class="mt-3 flex flex-col gap-3 sm:flex-row">
-        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
+        <Button variant="outline" size="sm" class="w-full sm:w-auto" :disabled="loading" @click="fetchRuntimeStatus">
           <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />
           {{ t('telegramBot.overview.refreshStatus') }}
         </Button>
-        <Button variant="outline" size="sm" class="w-full rounded-none sm:w-auto" as-child>
+        <Button variant="outline" size="sm" class="w-full sm:w-auto" as-child>
           <RouterLink to="/telegram-bot/broadcasts/create">
             <Send class="mr-2 h-4 w-4" />
             {{ t('telegramBot.overview.createBroadcast') }}

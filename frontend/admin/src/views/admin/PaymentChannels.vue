@@ -375,7 +375,7 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
@@ -426,7 +426,7 @@ watch(
             <TableCell class="min-w-[120px] px-6 py-4 font-mono tabular-nums text-muted-foreground">{{ channel.sort_order }}</TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openEditModal(channel)">
+                <Button size="sm" variant="outline" @click="openEditModal(channel)">
                   {{ t('admin.common.edit') }}
                 </Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(channel)">

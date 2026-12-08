@@ -430,7 +430,7 @@ onMounted(() => {
         <p class="text-sm text-muted-foreground">{{ t('procurement.subtitle') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">
           {{ t('admin.common.refresh') }}
         </Button>
       </div>
@@ -538,7 +538,7 @@ onMounted(() => {
           <Input v-model="filters.created_to" type="datetime-local" class="h-9 w-full sm:w-44" @change="handleSearch" />
         </div>
       </div>
-      <Button size="sm" class="mx-action h-9 w-full rounded-none sm:w-auto" @click="handleSearch">{{ t('procurement.filters.search') }}</Button>
+      <Button size="sm" class="mx-action h-9 w-full sm:w-auto" @click="handleSearch">{{ t('procurement.filters.search') }}</Button>
     </div>
 
     <!-- Order Cards -->
@@ -591,7 +591,7 @@ onMounted(() => {
                 v-if="canRetry(order.status)"
                 size="sm"
                 variant="outline"
-                class="h-7 rounded-none text-xs"
+                class="h-7 text-xs"
                 :disabled="retryingId === order.id"
                 @click="handleRetry(order)"
               >
@@ -601,7 +601,7 @@ onMounted(() => {
                 v-if="canCancel(order.status)"
                 size="sm"
                 variant="ghost"
-                class="h-7 rounded-none text-xs text-muted-foreground hover:text-destructive"
+                class="h-7 text-xs text-muted-foreground hover:text-destructive"
                 :disabled="cancelingId === order.id"
                 @click="handleCancel(order)"
               >
@@ -873,7 +873,7 @@ onMounted(() => {
               <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{{ t('procurement.detail.upstreamPayload') }}</span>
               <div class="flex items-center gap-2">
                 <span v-if="(detailOrder.upstream_payload_line_count ?? 0) > 100" class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTotalLines', { count: detailOrder.upstream_payload_line_count }) }}</span>
-                <Button v-if="(detailOrder.upstream_payload_line_count ?? 0) > 100" size="xs" variant="outline" class="rounded-none" :disabled="procurementDownloading" @click="handleDownloadUpstreamPayload(detailOrder.id)">
+                <Button v-if="(detailOrder.upstream_payload_line_count ?? 0) > 100" size="xs" variant="outline" :disabled="procurementDownloading" @click="handleDownloadUpstreamPayload(detailOrder.id)">
                   {{ procurementDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
                 </Button>
               </div>
@@ -888,7 +888,7 @@ onMounted(() => {
             <Button
               v-if="canRetry(detailOrder.status)"
               variant="outline"
-              class="w-full rounded-none sm:w-auto"
+              class="w-full sm:w-auto"
               :disabled="retryingId === detailOrder.id"
               @click="handleRetry(detailOrder)"
             >
@@ -903,7 +903,7 @@ onMounted(() => {
             >
               {{ t('procurement.actions.cancelOrder') }}
             </Button>
-            <Button variant="outline" class="w-full rounded-none sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
+            <Button variant="outline" class="w-full sm:w-auto" @click="closeDetail">{{ t('admin.common.cancel') }}</Button>
           </div>
         </div>
       </DialogScrollContent>

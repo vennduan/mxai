@@ -449,7 +449,7 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full rounded-none sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
         <Button size="sm" class="mx-action" :disabled="exporting" @click="handleExport">
           {{ exporting ? t('admin.payments.exporting') : t('admin.payments.export') }}
         </Button>
@@ -534,7 +534,7 @@ watch(
             <TableCell class="px-6 py-4 text-right font-mono tabular-nums text-foreground">{{ formatMoney(payment.fee_amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
-              <Button size="sm" variant="outline" class="rounded-none" @click="openDetail(payment)">
+              <Button size="sm" variant="outline" @click="openDetail(payment)">
                 {{ t('admin.payments.view') }}
               </Button>
             </TableCell>

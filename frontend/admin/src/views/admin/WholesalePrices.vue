@@ -362,7 +362,7 @@ onMounted(async () => {
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" size="sm" class="h-9 w-full rounded-none sm:w-auto" @click="resetFilters">
+        <Button variant="outline" size="sm" class="h-9 w-full sm:w-auto" @click="resetFilters">
           {{ t('admin.common.reset') }}
         </Button>
       </div>
@@ -426,14 +426,14 @@ onMounted(async () => {
             </TableCell>
             <TableCell class="px-6 py-4 text-right">
               <div class="flex justify-end gap-2">
-                <Button size="sm" variant="outline" class="rounded-none" @click="openConfigureModal(product)">
+                <Button size="sm" variant="outline" @click="openConfigureModal(product)">
                   {{ t('admin.wholesalePrices.actions.configure') }}
                 </Button>
                 <Button
                   v-if="hasWholesalePrices(product)"
                   size="sm"
                   variant="destructive"
-                  class="rounded-none"
+                  
                   @click="clearWholesalePrices(product)"
                 >
                   {{ t('admin.wholesalePrices.actions.clear') }}
@@ -526,7 +526,7 @@ onMounted(async () => {
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <div class="mx-label">{{ t('admin.wholesalePrices.table.tiers') }}</div>
-              <Button type="button" size="sm" variant="outline" class="rounded-none" @click="addTier">
+              <Button type="button" size="sm" variant="outline" @click="addTier">
                 {{ t('admin.wholesalePrices.actions.addTier') }}
               </Button>
             </div>
@@ -587,14 +587,14 @@ onMounted(async () => {
                   :placeholder="t('admin.wholesalePrices.modal.unitPricePlaceholder')"
                 />
               </div>
-              <Button type="button" size="sm" variant="destructive" class="rounded-none" @click="removeTier(index)">
+              <Button type="button" size="sm" variant="destructive" @click="removeTier(index)">
                 {{ t('admin.wholesalePrices.actions.removeTier') }}
               </Button>
             </div>
           </div>
 
           <div class="flex justify-end gap-2">
-            <Button type="button" variant="outline" class="rounded-none" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
             <Button type="button" class="mx-action" :disabled="submitting" @click="saveWholesalePrices">
               {{ submitting ? t('admin.wholesalePrices.actions.saving') : t('admin.wholesalePrices.actions.save') }}
             </Button>

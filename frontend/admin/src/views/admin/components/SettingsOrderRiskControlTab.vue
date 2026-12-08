@@ -228,7 +228,7 @@ onMounted(loadConfig)
             </div>
           </div>
           <div class="flex items-center gap-3">
-            <Button type="button" variant="outline" size="sm" class="rounded-none" @click="applyRecommendedGuestPolicy">
+            <Button type="button" variant="outline" size="sm" @click="applyRecommendedGuestPolicy">
               {{ t('admin.settings.orderRiskControl.guest.applyRecommended') }}
             </Button>
             <Switch v-model="form.guest.enabled" />
