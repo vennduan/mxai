@@ -866,6 +866,8 @@ onBeforeUnmount(() => {
 
       <!-- Mobile sidebar (Sheet) -->
       <Sheet v-model:open="mobileNavOpen">
+        <!-- rounded-none 为防御性写法：当前 sheetVariants 对 side=left 不加圆角，
+             若未来原语引入圆角，此处须保持贴边直角。勿当冗余删除。 -->
         <SheetContent side="left" class="w-72 rounded-none border-border bg-card p-0 flex flex-col">
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
           <div class="px-6 py-6">
