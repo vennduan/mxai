@@ -225,6 +225,15 @@ func (a orderGuestQueryAdapter) GetAnyOrderByGuestOrderNoForTenant(tenant resell
 	return order, mapOrderTransportError(err)
 }
 
+type orderGuestCancelAdapter struct {
+	orders *orderapp.OrderService
+}
+
+func (a orderGuestCancelAdapter) CancelGuestOrder(email, password, orderNo string) (*orderdomain.Order, error) {
+	order, err := a.orders.CancelGuestOrder(email, password, orderNo)
+	return order, mapOrderTransportError(err)
+}
+
 type orderAdminRefundAdapter struct {
 	refunds *orderrefund.Service
 }

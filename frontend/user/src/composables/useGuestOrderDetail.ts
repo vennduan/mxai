@@ -2,6 +2,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { guestOrderAPI } from '../api'
+import { toast } from './useToast'
+import { useConfirmDialog } from './useConfirmDialog'
 import { debounceAsync } from '../utils/debounce'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { resolveGuestOrderDetailViewState } from '../utils/guestOrderDetailState'
@@ -14,6 +16,7 @@ export function useGuestOrderDetail() {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
+  const { confirm: showConfirm } = useConfirmDialog()
 
   const loading = ref(true)
   const order = ref<any>(null)
@@ -100,6 +103,31 @@ export function useGuestOrderDetail() {
     await debouncedLoadOrder()
   }
 
+  const canceling = ref(false)
+  const cancelOrder = async () => {
+    if (!order.value || canceling.value) return
+    const confirmed = await showConfirm({
+      title: t('orderDetail.cancel'),
+      message: t('orderDetail.cancelConfirm'),
+      confirmText: t('common.confirm'),
+      cancelText: t('common.cancel'),
+      variant: 'danger',
+    })
+    if (!confirmed) return
+    canceling.value = true
+    try {
+      await guestOrderAPI.cancel(String(order.value.order_no || ''), {
+        email: auth.value.email,
+        order_password: auth.value.order_password,
+      })
+      await loadOrder()
+    } catch (err: any) {
+      toast.error(err?.message || t('orderDetail.cancelFailed'))
+    } finally {
+      canceling.value = false
+    }
+  }
+
   const clearAuth = () => {
     clearGuestOrderAuth()
     auth.value = { email: '', order_password: '' }
@@ -131,6 +159,8 @@ export function useGuestOrderDetail() {
     clearAuth,
     fulfillmentDownloading,
     handleDownloadFulfillment,
+    canceling,
+    cancelOrder,
     ...helpers,
   }
 }

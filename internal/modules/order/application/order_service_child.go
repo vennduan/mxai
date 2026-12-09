@@ -158,6 +158,38 @@ func (s *OrderService) CancelOrder(orderID uint, userID uint) (*orderdomain.Orde
 	return order, nil
 }
 
+// CancelGuestOrder 游客取消订单：凭证（邮箱+订单密码）在服务层再次校验，
+// 不信任 transport 传入的订单对象，避免被构造请求绕过。
+func (s *OrderService) CancelGuestOrder(email, password, orderNo string) (*orderdomain.Order, error) {
+	order, err := s.GetOrderByGuestOrderNo(orderNo, email, password)
+	if err != nil {
+		if errors.Is(err, ErrGuestOrderNotFound) {
+			return nil, ErrGuestOrderNotFound
+		}
+		return nil, ErrOrderFetchFailed
+	}
+	if order.Status != constants.OrderStatusPendingPayment {
+		return nil, ErrOrderCancelNotAllowed
+	}
+	// 与已登录用户取消共用同一事务：释放卡密/人工库存、回滚优惠券、退回钱包余额。
+	if err := s.cancelOrderWithChildren(order, true); err != nil {
+		if errors.Is(err, ErrOrderCancelNotAllowed) {
+			return nil, err
+		}
+		return nil, ErrOrderUpdateFailed
+	}
+	if s.affiliateSvc != nil {
+		if err := s.affiliateSvc.HandleOrderCanceled(order.ID, "order_canceled_by_guest"); err != nil {
+			logger.Warnw("affiliate_handle_order_canceled_failed",
+				"order_id", order.ID,
+				"error", err,
+			)
+		}
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
 // UpdateOrderStatus 管理端更新订单状态
 func (s *OrderService) UpdateOrderStatus(orderID uint, targetStatus string) (*orderdomain.Order, error) {
 	order, err := s.orderStore.GetByID(orderID)

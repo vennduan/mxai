@@ -68,6 +68,14 @@ func RegisterGuestReadRoutes(guest gin.IRoutes, handler *GuestHandler) {
 	guest.GET("/orders/:order_no/fulfillment/download", handler.DownloadGuestFulfillment)
 }
 
+// RegisterGuestCancelRoute 注册前台游客取消订单路由（凭证走 Authorization: Guest 头）。
+func RegisterGuestCancelRoute(guest gin.IRoutes, handler *GuestHandler) {
+	if guest == nil || handler == nil {
+		panic("order guest cancel route: required dependency is nil")
+	}
+	guest.POST("/orders/:order_no/cancel", handler.CancelGuestOrder)
+}
+
 // RegisterUserPreviewRoute 注册前台用户订单预览路由。
 func RegisterUserPreviewRoute(user gin.IRoutes, handler *PreviewHandler) {
 	if user == nil || handler == nil {
