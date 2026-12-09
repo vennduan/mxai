@@ -60,6 +60,13 @@ test('商品列表：筛选后无结果进入空态，不是加载失败', () =>
 })
 
 test('商品列表：四个模板的 loadFailed 分支必须先于数据分支', () => {
+  // 按「指令链」分组检查：
+  //   Vue 的 v-else-if 链可以由 v-if 开头，所以失败分支既可能是 v-if 也可能是 v-else-if
+  //   （views/Home.vue:314 就是 v-if="featuredLoadFailed"）。
+  //   一个文件里可能存在多条独立链（列表模式一组、卡片模式一组），必须逐链检查，
+  //   只取第一个匹配会让第二组的状态完全不被覆盖。
+  const directive = /v-(else-)?if="([^"]*)"/gi
+
   for (const file of [
     'src/views/Products.vue',
     'src/templates/vault/Products.vue',
@@ -67,18 +74,50 @@ test('商品列表：四个模板的 loadFailed 分支必须先于数据分支',
     'src/templates/vault/Home.vue',
   ]) {
     const source = src(file)
-    const failedIndex = source.indexOf('loadFailed')
-    assert.notEqual(failedIndex, -1, `${file}: missing loadFailed branch`)
 
-    // 数据分支的两种写法：products.length / listProductGroups.length
-    const dataIndexes = [source.indexOf('products.length'), source.indexOf('listProductGroups.length')]
-      .filter((index) => index !== -1)
-    assert.ok(dataIndexes.length > 0, `${file}: missing data branch`)
+    // 只在模板段内找分支：i18n 文案（如 :title="t('products.loadFailed')"）和
+    // script 里的变量名都会匹配裸词，必须限定到 <template>…</template>。
+    const templateStart = source.indexOf('<template>')
+    const templateEnd = source.lastIndexOf('</template>')
+    assert.ok(templateStart !== -1 && templateEnd > templateStart, `${file}: missing <template> section`)
+    const template = source.slice(templateStart, templateEnd)
 
-    const firstDataIndex = Math.min(...dataIndexes)
-    assert.ok(
-      failedIndex < firstDataIndex,
-      `${file}: loadFailed (index ${failedIndex}) must come before the data branch (index ${firstDataIndex})`,
-    )
+    // 切分成指令链：v-if 开新链，v-else-if 续链。
+    const chains: Array<Array<{ index: number; expr: string }>> = []
+    for (const match of template.matchAll(directive)) {
+      const node = { index: match.index!, expr: match[2].toLowerCase() }
+      if (match[1]) {
+        assert.ok(chains.length > 0, `${file}: v-else-if without a preceding v-if`)
+        chains[chains.length - 1].push(node)
+      } else {
+        chains.push([node])
+      }
+    }
+    assert.ok(chains.length > 0, `${file}: no v-if directive found in template`)
+
+    const isFailed = (expr: string) => expr.includes('loadfailed')
+    const isData = (expr: string) => /products\.length|listproductgroups\.length/.test(expr)
+
+    for (const [chainIndex, chain] of chains.entries()) {
+      const dataNodes = chain.filter((node) => isData(node.expr))
+      if (dataNodes.length === 0) continue
+
+      dataNodes.forEach((dataNode) => {
+        const failedBefore = chain.filter((node) => node.index < dataNode.index && isFailed(node.expr))
+        assert.ok(
+          failedBefore.length > 0,
+          `${file}: chain #${chainIndex + 1} data branch "${dataNode.expr}" at ${dataNode.index} has no loadFailed branch before it`,
+        )
+      })
+
+      const failedNodes = chain.filter((node) => isFailed(node.expr))
+      failedNodes.forEach((failedNode) => {
+        const dataAfter = dataNodes.filter((node) => node.index > failedNode.index)
+        assert.ok(
+          dataAfter.length > 0,
+          `${file}: chain #${chainIndex + 1} loadFailed branch "${failedNode.expr}" at ${failedNode.index} has no data branch after it`,
+        )
+      })
+    }
   }
 })
