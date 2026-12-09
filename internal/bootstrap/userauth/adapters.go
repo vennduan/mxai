@@ -626,6 +626,8 @@ func mapUserAuthTransportError(err error) error {
 		{userauthapp.ErrEmailServiceNotConfigured, userauthtransport.ErrEmailServiceNotConfigured},
 		{notificationcontract.ErrEmailNotConfigured, userauthtransport.ErrEmailServiceNotConfigured},
 		{notificationcontract.ErrEmailRecipientRejected, userauthtransport.ErrEmailRecipientRejected},
+		{notificationcontract.ErrEmailConnectFailed, userauthtransport.ErrEmailConnectFailed},
+		{notificationcontract.ErrEmailAuthFailed, userauthtransport.ErrEmailAuthFailed},
 		{userauthapp.ErrInvalidPassword, userauthtransport.ErrInvalidPassword},
 		{userauthapp.ErrInvalidVerifyPurpose, userauthtransport.ErrInvalidVerifyPurpose},
 		{userauthapp.ErrEmailExists, userauthtransport.ErrEmailExists},

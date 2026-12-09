@@ -3,6 +3,7 @@ package userauthhttp
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 
@@ -25,6 +26,10 @@ var (
 	ErrEmailServiceDisabled       = errors.New("email service disabled")
 	ErrEmailServiceNotConfigured  = errors.New("email service not configured")
 	ErrEmailRecipientRejected     = errors.New("email recipient rejected")
+	// ErrEmailConnectFailed 表示 SMTP 连不上（网络/端口/超时），与「未配置」分开返回。
+	ErrEmailConnectFailed = errors.New("email server unreachable")
+	// ErrEmailAuthFailed 表示 SMTP 认证被拒（账号/密码/授权码），与网络问题分开返回。
+	ErrEmailAuthFailed = errors.New("email auth failed")
 )
 
 // UserEmailService 是更换邮箱端点所需的最小端口。
@@ -83,7 +88,11 @@ func (h *UserEmailHandler) SendChangeEmailCode(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_recipient_not_found", nil)
 		case errors.Is(err, ErrEmailServiceDisabled),
 			errors.Is(err, ErrEmailServiceNotConfigured):
-			ginutil.RespondError(c, response.CodeInternal, "error.email_service_not_configured", err)
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusServiceUnavailable, response.CodeServiceUnavailable, "error.email_service_not_configured", err)
+		case errors.Is(err, ErrEmailConnectFailed):
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusGatewayTimeout, response.CodeGatewayTimeout, "error.email_service_unreachable", err)
+		case errors.Is(err, ErrEmailAuthFailed):
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusInternalServerError, response.CodeInternal, "error.email_auth_failed", err)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.send_verify_code_failed", err)
 		}

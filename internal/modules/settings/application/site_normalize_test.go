@@ -746,3 +746,31 @@ func TestUpdateSiteSettingValidatesContactLinks(t *testing.T) {
 		t.Fatalf("empty contact links rejected: %v", err)
 	}
 }
+
+func TestRegistrationSettingDefaultsEmailVerificationOff(t *testing.T) {
+	// 出厂配置没有 SMTP，邮箱验证必须默认关闭，否则注册在第一步就断。
+	// 显式写入 true 时仍要保留 true（已有 SMTP 的实例升级后行为不变）。
+	repo := newMockSettingRepo()
+	svc := NewService(repo)
+
+	defaults, err := svc.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldRegistrationEnabled: true,
+	})
+	if err != nil {
+		t.Fatalf("update registration config failed: %v", err)
+	}
+	if got := defaults[constants.SettingFieldEmailVerificationEnabled]; got != false {
+		t.Fatalf("email_verification_enabled default = %v, want false", got)
+	}
+
+	enabled, err := svc.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldRegistrationEnabled:      true,
+		constants.SettingFieldEmailVerificationEnabled: true,
+	})
+	if err != nil {
+		t.Fatalf("update registration config failed: %v", err)
+	}
+	if got := enabled[constants.SettingFieldEmailVerificationEnabled]; got != true {
+		t.Fatalf("explicit email_verification_enabled = %v, want true", got)
+	}
+}

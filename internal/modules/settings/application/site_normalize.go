@@ -502,7 +502,10 @@ func normalizeRegistrationSetting(value map[string]interface{}) jsonmap.JSON {
 	}
 	normalized[constants.SettingFieldRegistrationEnabled] = registrationEnabled
 
-	emailVerificationEnabled := true
+	// 默认关闭：出厂配置里 SMTP 是占位值，开启邮箱验证会让注册直接断在
+	// 「验证码错误」/「邮件服务未配置」上（客户第一步就走不下去）。
+	// 需要邮箱验证的实例必须在后台显式打开，并先配好可用的 SMTP。
+	emailVerificationEnabled := false
 	if raw, ok := value[constants.SettingFieldEmailVerificationEnabled]; ok {
 		emailVerificationEnabled = settingsvalue.ParseBool(raw)
 	}

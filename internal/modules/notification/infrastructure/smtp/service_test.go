@@ -1,9 +1,11 @@
 package smtp
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"net/mail"
 	"net/smtp"
 	"os"
@@ -217,6 +219,64 @@ func TestNormalizeEmailSendError(t *testing.T) {
 
 	if got := normalizeEmailSendError(nil); got != nil {
 		t.Fatalf("normalizeEmailSendError(nil) should be nil, got %v", got)
+	}
+}
+
+func TestNormalizeEmailSendErrorClassifiesConnectionFailures(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    error
+		target error
+	}{
+		{
+			name:   "tls_dial_connection_refused",
+			err:    &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connectex: No connection could be made because the target machine actively refused it.")},
+			target: notificationcontract.ErrEmailConnectFailed,
+		},
+		{
+			name:   "dns_no_such_host",
+			err:    fmt.Errorf("dial tcp: lookup smtp.invalid on 10.0.0.1:53: no such host"),
+			target: notificationcontract.ErrEmailConnectFailed,
+		},
+		{
+			name:   "context_deadline_exceeded",
+			err:    context.DeadlineExceeded,
+			target: notificationcontract.ErrEmailConnectFailed,
+		},
+		{
+			name:   "smtp_535_auth",
+			err:    fmt.Errorf("smtp: 535 5.7.8 Username and Password not accepted"),
+			target: notificationcontract.ErrEmailAuthFailed,
+		},
+		{
+			name:   "smtp_auth_mechanism_unsupported",
+			err:    fmt.Errorf("smtp auth mechanism not supported (server AUTH=%q)", "XOAUTH2"),
+			target: notificationcontract.ErrEmailAuthFailed,
+		},
+		{
+			name:   "recipient_rejected_wins_over_others",
+			err:    errors.New("550 No such recipient here"),
+			target: notificationcontract.ErrEmailRecipientRejected,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := normalizeEmailSendError(tc.err)
+			if !errors.Is(got, tc.target) {
+				t.Fatalf("normalizeEmailSendError(%v) = %v, want %v", tc.err, got, tc.target)
+			}
+		})
+	}
+}
+
+func TestNormalizeEmailSendErrorKeepsUnknownError(t *testing.T) {
+	unknown := errors.New("smtp: unexpected end of data")
+	got := normalizeEmailSendError(unknown)
+	if !errors.Is(got, unknown) {
+		t.Fatalf("unknown error should be returned unchanged, got %v", got)
+	}
+	if errors.Is(got, notificationcontract.ErrEmailConnectFailed) || errors.Is(got, notificationcontract.ErrEmailAuthFailed) {
+		t.Fatalf("unknown error must not be classified as connect/auth failure: %v", got)
 	}
 }
 

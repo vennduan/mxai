@@ -42,6 +42,23 @@ func RespondError(c *gin.Context, code int, key string, err error) {
 	response.Error(c, appErr.Code, appErr.Message)
 }
 
+// RespondErrorWithHTTPStatus 返回真实 HTTP 状态码（非 200），响应体仍是统一结构。
+// 仅用于「状态码本身就是给运维看的信号」的场景（如依赖未配置 503、依赖超时 504）；
+// 普通业务错误继续用 RespondError，保持既有 200 + status_code 约定。
+func RespondErrorWithHTTPStatus(c *gin.Context, httpStatus, code int, key string, err error) {
+	locale := i18n.ResolveLocale(c)
+	msg := i18n.T(locale, key)
+	if err != nil {
+		RequestLog(c).Errorw("handler_error",
+			"http_status", httpStatus,
+			"code", code,
+			"message", msg,
+			"error", err,
+		)
+	}
+	response.ErrorWithHTTPStatus(c, httpStatus, code, msg)
+}
+
 // RespondBindError 处理 ShouldBindJSON 等绑定错误，返回具体的字段校验提示。
 func RespondBindError(c *gin.Context, err error) {
 	locale := i18n.ResolveLocale(c)

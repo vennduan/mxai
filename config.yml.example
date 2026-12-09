@@ -143,14 +143,19 @@ security:
     require_number: true
     require_special: false
 
+# 邮件：出厂默认关闭。没有可用 SMTP 时保持 false，注册/登录不依赖邮件；
+# 需要邮箱验证码（注册验证、找回密码、订单通知）时，先填真实 SMTP 再改成 true，
+# 否则 send-verify-code 会返回 503「邮件服务未配置」。
+# 注意：后台「注册配置」里的 email_verification_enabled 是另一个开关，
+# 两者都开启才真正发验证码。
 email:
-  enabled: true
-  host: smtp.xxx.com
+  enabled: false
+  host: ""            # 例如 smtp.example.com（不要留占位域名）
   port: 465
-  username: your-username
-  password: your-password
-  from: your-email
-  from_name: your-name
+  username: ""
+  password: ""
+  from: ""            # 发件邮箱，需与 SMTP 账号匹配
+  from_name: "Dujiao-Next"
   use_tls: false
   use_ssl: true
   verify_code:

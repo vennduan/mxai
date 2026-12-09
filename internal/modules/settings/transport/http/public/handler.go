@@ -202,7 +202,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
 
 	data["smtp_enabled"] = h.settings.GetSMTPEnabled()
 	registrationEnabled, _ := h.settings.GetRegistrationEnabled(true)
-	emailVerificationEnabled, _ := h.settings.GetEmailVerificationEnabled(true)
+	emailVerificationEnabled, _ := h.settings.GetEmailVerificationEnabled(false)
 	data["registration_enabled"] = registrationEnabled
 	data["email_verification_enabled"] = emailVerificationEnabled
 	inviteOnly, _ := h.settings.GetRegistrationInviteOnly()
