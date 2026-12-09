@@ -62,6 +62,17 @@
             </div>
           </div>
 
+          <!-- Load Failure：与「暂无商品」区分，给出可重试的动作 -->
+          <EmptyState
+            v-else-if="loadFailed"
+            variant="soft"
+            size="lg"
+            icon="alert"
+            :title="t('products.loadFailed')"
+            :action-label="t('products.retry')"
+            @action="loadProducts"
+          />
+
           <!-- Products Grid -->
           <div v-else-if="products.length > 0">
             <div class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4">
@@ -132,6 +143,7 @@ const { t } = useI18n()
 
 const {
   loading,
+  loadFailed,
   products,
   selectedCategory,
   searchQuery,
@@ -154,6 +166,7 @@ const {
   setSort,
   setPriceRange,
   setTag,
+  loadProducts,
   initialize,
   cleanup,
 } = useProductList({ pageSize: 12, homeRouteName: 'products' })

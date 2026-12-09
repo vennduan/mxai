@@ -132,6 +132,16 @@
                 </div>
               </div>
 
+              <!-- Load Failure -->
+              <EmptyState
+                v-else-if="listLoadFailed"
+                variant="soft"
+                icon="alert"
+                :title="t('products.loadFailed')"
+                :action-label="t('products.retry')"
+                @action="listLoadProducts"
+              />
+
               <!-- Grouped Product List -->
               <div v-else-if="listProductGroups.length > 0" class="space-y-6">
                 <div v-for="group in listProductGroups" :key="group.categoryId ?? 'uncategorized'">
@@ -301,7 +311,12 @@
           </router-link>
         </div>
 
-        <div v-if="products.length > 0" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div v-if="featuredLoadFailed" class="rounded-sm border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground theme-slide-up">
+          <AlertCircle class="mx-auto h-12 w-12 mb-4 text-danger opacity-70" :stroke-width="1.5" />
+          <p>{{ t('products.loadFailed') }}</p>
+          <Button variant="outline" size="sm" class="mt-4" @click="loadFeaturedProducts">{{ t('products.retry') }}</Button>
+        </div>
+        <div v-else-if="products.length > 0" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           <ProductCard
             v-for="(product, idx) in products"
             :key="product.id"
@@ -376,7 +391,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, ChevronLeft, ChevronRight, PackageOpen, Search, X } from 'lucide-vue-next'
+import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, PackageOpen, Search, X } from 'lucide-vue-next'
 import { postAPI, productAPI } from '../api'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
@@ -451,6 +466,7 @@ const {
 // ==================== List Mode ====================
 const {
   loading: listLoading,
+  loadFailed: listLoadFailed,
   products: listProducts,
   selectedCategory: listSelectedCategory,
   searchQuery: listSearchQuery,
@@ -473,6 +489,7 @@ const {
   setSort: listSetSort,
   setPriceRange: listSetPriceRange,
   setTag: listSetTag,
+  loadProducts: listLoadProducts,
   onSearch: listOnSearch,
   initialize: listInitialize,
   cleanup: listCleanup,
@@ -512,11 +529,16 @@ const goToPost = (slug: string) => {
   router.push(`/blog/${slug}`)
 }
 
+// 卡片模式首页热门商品：失败必须与「没有商品」区分，否则接口挂掉会显示成「暂无商品」。
+const featuredLoadFailed = ref(false)
 const loadFeaturedProducts = async () => {
   try {
     const response = await productAPI.list({ page: 1, page_size: 15 })
     products.value = response.data.data || []
+    featuredLoadFailed.value = false
   } catch (error) {
+    products.value = []
+    featuredLoadFailed.value = true
     console.error('Failed to load products:', error)
   }
 }

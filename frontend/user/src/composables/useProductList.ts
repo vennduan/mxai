@@ -4,6 +4,7 @@ import { productAPI, categoryAPI } from '../api'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
 import { debounceAsync } from '../utils/debounce'
 import { resetListScrollSignal, resolveListScrollSignal } from '../utils/listScrollSignal'
+import { applyProductListFailure, applyProductListSuccess } from '../utils/productListViewState'
 
 export interface UseProductListOptions {
   pageSize?: number
@@ -52,6 +53,9 @@ export function useProductList(options: UseProductListOptions = {}) {
   const route = useRoute()
 
   const loading = ref(true)
+  // 网络/服务端失败与「确实没有商品」是两种状态：失败时必须让用户看到可重试的报错，
+  // 否则空列表会渲染成「暂无商品」，客户会以为商品下架了。
+  const loadFailed = ref(false)
   const products = ref<any[]>([])
   const categories = ref<PublicCategory[]>([])
   const selectedCategory = ref<number | null>(null)
@@ -187,6 +191,12 @@ export function useProductList(options: UseProductListOptions = {}) {
     return true
   }
 
+  const createStateSnapshot = () => ({
+    loading: loading.value,
+    loadFailed: loadFailed.value,
+    products: products.value,
+  })
+
   const loadProducts = async () => {
     loading.value = true
     resetListScrollSignal()
@@ -222,7 +232,11 @@ export function useProductList(options: UseProductListOptions = {}) {
         params.tag = appliedTag
       }
       const response = await productAPI.list(params)
-      products.value = response.data.data || []
+      // 成功/失败的状态迁移统一走 productListViewState，模板按同一优先级分支，
+      // 避免「失败但旧列表还在」把数据分支先命中。
+      const loaded = applyProductListSuccess(createStateSnapshot(), response.data.data || [])
+      products.value = loaded.products
+      loadFailed.value = loaded.loadFailed
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
       }
@@ -234,6 +248,11 @@ export function useProductList(options: UseProductListOptions = {}) {
         return
       }
     } catch (error) {
+      // 失败时必须清空 products：否则模板的数据分支会先命中，第 2 页失败时
+      // 页面继续显示第 1 页的旧列表，且完全没有任何报错。
+      const failed = applyProductListFailure(createStateSnapshot())
+      products.value = failed.products
+      loadFailed.value = failed.loadFailed
       console.error('Failed to load products:', error)
     } finally {
       loading.value = false
@@ -459,6 +478,7 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   return {
     loading,
+    loadFailed,
     products,
     categories,
     selectedCategory,

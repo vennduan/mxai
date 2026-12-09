@@ -200,8 +200,9 @@
     "filterPriceMin": "最低價",
     "filterPriceMax": "最高價",
     "filterTag": "標籤",
-    "filterTagPlaceholder": "輸入標籤"
-
+    "filterTagPlaceholder": "輸入標籤",
+    "loadFailed": "商品載入失敗，請稍後重試",
+    "retry": "重試"
   },
   "productDetail": {
     "description": "商品描述",
