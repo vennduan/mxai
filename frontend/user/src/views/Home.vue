@@ -416,7 +416,7 @@ const posts = ref<any[]>([])
 const quickBuyProduct = ref<any>(null)
 const quickBuyVisible = ref(false)
 
-const { shouldShow } = useAnnouncement()
+const { shouldShow, scheduleShow } = useAnnouncement()
 const activeAnnouncement = ref<HomeAnnouncement | null>(null)
 const announcementVisible = ref(false)
 
@@ -535,12 +535,15 @@ const loadLatestPosts = async () => {
 }
 
 // ==================== Lifecycle ====================
+// 公告延后弹出（#441）：首屏先可用，6s 后或首屏加载完再弹；用户已滚动/操作则不打扰。
+let cancelPendingAnnouncement: (() => void) | null = null
 const showAnnouncementIfNeeded = () => {
   const announcement = appStore.config?.announcement as HomeAnnouncement | undefined
-  if (announcement && shouldShow(announcement)) {
+  if (!announcement || !shouldShow(announcement)) return
+  cancelPendingAnnouncement = scheduleShow(() => {
     activeAnnouncement.value = announcement
     announcementVisible.value = true
-  }
+  })
 }
 
 onMounted(async () => {
@@ -554,6 +557,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  cancelPendingAnnouncement?.()
   stopHeroAutoPlay()
   listCleanup()
 })
