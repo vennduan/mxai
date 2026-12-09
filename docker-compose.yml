@@ -1,45 +1,41 @@
-# mxai 生产部署编排
+# mxai 生产部署编排（与 TokenX 同机、共享 tokenx_default 网络的形态）
 #
 # 设计要点（不要随手改回去）：
-# 1. 宿主机端口用 MXAI_HOST_PORT 变量，默认 8081。TokenX 那台生产机上的
-#    15 个 compose 文件全部占用 8080，mxai 若写死 8080 会直接起不来。
-# 2. redis 是本文件自带的独立容器，且**不映射宿主机端口**（只 expose）。
-#    TokenX 的 tokenx-redis 已占用宿主机 6379；mxai 若连 127.0.0.1:6379，
-#    在 bridge 网络下连的是容器自己的回环（根本不存在 redis），且一旦改成
-#    host 网络就会直接写进 TokenX 的实例。容器内一律用服务名 redis 连接。
-#    端口隔离靠结构（不写 ports），不靠人记住纪律。
-# 3. 数据卷：db（SQLite）、uploads、logs 与 Dockerfile 里的 /app/db、
-#    /app/uploads、/app/logs 对应；redis 单独一卷，避免重启丢队列任务。
-# 4. 一个键只能有一个配置面（viper 是 env > config.yml，见
-#    internal/config/config.go:433）。两处都能改、env 优先是最坏形态，
-#    因为失败是静默的。本文件的分工：
-#    - env 面（由 .env 决定）：三个密钥、SERVER_PORT（配合宿主机端口映射）、
-#      SERVER_MODE（缺省不注入，见下）、SERVER_HOST（容器内固定 0.0.0.0）。
-#    - config.yml 面：database.driver / database.dsn。
-#      写法是 `${MXAI_DATABASE_DRIVER:-}`：末尾的 :- 后面**没有默认值**，
-#      只用于抑制 compose 的 "variable is not set" 警告，注入的仍是空串。
-#      （不带 :- 的 `${X}` 效果相同，只是未设置时会打警告。）
-#      宿主机未设时 compose 注入空串；viper 默认 AllowEmptyEnv=false，
-#      空串视为未设置，于是回落到 config.yml。实测三种情形都成立：
-#      空串、完全不注入、设了非空值（后者才覆盖）。
-#      千万不要改回 `:-sqlite`：那会把 config.yml 的 driver/dsn 静默压掉。
-#    - compose 硬编码（不开放 .env，也不该写进 config.yml）：
-#      REDIS_HOST / QUEUE_HOST = redis。这是 compose 网络内的服务名，
-#      写进 config.yml 会让非容器的本地开发解析到不存在的主机。
-#    - 其余全部（email、cors、web.admin_path、upload、payment 等）都在 config.yml。
+# 1. 不发布任何宿主机端口（无 ports 段）。公网入口是同网络里的反代容器
+#    （tokenx-caddy），它通过 Docker DNS 直连 mxai-app:8080。
+#    所以不再有 MXAI_HOST_PORT / MXAI_BIND_ADDR —— 它们没有消费方，删掉了。
+# 2. 服务名必须带 mxai- 前缀（mxai-app / mxai-redis），且 container_name 同名。
+#    原因：TokenX 的 compose 服务名就叫 redis/backend/frontend/postgres/caddy，
+#    加入同一网络后这些名字会被 TokenX 先注册。实测在共享网络里
+#    `getent hosts redis` 解析到的是 tokenx-redis，不是本栈的 redis ——
+#    cache(db0) 与队列(db1) 会静默连错实例（InitRedis 不 Ping，不会报错）。
+# 3. 网络是 external 的 tokenx_default，由 TokenX 侧创建，本栈只加入，不创建。
+#    网络不存在时 `docker compose config` 仍 exit 0（实测），真正报错在 `up -d`
+#    （报 "declared as external, but could not be found"，先于任何容器创建）。
+#    部署前必须先确认该网络存在（见 docs/部署-生产.md §2.1）。
+# 4. 数据卷：db（SQLite）、uploads、logs 对应 Dockerfile 里的 /app/db、
+#    /app/uploads、/app/logs；redis 单独一卷，避免重启丢队列任务。
+# 5. 一个键只能有一个配置面（viper 是 env > config.yml，见 internal/config/config.go:433）：
+#    - env 面（compose 注入）：三个密钥、SERVER_HOST/SERVER_PORT（容器内固定 0.0.0.0:8080）、
+#      REDIS_HOST/QUEUE_HOST（服务名，拓扑值，不开放 .env 也不写 config.yml）。
+#    - config.yml 面：database.driver / database.dsn（用 `${X:-}` 注入空串，
+#      viper 视为未设置 → 回落到 config.yml；不要改回 `:-sqlite`）。
+#      server.mode 也归 config.yml（`${MXAI_SERVER_MODE:-}` 只是覆盖口）。
+#    - 其余（email、cors、web.admin_path、upload、payment 等）都在 config.yml。
 #
-# 首次使用：cp .env.example .env && 填写密钥；cp config.yml.example config.yml
+# 首次使用：cp .env.example .env && 填密钥；cp config.yml.example config.yml（并把
+# server.mode 改成 release、按部署机现取 trusted_proxies 网段，见文档）。
 
 name: mxai
 
 services:
-  app:
+  mxai-app:
     build:
       context: .
       args:
         APP_VERSION: ${MXAI_APP_VERSION:-local}
-    # 生产用带 registry 前缀的 tag（如 ghcr.io/vennduan/mxai:v1.2.3）。
-    # ⚠ 有 build: 段时，裸 `docker compose up -d` 在本机没有该镜像会**自动构建**
+    # 生产用带 registry 前缀的具体 tag（如 ghcr.io/vennduan/mxai:v1.2.3）。
+    # ⚠ 有 build: 段时，裸 `docker compose up -d` 在本机没有该镜像会自动构建
     #   （实测输出 "Image ... Building"）。中继机务必先 pull，再用
     #   `docker compose up -d --no-build`，镜像缺失时直接失败而不进构建。
     # build: 段只服务于本地开发。
@@ -47,13 +43,13 @@ services:
     container_name: mxai-app
     restart: unless-stopped
     depends_on:
-      redis:
+      mxai-redis:
         condition: service_healthy
-    ports:
-      # 默认只绑回环：公网入口是前面的反代（80/443），mxai 本身不对公网暴露。
-      # 容器内始终是 8080（Dockerfile EXPOSE 8080）。
-      # 这样 8081 不受 Cloudflare 可代理端口白名单约束（见 docs/部署-生产.md §1.1、§2.0）。
-      - "${MXAI_BIND_ADDR:-127.0.0.1}:${MXAI_HOST_PORT:-8081}:8080"
+    # 无 ports 段：只接受网络内（tokenx-caddy）转发来的流量，不对宿主机/公网暴露。
+    expose:
+      - "8080"
+    networks:
+      - tokenx_default
     volumes:
       # 配置文件只读挂载；create_host_path: false 让文件缺失时 compose 直接报错，
       # 而不是悄悄建出一个同名目录导致服务读不到配置
@@ -68,27 +64,25 @@ services:
       - mxai-logs:/app/logs
     environment:
       TZ: ${MXAI_TZ:-Asia/Shanghai}
-      # 监听地址由 compose 接管，改 config.yml 无效：
-      # 容器内必须监听 0.0.0.0:8080 才能匹配端口映射
+      # 容器内监听 0.0.0.0:8080（同网络反代直连此端口）；改 config.yml 无效
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: "8080"
-      # server.mode 归 config.yml。这里只在 .env 显式给出 MXAI_SERVER_MODE 时才覆盖，
+      # server.mode 归 config.yml；仅在 .env 显式给 MXAI_SERVER_MODE 时才覆盖，
       # 未设置即注入空串 → viper 视为未设置 → 用 config.yml 的值。
-      # ⚠ config.yml.example 出厂是 debug；生产首次部署务必在 config.yml 里改成 release。
+      # ⚠ config.yml.example 出厂是 debug；生产务必在 config.yml 改成 release。
       SERVER_MODE: ${MXAI_SERVER_MODE:-}
       # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
       APP_SECRET_KEY: ${MXAI_APP_SECRET_KEY:?请在 .env 中设置 MXAI_APP_SECRET_KEY}
       JWT_SECRET: ${MXAI_JWT_SECRET:?请在 .env 中设置 MXAI_JWT_SECRET}
       USER_JWT_SECRET: ${MXAI_USER_JWT_SECRET:?请在 .env 中设置 MXAI_USER_JWT_SECRET}
-      # 数据库唯一配置面是 config.yml。不带 :- 默认值：宿主机未设时注入空串，
-      # viper 视为未设置，config.yml 生效。
+      # 数据库唯一配置面是 config.yml：宿主机未设时注入空串，viper 视为未设置。
       DATABASE_DRIVER: ${MXAI_DATABASE_DRIVER:-}
       DATABASE_DSN: ${MXAI_DATABASE_DSN:-}
-      # redis / 队列指向 compose 网络内的服务名，硬编码，不开放 .env 也不写进 config.yml。
-      # queue 是独立配置段（queue.host），两段必须都指到服务名。
-      REDIS_HOST: redis
+      # redis / 队列指向本栈服务名 mxai-redis（不是裸 redis，见要点 2 的 DNS 冲突）。
+      # queue 是独立配置段（queue.host），两段都要指到服务名。硬编码，不开放 .env。
+      REDIS_HOST: mxai-redis
       REDIS_PORT: "6379"
-      QUEUE_HOST: redis
+      QUEUE_HOST: mxai-redis
       QUEUE_PORT: "6379"
     # 应用自身有 10s 优雅退出预算，留足余量给正在处理的请求
     stop_grace_period: 30s
@@ -99,16 +93,17 @@ services:
       retries: 5
       start_period: 60s
 
-  redis:
+  mxai-redis:
     image: redis:7-alpine
     container_name: mxai-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - mxai-redis:/data
-    # 只暴露在 compose 网络内，不发布到宿主机 —— 这是避免撞 TokenX 6379 的关键。
-    # 有意为之：这样 6379 冲突从「靠纪律」变成「结构上不可能」。
-    # 将来若为调试临时加 ports 映射，用完必须撤掉。
+    networks:
+      - tokenx_default
+    # 只在网络内可达，不发布到宿主机 —— 既避宿主机 6379 冲突，也靠服务名前缀
+    # 避共享网络里 `redis` 这个名字被 TokenX 抢注的冲突。
     expose:
       - "6379"
     healthcheck:
@@ -116,6 +111,12 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+# 复用 TokenX 已建好的网络（external），mxai 只加入。
+networks:
+  tokenx_default:
+    name: tokenx_default
+    external: true
 
 volumes:
   mxai-db:
