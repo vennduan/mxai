@@ -5,7 +5,7 @@
         class="relative grid h-[152px] w-full flex-none place-items-center overflow-hidden rounded-sm border border-border will-change-transform after:absolute after:inset-0 after:bg-[radial-gradient(130%_80%_at_78%_14%,var(--sheen),transparent_56%)]"
         :class="coverClass"
       >
-        <img v-if="coverImage" :src="coverImage" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="imageErrored = true" />
+        <img v-if="coverImage" :src="coverImage" :srcset="variantSrcSet || undefined" sizes="(min-width: 1180px) 243px, (min-width: 900px) 20vw, (min-width: 600px) 42vw, 84vw" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
         <Package v-else class="relative z-[1] h-[58px] w-[58px] text-white" />
         <!-- 商家标签浮层 -->
         <div v-if="!soldOut && product.tags && product.tags.length" class="absolute right-1.5 top-1.5 z-[3] flex max-w-[80%] flex-wrap justify-end gap-1">
@@ -65,11 +65,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlarmClock, Lock, Package, Pencil, UserPlus, XCircle, Zap } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
-import { getFirstImageUrl, getImageUrl } from '../../../utils/image'
+import { getFirstImageUrl, getImageSrcSet, getImageUrl } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 
 const props = withDefaults(defineProps<{ product: any; index?: number }>(), { index: 0 })
@@ -100,6 +100,14 @@ const promo = computed(() => hasPromotionPrice(props.product))
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const imageErrored = ref(false)
+// 档位缺失（老图只有原图 / 分类图标）时 srcset 会 404，失败一次后回落到原图。
+const variantFailed = ref(false)
+
+// 切换商品（列表复用组件）时重置失败标记，否则沿用上一张图的降级状态。
+watch(() => props.product?.id, () => {
+  imageErrored.value = false
+  variantFailed.value = false
+})
 const coverImage = computed(() => {
   if (imageErrored.value) return ''
   const primary = getFirstImageUrl(props.product?.images)
@@ -107,6 +115,17 @@ const coverImage = computed(() => {
   const icon = props.product?.category?.icon
   return icon ? getImageUrl(icon) : ''
 })
+const variantSrcSet = computed(() => {
+  if (variantFailed.value) return ''
+  return getImageSrcSet(coverImage.value)
+})
+const handleImageError = () => {
+  if (variantSrcSet.value) {
+    variantFailed.value = true
+    return
+  }
+  imageErrored.value = true
+}
 
 const stockPill = computed<{ variant: 'neutral' | 'warning' | 'success'; icon: Component; label: string }>(() => {
   if (soldOut.value) {

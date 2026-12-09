@@ -66,6 +66,15 @@ func isUploadValidationError(err error) bool {
 	return errors.As(err, &marker)
 }
 
+type uploadProcessingTimeoutMarker interface {
+	UploadProcessingTimeoutError()
+}
+
+func isUploadProcessingTimeout(err error) bool {
+	var marker uploadProcessingTimeoutMarker
+	return errors.As(err, &marker)
+}
+
 var userProductSettingErrorRules = []mappedError{
 	{target: resellermodule.ErrNotOpened, code: response.CodeBadRequest, key: "error.bad_request"},
 	{target: resellermodule.ErrProfileInactive, code: response.CodeBadRequest, key: "error.forbidden"},

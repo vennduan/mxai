@@ -1,3 +1,5 @@
+import i18n from '../i18n'
+import { postMultipartWithProgress } from '../utils/image'
 import { userApi } from './client'
 import type {
     ResellerApplyPayload,
@@ -16,10 +18,24 @@ export const resellerAPI = {
     submitDomain: (data: ResellerCustomDomainPayload) => userApi.post('/reseller/domains', data),
     siteConfig: () => userApi.get('/reseller/site-config'),
     updateSiteConfig: (data: ResellerSiteConfigPayload) => userApi.put('/reseller/site-config', data),
-    uploadImage: (file: File) => {
+    uploadImage: (file: File, onProgress?: (percent: number) => void) => {
         const formData = new FormData()
         formData.append('file', file)
-        return userApi.post('/reseller/upload', formData)
+        const headers: Record<string, string> = {}
+        const locale = (i18n.global.locale as any).value || i18n.global.locale
+        if (locale) headers['X-Lang'] = String(locale)
+        const token = localStorage.getItem('user_token')
+        if (token) headers['Authorization'] = `Bearer ${token}`
+        return postMultipartWithProgress('/api/v1/reseller/upload', formData, { headers, onProgress })
+            .then(({ status, payload }) => {
+                if (status < 200 || status >= 300) {
+                    throw new Error(payload?.msg || `HTTP ${status}`)
+                }
+                if (typeof payload?.status_code !== 'undefined' && payload.status_code !== 0) {
+                    throw new Error(payload?.msg || 'upload failed')
+                }
+                return { data: payload as { data: { url: string; variants?: Array<{ width: number; url: string; bytes: number; format: string }> } } }
+            })
     },
     productSettings: (params?: any) => userApi.get('/reseller/product-settings', { params }),
     productSettingDetail: (productId: number) => userApi.get(`/reseller/product-settings/${productId}`),

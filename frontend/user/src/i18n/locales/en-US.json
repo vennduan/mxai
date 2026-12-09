@@ -784,6 +784,9 @@
         "replace": "Replace",
         "uploadHint": "JPG / PNG / WebP / GIF / SVG, within the site size limit",
         "uploadFailed": "Image upload failed, please try again",
+        "uploadProgressPercent": "Uploading {percent}%",
+        "uploadProcessing": "Processing…",
+        "variantsGenerated": "{count} sizes generated",
         "editor": {
           "placeholder": "Write the announcement, with images, links and formatting…",
           "bold": "Bold",

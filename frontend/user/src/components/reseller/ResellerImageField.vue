@@ -24,7 +24,7 @@
           <Button type="button" variant="outline" size="sm" :disabled="uploading" @click="triggerUpload">
             <Loader2 v-if="uploading" class="mr-1.5 h-3.5 w-3.5 animate-spin" />
             <Upload v-else class="mr-1.5 h-3.5 w-3.5" />
-            {{ modelValue ? replaceLabel : uploadLabel }}
+            {{ uploading ? uploadButtonText : (modelValue ? replaceLabel : uploadLabel) }}
           </Button>
           <Button
             v-if="modelValue"
@@ -40,6 +40,7 @@
           </Button>
         </div>
         <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
+        <p v-else-if="notice" class="text-xs text-success">{{ notice }}</p>
         <p v-else-if="hint" class="text-xs text-muted-foreground">{{ hint }}</p>
       </div>
     </div>
@@ -67,11 +68,18 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 const { t } = useI18n()
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
+const uploadStage = ref<'uploading' | 'processing'>('uploading')
+const uploadPercent = ref(0)
 const error = ref('')
+const notice = ref('')
 const broken = ref(false)
 
 const preview = computed(() => (props.modelValue ? getImageUrl(props.modelValue) : ''))
 const uploadLabel = computed(() => t('personalCenter.reseller.siteConfig.upload'))
+const uploadButtonText = computed(() => {
+  if (uploadStage.value === 'processing') return t('personalCenter.reseller.siteConfig.uploadProcessing')
+  return t('personalCenter.reseller.siteConfig.uploadProgressPercent', { percent: uploadPercent.value })
+})
 const replaceLabel = computed(() => t('personalCenter.reseller.siteConfig.replace'))
 const removeLabel = computed(() => t('personalCenter.reseller.siteConfig.actions.remove'))
 
@@ -90,18 +98,31 @@ const onFileChange = async (e: Event) => {
   input.value = ''
   if (!file) return
   uploading.value = true
+  uploadStage.value = 'uploading'
+  uploadPercent.value = 0
   error.value = ''
+  notice.value = ''
   try {
-    const res = await resellerAPI.uploadImage(file)
+    const res = await resellerAPI.uploadImage(file, (percent) => {
+      uploadPercent.value = percent
+      // 字节传完（100%）后服务端还要生成档位，切换为「处理中」
+      if (percent >= 100) uploadStage.value = 'processing'
+    })
     const url = res.data?.data?.url
     if (url) {
       broken.value = false
       emit('update:modelValue', url)
     }
+    const variants = res.data?.data?.variants ?? []
+    if (variants.length > 0) {
+      notice.value = t('personalCenter.reseller.siteConfig.variantsGenerated', { count: variants.length })
+    }
   } catch (err: any) {
     error.value = err?.message || t('personalCenter.reseller.siteConfig.uploadFailed')
   } finally {
     uploading.value = false
+    uploadStage.value = 'uploading'
+    uploadPercent.value = 0
   }
 }
 </script>

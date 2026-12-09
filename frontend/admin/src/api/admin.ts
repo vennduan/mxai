@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, uploadWithProgress, type UploadProgress } from './client'
 import type {
   AdminCategory,
   AdminProduct,
@@ -351,13 +351,13 @@ export const adminAPI = {
   revokeAuthzPolicy: (data: { role: string; object: string; action: string }) => api.delete('/admin/authz/policies', { data }),
   getAuthzAdminRoles: (id: number) => api.get(`/admin/authz/admins/${id}/roles`),
   setAuthzAdminRoles: (id: number, data: { roles: string[] }) => api.put(`/admin/authz/admins/${id}/roles`, data),
-  upload: (formData: FormData, scene = 'common') => {
+  upload: (formData: FormData, scene = 'common', onProgress?: (progress: UploadProgress) => void) => {
     const payload = new FormData()
     formData.forEach((value, key) => {
       payload.append(key, value)
     })
     payload.append('scene', scene)
-    return api.post('/admin/upload', payload)
+    return uploadWithProgress('/admin/upload', payload, onProgress)
   },
   // 素材管理
   getMedia: (params?: Record<string, unknown>) => api.get('/admin/media', { params }),
