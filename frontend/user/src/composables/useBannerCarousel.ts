@@ -29,7 +29,9 @@ export function useBannerCarousel() {
   }
 
   const bannerCount = computed(() => banners.value.length)
-  const showHeroSection = computed(() => bannerLoading.value || bannerCount.value > 0)
+  // 只有真的拿到 banner 才渲染 hero。把「加载中」也算作要显示时，无 banner 的站点会先挂一个
+  // 占位 hero 再整体撤掉，下面内容被顶上去（slow 网络下实测 CLS 0.30 全部来自这一跳）。
+  const showHeroSection = computed(() => bannerCount.value > 0)
 
   const heroBanner = computed(() => {
     if (banners.value.length === 0) return null
