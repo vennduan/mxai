@@ -73,7 +73,6 @@ services:
       # ⚠ config.yml.example 出厂是 debug；生产首次部署务必在 config.yml 里改成 release。
       SERVER_MODE: ${MXAI_SERVER_MODE:-}
       # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
-      # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
       APP_SECRET_KEY: ${MXAI_APP_SECRET_KEY:?请在 .env 中设置 MXAI_APP_SECRET_KEY}
       JWT_SECRET: ${MXAI_JWT_SECRET:?请在 .env 中设置 MXAI_JWT_SECRET}
       USER_JWT_SECRET: ${MXAI_USER_JWT_SECRET:?请在 .env 中设置 MXAI_USER_JWT_SECRET}
