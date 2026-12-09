@@ -32,13 +32,14 @@ type GuestHandler struct {
 	payments PaymentChannelPolicy
 	refunds  RefundRecordDirectory
 	canceler GuestOrderCanceler
+	fees     PaymentFeeSettingProvider
 }
 
-func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, canceler GuestOrderCanceler) *GuestHandler {
+func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, canceler GuestOrderCanceler, fees PaymentFeeSettingProvider) *GuestHandler {
 	if orders == nil {
 		panic("order guest handler: orders is nil")
 	}
-	return &GuestHandler{orders: orders, payments: payments, refunds: refunds, canceler: canceler}
+	return &GuestHandler{orders: orders, payments: payments, refunds: refunds, canceler: canceler, fees: fees}
 }
 
 // ListGuestOrders 获取游客订单列表
@@ -118,6 +119,7 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 	}
 	orderDetail := orderpresenter.NewOrderDetailTruncated(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderDetail)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderDetail)
 	enrichOrderWithRefundRecords(h.refunds, order, &orderDetail)
 	response.Success(c, orderDetail)
 }
@@ -185,5 +187,7 @@ func (h *GuestHandler) CancelGuestOrder(c *gin.Context) {
 		}
 		return
 	}
-	response.Success(c, orderpresenter.NewOrderDetail(order))
+	orderDetail := orderpresenter.NewOrderDetail(order)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderDetail)
+	response.Success(c, orderDetail)
 }

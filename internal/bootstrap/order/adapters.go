@@ -13,6 +13,7 @@ import (
 	orderrefund "github.com/dujiao-next/internal/modules/order/application/refund"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 
@@ -178,6 +179,16 @@ func (a orderUserPaymentChannelAdapter) GetAllowedChannelIDsForOrder(items []ord
 		return nil
 	}
 	return a.payments.GetAllowedChannelIDsForOrder(items)
+}
+
+// GetLatestPendingPayment 只转调应用层用例：「什么算可支付 pending」的定义在
+// PaymentService.GetLatestPayablePayment，adapter 不再自己拼查询条件，
+// 避免待付展示与 markOrderPaid 的对账口径出现分叉（显示 5 元、实际付 8 元）。
+func (a orderUserPaymentChannelAdapter) GetLatestPendingPayment(orderID uint) (*paymentdomain.Payment, error) {
+	if a.payments == nil {
+		return nil, nil
+	}
+	return a.payments.GetLatestPayablePayment(orderID)
 }
 
 func (a orderUserPaymentChannelAdapter) GetAvailableChannels(filter ordertransport.AvailablePaymentChannelFilter) ([]map[string]interface{}, error) {
@@ -554,4 +565,16 @@ func mapOrderTransportError(err error) error {
 		}
 	}
 	return err
+}
+
+// orderPaymentFeeAdapter 把设置服务适配成「是否向客户收手续费」的端口。
+type orderPaymentFeeAdapter struct {
+	settings *settingsapp.Service
+}
+
+func (a orderPaymentFeeAdapter) IsCustomerPaymentFeeEnabled() bool {
+	if a.settings == nil {
+		return false
+	}
+	return a.settings.IsCustomerPaymentFeeEnabled()
 }

@@ -14,8 +14,10 @@ func TestPaymentServiceImplementationIsSplitByResponsibility(t *testing.T) {
 	expected := map[string][]string{
 		"payment_service.go": {
 			"SetProcurementService", "SetDownstreamCallbackService", "SetMemberLevelService",
-			"NewPaymentService", "ListPayments", "GetPayment", "ListChannels", "GetChannel",
-			"paymentLogger",
+			// GetLatestPayablePayment 是「什么算可支付 pending」的唯一定义处，按职责与
+			// GetPayment 同放 payment_service.go（只登记归属，不放宽任何约束）。
+			"NewPaymentService", "ListPayments", "GetPayment", "GetLatestPayablePayment",
+			"ListChannels", "GetChannel", "paymentLogger",
 		},
 		"payment_service_create.go": {"hasProviderResult", "CreatePayment", "lockPaymentAttempt", "newerActivePaymentID", "takenOverResult"},
 		"payment_service_recharge.go": {

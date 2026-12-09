@@ -1458,7 +1458,9 @@ func setupCreateRaceFixture(t *testing.T, balance int64, steps ...func(paymentco
 	}
 	channel, order := createFeePolicyOrderFixture(t, db, "Race Gateway", "DJ-CREATE-RACE")
 	if err := db.Model(order).Updates(map[string]interface{}{
-		"user_id": user.ID, "total_amount": "50.00", "original_amount": "50.00", "online_paid_amount": "50.00",
+		// 订单创建时 online_paid_amount 为 0（「已付」只由支付成功回调写入），
+		// fixture 也按真实创建结果建单，避免掩盖「未付却已计已付」的问题。
+		"user_id": user.ID, "total_amount": "50.00", "original_amount": "50.00", "online_paid_amount": "0.00",
 	}).Error; err != nil {
 		t.Fatalf("update order failed: %v", err)
 	}
@@ -1570,7 +1572,9 @@ func TestCreatePaymentStaleFailureKeepsNewerMixedPaymentWallet(t *testing.T) {
 	if got := account.Balance.StringFixed(2); got != "0.00" || refunds != 0 {
 		t.Fatalf("newer attempt's wallet debit was released: balance=%s refunds=%d", got, refunds)
 	}
-	if stored.WalletPaidAmount.StringFixed(2) != "30.00" || stored.OnlinePaidAmount.StringFixed(2) != "20.00" {
+	// 钱包占用仍是 30.00；在线部分尚未支付，online_paid_amount 必须是 0（「已付」字段
+	// 只由支付成功回调写入）。待付 20.00 由展示层按 total-wallet 或 pending payment.Amount 推导。
+	if stored.WalletPaidAmount.StringFixed(2) != "30.00" || stored.OnlinePaidAmount.StringFixed(2) != "0.00" {
 		t.Fatalf("order allocation changed: wallet=%s online=%s", stored.WalletPaidAmount.String(), stored.OnlinePaidAmount.String())
 	}
 	assertSupersededBy(t, payments[0], payments[1].ID)

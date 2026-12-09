@@ -396,6 +396,13 @@ func (s *Service) GetWalletOnlyPayment() bool {
 }
 
 // GetPaymentFeeConfig 获取支付手续费与旧订单兼容配置。
+// IsCustomerPaymentFeeEnabled 报告是否向客户收取支付手续费（默认 false）。
+// 订单「待付金额」是否等于 total-wallet 依赖这个开关：开着时待付必须取
+// payment.Amount（已含手续费），不能再用 total-wallet。
+func (s *Service) IsCustomerPaymentFeeEnabled() bool {
+	return s.GetPaymentFeeConfig().CustomerFeeEnabled
+}
+
 func (s *Service) GetPaymentFeeConfig() PaymentFeeConfig {
 	fallback := DefaultPaymentFeeConfig()
 	if s == nil {

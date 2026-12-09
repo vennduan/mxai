@@ -355,15 +355,38 @@
               <div class="text-foreground font-mono tabular-nums mt-1 font-bold">{{ formatMoney(order.total_amount,
                 order.currency) }}</div>
             </div>
-            <div v-if="hasAmount(order.wallet_paid_amount)" class="rounded-sm border border-border bg-secondary/40 p-4">
-              <div class="mx-label-dim">{{ t('orderDetail.amountWalletPaid') }}</div>
-              <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(order.wallet_paid_amount,
-                order.currency) }}</div>
+            <!--
+              金额按状态取值，同一组件不混用表达式：
+              · pending 且有待付 → 待付（online_due_amount，后端按 pending payment.Amount / total-wallet 算好）
+              · pending 且待付为 0 → 已用余额全额支付
+              · 其余状态看库里真实已付：online_paid_amount（回调定格，退款后不现算）
+              · 没有在线已付但有余额已付 → 已用余额全额支付
+            -->
+            <!-- 唯一判据是「字段有没有值」：online_due_amount 为 null=不适用（不显示），
+                 为 0.00=钱包已全额抵扣（显示已全额支付）。status 只作额外保险。 -->
+            <div v-if="hasDueAmount"
+              class="rounded-sm border border-border bg-secondary/40 p-4">
+              <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
+              <div class="text-foreground font-mono tabular-nums mt-1 font-bold">
+                {{ formatMoney(order.online_due_amount, order.currency) }}
+              </div>
+              <div v-if="hasAmount(order.wallet_paid_amount)" class="mt-1 text-xs text-muted-foreground">
+                {{ t('orderDetail.amountDueWithWallet', { wallet: formatMoney(order.wallet_paid_amount, order.currency) }) }}
+              </div>
             </div>
-            <div v-if="hasAmount(order.online_paid_amount)" class="rounded-sm border border-border bg-secondary/40 p-4">
+            <div v-else-if="isDueSettledByWallet"
+              class="rounded-sm border border-border bg-secondary/40 p-4">
+              <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
+              <div class="text-foreground mt-1">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
+            </div>
+            <div v-else-if="hasAmount(order.online_paid_amount)" class="rounded-sm border border-border bg-secondary/40 p-4">
               <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
               <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(order.online_paid_amount,
                 order.currency) }}</div>
+            </div>
+            <div v-else-if="hasAmount(order.wallet_paid_amount)" class="rounded-sm border border-border bg-secondary/40 p-4">
+              <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
+              <div class="text-foreground mt-1">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
             </div>
             <div v-if="hasAmount(order.refunded_amount)" class="rounded-sm border border-border bg-secondary/40 p-4">
               <div class="mx-label-dim">{{ t('orderDetail.amountRefunded') }}</div>
@@ -434,6 +457,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Copy, Check, Download, Info } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
@@ -456,4 +480,10 @@ const {
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()
+
+// 「字段有无值」是唯一判据：null = 不适用；0.00 = 适用且钱包已全额抵扣。
+const isDueApplicable = computed(() => order.value?.online_due_amount !== null && order.value?.online_due_amount !== undefined)
+const hasDueAmount = computed(() => isDueApplicable.value && hasAmount(order.value?.online_due_amount))
+// 适用但待付为 0：钱包已全额抵扣（后端明确返回 0.00，不是 null）。
+const isDueSettledByWallet = computed(() => isDueApplicable.value && !hasAmount(order.value?.online_due_amount))
 </script>

@@ -49,16 +49,15 @@ func ApplyWalletBalance(
 	}
 
 	now := time.Now()
-	onlineAmount := normalizeOrderAmount(order.TotalAmount.Decimal.Sub(deducted))
+	// 只写 wallet_paid_amount。在线部分尚未支付，不能写 online_paid_amount（那是「已付」），
+	// 待付金额 = total_amount - wallet_paid_amount，由展示层按订单状态推导。
 	if err := tx.Orders().UpdateFields(order.ID, map[string]interface{}{
 		"wallet_paid_amount": money.FromDecimal(deducted),
-		"online_paid_amount": money.FromDecimal(onlineAmount),
 		"updated_at":         now,
 	}); err != nil {
 		return decimal.Zero, ErrOrderUpdateFailed
 	}
 	order.WalletPaidAmount = money.FromDecimal(deducted)
-	order.OnlinePaidAmount = money.FromDecimal(onlineAmount)
 	order.UpdatedAt = now
 	return deducted, nil
 }
@@ -96,9 +95,10 @@ func ReleaseWalletBalance(
 			Remark:           remark,
 		},
 		func(now time.Time) (bool, error) {
+			// 只清占用：退回余额后这笔「待付」重新由前端按 total - wallet 计算，
+			// online_paid_amount 保持不动（未支付就不该有已付金额）。
 			affected, updateErr := tx.Orders().UpdateFieldsWhereWalletPaid(order.ID, map[string]interface{}{
 				"wallet_paid_amount": money.FromDecimal(decimal.Zero),
-				"online_paid_amount": money.FromDecimal(order.TotalAmount.Decimal.Round(2)),
 				"updated_at":         now,
 			})
 			if updateErr != nil {
@@ -113,7 +113,6 @@ func ReleaseWalletBalance(
 	}
 	if claimed {
 		order.WalletPaidAmount = money.FromDecimal(decimal.Zero)
-		order.OnlinePaidAmount = money.FromDecimal(order.TotalAmount.Decimal.Round(2))
 		order.UpdatedAt = time.Now()
 	}
 	return amount.Decimal.Round(2), nil

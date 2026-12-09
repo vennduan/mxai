@@ -7,6 +7,8 @@ import (
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
+	"github.com/dujiao-next/internal/constants"
+	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
@@ -63,29 +65,34 @@ func NewOrderSummaryList(orders []orderdomain.Order) []OrderSummary {
 
 // OrderDetail 订单详情响应（完整字段）
 type OrderDetail struct {
-	OrderNo                  string            `json:"order_no"`
-	GuestEmail               string            `json:"guest_email,omitempty"`
-	GuestLocale              string            `json:"guest_locale,omitempty"`
-	Status                   string            `json:"status"`
-	Currency                 string            `json:"currency"`
-	OriginalAmount           money.Amount      `json:"original_amount"`
-	DiscountAmount           money.Amount      `json:"discount_amount"`
-	MemberDiscountAmount     money.Amount      `json:"member_discount_amount"`
-	PromotionDiscountAmount  money.Amount      `json:"promotion_discount_amount"`
-	WholesaleDiscountAmount  money.Amount      `json:"wholesale_discount_amount"`
-	TotalAmount              money.Amount      `json:"total_amount"`
-	WalletPaidAmount         money.Amount      `json:"wallet_paid_amount"`
-	OnlinePaidAmount         money.Amount      `json:"online_paid_amount"`
-	RefundedAmount           money.Amount      `json:"refunded_amount"`
-	ExpiresAt                *time.Time        `json:"expires_at"`
-	PaidAt                   *time.Time        `json:"paid_at"`
-	CanceledAt               *time.Time        `json:"canceled_at"`
-	CreatedAt                time.Time         `json:"created_at"`
-	AllowedPaymentChannelIDs []uint            `json:"allowed_payment_channel_ids,omitempty"`
-	RefundRecords            []OrderRefundResp `json:"refund_records,omitempty"`
-	Items                    []OrderItemResp   `json:"items,omitempty"`
-	Fulfillment              *FulfillmentResp  `json:"fulfillment,omitempty"`
-	Children                 []OrderDetail     `json:"children,omitempty"`
+	OrderNo                  string       `json:"order_no"`
+	GuestEmail               string       `json:"guest_email,omitempty"`
+	GuestLocale              string       `json:"guest_locale,omitempty"`
+	Status                   string       `json:"status"`
+	Currency                 string       `json:"currency"`
+	OriginalAmount           money.Amount `json:"original_amount"`
+	DiscountAmount           money.Amount `json:"discount_amount"`
+	MemberDiscountAmount     money.Amount `json:"member_discount_amount"`
+	PromotionDiscountAmount  money.Amount `json:"promotion_discount_amount"`
+	WholesaleDiscountAmount  money.Amount `json:"wholesale_discount_amount"`
+	TotalAmount              money.Amount `json:"total_amount"`
+	WalletPaidAmount         money.Amount `json:"wallet_paid_amount"`
+	OnlinePaidAmount         money.Amount `json:"online_paid_amount"`
+	RefundedAmount           money.Amount `json:"refunded_amount"`
+	ExpiresAt                *time.Time   `json:"expires_at"`
+	PaidAt                   *time.Time   `json:"paid_at"`
+	CanceledAt               *time.Time   `json:"canceled_at"`
+	CreatedAt                time.Time    `json:"created_at"`
+	AllowedPaymentChannelIDs []uint       `json:"allowed_payment_channel_ids,omitempty"`
+	// OnlineDueAmount 是「还差多少在线支付」的展示值，不落库：
+	// 有可支付 pending payment 时取该条 Amount（已含手续费），否则取 total_amount - wallet_paid_amount。
+	// 用指针：nil = 不适用（非待支付订单，前端不展示待付格子），0 = 适用且钱包已全额抵扣。
+	// 两个零值必须可区分，否则「待付 0 元」会被当成「无需支付/不适用」。
+	OnlineDueAmount *money.Amount     `json:"online_due_amount"`
+	RefundRecords   []OrderRefundResp `json:"refund_records,omitempty"`
+	Items           []OrderItemResp   `json:"items,omitempty"`
+	Fulfillment     *FulfillmentResp  `json:"fulfillment,omitempty"`
+	Children        []OrderDetail     `json:"children,omitempty"`
 }
 
 // OrderRefundResp 用户侧订单退款记录响应
@@ -238,4 +245,37 @@ func (fr *FulfillmentResp) truncatePayload(maxLines int) {
 	if len(lines) > maxLines {
 		fr.Payload = strings.Join(lines[:maxLines], "\n")
 	}
+}
+
+// ResolveOnlineDueAmount 计算「还差多少在线支付」，只用于展示，不落库。
+//
+// 返回 *money.Amount：nil 与 0 是两个不同含义，必须在类型上分开——
+//   - nil：不适用（非 pending_payment）。presenter 不填 online_due_amount，JSON 里是 null，
+//     前端据此不展示「待付」格子；
+//   - &0：适用且待付为 0（钱包已全额抵扣）。JSON 里是 "0.00"，前端展示「已用余额全额支付」。
+//
+// 值类型做不到这点：money.Amount 的 MarshalJSON 是值接收者，值为零时永远序列化成 "0.00"，
+// 「不填」在 JSON 上不存在。
+//
+// 取数优先级（按状态选来源，不是兜底）：
+//  1. 有可支付 pending payment（定义在 PaymentService.GetLatestPayablePayment）→ 用它的
+//     Amount：发起支付后 Amount = onlineAmount + fee（calculatePaymentAmounts 产出），已含手续费；
+//  2. 没有 pending payment → total - wallet：此时还没建支付，必然无手续费。
+//
+// customerFeeEnabled 目前不影响结果，但保留参数作为显式断言：一旦开启客户手续费，
+// 建单后就必须走分支 1 取 pending.Amount，否则前端显示会少算手续费。
+func ResolveOnlineDueAmount(status string, total, wallet money.Amount, pending *paymentdomain.Payment, customerFeeEnabled bool) *money.Amount {
+	if status != constants.OrderStatusPendingPayment {
+		return nil
+	}
+	if pending != nil {
+		due := pending.Amount
+		return &due
+	}
+	if customerFeeEnabled {
+		// 手续费已开启但还没建支付单：此刻未产生手续费，total-wallet 仍是正确的待付。
+		// 这里显式保留分支，提示后续维护者：建单后务必走分支 1 取 pending.Amount。
+	}
+	due := money.FromDecimal(total.Decimal.Sub(wallet.Decimal))
+	return &due
 }

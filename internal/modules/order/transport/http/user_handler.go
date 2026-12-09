@@ -11,6 +11,7 @@ import (
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/logger"
 	orderpresenter "github.com/dujiao-next/internal/modules/order/transport/presenter"
+	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
@@ -49,6 +50,20 @@ type AvailablePaymentChannelFilter struct {
 type PaymentChannelPolicy interface {
 	GetAllowedChannelIDsForOrder(items []orderdomain.OrderItem) []uint
 	GetAvailableChannels(filter AvailablePaymentChannelFilter) ([]map[string]interface{}, error)
+	// GetLatestPendingPayment 返回订单仍有效的待支付记录，用于计算「待付金额」。
+	GetLatestPendingPayment(orderID uint) (*paymentdomain.Payment, error)
+}
+
+// PaymentFeeSettingProvider 提供「是否向客户收手续费」的配置。
+//
+// 待付金额的取数与手续费强相关：
+//   - 有 pending payment → 该条 Amount 已含手续费，直接用；
+//   - 没有 pending payment → total - wallet，此时还没建支付，必然无手续费。
+//
+// 手续费一旦打开而待付却用 total-wallet 显示，客户会以为被多收钱，所以这里留一个
+// 显式判断，让将来开启 CustomerFee 的人能看到这层依赖（默认 false）。
+type PaymentFeeSettingProvider interface {
+	IsCustomerPaymentFeeEnabled() bool
 }
 
 // RefundRecordDirectory 退款记录查询端口。
@@ -74,13 +89,14 @@ type UserHandler struct {
 	payments PaymentChannelPolicy
 	refunds  RefundRecordDirectory
 	users    UserLookup
+	fees     PaymentFeeSettingProvider
 }
 
-func NewUserHandler(orders UserOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, users UserLookup) *UserHandler {
+func NewUserHandler(orders UserOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, users UserLookup, fees PaymentFeeSettingProvider) *UserHandler {
 	if orders == nil {
 		panic("order user handler: orders is nil")
 	}
-	return &UserHandler{orders: orders, payments: payments, refunds: refunds, users: users}
+	return &UserHandler{orders: orders, payments: payments, refunds: refunds, users: users, fees: fees}
 }
 
 func tenantFromRequest(c *gin.Context) reseller.TenantContext {
@@ -167,6 +183,7 @@ func (h *UserHandler) GetOrderByOrderNo(c *gin.Context) {
 	orderDetail := orderpresenter.NewOrderDetailTruncated(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderDetail)
 	enrichOrderWithRefundRecords(h.refunds, order, &orderDetail)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderDetail)
 	response.Success(c, orderDetail)
 }
 
@@ -341,6 +358,35 @@ func enrichOrderWithAllowedChannels(payments PaymentChannelPolicy, order *orderd
 	if len(allowed) > 0 {
 		detail.AllowedPaymentChannelIDs = allowed
 	}
+}
+
+// enrichOrderWithOnlineDue 填充「待付金额」online_due_amount（计算值，不落库）。
+//
+// 三种结果严格区分：
+//   - 查询失败 → 记 warn 并**留空**（nil），不给可能算错的数（客户是照着这个数付款的）；
+//   - 不适用（非 pending_payment）→ 留空（nil）；
+//   - 适用 → 填值，包括 0（钱包全额抵扣）。
+func enrichOrderWithOnlineDue(payments PaymentChannelPolicy, fees PaymentFeeSettingProvider, order *orderdomain.Order, detail *orderpresenter.OrderDetail) {
+	if order == nil || detail == nil {
+		return
+	}
+	if order.Status != constants.OrderStatusPendingPayment {
+		return
+	}
+	var pending *paymentdomain.Payment
+	if payments != nil {
+		loaded, err := payments.GetLatestPendingPayment(order.ID)
+		if err != nil {
+			// 不能退化成 total-wallet：已发起过含手续费的支付时，那会少算手续费，
+			// 客户按这个数付会不足。宁可留空不显示。
+			logger.Warnw("order_online_due_pending_lookup_failed",
+				"order_id", order.ID, "order_no", order.OrderNo, "error", err)
+			return
+		}
+		pending = loaded
+	}
+	feeEnabled := fees != nil && fees.IsCustomerPaymentFeeEnabled()
+	detail.OnlineDueAmount = orderpresenter.ResolveOnlineDueAmount(order.Status, order.TotalAmount, order.WalletPaidAmount, pending, feeEnabled)
 }
 
 func collectRefundRelevantOrderIDs(order *orderdomain.Order) []uint {

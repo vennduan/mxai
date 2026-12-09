@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Package } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
@@ -47,6 +47,12 @@ const { t, locale } = useI18n()
 const detailLoading = ref(false)
 const detailError = ref('')
 const selectedOrder = ref<AdminOrder | null>(null)
+
+// 「字段有无值」是唯一判据：null=不适用（不显示），0.00=适用且钱包全额抵扣。
+const dueAmount = computed(() => selectedOrder.value?.online_due_amount ?? null)
+const isDueApplicable = computed(() => dueAmount.value !== null)
+const hasDueAmount = computed(() => isDueApplicable.value && hasPositiveAmount(dueAmount.value ?? 0))
+const isDueSettledByWallet = computed(() => isDueApplicable.value && !hasPositiveAmount(dueAmount.value ?? 0))
 const procurementOrder = ref<AdminProcurementOrder | null | undefined>(null)
 
 const refundSubmitting = ref(false)
@@ -723,16 +729,34 @@ watch(
                   <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
+              <!-- 金额按状态取值：pending 显示待付（online_due_amount），其余显示库里真实已付 -->
+              <!-- 唯一判据是「字段有没有值」：null=不适用不显示，0.00=钱包已全额抵扣 -->
+              <Card v-if="hasDueAmount" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
-                  <div class="mx-label-dim">{{ t('admin.orders.detailWalletPaid') }}</div>
-                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</div>
+                  <div class="mx-label-dim">{{ t('admin.orders.detailDueAmount') }}</div>
+                  <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(dueAmount ?? 0, selectedOrder.currency) }}</div>
+                  <div v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="mt-1 text-xs text-muted-foreground">
+                    {{ t('admin.orders.detailWalletFullyPaid') }}：{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}
+                  </div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
+              <Card v-else-if="isDueSettledByWallet"
+                class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
+                <CardContent class="p-3">
+                  <div class="mx-label-dim">{{ t('admin.orders.detailDueAmount') }}</div>
+                  <div class="text-foreground mt-1">{{ t('admin.orders.detailWalletFullyPaid') }}</div>
+                </CardContent>
+              </Card>
+              <Card v-else-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
                 <CardContent class="p-3">
                   <div class="mx-label-dim">{{ t('admin.orders.detailOnlinePaid') }}</div>
                   <div class="text-foreground font-mono tabular-nums mt-1">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</div>
+                </CardContent>
+              </Card>
+              <Card v-else-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
+                <CardContent class="p-3">
+                  <div class="mx-label-dim">{{ t('admin.orders.detailOnlinePaid') }}</div>
+                  <div class="text-foreground mt-1">{{ t('admin.orders.detailWalletFullyPaid') }}</div>
                 </CardContent>
               </Card>
               <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none">
