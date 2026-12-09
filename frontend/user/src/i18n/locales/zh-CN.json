@@ -1678,7 +1678,9 @@
     "fulfillmentDownload": "下载交付内容",
     "fulfillmentTotalLines": "共 {count} 条交付内容",
     "fulfillmentDownloading": "下载中...",
-    "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整交付内容"
+    "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整交付内容",
+    "fulfillmentDownloadFailed": "交付内容下载失败，请稍后重试",
+    "fulfillmentCopyFailed": "复制失败，请手动选择文本复制"
   },
   "guestOrders": {
     "title": "游客订单查询",

@@ -8,6 +8,7 @@ import { amountToCents, centsToAmount } from '../utils/money'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import { getImageUrl } from '../utils/image'
 import { copyText } from '../utils/clipboard'
+import { toast } from './useToast'
 
 interface ManualFormSnapshotField {
   key: string
@@ -292,7 +293,10 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
       fulfillmentCopied.value = true
       if (fulfillmentCopiedTimer) clearTimeout(fulfillmentCopiedTimer)
       fulfillmentCopiedTimer = setTimeout(() => { fulfillmentCopied.value = false }, 1500)
-    } catch {}
+    } catch {
+      // 剪贴板在非安全上下文/权限被拒时会抛错；静默失败会让客户以为已复制。
+      toast.error(t('orderDetail.fulfillmentCopyFailed'))
+    }
   }
 
   return {

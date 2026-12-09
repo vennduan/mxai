@@ -44,7 +44,10 @@ export function useGuestOrderDetail() {
       a.download = `fulfillment-${orderNo}.txt`
       a.click()
       URL.revokeObjectURL(url)
-    } catch {} finally {
+    } catch {
+      // 下载接口失败时静默吞掉会让客户以为文件已存到本地；必须给出明确反馈。
+      toast.error(t('orderDetail.fulfillmentDownloadFailed'))
+    } finally {
       fulfillmentDownloading.value = false
     }
   }
