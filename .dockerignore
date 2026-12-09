@@ -9,6 +9,10 @@ db/
 uploads/
 logs/
 config.yml
+# 部署用环境变量文件可能含密钥，绝不带进构建上下文；模板保留
+.env
+.env.*
+!.env.example
 *.db
 *.log
 
