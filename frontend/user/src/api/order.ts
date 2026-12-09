@@ -77,6 +77,10 @@ export const guestOrderAPI = {
         const request = withGuestAuth(data)
         return userApi.post(`/guest/payments/${id}/capture`, request.payload, request.options)
     },
+    cancel: (orderNo: string, params: GuestAuthInput) => {
+        const request = withGuestAuth(params)
+        return userApi.post(`/guest/orders/${encodeURIComponent(orderNo)}/cancel`, request.payload, request.options)
+    },
     latestPayment: (params: GuestAuthInput) => {
         const request = withGuestAuth(params, { silentBusinessError: true })
         return userApi.get('/guest/payments/latest', { ...request.options, params: request.payload })

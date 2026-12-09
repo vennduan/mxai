@@ -1,9 +1,12 @@
 package application_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
+
+	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
@@ -340,5 +343,56 @@ func TestCancelExpiredOrderExpiresPaymentsForParentAndChildren(t *testing.T) {
 		if p.Status != constants.PaymentStatusExpired || p.ExpiredAt == nil {
 			t.Fatalf("payment %d should expire, got status=%s expired_at=%v", pid, p.Status, p.ExpiredAt)
 		}
+	}
+}
+
+func TestCancelGuestOrderRequiresMatchingCredential(t *testing.T) {
+	db := setupCancelPaymentTestDB(t, "guest_cancel_credential")
+
+	now := time.Now()
+	order := newPendingOrderForCancel("GUEST-CANCEL-001", 0, nil, now)
+	order.GuestEmail = "buyer@example.com"
+	order.GuestPassword = "order-password"
+	// 模拟真实写入路径：游客订单密码落库前会被 HMAC 哈希。
+	repo := ordergormstore.New(db, "test-guest-credential-secret-with-32-bytes")
+	if err := repo.WithinTransaction(func(tx ordercontract.Transaction) error {
+		return tx.Orders().Create(order, nil)
+	}); err != nil {
+		t.Fatalf("transactional create failed: %v", err)
+	}
+
+	svc := NewOrderService(OrderServiceOptions{
+		OrderStore:       repo,
+		ProductStore:     productgormstore.NewProductStore(db),
+		ProductSKUStore:  productgormstore.NewSKUStore(db),
+		CouponStore:      coupongormstore.New(db),
+		CouponUsageStore: coupongormstore.NewUsageStore(db),
+	})
+
+	if _, err := svc.CancelGuestOrder("buyer@example.com", "wrong-password", order.OrderNo); !errors.Is(err, ErrGuestOrderNotFound) {
+		t.Fatalf("wrong guest password must not cancel, got %v", err)
+	}
+	if _, err := svc.CancelGuestOrder("other@example.com", "order-password", order.OrderNo); !errors.Is(err, ErrGuestOrderNotFound) {
+		t.Fatalf("wrong guest email must not cancel, got %v", err)
+	}
+
+	var stillPending orderdomain.Order
+	if err := db.First(&stillPending, order.ID).Error; err != nil {
+		t.Fatalf("reload order failed: %v", err)
+	}
+	if stillPending.Status != constants.OrderStatusPendingPayment {
+		t.Fatalf("rejected cancel must leave order pending, got %s", stillPending.Status)
+	}
+
+	canceled, err := svc.CancelGuestOrder("buyer@example.com", "order-password", order.OrderNo)
+	if err != nil {
+		t.Fatalf("cancel guest order failed: %v", err)
+	}
+	if canceled == nil || canceled.Status != constants.OrderStatusCanceled || canceled.CanceledAt == nil {
+		t.Fatalf("expected canceled order, got %+v", canceled)
+	}
+
+	if _, err := svc.CancelGuestOrder("buyer@example.com", "order-password", order.OrderNo); !errors.Is(err, ErrOrderCancelNotAllowed) {
+		t.Fatalf("second cancel must be rejected, got %v", err)
 	}
 }

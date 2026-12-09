@@ -53,6 +53,17 @@
           <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="mx-action">
             <RouterLink :to="`/pay?guest=1&order_no=${order.order_no}`">{{ t('orders.payNow') }}</RouterLink>
           </Button>
+          <Button
+            v-if="order.status === 'pending_payment'"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="border-danger text-danger hover:bg-danger/10"
+            :disabled="canceling"
+            @click="cancelOrder"
+          >
+            {{ t('orderDetail.cancel') }}
+          </Button>
         </div>
       </div>
 
@@ -79,7 +90,7 @@ const { t } = useI18n()
 
 const {
   order, authError, auth, viewState, handleAuthSubmit, clearAuth,
-  fulfillmentDownloading, handleDownloadFulfillment,
+  fulfillmentDownloading, handleDownloadFulfillment, canceling, cancelOrder,
   statusLabel, statusVariant, formatDate, formatMoney,
 } = useGuestOrderDetail()
 </script>

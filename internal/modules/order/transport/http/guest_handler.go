@@ -21,18 +21,24 @@ type GuestOrderQuery interface {
 	GetAnyOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 }
 
-// GuestHandler 处理前台游客订单只读 HTTP。
+// GuestOrderCanceler 是游客取消订单端口，实现方必须自行用凭证校验订单归属。
+type GuestOrderCanceler interface {
+	CancelGuestOrder(email, password, orderNo string) (*orderdomain.Order, error)
+}
+
+// GuestHandler 处理前台游客订单 HTTP（只读 + 取消）。
 type GuestHandler struct {
 	orders   GuestOrderQuery
 	payments PaymentChannelPolicy
 	refunds  RefundRecordDirectory
+	canceler GuestOrderCanceler
 }
 
-func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory) *GuestHandler {
+func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, canceler GuestOrderCanceler) *GuestHandler {
 	if orders == nil {
 		panic("order guest handler: orders is nil")
 	}
-	return &GuestHandler{orders: orders, payments: payments, refunds: refunds}
+	return &GuestHandler{orders: orders, payments: payments, refunds: refunds, canceler: canceler}
 }
 
 // ListGuestOrders 获取游客订单列表
@@ -143,4 +149,41 @@ func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
 		return
 	}
 	respondFulfillmentDownload(c, order)
+}
+
+// CancelGuestOrder 游客取消未支付订单。
+// 凭证来自 Authorization: Guest 头，订单归属由服务层按 (order_no, email, password) 复核。
+func (h *GuestHandler) CancelGuestOrder(c *gin.Context) {
+	if h.canceler == nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.order_update_failed", nil)
+		return
+	}
+	email, password, ok := ginutil.GetGuestCredentials(c)
+	if !ok || email == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
+		return
+	}
+	if password == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
+		return
+	}
+	orderNo := strings.TrimSpace(c.Param("order_no"))
+	if orderNo == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
+		return
+	}
+
+	order, err := h.canceler.CancelGuestOrder(email, password, orderNo)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrGuestOrderNotFound):
+			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+		case errors.Is(err, ErrOrderCancelNotAllowed):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.order_cancel_not_allowed", nil)
+		default:
+			ginutil.RespondError(c, response.CodeInternal, "error.order_update_failed", err)
+		}
+		return
+	}
+	response.Success(c, orderpresenter.NewOrderDetail(order))
 }

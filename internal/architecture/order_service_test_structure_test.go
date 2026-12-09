@@ -34,6 +34,7 @@ func TestOrderServiceTestsAreSplitByResponsibility(t *testing.T) {
 			"newPendingOrderForCancel", "newPaymentForOrder", "TestCancelOrderExpiresPendingPayments",
 			"TestUpdateOrderStatusAdminCancelExpiresPendingPaymentsSingleOrder",
 			"TestCancelExpiredOrderExpiresPaymentsForParentAndChildren",
+			"TestCancelGuestOrderRequiresMatchingCredential",
 		},
 		filepath.Join(applicationDirectory, "order_service_status_test.go"): {
 			"TestCalcParentStatus", "TestCalcParentStatusAllRefunded", "TestCalcParentStatusPartiallyRefunded",
