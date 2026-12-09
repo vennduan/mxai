@@ -1726,7 +1726,9 @@
     "fulfillmentDownload": "Download",
     "fulfillmentTotalLines": "{count} items in total",
     "fulfillmentDownloading": "Downloading...",
-    "fulfillmentTruncatedHint": "Showing first 100 items only. Please download for full content."
+    "fulfillmentTruncatedHint": "Showing first 100 items only. Please download for full content.",
+    "fulfillmentDownloadFailed": "Failed to download delivery content. Please try again.",
+    "fulfillmentCopyFailed": "Copy failed. Please select the text and copy it manually."
   },
   "guestOrders": {
     "title": "Guest Order Lookup",
