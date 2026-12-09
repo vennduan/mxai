@@ -69,12 +69,20 @@ test('商品列表：四个模板的 loadFailed 分支必须先于数据分支',
   }
 })
 
-test('商品列表：useProductList 失败分支必须清空 products', () => {
+test('商品列表：useProductList 失败分支必须走清空列表的状态迁移', () => {
   const source = src('src/composables/useProductList.ts')
   const catchIndex = source.indexOf('} catch (error) {')
   assert.notEqual(catchIndex, -1, 'useProductList: catch branch not found')
   const catchBody = source.slice(catchIndex, source.indexOf('} finally', catchIndex))
 
-  assert.match(catchBody, /products\.value\s*=\s*\[\]/, 'failure branch must clear products')
-  assert.match(catchBody, /loadFailed\.value\s*=\s*true/, 'failure branch must flag loadFailed')
+  // 失败分支必须调用 applyProductListFailure —— 该函数清空 products 并置 loadFailed，
+  // 由「成功后请求失败必须清空旧列表」用例证明其行为。直接写裸赋值也算通过这条链路。
+  const delegates = /applyProductListFailure\(/.test(catchBody)
+  const clearsInline =
+    /products\.value\s*=\s*\[\]/.test(catchBody) && /loadFailed\.value\s*=\s*true/.test(catchBody)
+  assert.ok(
+    delegates || clearsInline,
+    'failure branch must either delegate to applyProductListFailure or clear products inline',
+  )
+  assert.match(catchBody, /loadFailed\.value\s*=\s*(true|failed\.loadFailed)/, 'failure branch must flag loadFailed')
 })
