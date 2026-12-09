@@ -11,7 +11,7 @@
 #    cache(db0) 与队列(db1) 会静默连错实例（InitRedis 不 Ping，不会报错）。
 # 3. 网络是 external 的 tokenx_default，由 TokenX 侧创建，本栈只加入，不创建。
 #    网络不存在时 `docker compose config` 仍 exit 0（实测），真正报错在 `up -d`
-#    （报 "declared as external, but could not be found"，先于任何容器创建）。
+#    （stderr 提到 tokenx_default，原文措辞随 compose 版本变，不写死；先于任何容器创建）。
 #    部署前必须先确认该网络存在（见 docs/部署-生产.md §2.1）。
 # 4. 数据卷：db（SQLite）、uploads、logs 对应 Dockerfile 里的 /app/db、
 #    /app/uploads、/app/logs；redis 单独一卷，避免重启丢队列任务。
@@ -36,7 +36,7 @@ services:
         APP_VERSION: ${MXAI_APP_VERSION:-local}
     # 生产用带 registry 前缀的具体 tag（如 ghcr.io/vennduan/mxai:v1.2.3）。
     # ⚠ 有 build: 段时，裸 `docker compose up -d` 在本机没有该镜像会自动构建
-    #   （实测输出 "Image ... Building"）。中继机务必先 pull，再用
+    #   （实测输出 "Image ... Building"）。目标机务必先 pull，再用
     #   `docker compose up -d --no-build`，镜像缺失时直接失败而不进构建。
     # build: 段只服务于本地开发。
     image: ${MXAI_IMAGE:-mxai:local}
