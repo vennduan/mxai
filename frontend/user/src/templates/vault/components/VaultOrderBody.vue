@@ -73,26 +73,24 @@
           <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
         <template v-if="variant === 'user'">
-          <div v-if="hasAmount(order.wallet_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
-            <div class="mx-label-dim">{{ t('orderDetail.amountWalletPaid') }}</div>
-            <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.wallet_paid_amount, order.currency) }}</div>
-          </div>
-          <!-- 四态：pending 显示待付（后端 online_due_amount），已付显示真实 online_paid_amount -->
+          <!-- 金额按状态取值：pending 显示待付（online_due_amount），其余显示库里的真实已付 -->
           <div v-if="order.status === 'pending_payment' && hasAmount(order.online_due_amount)"
             class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.online_due_amount, order.currency) }}</div>
+            <div v-if="hasAmount(order.wallet_paid_amount)" class="mt-1 text-xs text-muted-foreground">
+              {{ t('orderDetail.amountDueWithWallet', { wallet: formatMoney(order.wallet_paid_amount, order.currency) }) }}
+            </div>
           </div>
           <div v-else-if="order.status === 'pending_payment' && walletFullyPaid" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
           </div>
-          <div v-else-if="isOrderPaid && hasAmount(order.online_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
+          <div v-else-if="hasAmount(order.online_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.online_paid_amount, order.currency) }}</div>
           </div>
-          <div v-else-if="isOrderPaid && !hasAmount(order.online_paid_amount) && hasAmount(order.wallet_paid_amount)"
-            class="rounded-md border bg-secondary px-3.5 py-3">
+          <div v-else-if="hasAmount(order.wallet_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
           </div>
@@ -181,8 +179,6 @@ const {
   formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
 } = useOrderDisplayHelpers(toRef(props, 'order'))
 
-// 与 OrderDetail.vue 相同的四态判据：已付态读真实 online_paid_amount，pending 读 online_due_amount。
-const isOrderPaid = computed(() => ['paid', 'fulfilling', 'delivered', 'completed', 'partially_delivered', 'partially_refunded'].includes(String(props.order?.status || '')))
 const walletFullyPaid = computed(() => {
   if (props.order?.status !== 'pending_payment') return false
   const due = Number(props.order?.online_due_amount ?? NaN)
