@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"path"
 	"sort"
 	"strings"
 
@@ -51,6 +50,7 @@ import (
 	sitemapbrand "github.com/dujiao-next/internal/modules/sitemap/infrastructure/settingsbrand"
 	sitemaptransport "github.com/dujiao-next/internal/modules/sitemap/transport/http"
 	telegramchanneltransport "github.com/dujiao-next/internal/modules/telegram/channelbot/transport/http"
+	"github.com/dujiao-next/internal/platform/http/uploadfs"
 	"github.com/dujiao-next/internal/web"
 
 	"github.com/gin-gonic/gin"
@@ -252,14 +252,11 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	// 静态文件服务（上传的图片）必须放在前面。
 	// 所有上传文件一律禁止脚本：即使上传校验被绕过（如 telegram 场景不限扩展名、上游图片），
 	// 直接打开 /uploads/x.html 也不会在站点源下执行脚本；<img src> 引用不受影响。
-	// SVG 额外强制下载。
-	r.Group("/uploads", func(c *gin.Context) {
-		c.Header("Content-Security-Policy", "sandbox; script-src 'none'")
-		c.Header("X-Content-Type-Options", "nosniff")
-		if strings.EqualFold(path.Ext(c.Request.URL.Path), ".svg") {
-			c.Header("Content-Disposition", "attachment")
-		}
-	}).Static("/", "./uploads")
+	// SVG 额外强制下载；CSP sandbox / nosniff / 强制下载对任何状态都生效。
+	// Cache-Control 只在命中真实文件时由 uploadfs.Handler 设置，404 不会带缓存头。
+	uploadsHandler := http.StripPrefix("/uploads", uploadfs.New("./uploads"))
+	r.GET("/uploads/*filepath", gin.WrapH(uploadsHandler))
+	r.HEAD("/uploads/*filepath", gin.WrapH(uploadsHandler))
 
 	// SEO 资源（动态生成）。
 	sitemaptransport.RegisterRoutes(r, sitemaptransport.NewHandler(c.SitemapService, sitemapbrand.New(c.SettingService)))
