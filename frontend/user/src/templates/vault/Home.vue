@@ -314,15 +314,18 @@ const latestVisible = computed(() => blogEnabled.value || noticeEnabled.value)
 const formatDate = (value: string) => (value ? new Date(value).toLocaleDateString() : '')
 
 // ==================== 公告弹窗（版本化可关闭，两种模式共用） ====================
-const { shouldShow } = useAnnouncement()
+const { shouldShow, scheduleShow } = useAnnouncement()
 const activeAnnouncement = ref<HomeAnnouncement | null>(null)
 const announcementVisible = ref(false)
+// 公告延后弹出（#441）：首屏先可用，6s 后或首屏加载完再弹；用户已滚动/操作则不打扰。
+let cancelPendingAnnouncement: (() => void) | null = null
 const showAnnouncementIfNeeded = () => {
   const announcement = appStore.config?.announcement as HomeAnnouncement | undefined
-  if (announcement && shouldShow(announcement)) {
+  if (!announcement || !shouldShow(announcement)) return
+  cancelPendingAnnouncement = scheduleShow(() => {
     activeAnnouncement.value = announcement
     announcementVisible.value = true
-  }
+  })
 }
 
 // 卡片模式的首页热门商品：失败与「确实没有商品」必须分开，否则接口挂掉会显示成「暂无商品」。
@@ -389,5 +392,8 @@ onMounted(async () => {
   showAnnouncementIfNeeded()
 })
 
-onUnmounted(() => listCleanup())
+onUnmounted(() => {
+  cancelPendingAnnouncement?.()
+  listCleanup()
+})
 </script>

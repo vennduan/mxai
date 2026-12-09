@@ -1,6 +1,9 @@
 const DISMISS_KEY = 'announcement_dismiss'
 const SESSION_KEY = 'announcement_closed'
 
+// 首页公告延后弹出：首屏内容（横幅/商品）先落地，避免一进站就被全屏弹窗挡住。
+export const ANNOUNCEMENT_OPEN_DELAY_MS = 6000
+
 interface DismissRecord {
   version: string
   mode: 'today' | 'forever'
@@ -77,5 +80,47 @@ export function useAnnouncement() {
     }
   }
 
-  return { shouldShow, dismissForever, dismissToday, closeForSession }
+  // 延后展示：返回一个取消函数。用户已经滚动或输入时不再打断他。
+  // 只影响弹窗出现时机，不改变 shouldShow 的判定规则。
+  const scheduleShow = (open: () => void, delayMs: number = ANNOUNCEMENT_OPEN_DELAY_MS): (() => void) => {
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    // 首屏还没 load 完时按 1s 轮询重试，最多 10 次；避免永不结束的第三方请求把弹窗永久拖住
+    let remainingWaits = 10
+    const cancel = () => {
+      cancelled = true
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('scroll', cancel)
+        window.removeEventListener('touchmove', cancel)
+        window.removeEventListener('keydown', cancel)
+      }
+    }
+    const tick = (wait: number) => {
+      if (cancelled) return
+      timer = setTimeout(() => {
+        timer = null
+        if (cancelled) return
+        if (typeof document !== 'undefined' && document.readyState !== 'complete' && remainingWaits > 0) {
+          remainingWaits -= 1
+          tick(1000)
+          return
+        }
+        cancel()
+        open()
+      }, wait)
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('scroll', cancel, { once: true, passive: true })
+      window.addEventListener('touchmove', cancel, { once: true, passive: true })
+      window.addEventListener('keydown', cancel, { once: true })
+    }
+    tick(delayMs)
+    return cancel
+  }
+
+  return { shouldShow, dismissForever, dismissToday, closeForSession, scheduleShow }
 }

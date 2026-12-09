@@ -78,6 +78,37 @@ const handleDismissForever = () => {
 
 const dialogRef = ref<HTMLElement | null>(null)
 
+// aria-modal 声称独占焦点，就得真的锁住背景：否则弹窗期间背景仍在滚，
+// 关掉弹窗时用户已经不在原来的位置（#441 实测 wheel 后 scrollY=600）。
+// 页面滚动的实际主体是 <html>（body overflow 恒为 visible），两个都要锁；
+// 只改 overflow、保留滚动位置，卸载/关闭时原样恢复。
+let lockedScrollY = 0
+let lockedStyles: { htmlOverflow: string; bodyOverflow: string; bodyTouchAction: string } | null = null
+const lockBackground = () => {
+  if (lockedStyles) return
+  lockedScrollY = window.scrollY
+  const html = document.documentElement
+  const body = document.body
+  lockedStyles = {
+    htmlOverflow: html.style.overflow,
+    bodyOverflow: body.style.overflow,
+    bodyTouchAction: body.style.touchAction,
+  }
+  html.style.overflow = 'hidden'
+  body.style.overflow = 'hidden'
+  body.style.touchAction = 'none'
+}
+const unlockBackground = () => {
+  if (!lockedStyles) return
+  const html = document.documentElement
+  const body = document.body
+  html.style.overflow = lockedStyles.htmlOverflow
+  body.style.overflow = lockedStyles.bodyOverflow
+  body.style.touchAction = lockedStyles.bodyTouchAction
+  lockedStyles = null
+  window.scrollTo({ top: lockedScrollY, left: 0, behavior: 'instant' as ScrollBehavior })
+}
+
 const onKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
     handleClose()
@@ -88,11 +119,13 @@ watch(
   () => props.visible,
   async (isVisible) => {
     if (isVisible) {
+      lockBackground()
       document.addEventListener('keydown', onKeydown)
       await nextTick()
       const firstButton = dialogRef.value?.querySelector('button') as HTMLElement | null
       firstButton?.focus()
     } else {
+      unlockBackground()
       document.removeEventListener('keydown', onKeydown)
     }
   },
@@ -100,6 +133,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  unlockBackground()
   document.removeEventListener('keydown', onKeydown)
 })
 </script>
