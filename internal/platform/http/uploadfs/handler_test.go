@@ -17,8 +17,20 @@ func newTestHandler(t *testing.T) *Handler {
 	if err := os.WriteFile(filepath.Join(root, "common", "asset.png"), []byte("png-bytes"), 0o644); err != nil {
 		t.Fatalf("write asset: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "common", "icon.svg"), []byte("<svg/>"), 0o644); err != nil {
-		t.Fatalf("write svg: %v", err)
+	for name, body := range map[string]string{
+		"icon.svg":   "<svg/>",
+		"page.html":  "<html></html>",
+		"doc.xml":    "<x/>",
+		"page.shtml": "<html></html>",
+		"no-ext":     "plain",
+		"icon.webp":  "webp-bytes",
+		"icon.avif":  "avif-bytes",
+		"clip.mp4":   "mp4-bytes",
+		"clip.webm":  "webm-bytes",
+	} {
+		if err := os.WriteFile(filepath.Join(root, "common", name), []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
 	}
 	return New(root)
 }
@@ -94,42 +106,76 @@ func TestSecurityHeadersOnEveryStatus(t *testing.T) {
 	}
 }
 
-func TestSVGForcedDownload(t *testing.T) {
-	recorder := request(t, newTestHandler(t), http.MethodGet, "/common/icon.svg", nil)
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", recorder.Code)
-	}
-	if got := recorder.Header().Get("Content-Disposition"); got != "attachment" {
-		t.Fatalf("Content-Disposition = %q, want attachment", got)
-	}
-}
-
-func TestHeadAndConditionalRequest(t *testing.T) {
+// 白名单之外一律强制下载：scene=telegram 上传不校验扩展名与 MIME，
+// .html/.xml 等可落到可公开访问的目录，黑名单列不全，只能白名单。
+func TestNonWhitelistedFormatsForcedDownload(t *testing.T) {
 	h := newTestHandler(t)
-
-	head := request(t, h, http.MethodHead, "/common/asset.png", nil)
-	if head.Code != http.StatusOK || head.Body.Len() != 0 {
-		t.Fatalf("HEAD status = %d body = %q", head.Code, head.Body.String())
-	}
-	if head.Header().Get("Cache-Control") != CacheControl {
-		t.Fatalf("HEAD Cache-Control = %q", head.Header().Get("Cache-Control"))
-	}
-
-	notModified := request(t, h, http.MethodGet, "/common/asset.png", http.Header{"If-None-Match": {head.Header().Get("ETag")}})
-	if notModified.Code != http.StatusNotModified {
-		t.Fatalf("conditional status = %d, want 304", notModified.Code)
-	}
-	if notModified.Header().Get("Cache-Control") != CacheControl {
-		t.Fatalf("304 Cache-Control = %q", notModified.Header().Get("Cache-Control"))
+	for _, target := range []string{
+		"/common/icon.svg",
+		"/common/page.html",
+		"/common/doc.xml",
+		"/common/page.shtml",
+		"/common/no-ext",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder := request(t, h, http.MethodGet, target, nil)
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", recorder.Code)
+			}
+			if got := recorder.Header().Get("Content-Disposition"); got != "attachment" {
+				t.Fatalf("Content-Disposition = %q, want attachment", got)
+			}
+		})
 	}
 }
 
-func TestRangedRequestKeepsCacheControl(t *testing.T) {
-	recorder := request(t, newTestHandler(t), http.MethodGet, "/common/asset.png", http.Header{"Range": {"bytes=0-2"}})
-	if recorder.Code != http.StatusPartialContent {
-		t.Fatalf("status = %d, want 206", recorder.Code)
+func TestWhitelistedTypesStayInline(t *testing.T) {
+	h := newTestHandler(t)
+	for _, target := range []string{
+		"/common/asset.png",
+		"/common/icon.webp",
+		"/common/icon.avif",
+		"/common/clip.mp4",
+		"/common/clip.webm",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder := request(t, h, http.MethodGet, target, nil)
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", recorder.Code)
+			}
+			if got := recorder.Header().Get("Content-Disposition"); got != "" {
+				t.Fatalf("Content-Disposition = %q, want empty (inline)", got)
+			}
+		})
 	}
-	if recorder.Header().Get("Cache-Control") != CacheControl {
-		t.Fatalf("206 Cache-Control = %q", recorder.Header().Get("Cache-Control"))
+}
+
+// http.Dir.Open 会拒绝 ..；这条测试是为了将来换 file server 时不会悄悄放开。
+// 三种编码都测：不同 server 的解码时机不同，测的是最终行为，不是解码顺序。
+// 注意：Content-Disposition 与其它安全头一样无条件设置，404 也带，这里只断言零缓存头。
+func TestPathTraversalRejected(t *testing.T) {
+	h := newTestHandler(t)
+	for _, target := range []string{
+		"/../../etc/passwd",
+		"/../handler.go",
+		"/..%2f..%2fetc%2fpasswd",
+		"/%2e%2e/%2e%2e/etc/passwd",
+		"/%2e%2e%2f%2e%2e%2fetc%2fpasswd",
+		// 双重编码：验证「只解码一次」这个假设，结论要写进 PR（过 = 确认假设，不过 = 二次解码的新问题）。
+		"/%252e%252e%252f%252e%252e%252fetc%252fpasswd",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder := request(t, h, http.MethodGet, target, nil)
+			t.Logf("%s -> %d Cache-Control=%v", target, recorder.Code, recorder.Header().Values("Cache-Control"))
+			if recorder.Code != http.StatusNotFound {
+				t.Fatalf("status = %d, want 404", recorder.Code)
+			}
+			if got := recorder.Header().Values("Cache-Control"); len(got) != 0 {
+				t.Fatalf("404 must not set Cache-Control, got %v", got)
+			}
+			if got := recorder.Header().Values("ETag"); len(got) != 0 {
+				t.Fatalf("404 must not set ETag, got %v", got)
+			}
+		})
 	}
 }

@@ -7,6 +7,7 @@ package uploadfs
 
 import (
 	"fmt"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -16,6 +17,22 @@ import (
 // CacheControl 只用于成功响应（200/206/304）。
 // 上传内容可变（用户换图要立刻生效），因此不加 immutable，仅 7 天缓存 + 过期后后台校验。
 const CacheControl = "public, max-age=604800, stale-while-revalidate=86400"
+
+// inlineTypes 是可以内联显示的内容类型白名单，其余一律强制下载。
+//
+// 不能反向列黑名单：http.ServeContent 认得的扩展名远多于能列全的
+// （.mht/.xht/.shtml/.hta/...），漏一个就多一条执行路径。
+// image/svg+xml 故意不在白名单里——SVG 能内嵌脚本，必须下载。
+// 未知扩展名经 mime.TypeByExtension 返回空串，不在白名单 ⇒ 同样强制下载。
+var inlineTypes = map[string]bool{
+	"image/jpeg": true,
+	"image/png":  true,
+	"image/gif":  true,
+	"image/webp": true,
+	"image/avif": true,
+	"video/mp4":  true,
+	"video/webm": true,
+}
 
 // Handler 是按状态区分缓存的静态文件处理器。
 type Handler struct {
@@ -32,7 +49,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	header.Set("Content-Security-Policy", "sandbox; script-src 'none'")
 	header.Set("X-Content-Type-Options", "nosniff")
-	if strings.EqualFold(path.Ext(r.URL.Path), ".svg") {
+	if !inlineTypes[contentTypeOf(r.URL.Path)] {
+		// 未知扩展名经 mime.TypeByExtension 得到空串，不在白名单 ⇒ 走下载。
+		// 这是有意设计（不是漏判）：认不出的格式一律不给浏览器渲染机会。
 		header.Set("Content-Disposition", "attachment")
 	}
 
@@ -57,4 +76,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // etag 用 size + mtime 生成，替换图片后立刻失效。
 func etag(info os.FileInfo) string {
 	return fmt.Sprintf(`"%x-%x"`, info.ModTime().UnixNano(), info.Size())
+}
+
+// contentTypeOf 按扩展名推断内容类型；mime.TypeByExtension 可能带 "; charset=utf-8"。
+func contentTypeOf(name string) string {
+	contentType := mime.TypeByExtension(strings.ToLower(path.Ext(name)))
+	if idx := strings.Index(contentType, ";"); idx >= 0 {
+		contentType = contentType[:idx]
+	}
+	return contentType
 }
