@@ -10,6 +10,23 @@
 #    端口隔离靠结构（不写 ports），不靠人记住纪律。
 # 3. 数据卷：db（SQLite）、uploads、logs 与 Dockerfile 里的 /app/db、
 #    /app/uploads、/app/logs 对应；redis 单独一卷，避免重启丢队列任务。
+# 4. 一个键只能有一个配置面（viper 是 env > config.yml，见
+#    internal/config/config.go:433）。两处都能改、env 优先是最坏形态，
+#    因为失败是静默的。本文件的分工：
+#    - env 面（由 .env 决定）：三个密钥、SERVER_PORT（配合宿主机端口映射）、
+#      SERVER_MODE（缺省不注入，见下）、SERVER_HOST（容器内固定 0.0.0.0）。
+#    - config.yml 面：database.driver / database.dsn。
+#      写法是 `${MXAI_DATABASE_DRIVER:-}`：末尾的 :- 后面**没有默认值**，
+#      只用于抑制 compose 的 "variable is not set" 警告，注入的仍是空串。
+#      （不带 :- 的 `${X}` 效果相同，只是未设置时会打警告。）
+#      宿主机未设时 compose 注入空串；viper 默认 AllowEmptyEnv=false，
+#      空串视为未设置，于是回落到 config.yml。实测三种情形都成立：
+#      空串、完全不注入、设了非空值（后者才覆盖）。
+#      千万不要改回 `:-sqlite`：那会把 config.yml 的 driver/dsn 静默压掉。
+#    - compose 硬编码（不开放 .env，也不该写进 config.yml）：
+#      REDIS_HOST / QUEUE_HOST = redis。这是 compose 网络内的服务名，
+#      写进 config.yml 会让非容器的本地开发解析到不存在的主机。
+#    - 其余全部（email、cors、web.admin_path、upload、payment 等）都在 config.yml。
 #
 # 首次使用：cp .env.example .env && 填写密钥；cp config.yml.example config.yml
 
@@ -21,6 +38,9 @@ services:
       context: .
       args:
         APP_VERSION: ${MXAI_APP_VERSION:-local}
+    # 生产用带 registry 前缀的 tag（如 ghcr.io/<owner>/mxai:v1.2.3），
+    # 中继机上 `docker compose pull` 拉镜像、`up -d` 不触发 build。
+    # build: 段只服务于本地开发：没有 pull 到镜像时才会构建。
     image: ${MXAI_IMAGE:-mxai:local}
     container_name: mxai-app
     restart: unless-stopped
@@ -44,20 +64,25 @@ services:
       - mxai-logs:/app/logs
     environment:
       TZ: ${MXAI_TZ:-Asia/Shanghai}
-      # release 模式：关闭 GORM 全量 SQL 日志、启用生产行为
-      SERVER_MODE: release
+      # 监听地址由 compose 接管，改 config.yml 无效：
+      # 容器内必须监听 0.0.0.0:8080 才能匹配端口映射
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8080"
+      # server.mode 归 config.yml。这里只在 .env 显式给出 MXAI_SERVER_MODE 时才覆盖，
+      # 未设置即注入空串 → viper 视为未设置 → 用 config.yml 的值。
+      # ⚠ config.yml.example 出厂是 debug；生产首次部署务必在 config.yml 里改成 release。
+      SERVER_MODE: ${MXAI_SERVER_MODE:-}
+      # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
       # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
       APP_SECRET_KEY: ${MXAI_APP_SECRET_KEY:?请在 .env 中设置 MXAI_APP_SECRET_KEY}
       JWT_SECRET: ${MXAI_JWT_SECRET:?请在 .env 中设置 MXAI_JWT_SECRET}
       USER_JWT_SECRET: ${MXAI_USER_JWT_SECRET:?请在 .env 中设置 MXAI_USER_JWT_SECRET}
-      # 数据库：默认 SQLite，文件落在 mxai-db 卷
-      DATABASE_DRIVER: ${MXAI_DATABASE_DRIVER:-sqlite}
-      DATABASE_DSN: ${MXAI_DATABASE_DSN:-./db/dujiao.db}
-      # 监听地址：容器内必须是 0.0.0.0，且端口固定 8080 才能匹配上面的映射
-      SERVER_HOST: 0.0.0.0
-      SERVER_PORT: "8080"
-      # redis / 队列指向 compose 网络内的服务名，绝不指向 127.0.0.1。
-      # 注意 queue 是独立配置段（queue.host），只改 redis 段会漏。
+      # 数据库唯一配置面是 config.yml。不带 :- 默认值：宿主机未设时注入空串，
+      # viper 视为未设置，config.yml 生效。
+      DATABASE_DRIVER: ${MXAI_DATABASE_DRIVER:-}
+      DATABASE_DSN: ${MXAI_DATABASE_DSN:-}
+      # redis / 队列指向 compose 网络内的服务名，硬编码，不开放 .env 也不写进 config.yml。
+      # queue 是独立配置段（queue.host），两段必须都指到服务名。
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       QUEUE_HOST: redis
