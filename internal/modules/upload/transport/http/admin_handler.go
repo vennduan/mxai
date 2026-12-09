@@ -53,6 +53,10 @@ func (h *AdminHandler) UploadFile(c *gin.Context) {
 			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, err.Error(), nil)
 			return
 		}
+		if isUploadProcessingTimeout(err) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.upload_processing_timeout", err)
+			return
+		}
 		ginutil.RespondError(c, response.CodeInternal, "error.upload_failed", err)
 		return
 	}
@@ -77,10 +81,30 @@ func (h *AdminHandler) UploadFile(c *gin.Context) {
 		"filename": result.Filename,
 		"size":     result.Size,
 		"media_id": mediaID,
+		"variants": variantPayload(result.Variants),
 	})
+}
+
+// variantPayload 把档位列表转成响应字段；nil 输出为空数组而不是 null，前端可直接遍历。
+func variantPayload(variants []uploadcontract.Variant) []gin.H {
+	items := make([]gin.H, 0, len(variants))
+	for _, variant := range variants {
+		items = append(items, gin.H{
+			"width":  variant.Width,
+			"url":    variant.URL,
+			"bytes":  variant.Bytes,
+			"format": variant.Format,
+		})
+	}
+	return items
 }
 
 func isUploadValidationError(err error) bool {
 	var marker interface{ UploadValidationError() }
+	return errors.As(err, &marker)
+}
+
+func isUploadProcessingTimeout(err error) bool {
+	var marker interface{ UploadProcessingTimeoutError() }
 	return errors.As(err, &marker)
 }

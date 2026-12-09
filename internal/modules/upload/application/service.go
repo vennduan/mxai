@@ -2,6 +2,7 @@ package application
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/xml"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/modules/upload/contract"
 
 	_ "image/gif"
@@ -37,6 +39,11 @@ var allowedUploadScenes = map[string]struct{}{
 type Service struct {
 	policy Policy
 	store  contract.Store
+	// slots 限制同时进行的图片派生数量。2 核机器上 4096×4096 解码后单张 RGBA 约 67MB，
+	// admin 前端又是 3 并发上传，不限制会瞬间吃掉大量内存。
+	slots chan struct{}
+	// processingTimeout 是单次上传图片派生的时间预算；装配时用默认值，测试可覆盖。
+	processingTimeout time.Duration
 }
 
 // Policy 定义文件上传校验策略。
@@ -48,6 +55,12 @@ type Policy struct {
 	MaxHeight         int
 }
 
+// 图片派生总预算。超时整张上传失败并回滚，避免留下半套档位。
+const variantProcessingTimeout = 15 * time.Second
+
+// 同时进行派生的上限，与 2 核部署机匹配。
+const variantProcessingConcurrency = 2
+
 func newUploadValidationError(format string, args ...interface{}) error {
 	return &contract.ValidationError{Message: fmt.Sprintf(format, args...)}
 }
@@ -57,7 +70,12 @@ func NewService(policy Policy, store contract.Store) *Service {
 	if store == nil {
 		panic("upload service: store is nil")
 	}
-	return &Service{policy: policy, store: store}
+	return &Service{
+		policy:            policy,
+		store:             store,
+		slots:             make(chan struct{}, variantProcessingConcurrency),
+		processingTimeout: variantProcessingTimeout,
+	}
 }
 
 // SaveFileWithMeta 保存上传的文件并返回完整元数据
@@ -71,6 +89,11 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 
 	// 获取文件扩展名
 	ext := strings.ToLower(filepath.Ext(file.Filename))
+	// .jpeg 与原图后缀 .jpg 等价：归一成 .jpg，保证「原图扩展名 == 档位扩展名」不变式成立，
+	// 否则前端按原图后缀推导档位会拼出 .jpeg 而实际档位是 .jpg。
+	if ext == ".jpeg" {
+		ext = ".jpg"
+	}
 	if normalizedScene != "telegram" && len(s.policy.AllowedExtensions) > 0 {
 		if ext == "" || !isAllowedExtension(ext, s.policy.AllowedExtensions) {
 			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
@@ -148,6 +171,19 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		}
 	}
 
+	// 派生档位需要原图完整字节：只对 jpeg/png/webp 且非 SVG 读取一份内存副本。
+	// 其余体积上限由 MaxSize（10MB）约束。
+	var originalData []byte
+	if isDerivableImage(contentType) {
+		if _, err := src.Seek(0, 0); err != nil {
+			return nil, err
+		}
+		originalData, err = io.ReadAll(src)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	if _, err := src.Seek(0, 0); err != nil {
 		return nil, err
 	}
@@ -167,14 +203,126 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		return nil, err
 	}
 
-	return &contract.Result{
+	// 原图由本次请求新建，因此失败时可以整体删除；
+	// 注释见 rollbackDerived 的所有权说明。
+	result := &contract.Result{
 		URL:      storedURL,
 		Filename: file.Filename,
 		MimeType: contentType,
 		Size:     file.Size,
 		Width:    imgWidth,
 		Height:   imgHeight,
-	}, nil
+	}
+	if len(originalData) == 0 {
+		// 不派生的格式（webp/gif/svg）返回空 variants，前端按后缀白名单直接不请求档位。
+		// 显式记一条 info，便于确认「没有档位」是设计行为而非生成失败。
+		logger.Infow("upload_variants_skipped",
+			"filename", file.Filename,
+			"mime", contentType,
+			"reason", "format_not_derivable")
+		return result, nil
+	}
+
+	variants, err := s.generateVariants(normalizedScene, year, month, storageBaseName(filename), ext, originalData)
+	if err != nil {
+		// 此处删除原图仅当本次请求新建了它；若将来支持「重新处理已有图」，
+		// 必须先判断所有权（createdByThisRequest == true）再删，不能无条件删。
+		s.rollbackUpload(storedURL)
+		return nil, err
+	}
+	result.Variants = variants
+	return result, nil
+}
+
+func storageBaseName(filename string) string {
+	return strings.TrimSuffix(filename, filepath.Ext(filename))
+}
+
+// generateVariants 在独立 goroutine 中生成档位并落盘；主线程按 15s 预算等待。
+// 超时或任一档位失败都会把已写入的档位文件全部删掉，保证不出现半套档位。
+// 清理责任统一放在接收方（receiver），这样无论主线程提前返回还是正常收到结果，
+// 已写文件都有且只有一个负责删除的人。
+func (s *Service) generateVariants(scene, year, month, baseName, ext string, data []byte) ([]contract.Variant, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), s.processingTimeout)
+	defer cancel()
+
+	type outcome struct {
+		variants []contract.Variant
+		err      error
+	}
+	done := make(chan outcome, 1)
+
+	go func() {
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		case <-ctx.Done():
+			done <- outcome{err: &contract.ProcessingTimeoutError{}}
+			return
+		}
+
+		encoded, err := deriveVariants(ctx, data, ext)
+		if err != nil {
+			done <- outcome{err: err}
+			return
+		}
+
+		written := make([]contract.Variant, 0, len(encoded))
+		for _, variant := range encoded {
+			if ctx.Err() != nil {
+				done <- outcome{err: &contract.ProcessingTimeoutError{}, variants: written}
+				return
+			}
+			filename := fmt.Sprintf("%s-%d.%s", baseName, variant.Width, variantExtension(variant.Format))
+			variantURL, err := s.store.Save(contract.StoreInput{
+				Source:   bytes.NewReader(variant.Data),
+				Scene:    scene,
+				Year:     year,
+				Month:    month,
+				Filename: filename,
+			})
+			if err != nil {
+				done <- outcome{err: err, variants: written}
+				return
+			}
+			written = append(written, contract.Variant{
+				Width:  variant.Width,
+				URL:    variantURL,
+				Bytes:  int64(len(variant.Data)),
+				Format: variant.Format,
+			})
+		}
+		done <- outcome{variants: written}
+	}()
+
+	select {
+	case result := <-done:
+		if result.err != nil {
+			s.rollbackVariants(result.variants)
+			return nil, result.err
+		}
+		return result.variants, nil
+	case <-ctx.Done():
+		// 主线程先返回；goroutine 可能刚写完档位还没来得及上报。
+		// 起一个收尾 goroutine 等它结束并删掉它写的档位（解码无法中途打断，但一定会结束）。
+		go func() {
+			result := <-done
+			s.rollbackVariants(result.variants)
+		}()
+		return nil, &contract.ProcessingTimeoutError{}
+	}
+}
+
+// rollbackVariants 删除已写入的档位文件。仅用于本次请求新建的档位。
+func (s *Service) rollbackVariants(variants []contract.Variant) {
+	for _, variant := range variants {
+		_ = s.store.Remove(variant.URL)
+	}
+}
+
+// rollbackUpload 删除本次请求新建的原图（所有权见调用处注释）。
+func (s *Service) rollbackUpload(publicURL string) {
+	_ = s.store.Remove(publicURL)
 }
 
 func normalizeUploadScene(raw string) string {

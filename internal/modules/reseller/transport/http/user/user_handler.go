@@ -211,12 +211,26 @@ func (h *UserHandler) UploadImage(c *gin.Context) {
 			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, err.Error(), nil)
 			return
 		}
+		if isUploadProcessingTimeout(err) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.upload_processing_timeout", err)
+			return
+		}
 		ginutil.RespondError(c, response.CodeInternal, "error.upload_failed", err)
 		return
+	}
+	variants := make([]gin.H, 0, len(result.Variants))
+	for _, variant := range result.Variants {
+		variants = append(variants, gin.H{
+			"width":  variant.Width,
+			"url":    variant.URL,
+			"bytes":  variant.Bytes,
+			"format": variant.Format,
+		})
 	}
 	response.Success(c, gin.H{
 		"url":      result.URL,
 		"filename": result.Filename,
 		"size":     result.Size,
+		"variants": variants,
 	})
 }

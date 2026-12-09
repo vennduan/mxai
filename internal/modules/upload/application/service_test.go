@@ -2,11 +2,19 @@ package application
 
 import (
 	"bytes"
+	"encoding/base64"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/dujiao-next/internal/modules/upload/contract"
 )
@@ -20,8 +28,23 @@ func (s *memoryStore) Save(input contract.StoreInput) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	s.data = data
+	// 只在没有派生档位时记录原图内容；有档位时 data 会被后写入的档位覆盖，
+	// 现有用例都断言原图，因此只记录不带 `-<宽度>.<ext>` 后缀的文件。
+	if !isVariantFilename(input.Filename) {
+		s.data = data
+	}
 	return "/uploads/" + input.Scene + "/" + input.Year + "/" + input.Month + "/" + input.Filename, nil
+}
+
+func (s *memoryStore) Remove(string) error { return nil }
+
+func isVariantFilename(name string) bool {
+	for _, width := range variantWidths {
+		if strings.Contains(name, fmt.Sprintf("-%d.", width)) {
+			return true
+		}
+	}
+	return false
 }
 
 func TestUploadServiceSaveFileAllowsArchiveForTelegramScene(t *testing.T) {
@@ -231,4 +254,329 @@ func createMultipartFile(t *testing.T, filename string, content []byte) *multipa
 		t.Fatalf("expected one file, got %d", len(files))
 	}
 	return files[0]
+}
+
+// recordingStore 记录本测试写入/删除的文件，用于验证回滚后目录无残留。
+// 挂在内存里，不落真实磁盘：断言的是「相对原图与各档位文件名」的集合。
+type recordingStore struct {
+	mu       sync.Mutex
+	files    map[string]int
+	failOn   func(filename string) bool
+	removed  []string
+	savedCnt int
+}
+
+func newRecordingStore() *recordingStore {
+	return &recordingStore{files: make(map[string]int)}
+}
+
+func (s *recordingStore) Save(input contract.StoreInput) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failOn != nil && s.failOn(input.Filename) {
+		return "", fmt.Errorf("simulated write failure: %s", input.Filename)
+	}
+	data, err := ioReadAll(input)
+	if err != nil {
+		return "", err
+	}
+	s.files[input.Filename] = len(data)
+	s.savedCnt++
+	return "/uploads/" + input.Scene + "/" + input.Year + "/" + input.Month + "/" + input.Filename, nil
+}
+
+func (s *recordingStore) Remove(publicURL string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := publicURL[strings.LastIndex(publicURL, "/")+1:]
+	delete(s.files, name)
+	s.removed = append(s.removed, name)
+	return nil
+}
+
+func (s *recordingStore) remaining() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	names := make([]string, 0, len(s.files))
+	for name := range s.files {
+		names = append(names, name)
+	}
+	return names
+}
+
+func ioReadAll(input contract.StoreInput) ([]byte, error) {
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(input.Source); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// noisyImage 生成一张照片型噪声图，避免纯色导致 JPEG 体积失真。
+func noisyImage(t *testing.T, width, height int) image.Image {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	seed := uint32(2463534242)
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			seed ^= seed << 13
+			seed ^= seed >> 17
+			seed ^= seed << 5
+			n := uint8(seed & 0x3f)
+			img.Set(x, y, color.RGBA{
+				R: uint8(x*120/width) + n,
+				G: uint8(y*90/height) + n,
+				B: uint8((x+y)*60/(width+height)) + n,
+				A: 255,
+			})
+		}
+	}
+	return img
+}
+
+func encodeJPEG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 88}); err != nil {
+		t.Fatalf("encode jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func encodePNG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func jpegPolicy() Policy {
+	return Policy{
+		MaxSize:           20 * 1024 * 1024,
+		AllowedTypes:      []string{"image/jpeg", "image/png"},
+		AllowedExtensions: []string{".jpg", ".jpeg", ".png"},
+		MaxWidth:          4096,
+		MaxHeight:         4096,
+	}
+}
+
+// TestGenerateVariantsWritesAllTiers 正常路径：三档都写出来，且原图保留。
+func TestGenerateVariantsWritesAllTiers(t *testing.T) {
+	store := newRecordingStore()
+	svc := NewService(jpegPolicy(), store)
+	data := encodeJPEG(t, noisyImage(t, 2400, 1800))
+	fh := createMultipartFile(t, "photo.jpg", data)
+
+	result, err := svc.SaveFileWithMeta(fh, "product")
+	if err != nil {
+		t.Fatalf("upload failed: %v", err)
+	}
+	if len(result.Variants) != 3 {
+		t.Fatalf("expected 3 variants, got %d: %+v", len(result.Variants), result.Variants)
+	}
+	for i, width := range []int{480, 960, 1600} {
+		if result.Variants[i].Width != width {
+			t.Errorf("variant[%d] width = %d, want %d", i, result.Variants[i].Width, width)
+		}
+		if result.Variants[i].Format != "jpeg" {
+			t.Errorf("variant[%d] format = %q, want jpeg", i, result.Variants[i].Format)
+		}
+		if !strings.HasSuffix(result.Variants[i].URL, fmt.Sprintf("-%d.jpg", width)) {
+			t.Errorf("variant[%d] url = %q, want -%d.jpg suffix", i, result.Variants[i].URL, width)
+		}
+		if result.Variants[i].Bytes <= 0 {
+			t.Errorf("variant[%d] bytes = %d, want > 0", i, result.Variants[i].Bytes)
+		}
+	}
+	if remaining := store.remaining(); len(remaining) != 4 { // 原图 + 3 档
+		t.Fatalf("expected 4 files (original + 3 variants), got %d: %v", len(remaining), remaining)
+	}
+}
+
+// TestThirdVariantFailureRollsBackEverything 第三档写失败时，前两档与原图都必须删掉。
+// 这是玉环明确要求「真回滚」的回归测试。
+func TestThirdVariantFailureRollsBackEverything(t *testing.T) {
+	store := newRecordingStore()
+	store.failOn = func(filename string) bool { return strings.Contains(filename, "-1600.") }
+	svc := NewService(jpegPolicy(), store)
+	data := encodeJPEG(t, noisyImage(t, 2400, 1800))
+	fh := createMultipartFile(t, "photo.jpg", data)
+
+	result, err := svc.SaveFileWithMeta(fh, "product")
+	if err == nil {
+		t.Fatalf("expected upload to fail when third variant cannot be written, got %+v", result)
+	}
+	if remaining := store.remaining(); len(remaining) != 0 {
+		t.Fatalf("rollback must leave no files, got %d: %v", len(remaining), remaining)
+	}
+}
+
+// TestVariantProcessingTimeoutLeavesNoFiles 超时路径同样不能留残留。
+// 通过把超时预算替换成极短值模拟（派生解码不可中断，但回滚必须发生）。
+func TestVariantProcessingTimeoutLeavesNoFiles(t *testing.T) {
+	store := newRecordingStore()
+	svc := NewService(jpegPolicy(), store)
+	svc.processingTimeout = 1 * time.Nanosecond
+	defer func() { svc.processingTimeout = variantProcessingTimeout }()
+
+	data := encodeJPEG(t, noisyImage(t, 2400, 1800))
+	fh := createMultipartFile(t, "photo.jpg", data)
+
+	result, err := svc.SaveFileWithMeta(fh, "product")
+	if err == nil {
+		t.Fatalf("expected timeout error, got result %+v", result)
+	}
+	if _, ok := err.(*contract.ProcessingTimeoutError); !ok {
+		t.Fatalf("expected ProcessingTimeoutError, got %T: %v", err, err)
+	}
+	// 超时后收尾 goroutine 异步清理，给它一点时间。
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(store.remaining()) == 0 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("timeout must leave no files, got %v", store.remaining())
+}
+
+// TestPNGSourceKeepsPNGFormat 带透明或 .png 源输出 PNG，前端可预测后缀。
+func TestPNGSourceKeepsPNGFormat(t *testing.T) {
+	store := newRecordingStore()
+	svc := NewService(jpegPolicy(), store)
+	data := encodePNG(t, noisyImage(t, 1200, 900))
+	fh := createMultipartFile(t, "logo.png", data)
+
+	result, err := svc.SaveFileWithMeta(fh, "common")
+	if err != nil {
+		t.Fatalf("upload failed: %v", err)
+	}
+	if len(result.Variants) != 2 { // 1200px 原图 → 480、960 两档
+		t.Fatalf("expected 2 variants, got %d", len(result.Variants))
+	}
+	for _, variant := range result.Variants {
+		if variant.Format != "png" || !strings.HasSuffix(variant.URL, fmt.Sprintf("-%d.png", variant.Width)) {
+			t.Errorf("png source variant = %+v, want png with -{width}.png", variant)
+		}
+	}
+}
+
+// TestVariantInvariantAcrossSourceFormats 钉住不变量：
+// 「上传成功且生成了档位的图，原图扩展名 == 档位扩展名」。
+// 表驱动覆盖 jpg/jpeg/png/webp/gif，断言每行的档位数与后缀，
+// 而不是钉某一个格式的具体实现细节。
+func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
+	type expected struct {
+		sourceExt   string
+		wantCount   int
+		wantExt     string // 档位后缀（含点）
+		wantOrigExt string // 原图 URL 后缀（含点）
+	}
+
+	cases := []struct {
+		name     string
+		filename string
+		data     []byte
+		want     expected
+	}{
+		{
+			name:     "jpg",
+			filename: "photo.jpg",
+			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			want:     expected{"jpg", 3, ".jpg", ".jpg"},
+		},
+		{
+			name:     "jpeg normalized to jpg",
+			filename: "photo.jpeg",
+			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			want:     expected{"jpeg", 3, ".jpg", ".jpg"},
+		},
+		{
+			name:     "png",
+			filename: "logo.png",
+			data:     encodePNG(t, noisyImage(t, 1200, 900)),
+			want:     expected{"png", 2, ".png", ".png"},
+		},
+		{
+			name:     "webp skipped",
+			filename: "shot.webp",
+			data:     webpFixture500(t),
+			want:     expected{"webp", 0, "", ".webp"},
+		},
+		{
+			name:     "gif skipped",
+			filename: "anim.gif",
+			data:     gifFixture1x1(t),
+			want:     expected{"gif", 0, "", ".gif"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newRecordingStore()
+			svc := NewService(Policy{
+				MaxSize:           20 * 1024 * 1024,
+				AllowedTypes:      []string{"image/jpeg", "image/png", "image/webp", "image/gif"},
+				AllowedExtensions: []string{".jpg", ".jpeg", ".png", ".webp", ".gif"},
+				MaxWidth:          4096,
+				MaxHeight:         4096,
+			}, store)
+
+			result, err := svc.SaveFileWithMeta(createMultipartFile(t, tc.filename, tc.data), "product")
+			if err != nil {
+				t.Fatalf("upload %s failed: %v", tc.filename, err)
+			}
+			if got := filepath.Ext(result.URL); got != tc.want.wantOrigExt {
+				t.Errorf("original URL ext = %q, want %q (url=%s)", got, tc.want.wantOrigExt, result.URL)
+			}
+			if len(result.Variants) != tc.want.wantCount {
+				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), tc.want.wantCount, result.Variants)
+			}
+			for _, variant := range result.Variants {
+				if ext := filepath.Ext(variant.URL); ext != tc.want.wantExt {
+					t.Errorf("variant %d URL ext = %q, want %q", variant.Width, ext, tc.want.wantExt)
+				}
+				if ext := filepath.Ext(result.URL); ext != filepath.Ext(variant.URL) {
+					t.Errorf("invariant broken: original ext %q != variant ext %q", ext, filepath.Ext(variant.URL))
+				}
+			}
+		})
+	}
+}
+
+// 测试夹具：500×400 纯色 WebP（Pillow 生成，quality=50，488 字节）。
+// 以 base64 内联，避免往仓库塞二进制文件。宽度 >= 480，能通过上传的尺寸校验，
+// 从而验证「派生集合拦下 WebP」而不是「尺寸校验挡掉」。
+const webpFixture500Base64 = "" +
+	"UklGRuABAABXRUJQVlA4INQBAADwLgCdASr0AZABPtFosVMoJiSioAgBABoJaW7hd2EawaAAwwi5OQ99" +
+	"snIe+2TkPfbJyI+E0Y3N+worY99D94DfYIszych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snI" +
+	"e+2TkPfbKBl4uTkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77cy/T2ych77ZOQ99s" +
+	"nIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPgP0u14uTkPfbJyHvtk5D32ych77ZOQ99snIe+2TkP" +
+	"fbJyHvtk5D32yciIHk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TnERcnIe+2T" +
+	"kPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32zGWntk5D32ych77ZOQ99snIe+2TkPfbJyHv" +
+	"tk5D32ych77ZOQ99snIe/AEA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99YAA/v1l/87ds+d1L+k+Te5T" +
+	"vfHlcLHlcLHlcLHlcLHlcLHlcLHlcLHV9MBGBJwAQBBilOBAEGKU4EAQYpTgQBBilOBAEGKU4EAQYpTg" +
+	"QBBilOBAAAA="
+
+func webpFixture500(t *testing.T) []byte {
+	t.Helper()
+	data, err := base64.StdEncoding.DecodeString(webpFixture500Base64)
+	if err != nil {
+		t.Fatalf("decode webp fixture: %v", err)
+	}
+	return data
+}
+
+// 测试夹具：1×1 透明 GIF（base64）。
+const gifFixture1x1Base64 = "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+
+func gifFixture1x1(t *testing.T) []byte {
+	t.Helper()
+	data, err := base64.StdEncoding.DecodeString(gifFixture1x1Base64)
+	if err != nil {
+		t.Fatalf("decode gif fixture: %v", err)
+	}
+	return data
 }

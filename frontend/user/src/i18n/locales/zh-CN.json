@@ -736,6 +736,9 @@
         "replace": "更换图片",
         "uploadHint": "支持 JPG / PNG / WebP / GIF / SVG，大小不超过站点限制",
         "uploadFailed": "图片上传失败，请重试",
+        "uploadProgressPercent": "上传中 {percent}%",
+        "uploadProcessing": "处理中…",
+        "variantsGenerated": "已生成 {count} 个尺寸",
         "editor": {
           "placeholder": "输入公告内容，可插入图片、链接与排版…",
           "bold": "加粗",

@@ -24,7 +24,7 @@
         <!-- 图区 -->
         <div>
           <div class="relative grid h-[380px] place-items-center overflow-hidden rounded-md border border-border" :class="images.length ? '' : 'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]'">
-            <img v-if="currentImage" :src="currentImage" :alt="getLocalizedText(product.title)" class="absolute inset-0 h-full w-full object-cover" />
+            <img v-if="currentImage" :src="detailImageSrc" :alt="getLocalizedText(product.title)" class="absolute inset-0 h-full w-full object-cover" @error="onDetailImageError" />
             <Package v-else class="h-[110px] w-[110px] text-white/95" />
           </div>
           <div v-if="images.length > 1" class="mt-3.5 flex flex-wrap gap-3">
@@ -35,7 +35,7 @@
               :class="img === currentImage ? 'border-primary' : 'border-border hover:border-primary/50'"
               @click="currentImage = img"
             >
-              <img :src="img" :alt="`${idx + 1}`" loading="lazy" class="h-full w-full object-cover" />
+              <img :src="img" :srcset="thumbSrcSet(img) || undefined" sizes="74px" :alt="`${idx + 1}`" loading="lazy" class="h-full w-full object-cover" />
             </button>
           </div>
         </div>
@@ -249,7 +249,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   AlertCircle, ArrowLeft, ChevronRight, Lock, Minus, Package, Pencil, Plus,
@@ -258,6 +258,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { processHtmlForDisplay } from '../../utils/content'
+import { getImageSrcSet, getImageVariantUrl } from '../../utils/image'
 import { useProductDetail } from '../../composables/useProductDetail'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
 
@@ -321,4 +322,18 @@ onUnmounted(() => {
     observer = null
   }
 })
+
+// 详情大图用 1600 档（桌面 2x 下约 570 CSS px 仍清晰），档位缺失时回落原图。
+const detailVariantFailed = ref(false)
+const detailImageSrc = computed(() => {
+  if (detailVariantFailed.value) return currentImage.value
+  return getImageVariantUrl(currentImage.value, 1600) || currentImage.value
+})
+const onDetailImageError = () => {
+  detailVariantFailed.value = true
+}
+watch(currentImage, () => {
+  detailVariantFailed.value = false
+})
+const thumbSrcSet = (image: string) => getImageSrcSet(image, [480])
 </script>

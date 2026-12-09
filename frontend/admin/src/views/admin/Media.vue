@@ -19,6 +19,13 @@ const { t } = useI18n()
 const loading = ref(false)
 const uploading = ref(false)
 const uploadProgress = ref({ current: 0, total: 0 })
+const uploadStage = ref<'uploading' | 'processing'>('uploading')
+const uploadPercent = ref(0)
+const uploadButtonText = computed(() => {
+  if (!uploading.value) return t('admin.media.uploadNew')
+  if (uploadStage.value === 'processing') return t('admin.media.uploadProcessing')
+  return t('admin.media.uploadProgressPercent', { ...uploadProgress.value, percent: uploadPercent.value })
+})
 const batchMode = ref(false)
 const batchOperating = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
@@ -144,6 +151,8 @@ async function handleFileChange(files: FileList | null) {
   uploading.value = true
   const total = fileList.length
   uploadProgress.value = { current: 0, total }
+  uploadStage.value = 'uploading'
+  uploadPercent.value = 0
   let failCount = 0
 
   for (let i = 0; i < fileList.length; i += 3) {
@@ -152,11 +161,21 @@ async function handleFileChange(files: FileList | null) {
       const formData = new FormData()
       formData.append('file', file)
       try {
-        await adminAPI.upload(formData, 'common')
+        const res = await adminAPI.upload(formData, 'common', (progress) => {
+          // 传输完成（100%）后服务端还要生成档位，这里切成「处理中」
+          uploadPercent.value = progress.percent
+          if (progress.percent >= 100) uploadStage.value = 'processing'
+        })
+        const variants = (res.data.data as any)?.variants as unknown[] | undefined
+        if (variants && variants.length > 0) {
+          notifySuccess(t('admin.media.variantsGenerated', { count: variants.length }))
+        }
       } catch {
         failCount++
       } finally {
         uploadProgress.value.current++
+        uploadStage.value = 'uploading'
+        uploadPercent.value = 0
       }
     }))
   }
@@ -262,7 +281,7 @@ onMounted(() => fetchMedia(1))
           accept="image/*"
           :multiple="true"
           :disabled="uploading"
-          :button-text="uploading ? t('admin.media.uploadProgress', uploadProgress) : t('admin.media.uploadNew')"
+          :button-text="uploadButtonText"
           @change="handleFileChange"
         />
       </div>

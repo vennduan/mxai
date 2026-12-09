@@ -13,6 +13,7 @@
         :class="isSoldOut(product) ? 'bg-black/15' : 'bg-black/15 group-hover:bg-black/5'"
       ></div>
       <img v-if="displayImageSrc && !imageErrored" :src="displayImageSrc"
+        :srcset="variantSrcSet || undefined" sizes="(min-width: 768px) 235px, 43vw"
         :alt="getLocalizedText(product.title)" loading="lazy" decoding="async"
         class="w-full h-full object-cover transform transition-transform duration-700 ease-out"
         :class="[
@@ -177,7 +178,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, ChevronRight, Image as ImageIcon, Lock, Pencil, ShoppingCart, UserPlus, Zap } from 'lucide-vue-next'
-import { getFirstImageUrl, getImageUrl } from '../utils/image'
+import { getFirstImageUrl, getImageSrcSet, getImageUrl } from '../utils/image'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -221,12 +222,25 @@ const imageCandidates = computed<string[]>(() => {
 
 const displayImageSrc = computed(() => imageCandidates.value[attemptIdx.value] ?? '')
 
+// 档位缺失（老图只有原图）时，浏览器请求档位会 404；失败后清空 srcset 回落到原图。
+const variantFailed = ref(false)
+const variantSrcSet = computed(() => {
+  if (variantFailed.value) return ''
+  return getImageSrcSet(displayImageSrc.value)
+})
+
 watch(imageCandidates, () => {
   attemptIdx.value = 0
   imageErrored.value = false
+  variantFailed.value = false
 }, { deep: true })
 
 const handleImageError = () => {
+  // 先尝试回落到原图：档位不存在时 srcset 里每个候选都会失败，只降级一次即可。
+  if (variantSrcSet.value) {
+    variantFailed.value = true
+    return
+  }
   if (attemptIdx.value < imageCandidates.value.length - 1) {
     attemptIdx.value++
   } else {

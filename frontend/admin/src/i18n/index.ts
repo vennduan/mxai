@@ -1877,6 +1877,9 @@ const messages = {
         empty: '暂无素材',
         uploadNew: '上传素材',
         uploadProgress: '上传中 ({current}/{total})',
+        uploadProgressPercent: '上传中 {percent}%（{current}/{total}）',
+        uploadProcessing: '处理中…',
+        variantsGenerated: '已生成 {count} 个尺寸',
         confirmDelete: '确认删除素材 "{name}"？',
         deleteWarning: '删除后，素材文件将被永久移除，已使用该素材的地方将无法正常显示。',
         filters: {
@@ -6461,6 +6464,9 @@ const messages = {
         empty: '暫無素材',
         uploadNew: '上傳素材',
         uploadProgress: '上傳中 ({current}/{total})',
+        uploadProgressPercent: '上傳中 {percent}%（{current}/{total}）',
+        uploadProcessing: '處理中…',
+        variantsGenerated: '已生成 {count} 個尺寸',
         confirmDelete: '確認刪除素材「{name}」？',
         deleteWarning: '刪除後，素材檔案將被永久移除，已使用該素材的地方將無法正常顯示。',
         filters: {
@@ -11045,6 +11051,9 @@ const messages = {
         empty: 'No media yet',
         uploadNew: 'Upload Media',
         uploadProgress: 'Uploading ({current}/{total})',
+        uploadProgressPercent: 'Uploading {percent}% ({current}/{total})',
+        uploadProcessing: 'Processing…',
+        variantsGenerated: '{count} sizes generated',
         confirmDelete: 'Delete media "{name}"?',
         deleteWarning: 'After deletion, the media file will be permanently removed and places using it will no longer display properly.',
         filters: {

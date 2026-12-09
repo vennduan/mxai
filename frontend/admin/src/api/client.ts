@@ -222,6 +222,74 @@ async function request(method: string, path: string, bodyOrOptions?: any, option
   return { data }
 }
 
+export interface UploadProgress {
+  loaded: number
+  total: number
+  percent: number
+}
+
+// 上传走 XHR：fetch 没有上传进度事件，无法区分「上传中」与「服务端处理中」。
+export function uploadWithProgress(
+  path: string,
+  body: FormData,
+  onProgress?: (progress: UploadProgress) => void,
+): Promise<{ data: any }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open("POST", buildUrl(baseURL, path))
+    xhr.timeout = timeout
+    const locale = getLocale()
+    if (locale) xhr.setRequestHeader("X-Lang", locale)
+    const token = localStorage.getItem("admin_token")
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`)
+
+    xhr.upload.onprogress = (event) => {
+      if (!onProgress || !event.lengthComputable) return
+      onProgress({
+        loaded: event.loaded,
+        total: event.total,
+        percent: event.total > 0 ? Math.round((event.loaded / event.total) * 100) : 0,
+      })
+    }
+
+    xhr.onload = () => {
+      let payload: any = null
+      try {
+        payload = JSON.parse(xhr.responseText)
+      } catch {
+        const message = t('common.api.responseMissing')
+        notifyError(message)
+        reject(createNotifiedError(message))
+        return
+      }
+      if (xhr.status === 401 && !isLoginEndpoint(path)) {
+        redirectToLogin()
+      }
+      const message = payload?.msg
+      if (xhr.status < 200 || xhr.status >= 300 || (typeof payload?.status_code !== "undefined" && payload.status_code !== 0)) {
+        const finalMessage = message || t('common.api.requestFailed')
+        notifyError(finalMessage)
+        reject(createNotifiedError(finalMessage))
+        return
+      }
+      resolve({ data: payload })
+    }
+
+    xhr.onerror = () => {
+      const message = t('common.api.networkError')
+      notifyError(message)
+      reject(createNotifiedError(message))
+    }
+    xhr.ontimeout = () => {
+      const message = t('common.api.timeout')
+      notifyError(message)
+      reject(createNotifiedError(message))
+    }
+
+    xhr.send(body)
+  })
+}
+
 export const api = {
   get: (path: string, options?: RequestOptions) => request('GET', path, options),
   post: (path: string, body?: any, options?: RequestOptions) => request('POST', path, body, options),

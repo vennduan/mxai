@@ -784,6 +784,9 @@
         "replace": "更換圖片",
         "uploadHint": "支援 JPG / PNG / WebP / GIF / SVG，大小不超過站點限制",
         "uploadFailed": "圖片上傳失敗，請重試",
+        "uploadProgressPercent": "上傳中 {percent}%",
+        "uploadProcessing": "處理中…",
+        "variantsGenerated": "已生成 {count} 個尺寸",
         "editor": {
           "placeholder": "輸入公告內容，可插入圖片、連結與排版…",
           "bold": "粗體",

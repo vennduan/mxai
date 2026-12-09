@@ -32,6 +32,8 @@ const open = ref(false)
 const activeTab = ref<'library' | 'upload'>('library')
 const uploading = ref(false)
 const uploadProgress = ref({ current: 0, total: 0 })
+const uploadStage = ref<'uploading' | 'processing'>('uploading')
+const uploadPercent = ref(0)
 const loading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const dialogFileInput = ref<HTMLInputElement | null>(null)
@@ -146,6 +148,8 @@ async function handleDialogUpload(e: Event) {
   uploading.value = true
   const total = fileList.length
   uploadProgress.value = { current: 0, total }
+  uploadStage.value = 'uploading'
+  uploadPercent.value = 0
   let failCount = 0
 
   for (let i = 0; i < fileList.length; i += 3) {
@@ -154,7 +158,10 @@ async function handleDialogUpload(e: Event) {
       const formData = new FormData()
       formData.append('file', file)
       try {
-        const res = await adminAPI.upload(formData, props.scene)
+        const res = await adminAPI.upload(formData, props.scene, (progress) => {
+          uploadPercent.value = progress.percent
+          if (progress.percent >= 100) uploadStage.value = 'processing'
+        })
         const url = (res.data.data as any)?.url
         if (url) {
           if (props.multiple) {
@@ -167,6 +174,8 @@ async function handleDialogUpload(e: Event) {
         failCount++
       } finally {
         uploadProgress.value.current++
+        uploadStage.value = 'uploading'
+        uploadPercent.value = 0
       }
     }))
   }
@@ -212,6 +221,8 @@ async function doDirectUpload(files: File[]) {
 
   uploading.value = true
   uploadProgress.value = { current: 0, total: fileList.length }
+  uploadStage.value = 'uploading'
+  uploadPercent.value = 0
   let failCount = 0
   const uploadedUrls: string[] = []
 
@@ -221,13 +232,18 @@ async function doDirectUpload(files: File[]) {
       const formData = new FormData()
       formData.append('file', file)
       try {
-        const res = await adminAPI.upload(formData, props.scene)
+        const res = await adminAPI.upload(formData, props.scene, (progress) => {
+          uploadPercent.value = progress.percent
+          if (progress.percent >= 100) uploadStage.value = 'processing'
+        })
         const url = (res.data.data as any)?.url
         if (url) uploadedUrls.push(url)
       } catch {
         failCount++
       } finally {
         uploadProgress.value.current++
+        uploadStage.value = 'uploading'
+        uploadPercent.value = 0
       }
     }))
   }
@@ -471,7 +487,9 @@ defineExpose({ openPicker })
           <p class="mt-1 text-xs text-muted-foreground">PNG, JPG, GIF, WebP, SVG</p>
           <div v-if="uploading" class="mt-4 flex items-center gap-2">
             <div class="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-            <span v-if="uploadProgress.total > 1" class="text-xs text-muted-foreground">{{ t('admin.media.uploadProgress', uploadProgress) }}</span>
+            <span class="text-xs text-muted-foreground">
+              {{ uploadStage === 'processing' ? t('admin.media.uploadProcessing') : t('admin.media.uploadProgressPercent', { ...uploadProgress, percent: uploadPercent }) }}
+            </span>
           </div>
         </div>
         <input ref="dialogFileInput" type="file" class="hidden" accept="image/*" :multiple="multiple" @change="handleDialogUpload" />
