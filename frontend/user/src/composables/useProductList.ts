@@ -52,6 +52,9 @@ export function useProductList(options: UseProductListOptions = {}) {
   const route = useRoute()
 
   const loading = ref(true)
+  // 网络/服务端失败与「确实没有商品」是两种状态：失败时必须让用户看到可重试的报错，
+  // 否则空列表会渲染成「暂无商品」，客户会以为商品下架了。
+  const loadFailed = ref(false)
   const products = ref<any[]>([])
   const categories = ref<PublicCategory[]>([])
   const selectedCategory = ref<number | null>(null)
@@ -223,6 +226,7 @@ export function useProductList(options: UseProductListOptions = {}) {
       }
       const response = await productAPI.list(params)
       products.value = response.data.data || []
+      loadFailed.value = false
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
       }
@@ -234,6 +238,9 @@ export function useProductList(options: UseProductListOptions = {}) {
         return
       }
     } catch (error) {
+      // 保留上一次成功的结果会让人误以为列表是完整的；这里只标记失败，
+      // 由模板渲染「加载失败 + 重试」，用户点击重试即是重新请求。
+      loadFailed.value = true
       console.error('Failed to load products:', error)
     } finally {
       loading.value = false
@@ -459,6 +466,7 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   return {
     loading,
+    loadFailed,
     products,
     categories,
     selectedCategory,

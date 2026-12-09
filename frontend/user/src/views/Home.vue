@@ -166,6 +166,16 @@
                 />
               </div>
 
+              <!-- Load Failure -->
+              <EmptyState
+                v-else-if="listLoadFailed"
+                variant="soft"
+                icon="alert"
+                :title="t('products.loadFailed')"
+                :action-label="t('products.retry')"
+                @action="listLoadProducts"
+              />
+
               <!-- Empty State -->
               <EmptyState
                 v-else
@@ -451,6 +461,7 @@ const {
 // ==================== List Mode ====================
 const {
   loading: listLoading,
+  loadFailed: listLoadFailed,
   products: listProducts,
   selectedCategory: listSelectedCategory,
   searchQuery: listSearchQuery,
@@ -473,6 +484,7 @@ const {
   setSort: listSetSort,
   setPriceRange: listSetPriceRange,
   setTag: listSetTag,
+  loadProducts: listLoadProducts,
   onSearch: listOnSearch,
   initialize: listInitialize,
   cleanup: listCleanup,

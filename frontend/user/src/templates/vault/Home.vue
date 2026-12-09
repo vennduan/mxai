@@ -79,6 +79,13 @@
               </nav>
             </div>
 
+            <!-- 加载失败 -->
+            <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
+              <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
+              <p>{{ t('products.loadFailed') }}</p>
+              <Button variant="outline" size="sm" class="mt-2" @click="listLoadProducts">{{ t('products.retry') }}</Button>
+            </div>
+
             <!-- 空态 -->
             <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
               <component :is="(searchQuery || selectedCategory || hasActiveFilters) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
@@ -190,7 +197,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, Tag, X } from 'lucide-vue-next'
+import { AlertCircle, ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, Tag, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { categoryAPI, postAPI, productAPI } from '../../api'
@@ -228,6 +235,7 @@ const openQuickBuy = (product: any) => {
 // ==================== 列表模式 ====================
 const {
   loading: listLoading,
+  loadFailed,
   products: listProducts,
   selectedCategory,
   searchQuery,
@@ -249,6 +257,7 @@ const {
   setSort,
   setPriceRange,
   setTag,
+  loadProducts: listLoadProducts,
   initialize: listInitialize,
   cleanup: listCleanup,
 } = useProductList({ pageSize: 20, homeRouteName: 'home' })

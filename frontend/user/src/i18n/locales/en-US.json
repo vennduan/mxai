@@ -200,8 +200,9 @@
     "filterPriceMin": "Min",
     "filterPriceMax": "Max",
     "filterTag": "Tag",
-    "filterTagPlaceholder": "Enter a tag"
-
+    "filterTagPlaceholder": "Enter a tag",
+    "loadFailed": "Failed to load products. Please try again.",
+    "retry": "Retry"
   },
   "productDetail": {
     "description": "Description",

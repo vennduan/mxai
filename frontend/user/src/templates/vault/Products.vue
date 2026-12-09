@@ -78,6 +78,13 @@
           </nav>
         </template>
 
+        <!-- 加载失败：与「暂无商品」区分，给出可重试的动作 -->
+        <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
+          <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
+          <p>{{ t('products.loadFailed') }}</p>
+          <Button variant="outline" size="sm" class="mt-2" @click="loadProducts">{{ t('products.retry') }}</Button>
+        </div>
+
         <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
           <component :is="(searchQuery || selectedCategory || hasActiveFilters) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />
           <p>{{ (searchQuery || selectedCategory || hasActiveFilters) ? t('products.emptyFiltered') : t('products.empty') }}</p>
@@ -99,7 +106,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, X } from 'lucide-vue-next'
+import { AlertCircle, ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useProductList } from '../../composables/useProductList'
@@ -124,6 +131,7 @@ const openQuickBuy = (product: any) => {
 
 const {
   loading,
+  loadFailed,
   products,
   selectedCategory,
   searchQuery,
@@ -145,6 +153,7 @@ const {
   setSort,
   setPriceRange,
   setTag,
+  loadProducts,
   initialize,
   cleanup,
 } = useProductList({ pageSize: 12, homeRouteName: 'products' })
