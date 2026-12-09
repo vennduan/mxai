@@ -87,12 +87,13 @@ const {
   isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasWholesalePrices, hasPromotionRules, getCardExclusivePrice,
 } = useProductLabels()
 
+// 封面渐变：同上，五个色位收敛为同一对中性文本令牌
 const covers = [
-  'bg-[linear-gradient(135deg,var(--ui-bg-elevated),var(--ui-border-strong))]',
-  'bg-[linear-gradient(135deg,#1cc0bf,var(--teal))]',
-  'bg-[linear-gradient(135deg,#9b6cf5,var(--plum))]',
-  'bg-[linear-gradient(135deg,#f7bd4e,var(--gold))]',
-  'bg-[linear-gradient(135deg,#3a3950,var(--ink))]',
+  'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]',
+  'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]',
+  'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]',
+  'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]',
+  'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]',
 ]
 const coverClass = computed(() => covers[(props.index ?? 0) % covers.length])
 
