@@ -85,7 +85,7 @@ const {
 
 // 封面渐变（对应原 cover-red/teal/plum/gold/ink）
 const covers = [
-  'bg-[linear-gradient(135deg,#7b74f2,var(--red))]',
+  'bg-[linear-gradient(135deg,var(--ui-bg-elevated),var(--ui-border-strong))]',
   'bg-[linear-gradient(135deg,#1cc0bf,var(--teal))]',
   'bg-[linear-gradient(135deg,#9b6cf5,var(--plum))]',
   'bg-[linear-gradient(135deg,#f7bd4e,var(--gold))]',
