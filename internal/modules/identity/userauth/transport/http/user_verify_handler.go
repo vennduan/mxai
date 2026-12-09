@@ -138,8 +138,9 @@ func (h *UserVerifyHandler) SendUserVerifyCode(c *gin.Context) {
 			// 配了但连不上：504，指向网络/端口/防火墙。
 			ginutil.RespondErrorWithHTTPStatus(c, http.StatusGatewayTimeout, response.CodeGatewayTimeout, "error.email_service_unreachable", err)
 		case errors.Is(err, ErrEmailAuthFailed):
-			// 连上了但认证被拒：真实 HTTP 500 + 明确文案，指向账号/密码/授权码。
-			ginutil.RespondErrorWithHTTPStatus(c, http.StatusInternalServerError, response.CodeInternal, "error.email_auth_failed", err)
+			// 连上了但上游拒绝凭据：真实 HTTP 502。本服务没出错，是上游返回了拒绝，
+			// 用 502 让监控归到「上游依赖」而不是「自身故障」。
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusBadGateway, response.CodeBadGateway, "error.email_auth_failed", err)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.send_verify_code_failed", err)
 		}

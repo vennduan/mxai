@@ -92,7 +92,8 @@ func (h *UserEmailHandler) SendChangeEmailCode(c *gin.Context) {
 		case errors.Is(err, ErrEmailConnectFailed):
 			ginutil.RespondErrorWithHTTPStatus(c, http.StatusGatewayTimeout, response.CodeGatewayTimeout, "error.email_service_unreachable", err)
 		case errors.Is(err, ErrEmailAuthFailed):
-			ginutil.RespondErrorWithHTTPStatus(c, http.StatusInternalServerError, response.CodeInternal, "error.email_auth_failed", err)
+			// 连上了但上游拒绝凭据：真实 HTTP 502（上游依赖问题，不是本服务 500）。
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusBadGateway, response.CodeBadGateway, "error.email_auth_failed", err)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.send_verify_code_failed", err)
 		}
