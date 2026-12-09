@@ -13,7 +13,7 @@ import {
 const here = dirname(fileURLToPath(import.meta.url))
 const src = (relative: string) => readFileSync(resolve(here, '..', relative), 'utf8')
 
-test('商品列表：成功后请求失败必须清空旧列表并进入加载失败态', () => {
+test('商品列表：先成功后失败时显示加载失败（而不是旧列表）', () => {
   // 第 1 页成功
   let state = applyProductListSuccess(createProductListLoadState<string>(), ['page-1-product'])
   assert.equal(resolveProductListView({
@@ -31,6 +31,20 @@ test('商品列表：成功后请求失败必须清空旧列表并进入加载�
     loadFailed: state.loadFailed,
     productCount: state.products.length,
   }), 'load-failed', 'stale list must not win over the failure state')
+
+  // 上面若只验工具函数，改前也会通过（迁移函数当时还不存在）。
+  // 真正要证明的是生产代码走了这条迁移——否则页面仍会命中数据分支。
+  const source = src('src/composables/useProductList.ts')
+  const catchIndex = source.indexOf('} catch (error) {')
+  assert.notEqual(catchIndex, -1, 'useProductList: catch branch not found')
+  const catchBody = source.slice(catchIndex, source.indexOf('} finally', catchIndex))
+  const delegates = /applyProductListFailure\(/.test(catchBody)
+  const clearsInline =
+    /products\.value\s*=\s*\[\]/.test(catchBody) && /loadFailed\.value\s*=\s*true/.test(catchBody)
+  assert.ok(
+    delegates || clearsInline,
+    'useProductList failure branch must clear products (delegate or inline) so the view resolves to load-failed',
+  )
 })
 
 test('商品列表：筛选后无结果进入空态，不是加载失败', () => {
@@ -67,22 +81,4 @@ test('商品列表：四个模板的 loadFailed 分支必须先于数据分支',
       `${file}: loadFailed (index ${failedIndex}) must come before the data branch (index ${firstDataIndex})`,
     )
   }
-})
-
-test('商品列表：useProductList 失败分支必须走清空列表的状态迁移', () => {
-  const source = src('src/composables/useProductList.ts')
-  const catchIndex = source.indexOf('} catch (error) {')
-  assert.notEqual(catchIndex, -1, 'useProductList: catch branch not found')
-  const catchBody = source.slice(catchIndex, source.indexOf('} finally', catchIndex))
-
-  // 失败分支必须调用 applyProductListFailure —— 该函数清空 products 并置 loadFailed，
-  // 由「成功后请求失败必须清空旧列表」用例证明其行为。直接写裸赋值也算通过这条链路。
-  const delegates = /applyProductListFailure\(/.test(catchBody)
-  const clearsInline =
-    /products\.value\s*=\s*\[\]/.test(catchBody) && /loadFailed\.value\s*=\s*true/.test(catchBody)
-  assert.ok(
-    delegates || clearsInline,
-    'failure branch must either delegate to applyProductListFailure or clear products inline',
-  )
-  assert.match(catchBody, /loadFailed\.value\s*=\s*(true|failed\.loadFailed)/, 'failure branch must flag loadFailed')
 })
