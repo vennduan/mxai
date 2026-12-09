@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/modules/upload/contract"
 
 	_ "image/gif"
@@ -88,6 +89,11 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 
 	// 获取文件扩展名
 	ext := strings.ToLower(filepath.Ext(file.Filename))
+	// .jpeg 与原图后缀 .jpg 等价：归一成 .jpg，保证「原图扩展名 == 档位扩展名」不变式成立，
+	// 否则前端按原图后缀推导档位会拼出 .jpeg 而实际档位是 .jpg。
+	if ext == ".jpeg" {
+		ext = ".jpg"
+	}
 	if normalizedScene != "telegram" && len(s.policy.AllowedExtensions) > 0 {
 		if ext == "" || !isAllowedExtension(ext, s.policy.AllowedExtensions) {
 			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
@@ -208,6 +214,12 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		Height:   imgHeight,
 	}
 	if len(originalData) == 0 {
+		// 不派生的格式（webp/gif/svg）返回空 variants，前端按后缀白名单直接不请求档位。
+		// 显式记一条 info，便于确认「没有档位」是设计行为而非生成失败。
+		logger.Infow("upload_variants_skipped",
+			"filename", file.Filename,
+			"mime", contentType,
+			"reason", "format_not_derivable")
 		return result, nil
 	}
 

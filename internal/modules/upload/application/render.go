@@ -37,10 +37,15 @@ type derivedVariant struct {
 }
 
 // isDerivableImage 判断该 MIME 是否适合生成静止帧档位。
-// GIF 会丢动画、SVG 是矢量，都不做派生。
+// 前端 utils/image.ts 的 getImageVariantUrl 按后缀推导档位地址，推导集合必须与这里一致：
+// 只派生 jpg/png，档位后缀才能与原图后缀对上（不会拼出必然 404 的地址）。
+//   - GIF 会丢动画，不派生；
+//   - WebP 不派生：x/image 只有 WebP 解码器、没有编码器，转成 JPEG 等于降质，
+//     与「详情页能放大看清」冲突；
+//   - SVG 是矢量，不派生。
 func isDerivableImage(mimeType string) bool {
 	switch strings.ToLower(strings.TrimSpace(mimeType)) {
-	case "image/jpeg", "image/png", "image/webp":
+	case "image/jpeg", "image/png":
 		return true
 	default:
 		return false
@@ -103,8 +108,9 @@ func variantExtension(format string) string {
 // deriveOutputFormat 决定档位的编码格式。
 // 规则必须让前端能从原图 URL 推导出档位 URL（前端不知道 alpha），因此：
 //   - .png 源一律输出 PNG（透明像素不丢，档位名可预测为 -480.png）；
-//   - 其余源一律输出 JPEG；唯带透明的 WebP 输出 PNG，前端会因后缀不匹配回落到原图，
-//     显示正确只是不省流量。
+//   - 其余源一律输出 JPEG。
+//
+// 不派生的格式（webp/gif/svg）不会进入这里，见 isDerivableImage。
 func deriveOutputFormat(src image.Image, sourceExt string) string {
 	ext := strings.ToLower(strings.TrimSpace(sourceExt))
 	if ext == ".png" {

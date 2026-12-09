@@ -2,6 +2,7 @@ package application
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"image"
 	"image/color"
@@ -462,30 +463,120 @@ func TestPNGSourceKeepsPNGFormat(t *testing.T) {
 	}
 }
 
-// TestGIFFallsBackToOriginalOnly GIF 不生成档位，但仍上传成功。
-func TestGIFFallsBackToOriginalOnly(t *testing.T) {
-	store := newRecordingStore()
-	svc := NewService(Policy{
-		MaxSize:           20 * 1024 * 1024,
-		AllowedTypes:      []string{"image/gif"},
-		AllowedExtensions: []string{".gif"},
-	}, store)
-	// 最小合法 GIF
-	fh := createMultipartFile(t, "anim.gif", []byte("GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x00\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"))
+// TestVariantInvariantAcrossSourceFormats 钉住不变量：
+// 「上传成功且生成了档位的图，原图扩展名 == 档位扩展名」。
+// 表驱动覆盖 jpg/jpeg/png/webp/gif，断言每行的档位数与后缀，
+// 而不是钉某一个格式的具体实现细节。
+func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
+	type expected struct {
+		sourceExt   string
+		wantCount   int
+		wantExt     string // 档位后缀（含点）
+		wantOrigExt string // 原图 URL 后缀（含点）
+	}
 
-	result, err := svc.SaveFileWithMeta(fh, "common")
-	if err != nil {
-		t.Fatalf("gif upload failed: %v", err)
+	cases := []struct {
+		name     string
+		filename string
+		data     []byte
+		want     expected
+	}{
+		{
+			name:     "jpg",
+			filename: "photo.jpg",
+			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			want:     expected{"jpg", 3, ".jpg", ".jpg"},
+		},
+		{
+			name:     "jpeg normalized to jpg",
+			filename: "photo.jpeg",
+			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			want:     expected{"jpeg", 3, ".jpg", ".jpg"},
+		},
+		{
+			name:     "png",
+			filename: "logo.png",
+			data:     encodePNG(t, noisyImage(t, 1200, 900)),
+			want:     expected{"png", 2, ".png", ".png"},
+		},
+		{
+			name:     "webp skipped",
+			filename: "shot.webp",
+			data:     webpFixture500(t),
+			want:     expected{"webp", 0, "", ".webp"},
+		},
+		{
+			name:     "gif skipped",
+			filename: "anim.gif",
+			data:     gifFixture1x1(t),
+			want:     expected{"gif", 0, "", ".gif"},
+		},
 	}
-	if len(result.Variants) != 0 {
-		t.Fatalf("gif must not produce variants, got %+v", result.Variants)
-	}
-	if remaining := store.remaining(); len(remaining) != 1 {
-		t.Fatalf("expected only the original gif, got %v", remaining)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newRecordingStore()
+			svc := NewService(Policy{
+				MaxSize:           20 * 1024 * 1024,
+				AllowedTypes:      []string{"image/jpeg", "image/png", "image/webp", "image/gif"},
+				AllowedExtensions: []string{".jpg", ".jpeg", ".png", ".webp", ".gif"},
+				MaxWidth:          4096,
+				MaxHeight:         4096,
+			}, store)
+
+			result, err := svc.SaveFileWithMeta(createMultipartFile(t, tc.filename, tc.data), "product")
+			if err != nil {
+				t.Fatalf("upload %s failed: %v", tc.filename, err)
+			}
+			if got := filepath.Ext(result.URL); got != tc.want.wantOrigExt {
+				t.Errorf("original URL ext = %q, want %q (url=%s)", got, tc.want.wantOrigExt, result.URL)
+			}
+			if len(result.Variants) != tc.want.wantCount {
+				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), tc.want.wantCount, result.Variants)
+			}
+			for _, variant := range result.Variants {
+				if ext := filepath.Ext(variant.URL); ext != tc.want.wantExt {
+					t.Errorf("variant %d URL ext = %q, want %q", variant.Width, ext, tc.want.wantExt)
+				}
+				if ext := filepath.Ext(result.URL); ext != filepath.Ext(variant.URL) {
+					t.Errorf("invariant broken: original ext %q != variant ext %q", ext, filepath.Ext(variant.URL))
+				}
+			}
+		})
 	}
 }
 
-func createMultipartFileBytes(t *testing.T, filename string, content []byte) *multipart.FileHeader {
+// 测试夹具：500×400 纯色 WebP（Pillow 生成，quality=50，488 字节）。
+// 以 base64 内联，避免往仓库塞二进制文件。宽度 >= 480，能通过上传的尺寸校验，
+// 从而验证「派生集合拦下 WebP」而不是「尺寸校验挡掉」。
+const webpFixture500Base64 = "" +
+	"UklGRuABAABXRUJQVlA4INQBAADwLgCdASr0AZABPtFosVMoJiSioAgBABoJaW7hd2EawaAAwwi5OQ99" +
+	"snIe+2TkPfbJyI+E0Y3N+worY99D94DfYIszych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snI" +
+	"e+2TkPfbKBl4uTkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77cy/T2ych77ZOQ99s" +
+	"nIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPgP0u14uTkPfbJyHvtk5D32ych77ZOQ99snIe+2TkP" +
+	"fbJyHvtk5D32yciIHk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TnERcnIe+2T" +
+	"kPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32zGWntk5D32ych77ZOQ99snIe+2TkPfbJyHv" +
+	"tk5D32ych77ZOQ99snIe/AEA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99YAA/v1l/87ds+d1L+k+Te5T" +
+	"vfHlcLHlcLHlcLHlcLHlcLHlcLHlcLHV9MBGBJwAQBBilOBAEGKU4EAQYpTgQBBilOBAEGKU4EAQYpTg" +
+	"QBBilOBAAAA="
+
+func webpFixture500(t *testing.T) []byte {
 	t.Helper()
-	return createMultipartFile(t, filename, content)
+	data, err := base64.StdEncoding.DecodeString(webpFixture500Base64)
+	if err != nil {
+		t.Fatalf("decode webp fixture: %v", err)
+	}
+	return data
+}
+
+// 测试夹具：1×1 透明 GIF（base64）。
+const gifFixture1x1Base64 = "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+
+func gifFixture1x1(t *testing.T) []byte {
+	t.Helper()
+	data, err := base64.StdEncoding.DecodeString(gifFixture1x1Base64)
+	if err != nil {
+		t.Fatalf("decode gif fixture: %v", err)
+	}
+	return data
 }

@@ -41,6 +41,22 @@ export function getFirstImageUrl(images: any): string {
 export const IMAGE_VARIANT_WIDTHS = [480, 960, 1600] as const
 
 /**
+ * 会生成档位的扩展名白名单。
+ *
+ * 与后端 `internal/modules/upload/application/render.go` 的 `isDerivableImage` 是同一份规则，
+ * **改一边必须改另一边**：后端只派生 jpeg/png，若前端在这里多列格式（如 webp/gif），
+ * 每次加载都会先请求一个不存在的档位、吃一次 404，再回落原图。
+ */
+const VARIANT_SOURCE_EXTENSIONS = [".jpg", ".jpeg", ".png"] as const
+
+function supportsImageVariants(path: string): boolean {
+    const dot = path.lastIndexOf(".")
+    if (dot < 0) return false
+    const ext = path.slice(dot).toLowerCase()
+    return (VARIANT_SOURCE_EXTENSIONS as readonly string[]).includes(ext)
+}
+
+/**
  * 带上传进度的 multipart POST（user 侧使用）。
  * fetch 没有上传进度事件，无法区分「上传中」与「服务端处理中」，因此用 XHR。
  */
@@ -95,8 +111,13 @@ export function getImageVariantUrl(path: string | undefined | null, width: numbe
 
     const prefix = trimmed.slice(0, index)
     const uploadPath = trimmed.slice(index)
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || ''
+    // 用可选链读 env：Node 单测里没有 Vite 注入的 import.meta.env，取值等价于空串（同源）。
+    const apiBaseUrl = import.meta.env?.VITE_API_BASE_URL || ''
     if (prefix !== apiBaseUrl) return ''
+
+    // 该格式不派生档位（webp/gif 等）：直接返回空串，调用方不生成 srcset，
+    // 避免每次加载都先打一个必然 404 的档位请求。
+    if (!supportsImageVariants(uploadPath)) return ''
 
     const dot = uploadPath.lastIndexOf('.')
     if (dot <= uploadPath.lastIndexOf('/')) return ''
