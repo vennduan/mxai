@@ -38,9 +38,11 @@ services:
       context: .
       args:
         APP_VERSION: ${MXAI_APP_VERSION:-local}
-    # 生产用带 registry 前缀的 tag（如 ghcr.io/<owner>/mxai:v1.2.3），
-    # 中继机上 `docker compose pull` 拉镜像、`up -d` 不触发 build。
-    # build: 段只服务于本地开发：没有 pull 到镜像时才会构建。
+    # 生产用带 registry 前缀的 tag（如 ghcr.io/vennduan/mxai:v1.2.3）。
+    # ⚠ 有 build: 段时，裸 `docker compose up -d` 在本机没有该镜像会**自动构建**
+    #   （实测输出 "Image ... Building"）。中继机务必先 pull，再用
+    #   `docker compose up -d --no-build`，镜像缺失时直接失败而不进构建。
+    # build: 段只服务于本地开发。
     image: ${MXAI_IMAGE:-mxai:local}
     container_name: mxai-app
     restart: unless-stopped
