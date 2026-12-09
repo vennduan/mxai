@@ -2,12 +2,15 @@ package smtp
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"mime"
+	"net"
 	"net/mail"
 	"net/smtp"
 	"strings"
@@ -716,7 +719,14 @@ func isSMTPAlreadyClosedError(err error) bool {
 		strings.Contains(message, "connection is closed")
 }
 
-// normalizeEmailSendError 将可识别的收件人拒绝错误归一化为业务错误码。
+// normalizeEmailSendError 将可识别的发送失败归一化为业务错误码。
+//
+// 三态区分（运维看错误码就知道该改什么）：
+//   - 收件人不存在 → ErrEmailRecipientRejected（改收件人）
+//   - 连不上/超时 → ErrEmailConnectFailed（查网络、端口、防火墙）
+//   - 认证被拒 → ErrEmailAuthFailed（改账号/密码/授权码）
+//
+// 其余原样返回，交给调用方按通用失败处理。
 func normalizeEmailSendError(err error) error {
 	if err == nil {
 		return nil
@@ -724,7 +734,74 @@ func normalizeEmailSendError(err error) error {
 	if isEmailRecipientRejected(err) {
 		return notificationcontract.ErrEmailRecipientRejected
 	}
+	if isEmailConnectFailed(err) {
+		return notificationcontract.ErrEmailConnectFailed
+	}
+	if isEmailAuthFailed(err) {
+		return notificationcontract.ErrEmailAuthFailed
+	}
 	return err
+}
+
+// isEmailConnectFailed 识别 DNS 失败、连接被拒、不可达与超时。
+func isEmailConnectFailed(err error) bool {
+	if err == nil {
+		return false
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+	var opErr *net.OpError
+	if errors.As(err, &opErr) {
+		return true
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	for _, token := range []string{
+		"connection refused",
+		"no such host",
+		"network is unreachable",
+		"connection reset",
+		"no connection could be made",
+		"i/o timeout",
+		"cdi:", // windows: connectex errors are wrapped as *net.OpError; keep a text fallback
+		"actively refused",
+		"failed to respond",
+	} {
+		if strings.Contains(message, token) {
+			return true
+		}
+	}
+	return false
+}
+
+// isEmailAuthFailed 识别 SMTP 认证被拒（535/534/530 等）与认证机制不受支持。
+func isEmailAuthFailed(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(strings.TrimSpace(err.Error()))
+	for _, token := range []string{
+		"authentication failed",
+		"auth failed",
+		"invalid credentials",
+		"username and password not accepted",
+		"535",
+		"534",
+		"530",
+		"5.7.8",
+		"smtp auth mechanism not supported",
+		"unencrypted connection",
+		"wrong host name",
+	} {
+		if strings.Contains(message, token) {
+			return true
+		}
+	}
+	return false
 }
 
 // isEmailRecipientRejected 识别常见 SMTP 收件人不存在/被拒绝错误。

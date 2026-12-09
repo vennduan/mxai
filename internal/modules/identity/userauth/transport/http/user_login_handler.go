@@ -94,7 +94,8 @@ func (h *UserLoginHandler) UserRegister(c *gin.Context) {
 		return
 	}
 
-	emailVerificationEnabled, err := h.settings.GetEmailVerificationEnabled(true)
+	// 设置行为空时默认关闭：出厂配置没有可用 SMTP，开着会让注册断在验证码上。
+	emailVerificationEnabled, err := h.settings.GetEmailVerificationEnabled(false)
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.register_failed", err)
 		return

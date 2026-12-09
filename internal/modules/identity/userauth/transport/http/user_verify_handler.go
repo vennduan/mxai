@@ -3,6 +3,7 @@ package userauthhttp
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/dujiao-next/internal/constants"
@@ -72,7 +73,8 @@ func (h *UserVerifyHandler) SendUserVerifyCode(c *gin.Context) {
 
 	purpose := strings.ToLower(strings.TrimSpace(req.Purpose))
 
-	emailVerificationEnabled, err := h.settings.GetEmailVerificationEnabled(true)
+	// 设置行为空时默认关闭，与注册端点保持一致。
+	emailVerificationEnabled, err := h.settings.GetEmailVerificationEnabled(false)
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.send_verify_code_failed", err)
 		return
@@ -130,7 +132,15 @@ func (h *UserVerifyHandler) SendUserVerifyCode(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_recipient_not_found", nil)
 		case errors.Is(err, ErrEmailServiceDisabled),
 			errors.Is(err, ErrEmailServiceNotConfigured):
-			ginutil.RespondError(c, response.CodeInternal, "error.email_service_not_configured", err)
+			// 未配置用 503：运维看状态码就知道该去配 SMTP，而不是以为服务挂了。
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusServiceUnavailable, response.CodeServiceUnavailable, "error.email_service_not_configured", err)
+		case errors.Is(err, ErrEmailConnectFailed):
+			// 配了但连不上：504，指向网络/端口/防火墙。
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusGatewayTimeout, response.CodeGatewayTimeout, "error.email_service_unreachable", err)
+		case errors.Is(err, ErrEmailAuthFailed):
+			// 连上了但上游拒绝凭据：真实 HTTP 502。本服务没出错，是上游返回了拒绝，
+			// 用 502 让监控归到「上游依赖」而不是「自身故障」。
+			ginutil.RespondErrorWithHTTPStatus(c, http.StatusBadGateway, response.CodeBadGateway, "error.email_auth_failed", err)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.send_verify_code_failed", err)
 		}

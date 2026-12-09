@@ -64,7 +64,9 @@ type UserResetPasswordRequest struct {
 
 // UserForgotPassword 忘记密码重置。
 func (h *UserPasswordHandler) UserForgotPassword(c *gin.Context) {
-	emailVerificationEnabled, err := h.service.GetEmailVerificationEnabled(true)
+	// 设置行为空时默认关闭，与注册端点保持一致：没有 SMTP 时忘记密码走不通，
+	// 与其让用户卡在「验证码错误」，不如明确回「密码重置已关闭，请联系管理员」。
+	emailVerificationEnabled, err := h.service.GetEmailVerificationEnabled(false)
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.reset_failed", err)
 		return
