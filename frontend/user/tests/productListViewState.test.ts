@@ -67,18 +67,31 @@ test('商品列表：四个模板的 loadFailed 分支必须先于数据分支',
     'src/templates/vault/Home.vue',
   ]) {
     const source = src(file)
-    const failedIndex = source.indexOf('loadFailed')
-    assert.notEqual(failedIndex, -1, `${file}: missing loadFailed branch`)
 
-    // 数据分支的两种写法：products.length / listProductGroups.length
-    const dataIndexes = [source.indexOf('products.length'), source.indexOf('listProductGroups.length')]
-      .filter((index) => index !== -1)
-    assert.ok(dataIndexes.length > 0, `${file}: missing data branch`)
+    // 只在模板段内找分支：i18n 文案（如 :title="t('products.loadFailed')"）和
+    // script 里的变量名都会匹配裸词，必须限定到 <template>…</template>。
+    const templateStart = source.indexOf('<template>')
+    const templateEnd = source.lastIndexOf('</template>')
+    assert.ok(templateStart !== -1 && templateEnd > templateStart, `${file}: missing <template> section`)
+    const template = source.slice(templateStart, templateEnd)
 
-    const firstDataIndex = Math.min(...dataIndexes)
+    // 失败分支必须出现在 v-else-if 指令上，匹配的是指令前缀而不是裸词。
+    // 变量在不同文件里叫 loadFailed / listLoadFailed / productsLoadFailed，大小写不敏感匹配。
+    const failedMatch = /v-else-if="[^"]*loadfailed/i.exec(template)
+    assert.ok(failedMatch, `${file}: no v-else-if binding on loadFailed`)
+
+    // 数据分支同样限定为指令：products.length / listProductGroups.length
+    const dataMatches = [
+      /v-else-if="[^"]*products\.length/i.exec(template),
+      /v-else-if="[^"]*listproductgroups\.length/i.exec(template),
+    ].filter((match) => match !== null)
+    assert.ok(dataMatches.length > 0, `${file}: no v-else-if data branch found`)
+
+    const failedIndex = failedMatch.index
+    const firstDataIndex = Math.min(...dataMatches.map((match) => match.index))
     assert.ok(
       failedIndex < firstDataIndex,
-      `${file}: loadFailed (index ${failedIndex}) must come before the data branch (index ${firstDataIndex})`,
+      `${file}: loadFailed branch (index ${failedIndex}) must come before the data branch (index ${firstDataIndex})`,
     )
   }
 })
