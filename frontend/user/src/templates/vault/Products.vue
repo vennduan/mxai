@@ -54,6 +54,13 @@
           <div v-for="i in 9" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
         </div>
 
+        <!-- 加载失败：与「暂无商品」区分，给出可重试的动作 -->
+        <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
+          <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
+          <p>{{ t('products.loadFailed') }}</p>
+          <Button variant="outline" size="sm" class="mt-2" @click="loadProducts">{{ t('products.retry') }}</Button>
+        </div>
+
         <template v-else-if="products.length">
           <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
             <VaultProductCard
@@ -77,13 +84,6 @@
             <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
           </nav>
         </template>
-
-        <!-- 加载失败：与「暂无商品」区分，给出可重试的动作 -->
-        <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
-          <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
-          <p>{{ t('products.loadFailed') }}</p>
-          <Button variant="outline" size="sm" class="mt-2" @click="loadProducts">{{ t('products.retry') }}</Button>
-        </div>
 
         <div v-else class="flex flex-col items-center gap-3 rounded-md border border-dashed py-16 text-center text-muted-foreground">
           <component :is="(searchQuery || selectedCategory || hasActiveFilters) ? SearchX : PackageOpen" class="h-10 w-10 opacity-60" />

@@ -23,7 +23,7 @@ export function createProductListLoadState<T>(): ProductListLoadState<T> {
 
 /** 请求成功：替换列表并清除失败标记。 */
 export function applyProductListSuccess<T>(
-  state: ProductListLoadState<T>,
+  _state: ProductListLoadState<T>,
   products: T[],
 ): ProductListLoadState<T> {
   return { loading: false, loadFailed: false, products }
@@ -36,7 +36,7 @@ export function applyProductListSuccess<T>(
  * 页面会把上一页的旧数据当成当前结果展示。
  */
 export function applyProductListFailure<T>(
-  state: ProductListLoadState<T>,
+  _state: ProductListLoadState<T>,
 ): ProductListLoadState<T> {
   return { loading: false, loadFailed: true, products: [] }
 }

@@ -46,6 +46,12 @@
               <div v-for="i in 8" :key="i" class="h-[76px] rounded-md border border-border bg-card"></div>
             </div>
 
+            <!-- 加载失败 -->
+            <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
+              <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
+              <p>{{ t('products.loadFailed') }}</p>
+              <Button variant="outline" size="sm" class="mt-2" @click="listLoadProducts">{{ t('products.retry') }}</Button>
+            </div>
             <!-- 分组列表 -->
             <div v-else-if="listProductGroups.length" class="space-y-6">
               <div v-for="group in listProductGroups" :key="group.categoryId ?? 'uncategorized'">
@@ -77,13 +83,6 @@
                 >{{ p }}</button>
                 <button class="grid h-10 min-w-10 place-items-center rounded-sm border border-border bg-card px-3 font-mono text-sm text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40" :disabled="listCurrentPage >= listTotalPages" @click="listChangePage(listCurrentPage + 1)"><ChevronRight class="h-[17px] w-[17px]" /></button>
               </nav>
-            </div>
-
-            <!-- 加载失败 -->
-            <div v-else-if="loadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
-              <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
-              <p>{{ t('products.loadFailed') }}</p>
-              <Button variant="outline" size="sm" class="mt-2" @click="listLoadProducts">{{ t('products.retry') }}</Button>
             </div>
 
             <!-- 空态 -->
@@ -136,6 +135,11 @@
 
         <div v-if="productsLoading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <div v-for="i in 10" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
+        </div>
+        <div v-else-if="productsLoadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
+          <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
+          <p>{{ t('products.loadFailed') }}</p>
+          <Button variant="outline" size="sm" class="mt-2" @click="loadProducts">{{ t('products.retry') }}</Button>
         </div>
         <div v-else-if="products.length" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <VaultProductCard
@@ -315,12 +319,17 @@ const showAnnouncementIfNeeded = () => {
   }
 }
 
+// 卡片模式的首页热门商品：失败与「确实没有商品」必须分开，否则接口挂掉会显示成「暂无商品」。
+const productsLoadFailed = ref(false)
 const loadProducts = async () => {
   productsLoading.value = true
   try {
     const res = await productAPI.list({ page: 1, page_size: 15 })
     products.value = res.data.data || []
+    productsLoadFailed.value = false
   } catch (err) {
+    products.value = []
+    productsLoadFailed.value = true
     console.error('Failed to load products:', err)
   } finally {
     productsLoading.value = false
