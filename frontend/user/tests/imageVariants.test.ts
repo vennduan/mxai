@@ -14,10 +14,10 @@ const {
 } = await import('../src/utils/image.ts')
 
 // 前端白名单必须与后端 isDerivableImage 的派生集合一致：
-// 后端只派生 jpeg/png，前端只能在 .jpg/.jpeg/.png 上生成 srcset，
-// 否则每次加载都会先请求一个不存在的档位、吃一次 404。
-test('jpg/jpeg/png 推导出三档 srcset', () => {
-  for (const ext of ['jpg', 'jpeg', 'png']) {
+// 后端只派生 jpeg/png；`.jpeg` 上传时已归一成 `.jpg`，所以前端只认 `.jpg`/`.png`，
+// 其余后缀直接返回空串，否则每次加载都会先请求一个不存在的档位、吃一次 404。
+test('jpg/png 推导出三档 srcset', () => {
+  for (const ext of ['jpg', 'png']) {
     const url = `/uploads/product/2026/12/uuid.${ext}`
     assert.equal(getImageVariantUrl(url, 480), `/uploads/product/2026/12/uuid-480.${ext}`)
     assert.equal(
@@ -27,8 +27,9 @@ test('jpg/jpeg/png 推导出三档 srcset', () => {
   }
 })
 
-test('webp/gif 不生成任何档位地址（不发 404 请求）', () => {
-  for (const ext of ['webp', 'gif', 'svg']) {
+test('jpeg/webp/gif 不生成任何档位地址（不发 404 请求）', () => {
+  // .jpeg：上传归一后不存在这种后缀的档位，列上只会让老图多一次 404。
+  for (const ext of ['jpeg', 'webp', 'gif', 'svg']) {
     const url = `/uploads/product/2026/12/uuid.${ext}`
     assert.equal(getImageVariantUrl(url, 480), '')
     assert.equal(getImageSrcSet(url), '')

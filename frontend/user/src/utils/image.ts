@@ -43,11 +43,14 @@ export const IMAGE_VARIANT_WIDTHS = [480, 960, 1600] as const
 /**
  * 会生成档位的扩展名白名单。
  *
- * 与后端 `internal/modules/upload/application/render.go` 的 `isDerivableImage` 是同一份规则，
+ * 与后端 `internal/modules/upload/application/render.go` 的 `isDerivableImage` 保持一致；
  * **改一边必须改另一边**：后端只派生 jpeg/png，若前端在这里多列格式（如 webp/gif），
  * 每次加载都会先请求一个不存在的档位、吃一次 404，再回落原图。
+ *
+ * 不列 `.jpeg`：上传阶段已把 `.jpeg` 归一成 `.jpg`，新图的 `.jpeg` 永远不会命中；
+ * 唯一会命中的是归一之前上传的老图，而那些老图没有档位，列上只会多一次 404。
  */
-const VARIANT_SOURCE_EXTENSIONS = [".jpg", ".jpeg", ".png"] as const
+const VARIANT_SOURCE_EXTENSIONS = [".jpg", ".png"] as const
 
 function supportsImageVariants(path: string): boolean {
     const dot = path.lastIndexOf(".")
