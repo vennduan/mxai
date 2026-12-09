@@ -30,14 +30,14 @@ func New(c *container.Container) Handlers {
 		AdminRefund: NewAdminRefundHandler(c),
 		User: ordertransport.NewUserHandler(
 			orderUserQueryAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
 			orderUserLookupAdapter{users: c.UserStore},
 			orderPaymentFeeAdapter{settings: c.SettingService},
 		),
 		Guest: ordertransport.NewGuestHandler(
 			orderGuestQueryAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
 			orderGuestCancelAdapter{orders: c.OrderService},
 			orderPaymentFeeAdapter{settings: c.SettingService},
@@ -47,7 +47,7 @@ func New(c *container.Container) Handlers {
 		),
 		Create: ordertransport.NewCreateHandler(
 			orderCreateAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService},
 			orderGuestCreateCaptchaAdapter{captcha: c.CaptchaService},
 			orderPaymentCreatorAdapter{payments: c.PaymentService},
 			orderPaymentFeeAdapter{settings: c.SettingService},

@@ -249,6 +249,9 @@ func TestResolveOnlineDueAmount(t *testing.T) {
 	t.Run("pending payment amount wins and keeps fee", func(t *testing.T) {
 		got := ResolveOnlineDueAmount(constants.OrderStatusPendingPayment, total, wallet,
 			&paymentdomain.Payment{Amount: amount("7.06"), Status: constants.PaymentStatusPending}, true)
+		if got == nil {
+			t.Fatal("pending_payment 必须返回非 nil（适用）")
+		}
 		if got.StringFixed(2) != "7.06" {
 			t.Fatalf("want 7.06 (incl. fee), got %s", got.StringFixed(2))
 		}
@@ -256,17 +259,57 @@ func TestResolveOnlineDueAmount(t *testing.T) {
 
 	t.Run("falls back to total minus wallet", func(t *testing.T) {
 		got := ResolveOnlineDueAmount(constants.OrderStatusPendingPayment, total, wallet, nil, false)
-		if got.StringFixed(2) != "7.00" {
-			t.Fatalf("want 7.00, got %s", got.StringFixed(2))
+		if got == nil || got.StringFixed(2) != "7.00" {
+			t.Fatalf("want 7.00, got %v", got)
 		}
 	})
 
-	t.Run("zero when not pending payment", func(t *testing.T) {
+	t.Run("zero amount stays non-nil when wallet covers all", func(t *testing.T) {
+		full := money.FromDecimal(decimal.RequireFromString("10.00"))
+		got := ResolveOnlineDueAmount(constants.OrderStatusPendingPayment, full, full, nil, false)
+		if got == nil {
+			t.Fatal("待付 0 必须是 &0（适用），不能是 nil（不适用）")
+		}
+		if !got.IsZero() {
+			t.Fatalf("want 0.00, got %s", got.StringFixed(2))
+		}
+	})
+
+	t.Run("nil when not pending payment", func(t *testing.T) {
 		for _, status := range []string{constants.OrderStatusPaid, constants.OrderStatusCanceled, constants.OrderStatusRefunded} {
-			got := ResolveOnlineDueAmount(status, total, wallet, &paymentdomain.Payment{Amount: amount("10.00")}, false)
-			if !got.IsZero() {
-				t.Fatalf("status %s should not expose due, got %s", status, got.StringFixed(2))
+			if got := ResolveOnlineDueAmount(status, total, wallet, &paymentdomain.Payment{Amount: amount("10.00")}, false); got != nil {
+				t.Fatalf("status %s should return nil, got %s", status, got.StringFixed(2))
 			}
 		}
 	})
+}
+
+// 序列化契约：null（不适用）/ "0.00"（待付 0）/ "5.00"（有待付）三种形态都必须能表达。
+// money.Amount 的 MarshalJSON 是值接收者，所以「不适用」只能靠指针 nil 表达。
+func TestOrderDetailOnlineDueAmountJSONShapes(t *testing.T) {
+	cases := []struct {
+		name string
+		due  *money.Amount
+		want string
+	}{
+		{name: "not_applicable", due: nil, want: `"online_due_amount":null`},
+		{name: "zero_due", due: ptrAmount("0.00"), want: `"online_due_amount":"0.00"`},
+		{name: "positive_due", due: ptrAmount("5.00"), want: `"online_due_amount":"5.00"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(OrderDetail{OnlineDueAmount: tc.due})
+			if err != nil {
+				t.Fatalf("marshal failed: %v", err)
+			}
+			if !strings.Contains(string(raw), tc.want) {
+				t.Fatalf("want %s in %s", tc.want, raw)
+			}
+		})
+	}
+}
+
+func ptrAmount(v string) *money.Amount {
+	a := money.FromDecimal(decimal.RequireFromString(v))
+	return &a
 }

@@ -3,7 +3,6 @@ package orderwiring
 import (
 	"errors"
 	"fmt"
-	"time"
 
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
@@ -173,9 +172,6 @@ func (a orderUserQueryAdapter) CancelOrder(orderID uint, userID uint) (*orderdom
 
 type orderUserPaymentChannelAdapter struct {
 	payments *paymentapp.PaymentService
-	// store 直接读 payment 表：待付金额要取 payment.Amount，而 PaymentService
-	// 目前没有暴露「按订单取最新 pending」的用例，这里只做只读查询，不参与业务决策。
-	store paymentcontract.Store
 }
 
 func (a orderUserPaymentChannelAdapter) GetAllowedChannelIDsForOrder(items []orderdomain.OrderItem) []uint {
@@ -185,11 +181,14 @@ func (a orderUserPaymentChannelAdapter) GetAllowedChannelIDsForOrder(items []ord
 	return a.payments.GetAllowedChannelIDsForOrder(items)
 }
 
+// GetLatestPendingPayment 只转调应用层用例：「什么算可支付 pending」的定义在
+// PaymentService.GetLatestPayablePayment，adapter 不再自己拼查询条件，
+// 避免待付展示与 markOrderPaid 的对账口径出现分叉（显示 5 元、实际付 8 元）。
 func (a orderUserPaymentChannelAdapter) GetLatestPendingPayment(orderID uint) (*paymentdomain.Payment, error) {
-	if a.store == nil || orderID == 0 {
+	if a.payments == nil {
 		return nil, nil
 	}
-	return a.store.GetLatestPendingByOrder(orderID, time.Now())
+	return a.payments.GetLatestPayablePayment(orderID)
 }
 
 func (a orderUserPaymentChannelAdapter) GetAvailableChannels(filter ordertransport.AvailablePaymentChannelFilter) ([]map[string]interface{}, error) {

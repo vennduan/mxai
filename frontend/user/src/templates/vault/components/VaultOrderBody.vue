@@ -74,15 +74,15 @@
         </div>
         <template v-if="variant === 'user'">
           <!-- 金额按状态取值：pending 显示待付（online_due_amount），其余显示库里的真实已付 -->
-          <div v-if="order.status === 'pending_payment' && hasAmount(order.online_due_amount)"
-            class="rounded-md border bg-secondary px-3.5 py-3">
+          <!-- 唯一判据是「字段有没有值」：null=不适用不显示，0.00=钱包已全额抵扣 -->
+          <div v-if="hasDueAmount" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.online_due_amount, order.currency) }}</div>
             <div v-if="hasAmount(order.wallet_paid_amount)" class="mt-1 text-xs text-muted-foreground">
               {{ t('orderDetail.amountDueWithWallet', { wallet: formatMoney(order.wallet_paid_amount, order.currency) }) }}
             </div>
           </div>
-          <div v-else-if="order.status === 'pending_payment' && walletFullyPaid" class="rounded-md border bg-secondary px-3.5 py-3">
+          <div v-else-if="isDueSettledByWallet" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
           </div>
@@ -179,9 +179,8 @@ const {
   formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
 } = useOrderDisplayHelpers(toRef(props, 'order'))
 
-const walletFullyPaid = computed(() => {
-  if (props.order?.status !== 'pending_payment') return false
-  const due = Number(props.order?.online_due_amount ?? NaN)
-  return !Number.isNaN(due) && due <= 0 && Number(props.order?.wallet_paid_amount ?? 0) > 0
-})
+// 「字段有无值」是唯一判据：null=不适用；0.00=适用且钱包全额抵扣。
+const isDueApplicable = computed(() => props.order?.online_due_amount !== null && props.order?.online_due_amount !== undefined)
+const hasDueAmount = computed(() => isDueApplicable.value && hasAmount(props.order?.online_due_amount))
+const isDueSettledByWallet = computed(() => isDueApplicable.value && !hasAmount(props.order?.online_due_amount))
 </script>

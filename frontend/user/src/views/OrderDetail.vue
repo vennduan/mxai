@@ -362,7 +362,9 @@
               · 其余状态看库里真实已付：online_paid_amount（回调定格，退款后不现算）
               · 没有在线已付但有余额已付 → 已用余额全额支付
             -->
-            <div v-if="order.status === 'pending_payment' && hasAmount(order.online_due_amount)"
+            <!-- 唯一判据是「字段有没有值」：online_due_amount 为 null=不适用（不显示），
+                 为 0.00=钱包已全额抵扣（显示已全额支付）。status 只作额外保险。 -->
+            <div v-if="hasDueAmount"
               class="rounded-sm border border-border bg-secondary/40 p-4">
               <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
               <div class="text-foreground font-mono tabular-nums mt-1 font-bold">
@@ -372,7 +374,7 @@
                 {{ t('orderDetail.amountDueWithWallet', { wallet: formatMoney(order.wallet_paid_amount, order.currency) }) }}
               </div>
             </div>
-            <div v-else-if="order.status === 'pending_payment' && walletFullyPaid"
+            <div v-else-if="isDueSettledByWallet"
               class="rounded-sm border border-border bg-secondary/40 p-4">
               <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
               <div class="text-foreground mt-1">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
@@ -479,10 +481,9 @@ const {
   fulfillmentCopied, handleCopyFulfillment, fulfillmentDownloading, handleDownloadFulfillment,
 } = useOrderDetail()
 
-// 钱包全额付清：待支付但待付为 0（后端 online_due_amount 也是 0，避免显示「待付 ¥0」）。
-const walletFullyPaid = computed(() => {
-  if (order.value?.status !== 'pending_payment') return false
-  const due = Number(order.value?.online_due_amount ?? NaN)
-  return !Number.isNaN(due) && due <= 0 && Number(order.value?.wallet_paid_amount ?? 0) > 0
-})
+// 「字段有无值」是唯一判据：null = 不适用；0.00 = 适用且钱包已全额抵扣。
+const isDueApplicable = computed(() => order.value?.online_due_amount !== null && order.value?.online_due_amount !== undefined)
+const hasDueAmount = computed(() => isDueApplicable.value && hasAmount(order.value?.online_due_amount))
+// 适用但待付为 0：钱包已全额抵扣（后端明确返回 0.00，不是 null）。
+const isDueSettledByWallet = computed(() => isDueApplicable.value && !hasAmount(order.value?.online_due_amount))
 </script>

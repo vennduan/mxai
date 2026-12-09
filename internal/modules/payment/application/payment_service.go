@@ -2,6 +2,7 @@ package application
 
 import (
 	"errors"
+	"time"
 
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/logger"
@@ -168,6 +169,26 @@ func (s *PaymentService) GetPayment(id uint) (*paymentdomain.Payment, error) {
 	}
 	if payment == nil {
 		return nil, ErrPaymentNotFound
+	}
+	return payment, nil
+}
+
+// GetLatestPayablePayment 返回订单「当前仍可支付」的那条支付记录，没有则返回 (nil, nil)。
+//
+// 这是「什么算可支付 pending」的唯一定义处：superseded_at 为空（未被新尝试接管）、
+// 状态仍是 initiated/pending、未过期、且带可跳转的支付链接（pay_url 或 qr_code）。
+// GetLatestPendingByOrder 的 SQL 与这里保持一致——凡是与 markOrderPaid 对账相关的读取
+// （待付金额展示、支付页恢复支付）都走本方法，不要各自再写一套过滤条件。
+//
+// err != nil 表示查询失败，与 (nil, nil)「确实没有可支付的支付单」严格区分：
+// 调用方必须把失败当失败处理（记日志并留空），不能退化成推算值。
+func (s *PaymentService) GetLatestPayablePayment(orderID uint) (*paymentdomain.Payment, error) {
+	if s == nil || s.paymentRepo == nil || orderID == 0 {
+		return nil, nil
+	}
+	payment, err := s.paymentRepo.GetLatestPendingByOrder(orderID, time.Now())
+	if err != nil {
+		return nil, ErrPaymentUpdateFailed
 	}
 	return payment, nil
 }

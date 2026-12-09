@@ -361,8 +361,11 @@ func enrichOrderWithAllowedChannels(payments PaymentChannelPolicy, order *orderd
 }
 
 // enrichOrderWithOnlineDue 填充「待付金额」online_due_amount（计算值，不落库）。
-// 取数规则见 orderpresenter.ResolveOnlineDueAmount：有 pending payment 用它的 Amount（含手续费），
-// 否则 total - wallet；非待支付状态不填。
+//
+// 三种结果严格区分：
+//   - 查询失败 → 记 warn 并**留空**（nil），不给可能算错的数（客户是照着这个数付款的）；
+//   - 不适用（非 pending_payment）→ 留空（nil）；
+//   - 适用 → 填值，包括 0（钱包全额抵扣）。
 func enrichOrderWithOnlineDue(payments PaymentChannelPolicy, fees PaymentFeeSettingProvider, order *orderdomain.Order, detail *orderpresenter.OrderDetail) {
 	if order == nil || detail == nil {
 		return
@@ -372,9 +375,15 @@ func enrichOrderWithOnlineDue(payments PaymentChannelPolicy, fees PaymentFeeSett
 	}
 	var pending *paymentdomain.Payment
 	if payments != nil {
-		if loaded, err := payments.GetLatestPendingPayment(order.ID); err == nil {
-			pending = loaded
+		loaded, err := payments.GetLatestPendingPayment(order.ID)
+		if err != nil {
+			// 不能退化成 total-wallet：已发起过含手续费的支付时，那会少算手续费，
+			// 客户按这个数付会不足。宁可留空不显示。
+			logger.Warnw("order_online_due_pending_lookup_failed",
+				"order_id", order.ID, "order_no", order.OrderNo, "error", err)
+			return
 		}
+		pending = loaded
 	}
 	feeEnabled := fees != nil && fees.IsCustomerPaymentFeeEnabled()
 	detail.OnlineDueAmount = orderpresenter.ResolveOnlineDueAmount(order.Status, order.TotalAmount, order.WalletPaidAmount, pending, feeEnabled)
