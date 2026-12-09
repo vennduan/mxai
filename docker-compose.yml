@@ -48,8 +48,10 @@ services:
       redis:
         condition: service_healthy
     ports:
-      # 宿主机端口可改，容器内始终是 8080（Dockerfile EXPOSE 8080）
-      - "${MXAI_HOST_PORT:-8081}:8080"
+      # 默认只绑回环：公网入口是前面的反代（80/443），mxai 本身不对公网暴露。
+      # 容器内始终是 8080（Dockerfile EXPOSE 8080）。
+      # 这样 8081 不受 Cloudflare 可代理端口白名单约束（见 docs/部署-生产.md §1.1、§2.0）。
+      - "${MXAI_BIND_ADDR:-127.0.0.1}:${MXAI_HOST_PORT:-8081}:8080"
     volumes:
       # 配置文件只读挂载；create_host_path: false 让文件缺失时 compose 直接报错，
       # 而不是悄悄建出一个同名目录导致服务读不到配置
