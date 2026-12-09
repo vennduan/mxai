@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
+	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
@@ -237,4 +239,34 @@ func TestNewOrderDetailNilSafety(t *testing.T) {
 	if detail.Items != nil {
 		t.Error("expected nil items")
 	}
+}
+
+func TestResolveOnlineDueAmount(t *testing.T) {
+	total := money.FromDecimal(decimal.RequireFromString("10.00"))
+	wallet := money.FromDecimal(decimal.RequireFromString("3.00"))
+	amount := func(v string) money.Amount { return money.FromDecimal(decimal.RequireFromString(v)) }
+
+	t.Run("pending payment amount wins and keeps fee", func(t *testing.T) {
+		got := ResolveOnlineDueAmount(constants.OrderStatusPendingPayment, total, wallet,
+			&paymentdomain.Payment{Amount: amount("7.06"), Status: constants.PaymentStatusPending}, true)
+		if got.StringFixed(2) != "7.06" {
+			t.Fatalf("want 7.06 (incl. fee), got %s", got.StringFixed(2))
+		}
+	})
+
+	t.Run("falls back to total minus wallet", func(t *testing.T) {
+		got := ResolveOnlineDueAmount(constants.OrderStatusPendingPayment, total, wallet, nil, false)
+		if got.StringFixed(2) != "7.00" {
+			t.Fatalf("want 7.00, got %s", got.StringFixed(2))
+		}
+	})
+
+	t.Run("zero when not pending payment", func(t *testing.T) {
+		for _, status := range []string{constants.OrderStatusPaid, constants.OrderStatusCanceled, constants.OrderStatusRefunded} {
+			got := ResolveOnlineDueAmount(status, total, wallet, &paymentdomain.Payment{Amount: amount("10.00")}, false)
+			if !got.IsZero() {
+				t.Fatalf("status %s should not expose due, got %s", status, got.StringFixed(2))
+			}
+		}
+	})
 }

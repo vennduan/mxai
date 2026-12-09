@@ -168,6 +168,8 @@ export interface AdminOrder {
   total_amount: number
   wallet_paid_amount: number
   online_paid_amount: number
+  /** 待付金额（后端计算值，仅 pending_payment 有意义） */
+  online_due_amount?: number
   refunded_amount: number
   coupon_id?: number
   coupon_code?: string

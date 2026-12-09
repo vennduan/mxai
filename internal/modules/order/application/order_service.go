@@ -504,6 +504,9 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 	}
 	now := time.Now()
 	expiresAt := now.Add(time.Duration(expireMinutes) * time.Minute)
+	// online_paid_amount 是「已付」而不是「待付」：下单时写 0，待付金额由
+	// payment.Amount（发起支付后，已含手续费）或 total_amount - wallet_paid_amount 推导；
+	// 只有支付成功回调（payment_service_callback.markOrderPaid）才写入本字段。
 	order := &orderdomain.Order{
 		OrderNo:                 generateOrderNo(),
 		UserID:                  input.UserID,
@@ -519,7 +522,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		WholesaleDiscountAmount: money.FromDecimal(result.WholesaleDiscountAmount),
 		TotalAmount:             money.FromDecimal(result.TotalAmount),
 		WalletPaidAmount:        money.FromDecimal(decimal.Zero),
-		OnlinePaidAmount:        money.FromDecimal(result.TotalAmount),
+		OnlinePaidAmount:        money.FromDecimal(decimal.Zero),
 		RefundedAmount:          money.FromDecimal(decimal.Zero),
 		MemberLevelID:           result.MemberLevelID,
 		CouponID:                nil,
@@ -577,7 +580,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 				WholesaleDiscountAmount: money.FromDecimal(plan.WholesaleDiscount),
 				TotalAmount:             money.FromDecimal(normalizeOrderAmount(plan.TotalAmount.Sub(plan.CouponDiscount))),
 				WalletPaidAmount:        money.FromDecimal(decimal.Zero),
-				OnlinePaidAmount:        money.FromDecimal(normalizeOrderAmount(plan.TotalAmount.Sub(plan.CouponDiscount))),
+				OnlinePaidAmount:        money.FromDecimal(decimal.Zero),
 				RefundedAmount:          money.FromDecimal(decimal.Zero),
 				CouponID:                nil,
 				PromotionID:             plan.Item.PromotionID,

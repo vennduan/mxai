@@ -253,13 +253,9 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 		if err := paymentRepo.Create(payment); err != nil {
 			return ErrPaymentCreateFailed
 		}
-		if err := tx.Orders().UpdateFields(lockedOrder.ID, map[string]interface{}{
-			"online_paid_amount": money.FromDecimal(onlineAmount),
-			"updated_at":         time.Now(),
-		}); err != nil {
-			return orderapp.ErrOrderUpdateFailed
-		}
-		lockedOrder.OnlinePaidAmount = money.FromDecimal(onlineAmount)
+		// 发起支付只落 payment 记录（payment.Amount = onlineAmount + fee，见上方
+		// calculatePaymentAmounts）。订单表的 online_paid_amount 是「已付」，
+		// 只有支付成功回调（markOrderPaid）才写；这里写会让未付款订单显示「已付」。
 		lockedOrder.UpdatedAt = time.Now()
 		order = &lockedOrder
 		return nil

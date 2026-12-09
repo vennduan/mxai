@@ -30,24 +30,27 @@ func New(c *container.Container) Handlers {
 		AdminRefund: NewAdminRefundHandler(c),
 		User: ordertransport.NewUserHandler(
 			orderUserQueryAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
 			orderUserLookupAdapter{users: c.UserStore},
+			orderPaymentFeeAdapter{settings: c.SettingService},
 		),
 		Guest: ordertransport.NewGuestHandler(
 			orderGuestQueryAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
 			orderGuestCancelAdapter{orders: c.OrderService},
+			orderPaymentFeeAdapter{settings: c.SettingService},
 		),
 		Preview: ordertransport.NewPreviewHandler(
 			orderPreviewAdapter{orders: c.OrderService},
 		),
 		Create: ordertransport.NewCreateHandler(
 			orderCreateAdapter{orders: c.OrderService},
-			orderUserPaymentChannelAdapter{payments: c.PaymentService},
+			orderUserPaymentChannelAdapter{payments: c.PaymentService, store: c.PaymentStore},
 			orderGuestCreateCaptchaAdapter{captcha: c.CaptchaService},
 			orderPaymentCreatorAdapter{payments: c.PaymentService},
+			orderPaymentFeeAdapter{settings: c.SettingService},
 		),
 	}
 }

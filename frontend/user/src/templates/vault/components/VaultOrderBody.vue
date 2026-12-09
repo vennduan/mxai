@@ -77,9 +77,24 @@
             <div class="mx-label-dim">{{ t('orderDetail.amountWalletPaid') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.wallet_paid_amount, order.currency) }}</div>
           </div>
-          <div v-if="hasAmount(order.online_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
+          <!-- 四态：pending 显示待付（后端 online_due_amount），已付显示真实 online_paid_amount -->
+          <div v-if="order.status === 'pending_payment' && hasAmount(order.online_due_amount)"
+            class="rounded-md border bg-secondary px-3.5 py-3">
+            <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
+            <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.online_due_amount, order.currency) }}</div>
+          </div>
+          <div v-else-if="order.status === 'pending_payment' && walletFullyPaid" class="rounded-md border bg-secondary px-3.5 py-3">
+            <div class="mx-label-dim">{{ t('orderDetail.amountDue') }}</div>
+            <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
+          </div>
+          <div v-else-if="isOrderPaid && hasAmount(order.online_paid_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
             <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ formatMoney(order.online_paid_amount, order.currency) }}</div>
+          </div>
+          <div v-else-if="isOrderPaid && !hasAmount(order.online_paid_amount) && hasAmount(order.wallet_paid_amount)"
+            class="rounded-md border bg-secondary px-3.5 py-3">
+            <div class="mx-label-dim">{{ t('orderDetail.amountOnlinePaid') }}</div>
+            <div class="mx-stat-value mt-1.5 text-[15px] font-bold">{{ t('orderDetail.amountWalletFullyPaid') }}</div>
           </div>
           <div v-if="hasAmount(order.refunded_amount)" class="rounded-md border bg-secondary px-3.5 py-3">
             <div class="mx-label-dim">{{ t('orderDetail.amountRefunded') }}</div>
@@ -141,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
 import VaultOrderItem from './VaultOrderItem.vue'
@@ -165,4 +180,12 @@ const {
   statusLabel, statusVariant, formatDate, refundReasonText,
   formatMoney, formatDiscountMoney, hasDiscountAmount, hasAmount,
 } = useOrderDisplayHelpers(toRef(props, 'order'))
+
+// 与 OrderDetail.vue 相同的四态判据：已付态读真实 online_paid_amount，pending 读 online_due_amount。
+const isOrderPaid = computed(() => ['paid', 'fulfilling', 'delivered', 'completed', 'partially_delivered', 'partially_refunded'].includes(String(props.order?.status || '')))
+const walletFullyPaid = computed(() => {
+  if (props.order?.status !== 'pending_payment') return false
+  const due = Number(props.order?.online_due_amount ?? NaN)
+  return !Number.isNaN(due) && due <= 0 && Number(props.order?.wallet_paid_amount ?? 0) > 0
+})
 </script>

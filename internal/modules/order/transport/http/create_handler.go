@@ -86,13 +86,14 @@ type CreateHandler struct {
 	payments PaymentChannelPolicy
 	captcha  GuestCreateCaptcha
 	pay      OrderPaymentCreator
+	fees     PaymentFeeSettingProvider
 }
 
-func NewCreateHandler(orders OrderCreateService, payments PaymentChannelPolicy, captcha GuestCreateCaptcha, pay OrderPaymentCreator) *CreateHandler {
+func NewCreateHandler(orders OrderCreateService, payments PaymentChannelPolicy, captcha GuestCreateCaptcha, pay OrderPaymentCreator, fees PaymentFeeSettingProvider) *CreateHandler {
 	if orders == nil {
 		panic("order create handler: orders is nil")
 	}
-	return &CreateHandler{orders: orders, payments: payments, captcha: captcha, pay: pay}
+	return &CreateHandler{orders: orders, payments: payments, captcha: captcha, pay: pay, fees: fees}
 }
 
 // CreateOrder 创建订单
@@ -125,6 +126,7 @@ func (h *CreateHandler) CreateOrder(c *gin.Context) {
 
 	orderDetail := orderpresenter.NewOrderDetail(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderDetail)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderDetail)
 	response.Success(c, orderDetail)
 }
 
@@ -157,6 +159,7 @@ func (h *CreateHandler) CreateGuestOrder(c *gin.Context) {
 	}
 	orderDetail := orderpresenter.NewOrderDetail(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderDetail)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderDetail)
 	response.Success(c, orderDetail)
 }
 
@@ -190,6 +193,7 @@ func (h *CreateHandler) CreateOrderAndPay(c *gin.Context) {
 
 	orderResp := orderpresenter.NewOrderDetail(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderResp)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderResp)
 
 	if req.ChannelID == 0 && !req.UseBalance {
 		response.Success(c, gin.H{
@@ -231,6 +235,7 @@ func (h *CreateHandler) CreateGuestOrderAndPay(c *gin.Context) {
 	}
 	orderResp := orderpresenter.NewOrderDetail(order)
 	enrichOrderWithAllowedChannels(h.payments, order, &orderResp)
+	enrichOrderWithOnlineDue(h.payments, h.fees, order, &orderResp)
 
 	if req.ChannelID == 0 {
 		response.Success(c, gin.H{

@@ -3,6 +3,7 @@ package orderwiring
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
@@ -13,6 +14,7 @@ import (
 	orderrefund "github.com/dujiao-next/internal/modules/order/application/refund"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 
@@ -171,6 +173,9 @@ func (a orderUserQueryAdapter) CancelOrder(orderID uint, userID uint) (*orderdom
 
 type orderUserPaymentChannelAdapter struct {
 	payments *paymentapp.PaymentService
+	// store 直接读 payment 表：待付金额要取 payment.Amount，而 PaymentService
+	// 目前没有暴露「按订单取最新 pending」的用例，这里只做只读查询，不参与业务决策。
+	store paymentcontract.Store
 }
 
 func (a orderUserPaymentChannelAdapter) GetAllowedChannelIDsForOrder(items []orderdomain.OrderItem) []uint {
@@ -178,6 +183,13 @@ func (a orderUserPaymentChannelAdapter) GetAllowedChannelIDsForOrder(items []ord
 		return nil
 	}
 	return a.payments.GetAllowedChannelIDsForOrder(items)
+}
+
+func (a orderUserPaymentChannelAdapter) GetLatestPendingPayment(orderID uint) (*paymentdomain.Payment, error) {
+	if a.store == nil || orderID == 0 {
+		return nil, nil
+	}
+	return a.store.GetLatestPendingByOrder(orderID, time.Now())
 }
 
 func (a orderUserPaymentChannelAdapter) GetAvailableChannels(filter ordertransport.AvailablePaymentChannelFilter) ([]map[string]interface{}, error) {
@@ -554,4 +566,16 @@ func mapOrderTransportError(err error) error {
 		}
 	}
 	return err
+}
+
+// orderPaymentFeeAdapter 把设置服务适配成「是否向客户收手续费」的端口。
+type orderPaymentFeeAdapter struct {
+	settings *settingsapp.Service
+}
+
+func (a orderPaymentFeeAdapter) IsCustomerPaymentFeeEnabled() bool {
+	if a.settings == nil {
+		return false
+	}
+	return a.settings.IsCustomerPaymentFeeEnabled()
 }
