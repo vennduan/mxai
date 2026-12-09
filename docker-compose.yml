@@ -1,0 +1,96 @@
+# mxai 生产部署编排
+#
+# 设计要点（不要随手改回去）：
+# 1. 宿主机端口用 MXAI_HOST_PORT 变量，默认 8081。TokenX 那台生产机上的
+#    15 个 compose 文件全部占用 8080，mxai 若写死 8080 会直接起不来。
+# 2. redis 是本文件自带的独立容器，且**不映射宿主机端口**（只 expose）。
+#    TokenX 的 tokenx-redis 已占用宿主机 6379；mxai 若连 127.0.0.1:6379，
+#    在 bridge 网络下连的是容器自己的回环（根本不存在 redis），且一旦改成
+#    host 网络就会直接写进 TokenX 的实例。容器内一律用服务名 redis 连接。
+#    端口隔离靠结构（不写 ports），不靠人记住纪律。
+# 3. 数据卷：db（SQLite）、uploads、logs 与 Dockerfile 里的 /app/db、
+#    /app/uploads、/app/logs 对应；redis 单独一卷，避免重启丢队列任务。
+#
+# 首次使用：cp .env.example .env && 填写密钥；cp config.yml.example config.yml
+
+name: mxai
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${MXAI_APP_VERSION:-local}
+    image: ${MXAI_IMAGE:-mxai:local}
+    container_name: mxai-app
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      # 宿主机端口可改，容器内始终是 8080（Dockerfile EXPOSE 8080）
+      - "${MXAI_HOST_PORT:-8081}:8080"
+    volumes:
+      # 配置文件只读挂载；create_host_path: false 让文件缺失时 compose 直接报错，
+      # 而不是悄悄建出一个同名目录导致服务读不到配置
+      - type: bind
+        source: ./config.yml
+        target: /app/config.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - mxai-db:/app/db
+      - mxai-uploads:/app/uploads
+      - mxai-logs:/app/logs
+    environment:
+      TZ: ${MXAI_TZ:-Asia/Shanghai}
+      # release 模式：关闭 GORM 全量 SQL 日志、启用生产行为
+      SERVER_MODE: release
+      # 三个运行时密钥，应用会校验长度（>=32）且三者互不相同
+      APP_SECRET_KEY: ${MXAI_APP_SECRET_KEY:?请在 .env 中设置 MXAI_APP_SECRET_KEY}
+      JWT_SECRET: ${MXAI_JWT_SECRET:?请在 .env 中设置 MXAI_JWT_SECRET}
+      USER_JWT_SECRET: ${MXAI_USER_JWT_SECRET:?请在 .env 中设置 MXAI_USER_JWT_SECRET}
+      # 数据库：默认 SQLite，文件落在 mxai-db 卷
+      DATABASE_DRIVER: ${MXAI_DATABASE_DRIVER:-sqlite}
+      DATABASE_DSN: ${MXAI_DATABASE_DSN:-./db/dujiao.db}
+      # 监听地址：容器内必须是 0.0.0.0，且端口固定 8080 才能匹配上面的映射
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8080"
+      # redis / 队列指向 compose 网络内的服务名，绝不指向 127.0.0.1。
+      # 注意 queue 是独立配置段（queue.host），只改 redis 段会漏。
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      QUEUE_HOST: redis
+      QUEUE_PORT: "6379"
+    # 应用自身有 10s 优雅退出预算，留足余量给正在处理的请求
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    container_name: mxai-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - mxai-redis:/data
+    # 只暴露在 compose 网络内，不发布到宿主机 —— 这是避免撞 TokenX 6379 的关键。
+    # 有意为之：这样 6379 冲突从「靠纪律」变成「结构上不可能」。
+    # 将来若为调试临时加 ports 映射，用完必须撤掉。
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  mxai-db:
+  mxai-uploads:
+  mxai-logs:
+  mxai-redis:
