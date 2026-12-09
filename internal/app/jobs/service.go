@@ -25,7 +25,7 @@ type Service struct {
 // NewService 创建异步队列服务
 func NewService(cfg *config.QueueConfig, consumer *jobconsumer.Consumer) (*Service, error) {
 	if cfg == nil || !cfg.Enabled {
-		return nil, errors.New("queue disabled")
+		return nil, errors.New("queue disabled: asynq worker needs Redis; set queue.enabled=true in config.yml and start Redis, or run with -mode all (production)")
 	}
 	if consumer == nil {
 		return nil, errors.New("consumer is nil")

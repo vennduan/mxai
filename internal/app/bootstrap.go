@@ -10,6 +10,7 @@ import (
 	jobconsumer "github.com/dujiao-next/internal/app/jobs/consumer"
 	"github.com/dujiao-next/internal/app/paymentcheck"
 	"github.com/dujiao-next/internal/config"
+	"github.com/dujiao-next/internal/logger"
 )
 
 // BuildRunner 构建服务运行器
@@ -44,6 +45,14 @@ func BuildRunner(cfg *config.Config, mode string) (*Runner, error) {
 		consumer := jobconsumer.New(dependencies)
 		workerService, err := jobs.NewService(&cfg.Queue, consumer)
 		if err != nil {
+			// release 模式下 StdLogger 写 logs/app.log，stderr 看不到这条；
+			// 这里补一条结构化日志（含配置键名与键值），保证运维能在日志里搜到根因。
+			logger.Errorw("worker_init_failed",
+				"mode", mode,
+				"queue.enabled", cfg.Queue.Enabled,
+				"hint", "asynq worker needs Redis; set queue.enabled=true and start Redis, or run with -mode all",
+				"error", err,
+			)
 			return nil, err
 		}
 		services = append(services, workerService)

@@ -23,7 +23,7 @@ application: the Go backend, the customer storefront, and the admin panel.
 | --- | --- |
 | Backend | Go 1.26 · Gin · GORM · SQLite / PostgreSQL |
 | Auth | JWT (separate admin / user realms) · Casbin RBAC · TOTP 2FA |
-| Async | asynq on Redis (optional — the server runs without it) |
+| Async | asynq on **Redis (required)** — fulfillment, notifications and reconciliation run in the worker |
 | Config | Viper (`config.yml`) |
 | Frontend | Vue 3 · Vite · TypeScript · Tailwind CSS v4 · pnpm 10 |
 | Admin UI | shadcn-vue / reka-ui |
@@ -112,10 +112,22 @@ does not compile `embed_fullstack.go` — after touching `internal/web/`, verify
 ## Run Modes
 
 ```bash
-./dujiao-next                 # all    — HTTP server + background worker (default)
-./dujiao-next -mode api       # HTTP server only
+./dujiao-next                 # all    — HTTP server + background worker (default; the only correct production mode)
+./dujiao-next -mode api       # HTTP server only — debugging / diagnostics only, see below
 ./dujiao-next -mode worker    # background worker only
 ```
+
+The worker is **required**, not optional. Redis + `queue.enabled=true` must be present or the process
+refuses to start. `-mode all` is the only correct production mode.
+
+`-mode api` starts a serving-but-crippled process: every async task is skipped, because nothing consumes
+the queue. Concretely, with `-mode api` the order can be paid but **the card secrets are never delivered**
+(fulfillment runs in the worker), **wallet recharge orders never expire** and stay pending forever, and
+**downstream callbacks / reconciliation jobs are never sent**. Order creation itself still works, but any
+feature that depends on the queue silently does nothing. Use it only for debugging one specific endpoint.
+
+`queue.enabled=false` has the same effect and additionally makes `-mode all`/`-mode worker` fail at startup
+with an error naming `queue.enabled`; order creation returns a readable `503` instead of a generic failure.
 
 Operator subcommands ship in the same binary, so a container needs no extra tooling:
 

@@ -308,7 +308,10 @@ func respondGuestOrderPreviewError(c *gin.Context, err error) {
 }
 
 func respondUserOrderCreateError(c *gin.Context, err error) {
-	respondWithMappedError(c, err, append(orderRiskControlErrorRules, userOrderCommonErrorRules...), response.CodeInternal, "error.order_create_failed")
+	rules := append([]mappedError{}, orderRiskControlErrorRules...)
+	rules = append(rules, userOrderCommonErrorRules...)
+	rules = append(rules, queueUnavailableErrorRule)
+	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")
 }
 
 func respondGuestOrderCreateError(c *gin.Context, err error) {
@@ -327,8 +330,16 @@ var orderRiskControlErrorRules = []mappedError{
 	{target: ErrRiskOrderRateLimited, code: response.CodeTooManyRequests, key: "error.risk_order_rate_limited"},
 }
 
+// queueUnavailableErrorRule 队列不可用时的统一映射（依赖未就绪 → 503 语义）。
+// 用户下单、游客下单、用户预览三处共用同一份，避免各写一套出现 code 漂移。
+var queueUnavailableErrorRule = mappedError{
+	target: ErrQueueUnavailable,
+	code:   response.CodeServiceUnavailable,
+	key:    "error.queue_unavailable",
+}
+
 var guestOrderCreateExtraErrorRules = []mappedError{
-	{target: ErrQueueUnavailable, code: response.CodeInternal, key: "error.queue_unavailable"},
+	queueUnavailableErrorRule,
 }
 
 var userOrderCommonErrorRules = []mappedError{
@@ -372,7 +383,7 @@ var userOrderCommonErrorRules = []mappedError{
 }
 
 var userOrderPreviewExtraErrorRules = []mappedError{
-	{target: ErrQueueUnavailable, code: response.CodeInternal, key: "error.queue_unavailable"},
+	queueUnavailableErrorRule,
 }
 
 var guestOrderCommonErrorRules = []mappedError{

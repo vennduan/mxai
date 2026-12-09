@@ -81,6 +81,8 @@ redis:
   prefix: "dj"
 
 queue:
+  # 必需，不是可选：自动交付/上游采购/通知/对账/超时取消全部在 worker 里执行。
+  # 关闭后 -mode all / -mode worker 会在启动时失败，下单接口返回「队列服务不可用」。
   enabled: true
   host: 127.0.0.1
   port: 6379
