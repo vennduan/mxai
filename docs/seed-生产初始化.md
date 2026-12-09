@@ -1,0 +1,114 @@
+# 生产初始化 seed（给运维执行，本文件只是清单 + 示例）
+
+> **本文件只是清单与示例，执行由薛涛在生产做。** 代码仓库不连接生产、不写生产数据库。
+>
+> **生产 seed 上去的卡密会被客户真的买走并发放；本文件全部为占位示例，真实卡密由运营在后台单独导入。**
+
+## 0. 为什么需要这份文件
+
+线上 `https://ai.mxai.site` 当前 `GET /api/v1/public/config` 返回 `payment_channels: []`、`GET /api/v1/public/products` 返回 `total: 0`（2026-12-10 实测）。
+商品和支付渠道都是 0，客户打开就是空店——功能都在也用不了。这份文件把「要建什么、每个字段填什么」列清楚。
+
+## 1. 执行顺序（必须按序）
+
+| # | 步骤 | 说明 |
+| --- | --- | --- |
+| 1 | 管理员登录 + 绑定 2FA | 默认策略强制超管绑定 TOTP，未绑定前除绑定接口外全部 `403 admin_2fa_binding_required` |
+| 2 | 确认合规声明 | `POST /admin/compliance/acknowledge`，未确认前支付/财务接口 403 `compliance_required` |
+| 3 | 建分类 | 3 个（见 §2） |
+| 4 | 建商品 | 4 个，其中 3 个先 `is_active: false`（见 §3） |
+| 5 | 导入卡密（仅示例占位） | 自动发货商品用，见 §4 —— **上线前必须换成真实卡密** |
+| 6 | 建支付渠道 | epay，字段见 §5 |
+| 7 | 核对 | §6 的验收命令全部通过后再把商品置为 `is_active: true` |
+
+## 2. 分类
+
+| slug | 名称（zh-CN / zh-TW / en-US） | sort_order |
+| --- | --- | --- |
+| `ai-subscriptions` | AI 订阅服务 / AI 訂閱服務 / AI Subscriptions | 10 |
+| `game-topup` | 游戏充值 / 遊戲儲值 / Game Top-up | 20 |
+| `service-consult` | 人工服务 / 人工服務 / Manual Service | 30 |
+
+## 3. 商品（4 个）
+
+| slug | 交付类型 | 购买身份 | 价格 | 用途 | 初始上架 |
+| --- | --- | --- | --- | --- | --- |
+| `demo-auto-card` | `auto`（卡密自动发货） | `member` | 9.90 | 验证自动发货主链路 | **先 false** |
+| `demo-manual-service` | `manual`（人工交付） | `member` | 29.90 | 验证手动发货 / 核销 | **先 false** |
+| `demo-member-plan` | `manual`（会员/咨询类） | `member` | 99.00 | 会员/咨询类商品 | **先 false** |
+| `demo-guest-trial` | `auto`（卡密自动发货） | `guest` | 0.10 | 验证游客下单 | 可 true（金额极小） |
+
+> 「会员/咨询类」在系统里就是 `purchase_type: member` + `fulfillment_type: manual`，没有单独的会员商品类型；如果业务上要「仅某个会员等级可买」，建好商品后在 `member_levels` 或商品详情里限制，不在 seed 阶段做。
+
+## 4. 卡密（**全部是占位示例**）
+
+**生产 seed 上去的卡密会被客户真的买走并发放；本文件全部为占位示例，真实卡密由运营在后台单独导入。**
+
+自动发货商品需要的卡密，示例格式一眼可辨是假的：
+
+```
+DEMO-AUTO-0001-XXXXXXXX
+DEMO-AUTO-0002-XXXXXXXX
+DEMO-AUTO-0003-XXXXXXXX
+```
+
+- 命名规则：`DEMO-` 前缀 + 用途 + 序号 + 固定 `XXXXXXXX` 后缀，人工一眼能看出不是真卡密。
+- 导入数量：建议每个自动发货商品先导 3 条做连通性验证，**验证完立刻在后台删除**（`POST /admin/card-secrets/batch-delete`），再导入真实卡密。
+- 也可先把商品 `is_active: false`，导入真实卡密后再上架——这样占位卡密不会被买走。
+
+## 5. 支付渠道（epay）
+
+### 5.1 字段清单
+
+| 字段 | 填什么 |
+| --- | --- |
+| `name` | 展示名，如 `支付宝` |
+| `provider_type` | `epay` |
+| `channel_type` | `alipay` / `wechat` / `qqpay`（epay 支持这三种） |
+| `interaction_mode` | `redirect`（跳转网关）或 `qr`（扫码） |
+| `config_json.gateway_url` | 易支付网关地址，**必须带协议**，如 `https://pay.example.com` |
+| `config_json.epay_version` | `v1`（MD5，用 `merchant_key`）或 `v2`（RSA，用 `private_key` + `platform_public_key`） |
+| `config_json.merchant_id` | 易支付商户号（PID） |
+| `config_json.merchant_key` | v1 商户密钥（KEY）；v2 改填 `private_key` 与 `platform_public_key` |
+| `config_json.notify_url` | **`https://ai.mxai.site/api/v1/payments/callback`** |
+| `config_json.return_url` | **`https://ai.mxai.site/pay`** |
+| `is_active` | `true` |
+
+> `notify_url` 填错 = 回调收不到，订单永远停在「待支付」；`return_url` 填错 = 客户付完跳回 404。
+> 两者都是必填，缺一个保存时会返回 `400 支付渠道配置不完整`（不指明缺哪个字段，建议两行一起填）。
+
+### 5.2 上线前自检（代码会在启动时校验）
+
+服务启动会遍历所有已启用渠道做 `ValidateChannel`，配置错误直接启动失败（`支付渠道启动自检失败`），避免「线上其实连的是沙箱」这类静默问题。
+
+## 6. 验收命令（只读）
+
+```bash
+# 1) 商品可见
+curl -s "https://ai.mxai.site/api/v1/public/products?page=1&page_size=20" | jq '.pagination.total, [.data[].slug]'
+# 期望：total >= 3，slug 含 demo-auto-card / demo-manual-service
+
+# 2) 支付渠道可见
+curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.payment_channels'
+# 期望：非空，且每项 provider_type=epay
+
+# 3) 自动发货商品有库存
+curl -s https://ai.mxai.site/api/v1/public/products/demo-auto-card | jq '.data.auto_stock_available, .data.is_sold_out'
+# 期望：> 0，false
+
+# 4) 注册入口可用（B1 修复后）
+curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.email_verification_enabled, .data.registration_enabled'
+# 期望：false, true
+```
+
+## 7. 回滚
+
+- 商品：后台置 `is_active: false`（或 `POST /admin/products/batch-status` 批量下架），不需要删数据。
+- 卡密：`POST /admin/card-secrets/batch-delete` 按批次删除示例卡密。
+- 支付渠道：`DELETE /admin/payment-channels/{id}`；但已产生的支付记录保留。
+
+## 8. 明确不做的事
+
+- 不在生产执行任何本文件之外的 SQL（尤其不要直接改 `orders` / `payments` / `wallets`）。
+- 不用真实卡密做「先导入再验证」——验证阶段只用 `DEMO-*` 占位，验完删除。
+- 不在 seed 阶段开启邮箱验证（出厂默认已关闭；需要时先在后台配好 SMTP 再打开）。
