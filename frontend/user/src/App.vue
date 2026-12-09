@@ -16,7 +16,11 @@
       <!-- classic 模板 / 分销控制台（保持原有结构不变） -->
       <template v-else>
         <Navbar v-if="!isResellerConsole" />
-        <main class="flex-1" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
+        <!-- 首次渲染时商品/文章还在请求中，main 只有几百 px，页脚被顶到首屏内；
+             数据回来后 main 撑到 1400+ px，页脚被推下近 1200 px——这是全站最大的布局位移
+             （实测 CLS 0.539，全部来自这一次 footer 位移）。给 main 预留一屏高度，
+             内容长短不再影响首屏内可见区域的位置。 -->
+        <main class="flex-1 min-h-screen" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
           <ErrorBoundary>
             <RouterView v-slot="{ Component }">
               <Transition name="page-fade" mode="out-in">
