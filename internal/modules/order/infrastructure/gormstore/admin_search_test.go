@@ -2,6 +2,7 @@ package gormstore
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -120,5 +121,41 @@ func TestOrderRepositoryListAdminSupportsUserKeyword(t *testing.T) {
 	}
 	if total != 1 || len(rows) != 1 || rows[0].ID != order.ID {
 		t.Fatalf("unexpected result by provider user id: total=%d rows=%+v", total, rows)
+	}
+}
+
+func TestResolveAdminOrderSortAppendsIDOnce(t *testing.T) {
+	cases := []struct {
+		name      string
+		sortBy    string
+		sortOrder string
+		want      string
+	}{
+		{name: "created_at desc", sortBy: "created_at", sortOrder: "desc", want: "created_at desc, id desc"},
+		{name: "created_at asc", sortBy: "created_at", sortOrder: "asc", want: "created_at asc, id asc"},
+		{name: "total_amount asc", sortBy: "total_amount", sortOrder: "asc", want: "total_amount asc, id asc"},
+		{name: "updated_at desc", sortBy: "updated_at", sortOrder: "desc", want: "updated_at desc, id desc"},
+		{name: "fallback unknown column", sortBy: "", sortOrder: "", want: "id desc"},
+		{name: "fallback unknown column asc", sortBy: "price", sortOrder: "asc", want: "id asc"},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			got := resolveAdminOrderSort(testCase.sortBy, testCase.sortOrder)
+			if got != testCase.want {
+				t.Fatalf("resolveAdminOrderSort(%q, %q) = %q, want %q", testCase.sortBy, testCase.sortOrder, got, testCase.want)
+			}
+
+			// 每个 ORDER BY 键只能出现一次：兜底分支本身是 id，统一追加后
+			// 不能变成 "id desc, id desc"——SQL 不报错，但会让读者以为写错了。
+			seen := make(map[string]bool)
+			for _, item := range strings.Split(got, ",") {
+				key := strings.ToLower(strings.Fields(strings.TrimSpace(item))[0])
+				if seen[key] {
+					t.Fatalf("order key %q appears more than once in %q", key, got)
+				}
+				seen[key] = true
+			}
+		})
 	}
 }

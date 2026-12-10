@@ -508,10 +508,13 @@ func resolveAdminOrderSort(sortBy, sortOrder string) string {
 		direction = "asc"
 	}
 	col := strings.ToLower(strings.TrimSpace(sortBy))
+	// 兜底已按主键排序，本身唯一，不需要再追加 tiebreaker。
 	if !allowedColumns[col] {
 		return "id " + direction
 	}
-	return col + " " + direction
+	// 动态排序的统一出口：所有白名单列都补 id 作为 tiebreaker。
+	// total_amount 同值行最多，缺了它分页重复/漏行最明显。
+	return col + " " + direction + ", id " + direction
 }
 
 // UpdateStatus 更新订单状态

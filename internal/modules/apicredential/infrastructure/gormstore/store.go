@@ -118,7 +118,7 @@ func (r *Store) List(filter apicredentialcontract.ListFilter) ([]apicredentialdo
 		return nil, 0, err
 	}
 
-	q = q.Order("api_credentials.created_at DESC")
+	q = q.Order("api_credentials.created_at DESC, api_credentials.id DESC")
 	if filter.Page > 0 && filter.PageSize > 0 {
 		q = q.Offset((filter.Page - 1) * filter.PageSize).Limit(filter.PageSize)
 	}

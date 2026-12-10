@@ -55,7 +55,7 @@ func (r *Store) List(filter broadcastcontract.ListFilter) ([]broadcastdomain.Bro
 	}
 
 	var items []broadcastdomain.Broadcast
-	if err := query.Order("created_at DESC").Find(&items).Error; err != nil {
+	if err := query.Order("created_at DESC, id DESC").Find(&items).Error; err != nil {
 		return nil, 0, err
 	}
 	return items, total, nil

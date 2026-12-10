@@ -47,7 +47,7 @@ func (s *BannerStore) List(ctx context.Context, query contract.BannerQuery) ([]d
 		return nil, 0, err
 	}
 	statement = gormutil.ApplyPagination(statement, query.Page, query.PageSize)
-	if err := statement.Order("sort_order DESC, created_at DESC").Find(&banners).Error; err != nil {
+	if err := statement.Order("sort_order DESC, created_at DESC, id DESC").Find(&banners).Error; err != nil {
 		return nil, 0, err
 	}
 	return banners, total, nil
@@ -66,7 +66,7 @@ func (s *BannerStore) ListValidByPosition(ctx context.Context, position string, 
 	if limit > 0 {
 		statement = statement.Limit(limit)
 	}
-	if err := statement.Order("sort_order DESC, created_at DESC").Find(&banners).Error; err != nil {
+	if err := statement.Order("sort_order DESC, created_at DESC, id DESC").Find(&banners).Error; err != nil {
 		return nil, err
 	}
 	return banners, nil

@@ -63,7 +63,7 @@ func (r *Store) ListProductsWithSettings(filter resellercontract.ProductSettingL
 	}
 	var products []productdomain.Product
 	if err := applyPagination(query.Session(&gorm.Session{}), filter.Page, filter.PageSize).
-		Order("products.sort_order DESC, products.created_at DESC").
+		Order("products.sort_order DESC, products.created_at DESC, products.id DESC").
 		Find(&products).Error; err != nil {
 		return nil, 0, err
 	}
