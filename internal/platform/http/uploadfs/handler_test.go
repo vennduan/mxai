@@ -150,6 +150,24 @@ func TestWhitelistedTypesStayInline(t *testing.T) {
 	}
 }
 
+// Content-Type 必须由 code 里的扩展名表决定，不能依赖运行时 mime 表：
+// Go 1.26 把 .webm 认成 audio/webm，1.27 才改成 video/webm 并把 audio 还给 .weba。
+// 只断言 Content-Disposition 是 inline 的话，把 audio/webm 塞进白名单这种「假修」
+// 也会通过（浏览器拿到 audio/webm 仍然不能内联播视频），所以这里把取值也锁住。
+func TestWebmContentTypeStable(t *testing.T) {
+	recorder := request(t, newTestHandler(t), http.MethodGet, "/common/clip.webm", nil)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Disposition"); got != "" {
+		t.Fatalf("Content-Disposition = %q, want empty (inline)", got)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "video/webm" {
+		t.Fatalf("Content-Type = %q, want video/webm (must not follow runtime mime table)", got)
+	}
+}
+
 // http.Dir.Open 会拒绝 ..；这条测试是为了将来换 file server 时不会悄悄放开。
 // 三种编码都测：不同 server 的解码时机不同，测的是最终行为，不是解码顺序。
 // 注意：Content-Disposition 与其它安全头一样无条件设置，404 也带，这里只断言零缓存头。
