@@ -9,9 +9,7 @@ name: image
 #     GoReleaser dockers 的「把已编译二进制放进构建上下文」模型不兼容。
 # 因此这里直接用 docker buildx 构建同一个 Dockerfile，与手工 docker build 等价。
 #
-# tag 格式固定为 <UTC 日期>-<sha7>（例 20261209-a0e9889），与部署线（522/509）
-# 的验收锚保持一致。sha 来自 commit，因此同一 commit 重复构建得到同名 tag，
-# 不会覆盖其它 commit 的镜像。
+# tag 就是 commit 的 sha7，日期不进 tag（日期是构建时刻的属性，与 commit 无可推导关系）。
 
 on:
   push:
@@ -38,16 +36,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 日期必须取 UTC：现有手工镜像 20261209-a0e9889 对应 commit 的提交时间是
-      # 2026-12-09 23:27 (+0800)，同一时刻 UTC 仍是 12-09，两者一致。
-      # 若改用本地时区，23:00 之后提交的镜像会提前一天。
       - name: Compute image tag
         id: tag
         run: |
           set -euo pipefail
-          date_utc="$(date -u +%Y%m%d)"
           sha7="${GITHUB_SHA:0:7}"
-          echo "tag=${date_utc}-${sha7}" >> "$GITHUB_OUTPUT"
+          echo "tag=${sha7}" >> "$GITHUB_OUTPUT"
           echo "app_version=v1.0.0-${sha7}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
