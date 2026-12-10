@@ -3,7 +3,8 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { captureAffiliateFromRoute } from '../utils/affiliate'
-import { templateView } from '../templates/registry'
+import { BACKGROUND_CONFIG_ROUTES } from './backgroundConfigRoutes'
+import { switchTemplateView, templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
 
@@ -126,22 +127,19 @@ const router = createRouter({
         {
             path: '/products',
             name: 'products',
-            component: () => {
-                const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
-                    ? templateView('Home', homeViewLoader)()
-                    : templateView('Products', productsViewLoader)()
-            },
+            // list 模式下 /products 与首页同页；模式来自 config，config 晚到时由该组件重新解析
+            component: switchTemplateView(
+                () => (useAppStore().config?.template_mode === 'list' ? 'Home' : 'Products'),
+                { Home: homeViewLoader, Products: productsViewLoader },
+            ),
         },
         {
             path: '/categories/:slug',
             name: 'category-products',
-            component: () => {
-                const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
-                    ? templateView('Home', homeViewLoader)()
-                    : templateView('Products', productsViewLoader)()
-            },
+            component: switchTemplateView(
+                () => (useAppStore().config?.template_mode === 'list' ? 'Home' : 'Products'),
+                { Home: homeViewLoader, Products: productsViewLoader },
+            ),
         },
         {
             path: '/products/:slug',
@@ -332,15 +330,26 @@ const router = createRouter({
     ],
 })
 
+// 不依赖 config 即可首屏可用的路由：模板/展示模式由 switchTemplateView 响应式解析，
+// 支付渠道、三方登录按钮等只在结算/支付/登录页读取。
+// 这些路由从分享链接直开时不应被全屏遮罩挡住，config 在后台加载、到了再补附加内容。
+// 清单同时驱动 App.vue 的失败提示条，因此只在这里的定义文件里维护一份。
+
 // Navigation Guard
 router.beforeEach(async (to, _from, next) => {
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
 
-    // Ensure config is loaded before checking template mode
+    // 站点配置只影响外壳与附加内容（模板、公告、支付方式）。慢网下把 config 放在导航守卫里
+    // await，会让路由解析和整个外壳一起卡住，首屏只剩一个全屏遮罩（实测 Slow 3G 下 12.9s）。
+    // 浏览类路由改为后台加载；结算/支付/登录等真正读 config 的路由仍等待。
     if (!appStore.config) {
-        await appStore.loadConfig()
+        if (BACKGROUND_CONFIG_ROUTES.has(String(to.name))) {
+            void appStore.loadConfig(false, { background: true })
+        } else {
+            await appStore.loadConfig()
+        }
     }
 
     if (to.meta.requiresUserAuth) {

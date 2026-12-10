@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, ChevronLeft, ChevronRight, PackageOpen, Search, SearchX, Tag, X } from 'lucide-vue-next'
@@ -320,6 +320,8 @@ const announcementVisible = ref(false)
 // 公告延后弹出（#441）：首屏先可用，6s 后或首屏加载完再弹；用户已滚动/操作则不打扰。
 let cancelPendingAnnouncement: (() => void) | null = null
 const showAnnouncementIfNeeded = () => {
+  // config 到达与首屏内容加载完成可能各触发一次，避免重复排程导致弹两次
+  if (cancelPendingAnnouncement) return
   const announcement = appStore.config?.announcement as HomeAnnouncement | undefined
   if (!announcement || !shouldShow(announcement)) return
   cancelPendingAnnouncement = scheduleShow(() => {
@@ -383,13 +385,26 @@ usePageSeo({
 })
 
 onMounted(async () => {
-  await appStore.loadConfig()
-  if (isListMode.value) {
+  // 与 classic 首页一致：config 由导航守卫后台加载，这里不等它；公告等 config 到达后再处理
+  loadedListMode = isListMode.value
+  if (loadedListMode) {
     await listInitialize()
   } else {
     await Promise.all([loadProducts(), loadCategories(), loadPosts()])
   }
   showAnnouncementIfNeeded()
+})
+
+let loadedListMode = false
+// config 晚到且改变了展示模式时补一次加载（正常情况下 config 先于页面到达，不会触发）
+watch(isListMode, (mode) => {
+  if (mode === loadedListMode) return
+  loadedListMode = mode
+  void (mode ? listInitialize() : Promise.all([loadProducts(), loadCategories(), loadPosts()]))
+})
+
+watch(() => appStore.config, () => {
+  if (appStore.config) showAnnouncementIfNeeded()
 })
 
 onUnmounted(() => {

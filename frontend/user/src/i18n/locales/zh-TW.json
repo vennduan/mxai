@@ -26,7 +26,8 @@
       "serviceUnavailable": "服務不可用",
       "networkError": "網路連線失敗",
       "timeout": "請求逾時，請稍後重試"
-    }
+    },
+    "configLoadFailed": "站點設定載入失敗，商品與價格不受影響"
   },
   "errorBoundary": {
     "retry": "重試",

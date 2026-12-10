@@ -26,7 +26,8 @@
       "serviceUnavailable": "服务不可用",
       "networkError": "网络连接失败",
       "timeout": "请求超时，请稍后重试"
-    }
+    },
+    "configLoadFailed": "站点配置加载失败，商品与价格不受影响"
   },
   "errorBoundary": {
     "retry": "重试",
