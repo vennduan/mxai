@@ -14,10 +14,13 @@ import (
 	apicredentialcontract "github.com/dujiao-next/internal/modules/apicredential/contract"
 	apicredentialdomain "github.com/dujiao-next/internal/modules/apicredential/domain"
 	apicredentialstore "github.com/dujiao-next/internal/modules/apicredential/infrastructure/gormstore"
+	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
 	mappingcontract "github.com/dujiao-next/internal/modules/catalog/mapping/contract"
 	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
 	mappingstore "github.com/dujiao-next/internal/modules/catalog/mapping/infrastructure/gormstore"
+	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	productstore "github.com/dujiao-next/internal/modules/catalog/product/store/gormstore"
 	contentcontract "github.com/dujiao-next/internal/modules/content/contract"
 	contentdomain "github.com/dujiao-next/internal/modules/content/domain"
 	contentstore "github.com/dujiao-next/internal/modules/content/infrastructure/gormstore"
@@ -35,6 +38,9 @@ import (
 	procurementcontract "github.com/dujiao-next/internal/modules/procurement/contract"
 	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
 	procurementstore "github.com/dujiao-next/internal/modules/procurement/infrastructure/gormstore"
+	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
+	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
+	resellerstore "github.com/dujiao-next/internal/modules/reseller/infrastructure/gormstore"
 	siteconnectioncontract "github.com/dujiao-next/internal/modules/siteconnection/contract"
 	siteconnectiondomain "github.com/dujiao-next/internal/modules/siteconnection/domain"
 	siteconnectionstore "github.com/dujiao-next/internal/modules/siteconnection/infrastructure/gormstore"
@@ -89,6 +95,9 @@ func TestCreatedAtPaginationHasStableTiebreaker(t *testing.T) {
 		{batch: "batch2", name: "apicredential.List(created_at DESC, id DESC)", seed: seedApiCredentialList},
 		{batch: "batch2", name: "order.ListAdmin(sort=created_at, id DESC)", seed: seedAdminOrderListCreatedAt},
 		{batch: "batch2", name: "order.ListAdmin(sort=total_amount, id DESC)", seed: seedAdminOrderListTotalAmount},
+		{batch: "batch3", name: "content.BannerStore.List(sort_order DESC, created_at DESC, id DESC)", seed: seedBannerList},
+		{batch: "batch3", name: "catalog.product.List(default sort_order DESC, created_at DESC, id DESC)", seed: seedProductListDefault},
+		{batch: "batch3", name: "reseller.ListProductsWithSettings(sort_order DESC, created_at DESC, id DESC)", seed: seedResellerProductList},
 	}
 
 	for _, testCase := range cases {
@@ -672,4 +681,134 @@ func seedConnection(t *testing.T, db *gorm.DB, name string) *siteconnectiondomai
 		t.Fatalf("create connection: %v", err)
 	}
 	return connection
+}
+
+// ---- 第三批：全量核对（`grep -rnE '\.(Order|OrderBy)\('`）后补的 4 处 ----
+
+func seedBannerList(t *testing.T) tiebreakerCase {
+	db := openDB(t, &contentdomain.Banner{})
+	store := contentstore.NewBannerStore(db)
+	ids := make([]uint, 0, identicalRowCount)
+	createdAt := identicalCreatedAt()
+	for i := 0; i < identicalRowCount; i++ {
+		item := &contentdomain.Banner{
+			Name:      fmt.Sprintf("banner-%d", i+1),
+			Position:  "home",
+			TitleJSON: jsonmap.JSON{"zh-CN": fmt.Sprintf("横幅 %d", i+1)},
+			Image:     fmt.Sprintf("https://cdn.example.test/banner-%d.png", i+1),
+			LinkType:  "none",
+			IsActive:  true,
+			SortOrder: 0, // sort_order 也全部相同，强制落到 created_at、id
+		}
+		item.CreatedAt = createdAt
+		if err := db.Create(item).Error; err != nil {
+			t.Fatalf("create banner: %v", err)
+		}
+		ids = append(ids, item.ID)
+	}
+
+	return tiebreakerCase{
+		expected: reverseUint(ids),
+		fetch: func(page int) ([]uint, error) {
+			items, _, err := store.List(t.Context(), contentcontract.BannerQuery{Page: page, PageSize: pageSize})
+			if err != nil {
+				return nil, err
+			}
+			out := make([]uint, 0, len(items))
+			for _, item := range items {
+				out = append(out, item.ID)
+			}
+			return out, nil
+		},
+	}
+}
+
+func seedProductListDefault(t *testing.T) tiebreakerCase {
+	db := openDB(t,
+		&categorydomain.Category{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+	)
+	store := productstore.NewProductStore(db)
+	ids := make([]uint, 0, identicalRowCount)
+	createdAt := identicalCreatedAt()
+	// 前台默认排序是 sort_order DESC, created_at DESC, id DESC；
+	// 让 sort_order 全部相同，使分页边界只由 created_at + id 决定。
+	for i := 0; i < identicalRowCount; i++ {
+		product := &productdomain.Product{
+			CategoryID:  1,
+			Slug:        fmt.Sprintf("default-sort-product-%d", i+1),
+			TitleJSON:   jsonmap.JSON{"zh-CN": fmt.Sprintf("商品 %d", i+1)},
+			PriceAmount: money.FromDecimal(decimal.NewFromInt(10)),
+			IsActive:    true,
+			SortOrder:   0,
+		}
+		product.CreatedAt = createdAt
+		if err := db.Create(product).Error; err != nil {
+			t.Fatalf("create product: %v", err)
+		}
+		ids = append(ids, product.ID)
+	}
+
+	return tiebreakerCase{
+		expected: reverseUint(ids),
+		fetch: func(page int) ([]uint, error) {
+			// 空 Sort 触发 resolvePublicOrderClause 的兜底分支。
+			products, _, err := store.List(productcontract.ListFilter{Page: page, PageSize: pageSize})
+			if err != nil {
+				return nil, err
+			}
+			out := make([]uint, 0, len(products))
+			for _, product := range products {
+				out = append(out, product.ID)
+			}
+			return out, nil
+		},
+	}
+}
+
+func seedResellerProductList(t *testing.T) tiebreakerCase {
+	db := openDB(t,
+		&categorydomain.Category{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&resellerdomain.ProductSetting{},
+	)
+	store := resellerstore.New(db)
+	ids := make([]uint, 0, identicalRowCount)
+	createdAt := identicalCreatedAt()
+	for i := 0; i < identicalRowCount; i++ {
+		product := &productdomain.Product{
+			CategoryID:  1,
+			Slug:        fmt.Sprintf("reseller-sort-product-%d", i+1),
+			TitleJSON:   jsonmap.JSON{"zh-CN": fmt.Sprintf("商品 %d", i+1)},
+			PriceAmount: money.FromDecimal(decimal.NewFromInt(10)),
+			IsActive:    true,
+			SortOrder:   0,
+		}
+		product.CreatedAt = createdAt
+		if err := db.Create(product).Error; err != nil {
+			t.Fatalf("create product: %v", err)
+		}
+		ids = append(ids, product.ID)
+	}
+
+	return tiebreakerCase{
+		expected: reverseUint(ids),
+		fetch: func(page int) ([]uint, error) {
+			rows, _, err := store.ListProductsWithSettings(resellercontract.ProductSettingListFilter{
+				Page:       page,
+				PageSize:   pageSize,
+				ResellerID: 1,
+			})
+			if err != nil {
+				return nil, err
+			}
+			out := make([]uint, 0, len(rows))
+			for _, row := range rows {
+				out = append(out, row.Product.ID)
+			}
+			return out, nil
+		},
+	}
 }

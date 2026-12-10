@@ -151,7 +151,7 @@ func resolvePublicOrderClause(sort string) string {
 	case "newest", "created_at":
 		return "created_at DESC, id DESC"
 	default:
-		return "sort_order DESC, created_at DESC"
+		return "sort_order DESC, created_at DESC, id DESC"
 	}
 }
 
