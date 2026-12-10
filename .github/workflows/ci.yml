@@ -6,6 +6,8 @@ on:
       - main
       - dev
   pull_request:
+  # 允许手动触发：Actions 在本仓库尚未跑过，首次验证 workflow 本身需要一个入口
+  workflow_dispatch:
 
 permissions:
   contents: read
