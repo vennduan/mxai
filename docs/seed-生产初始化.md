@@ -139,6 +139,8 @@ curl -s https://ai.mxai.site/api/v1/public/config | jq -c '.data.payment_channel
 
 四个 seed 商品里，`demo-auto-card` / `demo-manual-service` / `demo-member-plan` 才需要真卡密与真实库存；`demo-guest-trial` 是给游客下单链路用的 0.1 元测试品。因此完成判据取 **≥3 条 `stock_status=in_stock` 且 `is_sold_out=false`**（公开接口只返回上架商品，故无需单独判断 active）。
 
+> **「公开接口只返回上架商品」的证据**：§4 的四个 seed 商品里，`demo-auto-card` / `demo-manual-service` / `demo-member-plan` 三个 `is_active` **先置 false**，只有 `demo-guest-trial` 为 true。而 `/api/v1/public/products` 实测只返回 **1 条**（`demo-guest-trial`）——**DB 4 条 → 接口 1 条，3 条 inactive 不返回**，说明 inactive 商品确实不进列表。（若要复核：后台 `/admin/products` 能看到 4 条，公开接口只看到 1 条。）
+
 **`demo-guest-trial` 在真实商品上架前不构成可售品**——它的 `stock_status` 可能长期是 `out_of_stock`，不能拿它当「店里有货」的证据，也不能拿它的成交当真实销售证据。
 
 ### 7.3 库存与可售性的层级（字段别写错层）
