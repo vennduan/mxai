@@ -60,6 +60,7 @@ import { useI18n } from 'vue-i18n'
 import { AlertCircle } from 'lucide-vue-next'
 import { useAppStore } from './stores/app'
 import { getActiveTemplate, rememberTemplate } from './templates/registry'
+import { BACKGROUND_CONFIG_ROUTES } from './router/backgroundConfigRoutes'
 import Navbar from './components/Navbar.vue'
 import Footer from './components/Footer.vue'
 import Loading from './components/Loading.vue'
@@ -81,9 +82,12 @@ const isResellerConsole = computed(() => route.meta.resellerConsole === true)
 // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
 const isVault = computed(() => getActiveTemplate() === 'vault')
 
-// 配置提醒只在首页出现：其他页面在导航守卫里等待 config，失败态由各自页面处理。
+// 配置提醒与「哪些路由后台加载 config」共用同一份清单（router/backgroundConfigRoutes.ts）：
+// 这些路由不阻塞首屏，代价是 config 失败时页面按降级值渲染（默认货币、无公告/自定义导航/联系方式），
+// 必须让用户看得到并可以重试，否则就是静默降级。
+// 只在「从未拿到过 config」时提示：之前成功过、重试失败时降级幅度小得多，再用全宽提示打扰不划算。
 const showConfigError = computed(
-  () => route.name === 'home' && appStore.configError && !appStore.config,
+  () => BACKGROUND_CONFIG_ROUTES.has(String(route.name)) && appStore.configError && !appStore.config,
 )
 
 const retryConfig = () => {

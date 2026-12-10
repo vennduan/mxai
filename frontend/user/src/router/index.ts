@@ -3,6 +3,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { captureAffiliateFromRoute } from '../utils/affiliate'
+import { BACKGROUND_CONFIG_ROUTES } from './backgroundConfigRoutes'
 import { switchTemplateView, templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
@@ -332,7 +333,7 @@ const router = createRouter({
 // 不依赖 config 即可首屏可用的路由：模板/展示模式由 switchTemplateView 响应式解析，
 // 支付渠道、三方登录按钮等只在结算/支付/登录页读取。
 // 这些路由从分享链接直开时不应被全屏遮罩挡住，config 在后台加载、到了再补附加内容。
-const BACKGROUND_CONFIG_ROUTES = new Set(['home', 'products', 'category-products', 'product-detail'])
+// 清单同时驱动 App.vue 的失败提示条，因此只在这里的定义文件里维护一份。
 
 // Navigation Guard
 router.beforeEach(async (to, _from, next) => {
