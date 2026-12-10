@@ -77,17 +77,33 @@ export const useAppStore = defineStore('app', () => {
 
     // 加载全局配置
     // options.background: 不置 loading（不走全屏遮罩），失败也不抛给调用方。
-    // 首页用这个模式，让首屏与 config 解耦。
+    // 浏览类路由（首页/商品列表/详情）用这个模式，让首屏与 config 解耦。
     const loadConfig = async (force = false, options: { background?: boolean } = {}) => {
+        const background = Boolean(options.background)
         if (!force) {
             if (config.value) {
                 applySEO()
                 applyCustomScripts(config.value?.scripts)
                 return
             }
-            if (pendingConfig) return pendingConfig
+            if (pendingConfig) {
+                // 已有请求在飞（可能来自后台加载）。前台调用（结算/支付/登录）仍需要等待态：
+                // 复用请求减少一次网络往返，但 loading 必须由前台调用自己置上，
+                // 否则页面会在 config 未到时先渲染出"无可用支付方式"之类的空态。
+                // 后台调用则直接等，不惊动全屏遮罩。
+                if (!background) {
+                    loading.value = true
+                    try {
+                        await pendingConfig
+                    } finally {
+                        loading.value = false
+                    }
+                } else {
+                    await pendingConfig
+                }
+                return
+            }
         }
-        const background = Boolean(options.background)
         if (!force && !background) loading.value = true
         const run = async () => {
             configFetching.value = true

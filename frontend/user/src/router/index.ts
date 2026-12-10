@@ -329,19 +329,22 @@ const router = createRouter({
     ],
 })
 
+// 不依赖 config 即可首屏可用的路由：模板/展示模式由 switchTemplateView 响应式解析，
+// 支付渠道、三方登录按钮等只在结算/支付/登录页读取。
+// 这些路由从分享链接直开时不应被全屏遮罩挡住，config 在后台加载、到了再补附加内容。
+const BACKGROUND_CONFIG_ROUTES = new Set(['home', 'products', 'category-products', 'product-detail'])
+
 // Navigation Guard
 router.beforeEach(async (to, _from, next) => {
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
 
-    // 站点配置只影响外壳与附加内容（模板、公告、支付方式）。首页不等待它：
-    // 慢网下把 config 放在导航守卫里 await，会让路由解析和整个外壳一起卡住，
-    // 首屏只剩一个全屏遮罩（实测 Slow 3G 下 12.9s）。首页改为后台加载，
-    // 商品骨架先渲染，config 到了再补公告/支付方式。
-    // 其余路由在解析组件前确实需要 config（模板选择、template_mode、分销控制台权限）。
+    // 站点配置只影响外壳与附加内容（模板、公告、支付方式）。慢网下把 config 放在导航守卫里
+    // await，会让路由解析和整个外壳一起卡住，首屏只剩一个全屏遮罩（实测 Slow 3G 下 12.9s）。
+    // 浏览类路由改为后台加载；结算/支付/登录等真正读 config 的路由仍等待。
     if (!appStore.config) {
-        if (to.name === 'home') {
+        if (BACKGROUND_CONFIG_ROUTES.has(String(to.name))) {
             void appStore.loadConfig(false, { background: true })
         } else {
             await appStore.loadConfig()
