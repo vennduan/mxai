@@ -101,13 +101,41 @@ curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.email_verification
 # 期望：false, true
 ```
 
-## 7. 回滚
+## 7. seed 完成判据
+
+完成判据是**客户视角**，不是「数据已插入数据库」：打开 `/api/v1/public/products` 能看到 ≥3 个可购买的商品，且 `/api/v1/public/config` 的 `payment_channels` 非空（否则客户选不了支付方式）。仅「数据已插入数据库」不算完成——商品可能仍是 inactive 或 out_of_stock，客户看到的是空架。
+
+### 7.1 现状 vs 完成态
+
+| 接口 | 现状（2026-12-10 14:1x 实测） | 完成态 |
+|---|---|---|
+| `GET /api/v1/public/products` | 1 条（`demo-guest-trial`，0.10，`stock_status=out_of_stock`） | ≥3 条，均 active，均 in_stock |
+| `GET /api/v1/public/config` → `payment_channels` | `[]` | 非空（至少 1 个可用渠道） |
+
+> 现状数字来自直连生产实测（2026-12-10 14:1x）；§0 里 `total: 0` 是更早一次快照，以本表为准。
+>
+> 自己复核：
+
+```bash
+curl -s "https://ai.mxai.site/api/v1/public/products?page=1&page_size=20" \
+  | jq '.pagination.total, [.data[] | {slug, price, is_active, stock_status}]'
+
+curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.payment_channels'
+```
+
+### 7.2 为什么是「≥3 条」不是 4 条
+
+四个 seed 商品里，`demo-auto-card` / `demo-manual-service` / `demo-member-plan` 才需要真卡密与真实库存；`demo-guest-trial` 是给游客下单链路用的 0.1 元测试品。因此完成判据取 **≥3 条 active 且 in_stock**。
+
+**`demo-guest-trial` 在真实商品上架前不构成可售品**——它的 `stock_status` 可能长期是 `out_of_stock`，不能拿它当「店里有货」的证据，也不能拿它的成交当真实销售证据。
+
+## 8. 回滚
 
 - 商品：后台置 `is_active: false`（或 `POST /admin/products/batch-status` 批量下架），不需要删数据。
 - 卡密：`POST /admin/card-secrets/batch-delete` 按批次删除示例卡密。
 - 支付渠道：`DELETE /admin/payment-channels/{id}`；但已产生的支付记录保留。
 
-## 8. 明确不做的事
+## 9. 明确不做的事
 
 - 不在生产执行任何本文件之外的 SQL（尤其不要直接改 `orders` / `payments` / `wallets`）。
 - 不用真实卡密做「先导入再验证」——验证阶段只用 `DEMO-*` 占位，验完删除。
