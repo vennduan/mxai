@@ -3,7 +3,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { captureAffiliateFromRoute } from '../utils/affiliate'
-import { templateView } from '../templates/registry'
+import { switchTemplateView, templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
 
@@ -126,22 +126,19 @@ const router = createRouter({
         {
             path: '/products',
             name: 'products',
-            component: () => {
-                const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
-                    ? templateView('Home', homeViewLoader)()
-                    : templateView('Products', productsViewLoader)()
-            },
+            // list 模式下 /products 与首页同页；模式来自 config，config 晚到时由该组件重新解析
+            component: switchTemplateView(
+                () => (useAppStore().config?.template_mode === 'list' ? 'Home' : 'Products'),
+                { Home: homeViewLoader, Products: productsViewLoader },
+            ),
         },
         {
             path: '/categories/:slug',
             name: 'category-products',
-            component: () => {
-                const appStore = useAppStore()
-                return appStore.config?.template_mode === 'list'
-                    ? templateView('Home', homeViewLoader)()
-                    : templateView('Products', productsViewLoader)()
-            },
+            component: switchTemplateView(
+                () => (useAppStore().config?.template_mode === 'list' ? 'Home' : 'Products'),
+                { Home: homeViewLoader, Products: productsViewLoader },
+            ),
         },
         {
             path: '/products/:slug',
@@ -338,9 +335,17 @@ router.beforeEach(async (to, _from, next) => {
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
 
-    // Ensure config is loaded before checking template mode
+    // 站点配置只影响外壳与附加内容（模板、公告、支付方式）。首页不等待它：
+    // 慢网下把 config 放在导航守卫里 await，会让路由解析和整个外壳一起卡住，
+    // 首屏只剩一个全屏遮罩（实测 Slow 3G 下 12.9s）。首页改为后台加载，
+    // 商品骨架先渲染，config 到了再补公告/支付方式。
+    // 其余路由在解析组件前确实需要 config（模板选择、template_mode、分销控制台权限）。
     if (!appStore.config) {
-        await appStore.loadConfig()
+        if (to.name === 'home') {
+            void appStore.loadConfig(false, { background: true })
+        } else {
+            await appStore.loadConfig()
+        }
     }
 
     if (to.meta.requiresUserAuth) {

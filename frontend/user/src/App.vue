@@ -1,9 +1,26 @@
 <template>
   <div id="app" class="min-h-screen bg-background text-foreground flex flex-col">
-    <!-- 首次访问还不知道站点用哪套模板时先不渲染外壳，等配置返回（见 shellReady） -->
-    <template v-if="shellReady">
-      <!-- vault 模板：自带顶栏/页脚的外壳包裹页面（控制台仍走下方分支） -->
-      <VaultLayout v-if="isVault && !isResellerConsole">
+    <!-- 外壳不再等待站点配置：首屏先按已知模板（预览覆盖 / 上次访问记录 / 默认 classic）渲染，
+         配置到了再切换模板。之前 config 请求慢时整站被全屏遮罩挡住（Slow 3G 实测 12.9s）。 -->
+    <!-- vault 模板：自带顶栏/页脚的外壳包裹页面（控制台仍走下方分支） -->
+    <VaultLayout v-if="isVault && !isResellerConsole">
+      <ErrorBoundary>
+        <RouterView v-slot="{ Component }">
+          <Transition name="page-fade" mode="out-in">
+            <component :is="Component" />
+          </Transition>
+        </RouterView>
+      </ErrorBoundary>
+    </VaultLayout>
+
+    <!-- classic 模板 / 分销控制台 -->
+    <template v-else>
+      <Navbar v-if="!isResellerConsole" />
+      <!-- 首次渲染时商品/文章还在请求中，main 只有几百 px，页脚被顶到首屏内；
+           数据回来后 main 撑到 1400+ px，页脚被推下近 1200 px——这是全站最大的布局位移
+           （实测 CLS 0.539，全部来自这一次 footer 位移）。给 main 预留一屏高度，
+           内容长短不再影响首屏内可见区域的位置。 -->
+      <main class="flex-1 min-h-screen" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
         <ErrorBoundary>
           <RouterView v-slot="{ Component }">
             <Transition name="page-fade" mode="out-in">
@@ -11,29 +28,24 @@
             </Transition>
           </RouterView>
         </ErrorBoundary>
-      </VaultLayout>
-
-      <!-- classic 模板 / 分销控制台（保持原有结构不变） -->
-      <template v-else>
-        <Navbar v-if="!isResellerConsole" />
-        <!-- 首次渲染时商品/文章还在请求中，main 只有几百 px，页脚被顶到首屏内；
-             数据回来后 main 撑到 1400+ px，页脚被推下近 1200 px——这是全站最大的布局位移
-             （实测 CLS 0.539，全部来自这一次 footer 位移）。给 main 预留一屏高度，
-             内容长短不再影响首屏内可见区域的位置。 -->
-        <main class="flex-1 min-h-screen" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
-          <ErrorBoundary>
-            <RouterView v-slot="{ Component }">
-              <Transition name="page-fade" mode="out-in">
-                <component :is="Component" />
-              </Transition>
-            </RouterView>
-          </ErrorBoundary>
-        </main>
-        <Footer v-if="!isResellerConsole" />
-        <BackToTop v-if="!isResellerConsole" />
-        <MobileBottomNav v-if="!isResellerConsole" />
-      </template>
+      </main>
+      <Footer v-if="!isResellerConsole" />
+      <BackToTop v-if="!isResellerConsole" />
+      <MobileBottomNav v-if="!isResellerConsole" />
     </template>
+
+    <!-- 站点配置后台加载失败：只提示与重试，不遮挡页面。商品列表本身不依赖它。 -->
+    <div
+      v-if="showConfigError"
+      role="status"
+      class="fixed bottom-20 left-1/2 z-40 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-sm border border-danger/40 bg-card px-3.5 py-2.5 text-[13px] text-muted-foreground shadow-lg md:bottom-6"
+    >
+      <AlertCircle class="h-4 w-4 flex-none text-danger" />
+      <span class="min-w-0">{{ t('common.configLoadFailed') }}</span>
+      <Button variant="outline" size="sm" :disabled="appStore.configFetching" @click="retryConfig">
+        {{ t('products.retry') }}
+      </Button>
+    </div>
 
     <Loading :loading="appStore.loading" />
     <Toast />
@@ -42,10 +54,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { AlertCircle } from 'lucide-vue-next'
 import { useAppStore } from './stores/app'
-import { getActiveTemplate, hasTemplateHint, rememberTemplate } from './templates/registry'
+import { getActiveTemplate, rememberTemplate } from './templates/registry'
 import Navbar from './components/Navbar.vue'
 import Footer from './components/Footer.vue'
 import Loading from './components/Loading.vue'
@@ -54,25 +68,29 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import BackToTop from './components/BackToTop.vue'
 import MobileBottomNav from './components/MobileBottomNav.vue'
+import { Button } from '@/components/ui/button'
 
 // vault 外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 
-// config 由 router.beforeEach 统一加载，无需在此重复调用
+const { t } = useI18n()
+// config 由 router.beforeEach 加载（首页为后台加载），无需在此重复调用
 const appStore = useAppStore()
 const route = useRoute()
 const isResellerConsole = computed(() => route.meta.resellerConsole === true)
 // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
 const isVault = computed(() => getActiveTemplate() === 'vault')
 
-// 模板来自异步的站点配置。已有线索（预览覆盖 / 上次访问记住的模板）时立即渲染外壳；
-// 首次访问则等配置返回再渲染，避免先闪一下 classic 外壳。配置加载失败时由首个路由就绪兜底
-// （守卫里的加载无论成败都会结束），不会一直停在空白。
-const shellReady = ref(hasTemplateHint())
-if (!shellReady.value) {
-  watch(() => appStore.config, (config) => { if (config) shellReady.value = true }, { immediate: true })
-  void useRouter().isReady().catch(() => {}).finally(() => { shellReady.value = true })
+// 配置提醒只在首页出现：其他页面在导航守卫里等待 config，失败态由各自页面处理。
+const showConfigError = computed(
+  () => route.name === 'home' && appStore.configError && !appStore.config,
+)
+
+const retryConfig = () => {
+  // 后台重试：失败/超时都不该把整站重新盖进全屏遮罩
+  void appStore.loadConfig(false, { background: true })
 }
+
 watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(value), { immediate: true })
 </script>
 

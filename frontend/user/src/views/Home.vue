@@ -316,6 +316,17 @@
           <p>{{ t('products.loadFailed') }}</p>
           <Button variant="outline" size="sm" class="mt-4" @click="loadFeaturedProducts">{{ t('products.retry') }}</Button>
         </div>
+        <!-- 首屏骨架：慢网下商品列表未到时先给出布局，避免一片空白 -->
+        <div v-else-if="featuredLoading" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-busy="true">
+          <div v-for="i in 5" :key="i" class="overflow-hidden rounded-md border border-border bg-card">
+            <div class="aspect-[4/3] theme-skeleton"></div>
+            <div class="space-y-2 p-3 md:p-4">
+              <div class="h-3 w-1/3 theme-skeleton"></div>
+              <div class="h-4 w-3/4 theme-skeleton"></div>
+              <div class="h-3 w-1/2 theme-skeleton"></div>
+            </div>
+          </div>
+        </div>
         <div v-else-if="products.length > 0" class="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           <ProductCard
             v-for="(product, idx) in products"
@@ -388,7 +399,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, PackageOpen, Search, X } from 'lucide-vue-next'
@@ -531,7 +542,9 @@ const goToPost = (slug: string) => {
 
 // 卡片模式首页热门商品：失败必须与「没有商品」区分，否则接口挂掉会显示成「暂无商品」。
 const featuredLoadFailed = ref(false)
+const featuredLoading = ref(true)
 const loadFeaturedProducts = async () => {
+  featuredLoading.value = true
   try {
     const response = await productAPI.list({ page: 1, page_size: 15 })
     products.value = response.data.data || []
@@ -540,6 +553,8 @@ const loadFeaturedProducts = async () => {
     products.value = []
     featuredLoadFailed.value = true
     console.error('Failed to load products:', error)
+  } finally {
+    featuredLoading.value = false
   }
 }
 
@@ -560,6 +575,8 @@ const loadLatestPosts = async () => {
 // 公告延后弹出（#441）：首屏先可用，6s 后或首屏加载完再弹；用户已滚动/操作则不打扰。
 let cancelPendingAnnouncement: (() => void) | null = null
 const showAnnouncementIfNeeded = () => {
+  // config 到达与首屏内容加载完成可能各触发一次，避免重复排程导致弹两次
+  if (cancelPendingAnnouncement) return
   const announcement = appStore.config?.announcement as HomeAnnouncement | undefined
   if (!announcement || !shouldShow(announcement)) return
   cancelPendingAnnouncement = scheduleShow(() => {
@@ -569,13 +586,31 @@ const showAnnouncementIfNeeded = () => {
 }
 
 onMounted(async () => {
-  await appStore.loadConfig()
-  if (templateMode.value === 'list') {
+  // config 由导航守卫在后台发起（首页不 await），这里只拉与 config 无关的商品/横幅，
+  // 首屏不等配置。config 到达后若站点是 list 模式，watch 会补一次加载。
+  await loadHomeContent()
+  showAnnouncementIfNeeded()
+})
+
+let loadedMode = templateMode.value
+const loadHomeContent = async () => {
+  loadedMode = templateMode.value
+  if (loadedMode === 'list') {
     await Promise.all([loadBanners(), listInitialize()])
   } else {
     await Promise.all([loadBanners(), loadFeaturedProducts(), loadLatestPosts()])
   }
-  showAnnouncementIfNeeded()
+}
+
+// config 晚到且改变了展示模式时补一次加载（正常首访默认 card，多数情况不会触发）
+watch(templateMode, (mode) => {
+  if (mode === loadedMode) return
+  void loadHomeContent()
+})
+
+// 公告、博客/公告开关都来自 config；config 到达后再决定是否弹公告
+watch(() => appStore.config, () => {
+  if (appStore.config) showAnnouncementIfNeeded()
 })
 
 onUnmounted(() => {
