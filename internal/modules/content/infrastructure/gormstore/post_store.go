@@ -63,9 +63,9 @@ func (s *PostStore) List(ctx context.Context, query contract.PostQuery) ([]domai
 	}
 
 	statement = gormutil.ApplyPagination(statement, query.Page, query.PageSize)
-	orderBy := "created_at DESC"
+	orderBy := "created_at DESC, id DESC"
 	if query.Order == contract.PostOrderPublishedDesc {
-		orderBy = "published_at DESC, created_at DESC"
+		orderBy = "published_at DESC, created_at DESC, id DESC"
 	}
 	if err := statement.Order(orderBy).Find(&posts).Error; err != nil {
 		return nil, 0, err

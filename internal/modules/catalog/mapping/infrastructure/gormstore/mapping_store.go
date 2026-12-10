@@ -135,7 +135,7 @@ func (r *MappingStore) List(filter mappingcontract.ListFilter) ([]mappingdomain.
 		Preload("Connection", "deleted_at IS NULL").
 		Preload("Product", "deleted_at IS NULL").
 		Preload("Product.SKUs", "deleted_at IS NULL").
-		Order("created_at DESC")
+		Order("created_at DESC, id DESC")
 	if filter.Page > 0 && filter.PageSize > 0 {
 		q = q.Offset((filter.Page - 1) * filter.PageSize).Limit(filter.PageSize)
 	}

@@ -77,7 +77,7 @@ func (r *Store) List(filter siteconnectioncontract.ListFilter) ([]siteconnection
 		return nil, 0, err
 	}
 
-	q = q.Order("created_at DESC")
+	q = q.Order("created_at DESC, id DESC")
 	if filter.Page > 0 && filter.PageSize > 0 {
 		q = q.Offset((filter.Page - 1) * filter.PageSize).Limit(filter.PageSize)
 	}

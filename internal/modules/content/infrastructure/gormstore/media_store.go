@@ -41,7 +41,7 @@ func (s *MediaStore) List(ctx context.Context, query contract.MediaQuery) ([]dom
 		return nil, 0, err
 	}
 	statement = gormutil.ApplyPagination(statement, query.Page, query.PageSize)
-	if err := statement.Order("created_at DESC").Find(&items).Error; err != nil {
+	if err := statement.Order("created_at DESC, id DESC").Find(&items).Error; err != nil {
 		return nil, 0, err
 	}
 	return items, total, nil

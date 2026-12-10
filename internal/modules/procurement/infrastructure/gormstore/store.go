@@ -79,7 +79,7 @@ func (s *Store) List(filter procurementcontract.ListFilter) ([]procurementdomain
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	query = preloadProcurement(query.Order("created_at DESC"))
+	query = preloadProcurement(query.Order("created_at DESC, id DESC"))
 	if filter.Page > 0 && filter.PageSize > 0 {
 		query = query.Offset((filter.Page - 1) * filter.PageSize).Limit(filter.PageSize)
 	}

@@ -119,7 +119,7 @@ func (r *Store) ListTelegramUsers(filter externalidentitycontract.TelegramUserFi
 	}
 
 	var items []externalidentitycontract.TelegramUser
-	if err := query.Order("user_oauth_identities.created_at DESC").Scan(&items).Error; err != nil {
+	if err := query.Order("user_oauth_identities.created_at DESC, user_oauth_identities.id DESC").Scan(&items).Error; err != nil {
 		return nil, 0, err
 	}
 	return items, total, nil
