@@ -103,31 +103,60 @@ curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.email_verification
 
 ## 7. seed 完成判据
 
-完成判据是**客户视角**，不是「数据已插入数据库」：打开 `/api/v1/public/products` 能看到 ≥3 个可购买的商品，且 `/api/v1/public/config` 的 `payment_channels` 非空（否则客户选不了支付方式）。仅「数据已插入数据库」不算完成——商品可能仍是 inactive 或 out_of_stock，客户看到的是空架。
+完成判据是**客户视角**，不是「数据已插入数据库」：打开 `/api/v1/public/products` 能看到 ≥3 个可购买的商品（每条 `stock_status` 为 `in_stock`、`is_sold_out` 为 `false`），且 `/api/v1/public/config` 的 `payment_channels` 非空（否则客户选不了支付方式）。仅「数据已插入数据库」不算完成——商品可能仍是 inactive 或 out_of_stock，客户看到的是空架。
 
 ### 7.1 现状 vs 完成态
 
 | 接口 | 现状（2026-12-10 14:1x 实测） | 完成态 |
 |---|---|---|
-| `GET /api/v1/public/products` | 1 条（`demo-guest-trial`，0.10，`stock_status=out_of_stock`） | ≥3 条，均 active，均 in_stock |
+| `GET /api/v1/public/products` | 1 条（`demo-guest-trial`，`price_amount=0.10`，`stock_status=out_of_stock`，`is_sold_out=true`） | ≥3 条，**每条 `stock_status` 均为 `in_stock`、`is_sold_out` 均为 `false`** |
 | `GET /api/v1/public/config` → `payment_channels` | `[]` | 非空（至少 1 个可用渠道） |
 
 > 现状数字来自直连生产实测（2026-12-10 14:1x）；§0 里 `total: 0` 是更早一次快照，以本表为准。
 >
-> 自己复核：
+> 自己复核（两条命令，输出可与下方「当前实测输出」对照）：
 
 ```bash
 curl -s "https://ai.mxai.site/api/v1/public/products?page=1&page_size=20" \
-  | jq '.pagination.total, [.data[] | {slug, price, is_active, stock_status}]'
+  | jq -c '.pagination.total,
+           [.data[] | {slug, price_amount, stock_status, is_sold_out}],
+           [.data[].skus[] | {sku_code, is_active, stock_status, is_sold_out,
+                              auto_stock_available, manual_stock_total, manual_stock_sold}]'
 
-curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.payment_channels'
+curl -s https://ai.mxai.site/api/v1/public/config | jq -c '.data.payment_channels'
+```
+
+当前实测输出（2026-12-10，可直接对照）：
+
+```
+1
+[{"slug":"demo-guest-trial","price_amount":"0.10","stock_status":"out_of_stock","is_sold_out":true}]
+[{"sku_code":"DEMO-GUEST","is_active":true,"stock_status":"out_of_stock","is_sold_out":true,"auto_stock_available":0,"manual_stock_total":0,"manual_stock_sold":0}]
+[]
 ```
 
 ### 7.2 为什么是「≥3 条」不是 4 条
 
-四个 seed 商品里，`demo-auto-card` / `demo-manual-service` / `demo-member-plan` 才需要真卡密与真实库存；`demo-guest-trial` 是给游客下单链路用的 0.1 元测试品。因此完成判据取 **≥3 条 active 且 in_stock**。
+四个 seed 商品里，`demo-auto-card` / `demo-manual-service` / `demo-member-plan` 才需要真卡密与真实库存；`demo-guest-trial` 是给游客下单链路用的 0.1 元测试品。因此完成判据取 **≥3 条 `stock_status=in_stock` 且 `is_sold_out=false`**（公开接口只返回上架商品，故无需单独判断 active）。
 
 **`demo-guest-trial` 在真实商品上架前不构成可售品**——它的 `stock_status` 可能长期是 `out_of_stock`，不能拿它当「店里有货」的证据，也不能拿它的成交当真实销售证据。
+
+### 7.3 库存与可售性的层级（字段别写错层）
+
+- **商品层（本节判据用这层）**：`stock_status` / `is_sold_out`，看整体能不能买。商品层**没有** `is_active` 字段；公开接口也只返回上架商品，所以判据不必判断「active」。价格字段是 `price_amount`，不是 `price`。
+- **SKU 层（`data[].skus[]`）**：每条 SKU 有自己的 `is_active` / `stock_status` / `is_sold_out` / `auto_stock_available` / `manual_stock_total` / `manual_stock_sold`，这里的 `auto_stock_available` 是该 SKU 的可售数。
+- **两层同名字段不是一回事**：商品层 `auto_stock_available` / `manual_stock_available` 是聚合值，SKU 层是明细；**商品层 `is_active` 不存在，`is_active` 只在 SKU 层**。
+- **真要到 SKU 粒度，先看商品的 `fulfillment_type`**：
+  - `auto` → 读 `skus[].auto_stock_available`
+  - `manual` → 读 `skus[].manual_stock_total` 减 `manual_stock_sold`（若响应带 `manual_stock_available` 则直接读它）
+  - 不要假设 `skus[]` 一定有可用数量：`demo-guest-trial` 的 SKU `is_active=true` 但 `auto_stock_available=0`、`manual_stock_total=0`，整体 `is_sold_out=true`。**「SKU 是 active 的」不等于「有货」**。
+
+本文档的完成判据停在**聚合层**（`stock_status` / `is_sold_out`）；若将来要验到 SKU 粒度，读 `skus[]` 内上述字段，不要用商品层的 `*_stock_available` 冒充明细，也不要拿 `is_active` 当有货证据。
+
+### 7.4 写判据时注意
+
+1. **判据只用「同一条命令能读到的字段」**：写的命令必须自己就能产出判据要的数字，不要让人去后台或想象里的接口取数。
+2. **判据里的每个字段名，要先在真实响应里出现过一次**，不能凭印象写。本节最初的 `price`（实际是 `price_amount`）就是把商品级字段名套错层的典型：同一个概念在不同层级可能是不同字段，判据里必须写清读的是哪一层。
 
 ## 8. 回滚
 
