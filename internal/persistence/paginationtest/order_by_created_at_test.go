@@ -812,3 +812,71 @@ func seedResellerProductList(t *testing.T) tiebreakerCase {
 		},
 	}
 }
+
+// TestPublishedAtNullOrderingOnSQLite 记录 published_at 可空带来的跨库排序差异。
+//
+// 注意：这与 created_at 的 tiebreaker 问题是两回事，修法也不同——
+//   - created_at 无 tiebreaker：同一库内同值行的相对顺序不确定 → 加 id 有效。
+//   - published_at 为 NULL：两库各自确定、但方向相反 → 加 id 无效，必须显式 NULLS LAST。
+//
+// SQLite 在 DESC 时把 NULL 排在最后；PostgreSQL 默认 NULLS FIRST，DESC 时 NULL 排最前。
+// 因此本用例断言的是「当前 SQLite 行为」，不是跨库契约。若将来迁到 PG，
+// 迁移检查清单里必须加一条：ORDER BY 显式写 NULLS LAST，或业务上确认「未发布文章置顶」可接受。
+func TestPublishedAtNullOrderingOnSQLite(t *testing.T) {
+	db := openDB(t, &contentdomain.Post{})
+	store := contentstore.NewPostStore(db)
+	createdAt := identicalCreatedAt()
+
+	// 两条已发布（published_at 相同），一条未发布（NULL）。
+	published := createdAt.Add(-time.Hour)
+	first := &contentdomain.Post{
+		Slug: "published-1", Type: "blog", TitleJSON: jsonmap.JSON{"zh-CN": "已发布 1"},
+		IsPublished: true, PublishedAt: &published,
+	}
+	first.CreatedAt = createdAt
+	second := &contentdomain.Post{
+		Slug: "published-2", Type: "blog", TitleJSON: jsonmap.JSON{"zh-CN": "已发布 2"},
+		IsPublished: true, PublishedAt: &published,
+	}
+	second.CreatedAt = createdAt
+	unpublished := &contentdomain.Post{
+		Slug: "unpublished", Type: "blog", TitleJSON: jsonmap.JSON{"zh-CN": "未发布"},
+		IsPublished: false, PublishedAt: nil,
+	}
+	unpublished.CreatedAt = createdAt
+	for _, post := range []*contentdomain.Post{unpublished, first, second} {
+		if err := db.Create(post).Error; err != nil {
+			t.Fatalf("create post: %v", err)
+		}
+	}
+
+	items, _, err := store.List(t.Context(), contentcontract.PostQuery{
+		Page:     1,
+		PageSize: pageSize,
+		Order:    contentcontract.PostOrderPublishedDesc,
+	})
+	if err != nil {
+		t.Fatalf("list posts: %v", err)
+	}
+	if len(items) != 3 {
+		t.Fatalf("expected 3 posts, got %d", len(items))
+	}
+	// SQLite: published_at DESC 把 NULL 排最后，所以未发布的在末位。
+	// PostgreSQL: 默认 NULLS FIRST，未发布会跑到最前 —— 这正是需要用 NULLS LAST 显式表达的部分。
+	last := items[len(items)-1]
+	if last.ID != unpublished.ID {
+		t.Fatalf("SQLite 上 published_at DESC 应将 NULL 排最后，实际末位是 %d（未发布为 %d）：%+v",
+			last.ID, unpublished.ID, postIDs(items))
+	}
+	if last.PublishedAt != nil {
+		t.Fatalf("expected last row to have NULL published_at, got %v", last.PublishedAt)
+	}
+}
+
+func postIDs(items []contentdomain.Post) []uint {
+	ids := make([]uint, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.ID)
+	}
+	return ids
+}
