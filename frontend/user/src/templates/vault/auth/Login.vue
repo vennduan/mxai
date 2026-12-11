@@ -129,6 +129,9 @@
               {{ t('auth.login.forgot') }}
             </RouterLink>
           </div>
+          <p v-if="!emailVerificationEnabled" class="text-xs leading-relaxed text-muted-foreground">
+            {{ t('auth.login.forgotDisabledHint') }}
+          </p>
 
           <Alert v-if="info" class="border-success/40 text-center text-success">
             <AlertDescription>{{ info }}</AlertDescription>

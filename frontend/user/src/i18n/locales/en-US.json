@@ -1042,6 +1042,7 @@
       "passwordPlaceholder": "Enter password",
       "rememberMe": "Remember me",
       "forgot": "Forgot password?",
+      "forgotDisabledHint": "Password reset depends on email verification, which is off. Please contact the administrator to reset your password.",
       "submit": "Login",
       "submitting": "Logging in...",
       "noAccount": "No account? Register now",
@@ -1128,7 +1129,7 @@
     "forgot": {
       "title": "Reset Password",
       "subtitle": "Verify email to reset password.",
-      "disabled": "Password reset is disabled. Please contact the administrator to change your password.",
+      "disabled": "Password reset depends on email verification, which is off. Please contact the administrator to reset your password.",
       "emailLabel": "Email",
       "emailPlaceholder": "Enter email",
       "codeLabel": "Verification code",

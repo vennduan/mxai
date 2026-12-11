@@ -994,6 +994,7 @@
       "passwordPlaceholder": "请输入密码",
       "rememberMe": "记住我",
       "forgot": "忘记密码？",
+      "forgotDisabledHint": "密码重置依赖邮箱验证，当前未开启，请联系管理员重置密码。",
       "submit": "登录",
       "submitting": "登录中...",
       "noAccount": "还没有账号？立即注册",
@@ -1080,7 +1081,7 @@
     "forgot": {
       "title": "找回密码",
       "subtitle": "验证邮箱后重置密码。",
-      "disabled": "密码重置功能已关闭，请联系管理员修改密码。",
+      "disabled": "密码重置依赖邮箱验证，当前未开启，请联系管理员重置密码。",
       "emailLabel": "邮箱",
       "emailPlaceholder": "请输入邮箱",
       "codeLabel": "验证码",

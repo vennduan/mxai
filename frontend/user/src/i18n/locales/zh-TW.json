@@ -1042,6 +1042,7 @@
       "passwordPlaceholder": "請輸入密碼",
       "rememberMe": "記住我",
       "forgot": "忘記密碼？",
+      "forgotDisabledHint": "密碼重設依賴信箱驗證，目前未開啟，請聯繫管理員重設密碼。",
       "submit": "登入",
       "submitting": "登入中...",
       "noAccount": "還沒有帳號？立即註冊",
@@ -1128,7 +1129,7 @@
     "forgot": {
       "title": "找回密碼",
       "subtitle": "驗證信箱後重設密碼。",
-      "disabled": "密碼重置功能已關閉，請聯繫管理員修改密碼。",
+      "disabled": "密碼重設依賴信箱驗證，目前未開啟，請聯繫管理員重設密碼。",
       "emailLabel": "信箱",
       "emailPlaceholder": "請輸入信箱",
       "codeLabel": "驗證碼",
