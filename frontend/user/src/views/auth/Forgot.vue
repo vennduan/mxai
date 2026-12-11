@@ -21,7 +21,24 @@
           <hr class="mx-divider mt-6" />
         </div>
 
-        <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center font-mono text-[11px] tracking-tight">
+        <Alert v-if="authConfigHint === 'configUnavailable'" variant="destructive" class="text-center font-mono text-[11px] tracking-tight">
+          <AlertDescription class="block">
+            <p class="text-sm font-medium">{{ t('auth.forgot.configUnavailable') }}</p>
+            <button
+              v-if="authConfigRetryable"
+              type="button"
+              class="mt-3 inline-block text-sm font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+              @click="retryConfig"
+            >
+              {{ t('auth.common.retry') }}
+            </button>
+            <router-link to="/auth/login" class="mt-3 inline-block text-muted-foreground transition-colors hover:text-foreground text-sm">
+              {{ t('auth.forgot.backLogin') }}
+            </router-link>
+          </AlertDescription>
+        </Alert>
+
+        <Alert v-else-if="authConfigHint === 'verificationOff'" variant="destructive" class="text-center font-mono text-[11px] tracking-tight">
           <AlertDescription class="block">
             <p class="text-sm font-medium">{{ t('auth.forgot.disabled') }}</p>
             <router-link to="/auth/login" class="mt-3 inline-block text-muted-foreground transition-colors hover:text-foreground text-sm">
@@ -30,7 +47,7 @@
           </AlertDescription>
         </Alert>
 
-        <form v-else class="space-y-6" @submit.prevent="handleReset">
+        <form v-else-if="emailVerificationEnabled" class="space-y-6" @submit.prevent="handleReset">
           <div>
             <label class="mx-label-dim mb-2 flex items-center gap-1.5">
               <Mail class="h-3.5 w-3.5 opacity-60" />
@@ -142,6 +159,7 @@ const { t } = useI18n()
 
 const {
   userAuthStore, brandSiteName, emailVerificationEnabled,
+  authConfigHint, authConfigRetryable, retryConfig,
   email, code, newPassword, error, sending, countdown,
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,

@@ -192,8 +192,16 @@
               {{ t('auth.login.forgot') }}
             </router-link>
           </div>
-          <p v-if="!emailVerificationEnabled" class="text-xs leading-relaxed text-muted-foreground">
-            {{ t('auth.login.forgotDisabledHint') }}
+          <p v-if="forgotEntryHint !== 'none'" class="text-xs leading-relaxed text-muted-foreground">
+            {{ t(forgotEntryHint === 'verificationOff' ? 'auth.login.forgotDisabledHint' : 'auth.login.forgotConfigUnavailable') }}
+            <button
+              v-if="forgotEntryRetryable"
+              type="button"
+              class="ml-1 font-medium underline underline-offset-2 transition-colors hover:text-foreground"
+              @click="retryConfig"
+            >
+              {{ t('auth.common.retry') }}
+            </button>
           </p>
 
           <Alert v-if="info" class="text-center border-success/40 text-success">
@@ -302,6 +310,7 @@ const {
   loginCaptchaEnabled, captchaProvider, captchaPayload, turnstileToken, turnstileSiteKey,
   imageCaptchaRef, turnstileRef, handleCaptchaConfigStale,
   registrationEnabled, emailVerificationEnabled, inviteOnlyEnabled, registerLink, continueAfterLogin,
+  forgotEntryHint, forgotEntryRetryable, retryConfig,
   showTelegramWidget, telegramWidgetRef, showTelegramOidc, startTelegramOidc,
   showMiniAppLoginHint, attemptingMiniAppLogin, showTelegramMiniAppEntry, openTelegramMiniAppEntry,
   googleClientID, googleButtonLocale, googleIdentityUXMode, googleRedirectLoginURI,

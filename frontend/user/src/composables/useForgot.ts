@@ -4,6 +4,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
+import { resolveAuthConfigGate } from '../utils/authConfigGate'
 import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
@@ -23,7 +24,22 @@ export function useForgot() {
     return siteName !== '' ? siteName : 'Dujiao-Next'
   })
 
-  const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
+  // 三态：未加载/失败、已加载且开启、已加载且关闭。仅 config 到位后才知道开关的真实值，
+  // 未加载时不能当作「已关闭」——那会给出错误指引（见 utils/authConfigGate.ts）。
+  const authConfigGate = computed(() =>
+    resolveAuthConfigGate({
+      configLoaded: appStore.config !== null,
+      configFailed: appStore.configError,
+      enabled: appStore.config?.email_verification_enabled !== false,
+    }),
+  )
+  const emailVerificationEnabled = computed(() => authConfigGate.value.showEntry)
+  const authConfigHint = computed(() => authConfigGate.value.hint)
+  const authConfigRetryable = computed(() => authConfigGate.value.canRetry)
+  const retryConfig = () => {
+    // 失败重试走后台加载：失败/超时都不该把整页盖进全屏遮罩
+    void appStore.loadConfig(true)
+  }
 
   const email = ref('')
   const code = ref('')
@@ -144,6 +160,9 @@ export function useForgot() {
     userAuthStore,
     brandSiteName,
     emailVerificationEnabled,
+    authConfigHint,
+    authConfigRetryable,
+    retryConfig,
     email,
     code,
     newPassword,

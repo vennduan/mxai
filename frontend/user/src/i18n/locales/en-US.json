@@ -1031,7 +1031,8 @@
       "captchaRefreshing": "Refreshing...",
       "captchaCodePlaceholder": "Enter the image captcha",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "retry": "Retry"
     },
     "login": {
       "title": "User Login",
@@ -1084,7 +1085,8 @@
         "recoveryRequired": "Please enter a recovery code",
         "verifyFailed": "Verification failed, please check your input"
       },
-      "inviteOnlyHint": "Registration is invite-only. New users (including third-party sign-in) need an invite code."
+      "inviteOnlyHint": "Registration is invite-only. New users (including third-party sign-in) need an invite code.",
+      "forgotConfigUnavailable": "Site settings failed to load, so we cannot tell whether password reset is available."
     },
     "telegramCallback": {
       "processing": "Processing Telegram login…",
@@ -1144,7 +1146,8 @@
         "emailRequired": "Please enter email first",
         "sendCodeFailed": "Failed to send code",
         "resetFailed": "Reset failed, please check input"
-      }
+      },
+      "configUnavailable": "Site settings failed to load, so we cannot tell whether password reset is available."
     },
     "invite": {
       "dialogTitle": "Enter invite code",
