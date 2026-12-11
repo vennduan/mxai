@@ -14,6 +14,7 @@ import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, 
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { reconcileSelectedChannel, resolveCheckoutChannelFlags, type CheckoutChannelView } from '../utils/checkoutPaymentChannels'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
@@ -75,6 +76,12 @@ export function useCheckout() {
   const syncingStock = ref(false)
   const orderPaymentChannels = ref<any[]>([])
   const orderPaymentChannelsRequestId = ref(0)
+  // 渠道三态：区分「还没到」「加载失败」「确实是空」。
+  // 登录态下渠道要等 preview + 防抖 + 单独请求，期间列表为 []，模板不能再把它当空态。
+  const orderPaymentChannelsLoaded = ref(false)
+  const orderPaymentChannelsFailed = ref(false)
+  // 异步渠道结果裁掉了先前（回退列表里）选中的渠道时置 true，模板据此提示用户重新选择
+  const channelSelectionCleared = ref(false)
 
   // Payment state
   const selectedChannelId = ref<number | null>(null)
@@ -82,11 +89,24 @@ export function useCheckout() {
   const walletLoading = ref(false)
   const walletBalance = ref('0')
 
+  // 站点配置里自带的渠道：登录态异步结果到达前先用它顶上，避免「先闪空再出现」
+  const configPaymentChannels = computed<any[]>(() => {
+    const list = appStore.config?.payment_channels
+    return Array.isArray(list) ? list : []
+  })
+
+  const rawPaymentChannels = computed<any[]>(() => {
+    if (!userAuthStore.isAuthenticated) return configPaymentChannels.value
+    if (orderPaymentChannelsLoaded.value) return orderPaymentChannels.value
+    // 异步结果未就绪（加载中或失败）时回退：优先用失败时缓存的 preview 渠道，
+    // 其次用站点配置渠道；就绪后一律以异步结果为准。
+    if (orderPaymentChannels.value.length > 0) return orderPaymentChannels.value
+    return configPaymentChannels.value
+  })
+
   // Payment channels
   const paymentChannels = computed(() => {
-    const list = userAuthStore.isAuthenticated
-      ? orderPaymentChannels.value
-      : appStore.config?.payment_channels
+    const list = rawPaymentChannels.value
     if (!Array.isArray(list)) return []
     let filtered = list.filter((channel: any) => {
       const providerType = String(channel?.provider_type || '').toLowerCase()
@@ -119,6 +139,25 @@ export function useCheckout() {
     }
     return filtered.filter((ch: any) => !isChannelHiddenForAmount(ch))
   })
+
+  // 渠道三态：loading → load-failed → channels → empty（与 #48 商品列表同口径）。
+  // 关键点：只有「没有任何可展示渠道」时才算加载中，回退渠道已能渲染就不再出 loading。
+  // 纯逻辑在 utils/checkoutPaymentChannels.ts，便于单测直接驱动。
+  const paymentChannelFlags = computed(() =>
+    resolveCheckoutChannelFlags({
+      requiresOnlineChannel: requiresOnlineChannel.value,
+      isAuthenticated: userAuthStore.isAuthenticated,
+      configLoaded: !!appStore.config,
+      configFailed: appStore.configError,
+      previewFailed: !preview.value && !!previewError.value,
+      orderLoaded: orderPaymentChannelsLoaded.value,
+      orderFailed: orderPaymentChannelsFailed.value,
+      channelCount: paymentChannels.value.length,
+    }),
+  )
+  const paymentChannelsView = computed<CheckoutChannelView>(() => paymentChannelFlags.value.view)
+  // 加载中列表可能暂时为空（回退渠道也没配时），选中项收敛要避开这一帧
+  const paymentChannelsLoading = computed(() => paymentChannelFlags.value.loading)
 
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
   // 分销白标店内后端会清零优惠券/促销/会员/批发等所有折扣（reseller 定价为固定加价），
@@ -208,6 +247,7 @@ export function useCheckout() {
   const handleSelectChannel = (channel?: any) => {
     if (!channel || isChannelDisabledForAmount(channel)) return
     selectedChannelId.value = Number(channel.id) || null
+    channelSelectionCleared.value = false
   }
 
   const selectedChannelAmountHint = computed(() => {
@@ -675,20 +715,31 @@ export function useCheckout() {
     manual_form_data: buildManualFormDataPayload(),
   })
 
+  const resetOrderPaymentChannels = (loaded = false) => {
+    // 让在飞的旧请求失效，避免它回来后又把状态改回「已就绪」
+    orderPaymentChannelsRequestId.value++
+    orderPaymentChannels.value = []
+    orderPaymentChannelsLoaded.value = loaded
+    orderPaymentChannelsFailed.value = false
+  }
+
   const loadOrderPaymentChannels = async () => {
     if (!userAuthStore.isAuthenticated) {
-      orderPaymentChannels.value = []
+      resetOrderPaymentChannels()
       return
     }
     if (!requiresOnlineChannel.value) {
-      orderPaymentChannels.value = []
+      resetOrderPaymentChannels(true)
       return
     }
     if (cartItems.value.length === 0 || !preview.value) {
-      orderPaymentChannels.value = []
+      resetOrderPaymentChannels()
       return
     }
     const requestId = ++orderPaymentChannelsRequestId.value
+    // 进入加载态：列表暂时保留（回退渠道可继续渲染），但不再视为已就绪
+    orderPaymentChannelsLoaded.value = false
+    orderPaymentChannelsFailed.value = false
     try {
       const response = await userOrderAPI.getPaymentChannels({
         amount: centsToAmount(expectedOnlinePayCents.value),
@@ -697,11 +748,33 @@ export function useCheckout() {
       if (requestId !== orderPaymentChannelsRequestId.value) return
       const channels = response.data.data
       orderPaymentChannels.value = Array.isArray(channels) ? channels : []
+      orderPaymentChannelsLoaded.value = true
+      orderPaymentChannelsFailed.value = false
     } catch {
       if (requestId !== orderPaymentChannelsRequestId.value) return
+      // 失败时用 preview 渠道兜底，同时保持 failed 标记，页面给「加载失败 + 重试」，
+      // 而不是把兜底列表当成最终结果静默呈现。
       const fallback = preview.value?.payment_channels
       orderPaymentChannels.value = Array.isArray(fallback) ? fallback : []
+      orderPaymentChannelsFailed.value = true
+      orderPaymentChannelsLoaded.value = false
     }
+  }
+
+  /** 渠道区域的重试按钮：按当前状态重发对应的请求（而不是只把标记翻回去）。 */
+  const retryPaymentChannels = async () => {
+    channelSelectionCleared.value = false
+    if (!userAuthStore.isAuthenticated) {
+      // 访客渠道来自站点配置：重新拉配置
+      await appStore.loadConfig(true)
+      return
+    }
+    if (!preview.value) {
+      // preview 都没拿到时，渠道请求无从发起，先重跑 preview（成功后会自动拉渠道）
+      await loadPreviewNow()
+      return
+    }
+    await loadOrderPaymentChannels()
   }
 
   const debouncedLoadOrderPaymentChannels = debounceAsync(loadOrderPaymentChannels, 250)
@@ -721,6 +794,8 @@ export function useCheckout() {
     if (syncingStock.value) {
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = ''
       couponRefreshing.value = false
       return
@@ -728,6 +803,8 @@ export function useCheckout() {
     if (cartItems.value.length === 0) {
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = ''
       couponRefreshing.value = false
       return
@@ -735,6 +812,8 @@ export function useCheckout() {
     if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value)) {
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = ''
       couponRefreshing.value = false
       return
@@ -743,6 +822,8 @@ export function useCheckout() {
     if (cartItems.value.some((item) => itemStockExceeded(item))) {
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = ''
       couponRefreshing.value = false
       return
@@ -750,6 +831,8 @@ export function useCheckout() {
     if (cartItems.value.some((item) => itemMinNotMet(item))) {
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = ''
       couponRefreshing.value = false
       return
@@ -784,6 +867,8 @@ export function useCheckout() {
       if (requestId !== previewRequestId.value) return
       preview.value = null
       orderPaymentChannels.value = []
+      orderPaymentChannelsLoaded.value = false
+      orderPaymentChannelsFailed.value = false
       previewError.value = err.message || t('checkout.previewFailed')
     } finally {
       if (requestId === previewRequestId.value) {
@@ -906,9 +991,17 @@ export function useCheckout() {
     () => [paymentChannels.value, expectedOnlinePayCents.value, requiresOnlineChannel.value],
     () => {
       if (!selectedChannelId.value) return
-      const selected = paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value))
-      if (!selected || isChannelDisabledForAmount(selected)) {
-        selectedChannelId.value = null
+      // 加载中列表可能暂时为空（回退渠道也没配时），此时不能把用户的选择清掉
+      if (paymentChannelsLoading.value) return
+      const reconciled = reconcileSelectedChannel({
+        selectedChannelId: selectedChannelId.value,
+        channels: paymentChannels.value,
+        isDisabled: isChannelDisabledForAmount,
+      })
+      if (reconciled.selectedChannelId !== selectedChannelId.value) {
+        selectedChannelId.value = reconciled.selectedChannelId
+        // 选中项被裁掉/置灰：明确通知用户重新选择，而不是静默丢选择
+        if (reconciled.selectionCleared) channelSelectionCleared.value = true
       }
     },
     { deep: true }
@@ -1181,6 +1274,9 @@ export function useCheckout() {
     // payment channels
     requiresOnlineChannel,
     paymentChannels,
+    paymentChannelsView,
+    retryPaymentChannels,
+    channelSelectionCleared,
     selectedChannelId,
     isChannelDisabledForAmount,
     channelAmountLimitHint,
