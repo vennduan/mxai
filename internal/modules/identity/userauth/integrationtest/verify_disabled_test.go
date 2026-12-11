@@ -1,4 +1,4 @@
-package userauthhttp
+package integrationtest
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	userauthhttp "github.com/dujiao-next/internal/modules/identity/userauth/transport/http"
 	"github.com/dujiao-next/internal/platform/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -46,7 +47,7 @@ func newVerifyDisabledTestContext(body string) (*gin.Context, *httptest.Response
 // 关闭邮箱验证时，即使绕过 UI 直接调 API，也必须返回带文案的业务错误，而不是静默发送。
 func TestSendUserVerifyCodeRejectsWhenEmailVerificationDisabled(t *testing.T) {
 	auth := &verifyDisabledTestAuth{}
-	handler := NewUserVerifyHandler(
+	handler := userauthhttp.NewUserVerifyHandler(
 		verifyDisabledTestSettings{emailVerificationEnabled: false, registrationEnabled: true},
 		nil,
 		auth,
@@ -73,7 +74,7 @@ func TestSendUserVerifyCodeRejectsWhenEmailVerificationDisabled(t *testing.T) {
 // 开启邮箱验证时流程照常，回归不受影响。
 func TestSendUserVerifyCodeAllowsWhenEmailVerificationEnabled(t *testing.T) {
 	auth := &verifyDisabledTestAuth{}
-	handler := NewUserVerifyHandler(
+	handler := userauthhttp.NewUserVerifyHandler(
 		verifyDisabledTestSettings{emailVerificationEnabled: true, registrationEnabled: true},
 		nil,
 		auth,
