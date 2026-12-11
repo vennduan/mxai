@@ -276,7 +276,30 @@
 
             <!-- Channel Grid (hidden in wallet-only mode) -->
             <template v-if="!walletOnlyPayment">
-              <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
+              <!-- 三态顺序：loading → load-failed → channels → empty（与 #48 同口径） -->
+              <div v-if="requiresOnlineChannel && paymentChannelsView === 'loading'" class="grid grid-cols-2 gap-2" aria-busy="true">
+                <div
+                  v-for="idx in 2"
+                  :key="`channel-skeleton-${idx}`"
+                  class="animate-pulse rounded-sm border border-border bg-secondary/40 p-2.5"
+                >
+                  <div class="flex items-center gap-2">
+                    <div class="h-5 w-5 shrink-0 rounded-sm bg-muted"></div>
+                    <div class="h-3.5 w-20 rounded-sm bg-muted"></div>
+                  </div>
+                </div>
+              </div>
+              <div v-else-if="requiresOnlineChannel && paymentChannelsView === 'load-failed'" class="rounded-sm border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
+                <div>{{ t('checkout.paymentChannelsLoadFailed') }}</div>
+                <button
+                  type="button"
+                  class="mt-2 rounded-sm border border-warning/50 px-2.5 py-1 font-medium text-warning transition-colors hover:bg-warning/10"
+                  @click="retryPaymentChannels"
+                >
+                  {{ t('common.retry') }}
+                </button>
+              </div>
+              <div v-else-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
                 <button v-for="channel in paymentChannels" :key="channel.id"
                   type="button"
                   :disabled="isChannelDisabledForAmount(channel)"
@@ -297,8 +320,11 @@
                   </div>
                 </button>
               </div>
-              <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
+              <div v-else-if="requiresOnlineChannel" class="text-xs text-muted-foreground">
                 {{ t('checkout.noPaymentChannels') }}
+              </div>
+              <div v-if="requiresOnlineChannel && channelSelectionCleared" class="mt-2 text-xs text-warning">
+                {{ t('checkout.channelSelectionCleared') }}
               </div>
             </template>
             <div v-if="!requiresOnlineChannel" class="text-xs text-success">
@@ -350,7 +376,8 @@ const {
   previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
-  requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
+  requiresOnlineChannel, paymentChannels, paymentChannelsView, retryPaymentChannels, channelSelectionCleared,
+  selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
   submitting, canSubmit, handleSubmit,
 } = useCheckout()
