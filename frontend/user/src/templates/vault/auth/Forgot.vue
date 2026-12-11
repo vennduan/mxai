@@ -15,14 +15,29 @@
           <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.forgot.subtitle') }}</p>
         </div>
 
-        <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center">
+        <Alert v-if="authConfigHint === 'configUnavailable'" variant="destructive" class="text-center">
+          <AlertDescription class="block">
+            <p class="text-sm font-medium">{{ t('auth.forgot.configUnavailable') }}</p>
+            <button
+              v-if="authConfigRetryable"
+              type="button"
+              class="mt-3 inline-block text-sm font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+              @click="retryConfig"
+            >
+              {{ t('auth.common.retry') }}
+            </button>
+            <RouterLink to="/auth/login" class="mt-3 inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">{{ t('auth.forgot.backLogin') }}</RouterLink>
+          </AlertDescription>
+        </Alert>
+
+        <Alert v-else-if="authConfigHint === 'verificationOff'" variant="destructive" class="text-center">
           <AlertDescription class="block">
             <p class="text-sm font-medium">{{ t('auth.forgot.disabled') }}</p>
             <RouterLink to="/auth/login" class="mt-3 inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">{{ t('auth.forgot.backLogin') }}</RouterLink>
           </AlertDescription>
         </Alert>
 
-        <form v-else class="grid gap-[18px]" @submit.prevent="handleReset">
+        <form v-else-if="emailVerificationEnabled" class="grid gap-[18px]" @submit.prevent="handleReset">
           <!-- 邮箱 -->
           <div>
             <label class="mx-label-dim mb-2 flex items-center gap-1.5">
@@ -106,6 +121,7 @@ const { t } = useI18n()
 
 const {
   userAuthStore, brandSiteName, emailVerificationEnabled,
+  authConfigHint, authConfigRetryable, retryConfig,
   email, code, newPassword, error, sending, countdown,
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,

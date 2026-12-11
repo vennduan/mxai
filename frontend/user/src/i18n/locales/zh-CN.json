@@ -983,7 +983,8 @@
       "captchaRefreshing": "刷新中...",
       "captchaCodePlaceholder": "请输入图片验证码",
       "showPassword": "显示密码",
-      "hidePassword": "隐藏密码"
+      "hidePassword": "隐藏密码",
+      "retry": "重试"
     },
     "login": {
       "title": "用户登录",
@@ -994,6 +995,7 @@
       "passwordPlaceholder": "请输入密码",
       "rememberMe": "记住我",
       "forgot": "忘记密码？",
+      "forgotDisabledHint": "密码重置依赖邮箱验证，当前未开启，请联系管理员重置密码。",
       "submit": "登录",
       "submitting": "登录中...",
       "noAccount": "还没有账号？立即注册",
@@ -1035,7 +1037,8 @@
         "recoveryRequired": "请输入恢复码",
         "verifyFailed": "验证失败，请确认输入是否正确"
       },
-      "inviteOnlyHint": "本站仅限邀请注册，新用户（含第三方登录）需填写邀请码。"
+      "inviteOnlyHint": "本站仅限邀请注册，新用户（含第三方登录）需填写邀请码。",
+      "forgotConfigUnavailable": "站点信息加载失败，暂时无法判断密码重置是否可用。"
     },
     "telegramCallback": {
       "processing": "正在处理 Telegram 登录…",
@@ -1080,7 +1083,7 @@
     "forgot": {
       "title": "找回密码",
       "subtitle": "验证邮箱后重置密码。",
-      "disabled": "密码重置功能已关闭，请联系管理员修改密码。",
+      "disabled": "密码重置依赖邮箱验证，当前未开启，请联系管理员重置密码。",
       "emailLabel": "邮箱",
       "emailPlaceholder": "请输入邮箱",
       "codeLabel": "验证码",
@@ -1095,7 +1098,8 @@
         "emailRequired": "请先输入邮箱",
         "sendCodeFailed": "验证码发送失败",
         "resetFailed": "重置失败，请检查输入"
-      }
+      },
+      "configUnavailable": "站点信息加载失败，暂时无法判断密码重置是否可用。"
     },
     "invite": {
       "dialogTitle": "输入邀请码",

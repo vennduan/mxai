@@ -1031,7 +1031,8 @@
       "captchaRefreshing": "Refreshing...",
       "captchaCodePlaceholder": "Enter the image captcha",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "retry": "Retry"
     },
     "login": {
       "title": "User Login",
@@ -1042,6 +1043,7 @@
       "passwordPlaceholder": "Enter password",
       "rememberMe": "Remember me",
       "forgot": "Forgot password?",
+      "forgotDisabledHint": "Password reset depends on email verification, which is off. Please contact the administrator to reset your password.",
       "submit": "Login",
       "submitting": "Logging in...",
       "noAccount": "No account? Register now",
@@ -1083,7 +1085,8 @@
         "recoveryRequired": "Please enter a recovery code",
         "verifyFailed": "Verification failed, please check your input"
       },
-      "inviteOnlyHint": "Registration is invite-only. New users (including third-party sign-in) need an invite code."
+      "inviteOnlyHint": "Registration is invite-only. New users (including third-party sign-in) need an invite code.",
+      "forgotConfigUnavailable": "Site settings failed to load, so we cannot tell whether password reset is available."
     },
     "telegramCallback": {
       "processing": "Processing Telegram login…",
@@ -1128,7 +1131,7 @@
     "forgot": {
       "title": "Reset Password",
       "subtitle": "Verify email to reset password.",
-      "disabled": "Password reset is disabled. Please contact the administrator to change your password.",
+      "disabled": "Password reset depends on email verification, which is off. Please contact the administrator to reset your password.",
       "emailLabel": "Email",
       "emailPlaceholder": "Enter email",
       "codeLabel": "Verification code",
@@ -1143,7 +1146,8 @@
         "emailRequired": "Please enter email first",
         "sendCodeFailed": "Failed to send code",
         "resetFailed": "Reset failed, please check input"
-      }
+      },
+      "configUnavailable": "Site settings failed to load, so we cannot tell whether password reset is available."
     },
     "invite": {
       "dialogTitle": "Enter invite code",

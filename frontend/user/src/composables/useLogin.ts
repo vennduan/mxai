@@ -4,6 +4,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
+import { resolveAuthConfigGate } from '../utils/authConfigGate'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { buildTelegramMiniAppEntryLink, isTelegramUrlEnvironment, openTelegramCompatibleLink } from '../utils/telegramMiniApp'
 import { userAuthAPI } from '../api'
@@ -98,7 +99,22 @@ export function useLogin() {
     path: '/auth/register',
     query: typeof route.query.invite === 'string' ? { invite: route.query.invite } : {},
   }))
-  const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
+  // 「忘记密码」入口按三态判定：config 未到/失败时不显示，且失败态给可重试的
+  // 「站点信息加载失败」提示；只有 config 到位且开关关闭才说「依赖邮箱验证」。
+  // 详见 utils/authConfigGate.ts 与 item 597 的实测结论。
+  const forgotEntryGate = computed(() =>
+    resolveAuthConfigGate({
+      configLoaded: appStore.config !== null,
+      configFailed: appStore.configError,
+      enabled: appStore.config?.email_verification_enabled !== false,
+    }),
+  )
+  const emailVerificationEnabled = computed(() => forgotEntryGate.value.showEntry)
+  const forgotEntryHint = computed(() => forgotEntryGate.value.hint)
+  const forgotEntryRetryable = computed(() => forgotEntryGate.value.canRetry)
+  const retryConfig = () => {
+    void appStore.loadConfig(true)
+  }
   const isTelegramUrlEnv = isTelegramUrlEnvironment()
   const isTelegramMiniApp = computed(() => (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) || isTelegramUrlEnv)
   const miniAppInitData = computed(() => String(telegramMiniAppStore.initData || '').trim())
@@ -509,6 +525,9 @@ export function useLogin() {
     // flags
     registrationEnabled,
     emailVerificationEnabled,
+    forgotEntryHint,
+    forgotEntryRetryable,
+    retryConfig,
     inviteOnlyEnabled,
     registerLink,
     continueAfterLogin,

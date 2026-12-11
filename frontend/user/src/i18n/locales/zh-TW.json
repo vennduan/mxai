@@ -1031,7 +1031,8 @@
       "captchaRefreshing": "刷新中...",
       "captchaCodePlaceholder": "請輸入圖片驗證碼",
       "showPassword": "顯示密碼",
-      "hidePassword": "隱藏密碼"
+      "hidePassword": "隱藏密碼",
+      "retry": "重試"
     },
     "login": {
       "title": "用戶登入",
@@ -1042,6 +1043,7 @@
       "passwordPlaceholder": "請輸入密碼",
       "rememberMe": "記住我",
       "forgot": "忘記密碼？",
+      "forgotDisabledHint": "密碼重設依賴信箱驗證，目前未開啟，請聯繫管理員重設密碼。",
       "submit": "登入",
       "submitting": "登入中...",
       "noAccount": "還沒有帳號？立即註冊",
@@ -1083,7 +1085,8 @@
         "recoveryRequired": "請輸入恢復碼",
         "verifyFailed": "驗證失敗，請確認輸入是否正確"
       },
-      "inviteOnlyHint": "本站僅限邀請註冊，新用戶（含第三方登入）需填寫邀請碼。"
+      "inviteOnlyHint": "本站僅限邀請註冊，新用戶（含第三方登入）需填寫邀請碼。",
+      "forgotConfigUnavailable": "站點資訊載入失敗，暫時無法判斷密碼重設是否可用。"
     },
     "telegramCallback": {
       "processing": "正在處理 Telegram 登入…",
@@ -1128,7 +1131,7 @@
     "forgot": {
       "title": "找回密碼",
       "subtitle": "驗證信箱後重設密碼。",
-      "disabled": "密碼重置功能已關閉，請聯繫管理員修改密碼。",
+      "disabled": "密碼重設依賴信箱驗證，目前未開啟，請聯繫管理員重設密碼。",
       "emailLabel": "信箱",
       "emailPlaceholder": "請輸入信箱",
       "codeLabel": "驗證碼",
@@ -1143,7 +1146,8 @@
         "emailRequired": "請先輸入信箱",
         "sendCodeFailed": "驗證碼發送失敗",
         "resetFailed": "重設失敗，請檢查輸入"
-      }
+      },
+      "configUnavailable": "站點資訊載入失敗，暫時無法判斷密碼重設是否可用。"
     },
     "invite": {
       "dialogTitle": "輸入邀請碼",
