@@ -65,6 +65,11 @@ jobs:
           build-args: |
             APP_VERSION=${{ steps.tag.outputs.app_version }}
           tags: ghcr.io/vennduan/mxai:${{ steps.tag.outputs.tag }}
+          # OCI 元数据：用 org.opencontainers.image.revision 从镜像反查 commit。
+          # 用 github.sha（全量，workflow_dispatch 时同样有值），不用 event.head_commit.id。
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/vennduan/mxai
           push: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
