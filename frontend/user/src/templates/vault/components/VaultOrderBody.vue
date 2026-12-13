@@ -128,6 +128,12 @@
       <div v-else class="text-[13px] text-muted-foreground">{{ t('orderDetail.refundRecordsEmpty') }}</div>
     </section>
 
+    <!-- 买家留言：纯文本插值展示，禁止 v-html（访客输入，非运营富文本） -->
+    <section v-if="order.buyer_note" class="mx-panel rounded-md border border-border bg-card p-[22px]">
+      <h2 class="mb-[18px] flex items-center gap-3 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('orderDetail.buyerNoteTitle') }}</h2>
+      <div class="whitespace-pre-wrap break-words rounded-md border border-border bg-secondary px-3.5 py-3 text-[13px] leading-relaxed">{{ order.buyer_note }}</div>
+    </section>
+
     <!-- 时间信息 -->
     <section v-if="showTimeCard" class="mx-panel rounded-md border border-border bg-card p-[22px]">
       <h2 class="mb-[18px] flex items-center gap-3 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('orderDetail.timeTitle') }}</h2>

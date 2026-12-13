@@ -69,6 +69,25 @@
           :manual-field-error="manualFieldError"
         />
 
+        <!-- 买家留言 -->
+        <section class="mx-panel rounded-md border border-border bg-card p-5">
+          <h2 class="mb-[18px] flex items-center gap-2.5 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('checkout.buyerNoteTitle') }}</h2>
+          <Textarea
+            v-model="buyerNote"
+            :rows="3"
+            class="resize-y"
+            :placeholder="t('checkout.buyerNotePlaceholder')"
+            :maxlength="buyerNoteMaxLength + 50"
+          />
+          <div class="mt-2 flex items-center justify-between gap-3 text-xs">
+            <p class="text-muted-foreground">{{ t('checkout.buyerNoteHint') }}</p>
+            <p :class="buyerNoteTooLong ? 'text-primary font-bold' : 'text-muted-foreground'" class="font-mono tabular-nums whitespace-nowrap">
+              {{ buyerNoteLength }} / {{ buyerNoteMaxLength }}
+            </p>
+          </div>
+          <p v-if="buyerNoteTooLong" class="mt-1 text-xs text-destructive">{{ t('checkout.buyerNoteTooLong', { max: buyerNoteMaxLength }) }}</p>
+        </section>
+
         <!-- 优惠码 -->
         <section v-if="!isResellerTenant" class="mx-panel rounded-md border border-border bg-card p-5">
           <h2 class="mb-[18px] flex items-center gap-2.5 text-[19px] font-bold"><span class="h-5 w-[5px] flex-none bg-primary"></span>{{ t('checkout.couponTitle') }}</h2>
@@ -221,6 +240,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronRight, Package, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
@@ -235,6 +255,7 @@ const {
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
+  buyerNote, buyerNoteMaxLength, buyerNoteLength, buyerNoteTooLong,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,

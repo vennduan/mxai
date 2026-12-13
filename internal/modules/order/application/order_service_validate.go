@@ -29,6 +29,9 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 	if len(input.Items) == 0 {
 		return nil, ErrInvalidOrderItem
 	}
+	if err := validateBuyerNote(input.BuyerNote); err != nil {
+		return nil, err
+	}
 	if input.IsGuest && input.GuestEmail == "" {
 		return nil, ErrGuestEmailRequired
 	}
@@ -577,4 +580,15 @@ func FillOrdersItemsFromChildren(orders []orderdomain.Order) {
 	for i := range orders {
 		FillOrderItemsFromChildren(&orders[i])
 	}
+}
+
+// validateBuyerNote 买家留言长度校验：按 rune 计数（中文一字一字符），
+// 超长直接拒绝而非静默截断——截断会让买家以为写了、运营看到的却是半截。
+// 内容侧不做 HTML 转义/过滤：留言按纯文本存储，展示端一律文本插值，
+// 与公告/博客等运营富文本（v-html + processHtmlForDisplay）是不同威胁模型。
+func validateBuyerNote(note string) error {
+	if len([]rune(strings.TrimSpace(note))) > orderdomain.BuyerNoteMaxLength {
+		return ErrBuyerNoteTooLong
+	}
+	return nil
 }

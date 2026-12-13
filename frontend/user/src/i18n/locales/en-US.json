@@ -1259,7 +1259,11 @@
       "submitFailed": "Submit failed, please try again",
       "manualFormInvalid": "Please complete required information before submitting",
       "selectPayment": "Please select a payment method"
-    }
+    },
+    "buyerNoteTitle": "Note to store",
+    "buyerNotePlaceholder": "Anything you would like us to know? (optional)",
+    "buyerNoteHint": "Visible to the store only. Plain text, no images or links.",
+    "buyerNoteTooLong": "Buyer note must be {max} characters or fewer"
   },
   "payment": {
     "title": "Payment",
@@ -1742,7 +1746,8 @@
     "fulfillmentDownloading": "Downloading...",
     "fulfillmentTruncatedHint": "Showing first 100 items only. Please download for full content.",
     "fulfillmentDownloadFailed": "Failed to download delivery content. Please try again.",
-    "fulfillmentCopyFailed": "Copy failed. Please select the text and copy it manually."
+    "fulfillmentCopyFailed": "Copy failed. Please select the text and copy it manually.",
+    "buyerNoteTitle": "Buyer note"
   },
   "guestOrders": {
     "title": "Guest Order Lookup",

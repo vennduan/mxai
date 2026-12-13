@@ -63,10 +63,13 @@ func NewOrderSummaryList(orders []orderdomain.Order) []OrderSummary {
 	return result
 }
 
-// OrderDetail 订单详情响应（完整字段）
+// OrderDetail 订单详情响应（完整字段）。
+// BuyerNote 为买家留言，纯文本：前端展示必须用文本插值（{{ }}），禁止 v-html，
+// 它来自任意访客输入，与公告/博客等运营富文本不是同一威胁模型。
 type OrderDetail struct {
 	OrderNo                  string       `json:"order_no"`
 	GuestEmail               string       `json:"guest_email,omitempty"`
+	BuyerNote                string       `json:"buyer_note,omitempty"`
 	GuestLocale              string       `json:"guest_locale,omitempty"`
 	Status                   string       `json:"status"`
 	Currency                 string       `json:"currency"`
@@ -110,6 +113,7 @@ func NewOrderDetail(o *orderdomain.Order) OrderDetail {
 	d := OrderDetail{
 		OrderNo:                 o.OrderNo,
 		GuestEmail:              o.GuestEmail,
+		BuyerNote:               o.BuyerNote,
 		GuestLocale:             o.GuestLocale,
 		Status:                  o.Status,
 		Currency:                o.Currency,

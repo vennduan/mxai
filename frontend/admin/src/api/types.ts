@@ -177,6 +177,8 @@ export interface AdminOrder {
   affiliate_profile_id?: number
   affiliate_code?: string
   client_ip?: string
+  // 买家留言：下单时填写的纯文本，只读展示，禁止 v-html（访客输入）
+  buyer_note?: string
   expires_at?: string
   paid_at?: string
   canceled_at?: string

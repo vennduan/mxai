@@ -41,4 +41,5 @@ var (
 	ErrResellerPriceBelowBase     = resellercontract.ErrPriceBelowBase
 	ErrResellerMarkupExceeded     = resellercontract.ErrMarkupExceeded
 	ErrResellerPricingModeInvalid = resellercontract.ErrPricingModeInvalid
+	ErrBuyerNoteTooLong           = errors.New("buyer note too long")
 )

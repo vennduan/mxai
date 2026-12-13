@@ -633,3 +633,136 @@ func TestAutoMigrateReplacesSupersededProcurementConstraintName(t *testing.T) {
 		t.Errorf("procurement index repair removed canonical constraint %s", procurementOrderForeignKeyConstraint)
 	}
 }
+
+// TestAutoMigrateAddsBuyerNoteToExistingOrdersTable 验证「已有数据的库升级到带
+// buyer_note 的新版本」这条真实路径：先用去掉该列的旧表结构建库并写入若干订单，
+// 再跑一次完整 AutoMigrate，要求
+//   - 新列被补上；
+//   - 既有行不丢、仍能被 GORM 正常读回（NULL/空值不会让查询报错）；
+//   - 迁移幂等，重复执行不报错；
+//   - 新订单不填留言也能正常创建（列可空 / 有默认）。
+func TestAutoMigrateAddsBuyerNoteToExistingOrdersTable(t *testing.T) {
+	db := setupRegistryMigrationTestDB(t)
+
+	// 1) 模拟旧版本：先按当前模型建表，再把 buyer_note 列删掉，
+	//    得到与新字段引入前完全一致的表结构（列、索引都齐，仅缺该列）。
+	if err := db.AutoMigrate(&orderdomain.Order{}); err != nil {
+		t.Fatalf("create legacy orders table: %v", err)
+	}
+	if !db.Migrator().HasColumn(&orderdomain.Order{}, "buyer_note") {
+		t.Fatalf("test setup: buyer_note column missing on fresh model table")
+	}
+	if err := db.Exec("ALTER TABLE orders DROP COLUMN buyer_note").Error; err != nil {
+		t.Fatalf("drop buyer_note to simulate legacy schema: %v", err)
+	}
+	if db.Migrator().HasColumn(&orderdomain.Order{}, "buyer_note") {
+		t.Fatalf("test setup: buyer_note still present after drop")
+	}
+
+	// 2) 旧库里的存量订单：一条带已支付状态、一条待支付，覆盖后续数据迁移会扫描的行。
+	legacyOrders := []orderdomain.Order{
+		{
+			OrderNo:     "LEGACY-NOTE-1",
+			UserID:      7,
+			Status:      "paid",
+			Currency:    "CNY",
+			TotalAmount: money.FromDecimal(decimal.NewFromInt(100)),
+			ClientIP:    "203.0.113.9",
+		},
+		{
+			OrderNo:     "LEGACY-NOTE-2",
+			UserID:      8,
+			Status:      "pending_payment",
+			Currency:    "CNY",
+			TotalAmount: money.FromDecimal(decimal.NewFromInt(50)),
+			ClientIP:    "203.0.113.10",
+		},
+	}
+	// buyer_note 列不存在时不能带上该字段，走显式列插入。
+	for i := range legacyOrders {
+		o := legacyOrders[i]
+		if err := db.Omit("BuyerNote").Create(&o).Error; err != nil {
+			t.Fatalf("insert legacy order %s: %v", o.OrderNo, err)
+		}
+	}
+
+	// 3) 升级：完整注册表 AutoMigrate（含 buyer_note 新列 + 全部数据迁移）。
+	if err := AutoMigrate(); err != nil {
+		t.Fatalf("auto migrate legacy schema: %v", err)
+	}
+	if !db.Migrator().HasColumn(&orderdomain.Order{}, "buyer_note") {
+		t.Fatalf("AutoMigrate did not add orders.buyer_note")
+	}
+	// 幂等：再跑一次不应报错（真实场景是滚动重启时重复迁移）。
+	if err := AutoMigrate(); err != nil {
+		t.Fatalf("idempotent auto migrate: %v", err)
+	}
+
+	// 4) 既有行还在，且能被 GORM 正常读回（新列对旧行为 NULL/空，不能把查询打爆）。
+	var count int64
+	if err := db.Model(&orderdomain.Order{}).Where("order_no IN ?", []string{"LEGACY-NOTE-1", "LEGACY-NOTE-2"}).Count(&count).Error; err != nil {
+		t.Fatalf("count legacy orders: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("legacy orders lost during migration: count=%d", count)
+	}
+	var reloaded []orderdomain.Order
+	if err := db.Where("order_no LIKE ?", "LEGACY-NOTE-%").Order("id").Find(&reloaded).Error; err != nil {
+		t.Fatalf("reload legacy orders through GORM model: %v", err)
+	}
+	if len(reloaded) != 2 {
+		t.Fatalf("reload mismatch: %d rows", len(reloaded))
+	}
+	for _, o := range reloaded {
+		if strings.TrimSpace(o.BuyerNote) != "" {
+			t.Fatalf("legacy order %s got unexpected buyer_note %q", o.OrderNo, o.BuyerNote)
+		}
+	}
+	// 单条 First 也过一遍：管理端详情页就是按主键取单行。
+	var single orderdomain.Order
+	if err := db.Where("order_no = ?", "LEGACY-NOTE-1").First(&single).Error; err != nil {
+		t.Fatalf("load single legacy order: %v", err)
+	}
+	if single.OrderNo != "LEGACY-NOTE-1" || single.UserID != 7 {
+		t.Fatalf("legacy row corrupted: %+v", single)
+	}
+
+	// 5) 升级后新建订单允许不填留言（列可空 / 有默认），落库读回为空串。
+	fresh := orderdomain.Order{
+		OrderNo:     "NEW-NOTE-1",
+		UserID:      9,
+		Status:      "pending_payment",
+		Currency:    "CNY",
+		TotalAmount: money.FromDecimal(decimal.NewFromInt(1)),
+	}
+	if err := db.Create(&fresh).Error; err != nil {
+		t.Fatalf("create order without buyer_note after migration: %v", err)
+	}
+	var freshRow orderdomain.Order
+	if err := db.First(&freshRow, fresh.ID).Error; err != nil {
+		t.Fatalf("reload new order: %v", err)
+	}
+	if freshRow.BuyerNote != "" {
+		t.Fatalf("empty buyer_note should read back as empty string, got %q", freshRow.BuyerNote)
+	}
+	// 带留言写入并按原文读回（含 HTML 片段必须原样保存，不做转义/过滤）。
+	note := "发顺丰 <script>alert('x')</script>"
+	withNote := orderdomain.Order{
+		OrderNo:     "NEW-NOTE-2",
+		UserID:      10,
+		Status:      "pending_payment",
+		Currency:    "CNY",
+		TotalAmount: money.FromDecimal(decimal.NewFromInt(1)),
+		BuyerNote:   note,
+	}
+	if err := db.Create(&withNote).Error; err != nil {
+		t.Fatalf("create order with buyer_note: %v", err)
+	}
+	var withNoteRow orderdomain.Order
+	if err := db.First(&withNoteRow, withNote.ID).Error; err != nil {
+		t.Fatalf("reload note order: %v", err)
+	}
+	if withNoteRow.BuyerNote != note {
+		t.Fatalf("buyer_note not stored verbatim: got %q want %q", withNoteRow.BuyerNote, note)
+	}
+}

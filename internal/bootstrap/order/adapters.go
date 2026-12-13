@@ -374,6 +374,7 @@ func (a orderCreateAdapter) CreateOrder(input ordertransport.CreateOrderInput) (
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 	})
 	return order, mapOrderTransportError(err)
 }
@@ -390,6 +391,7 @@ func (a orderCreateAdapter) CreateGuestOrder(input ordertransport.CreateGuestOrd
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 	})
 	return order, mapOrderTransportError(err)
 }
@@ -446,6 +448,7 @@ func (a orderPreviewAdapter) PreviewOrder(input ordertransport.CreateOrderInput)
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 	})
 	if err != nil {
 		return nil, mapOrderTransportError(err)
@@ -465,6 +468,7 @@ func (a orderPreviewAdapter) PreviewGuestOrder(input ordertransport.CreateGuestO
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 	})
 	if err != nil {
 		return nil, mapOrderTransportError(err)
@@ -541,6 +545,7 @@ func mapOrderTransportError(err error) error {
 		{walletcontract.ErrInvalidAmount, ordertransport.ErrWalletInvalidAmount},
 		{walletcontract.ErrRefundExceeded, ordertransport.ErrWalletRefundExceeded},
 		{walletcontract.ErrNotSupportedForGuest, ordertransport.ErrWalletNotSupportedForGuest},
+		{orderapp.ErrBuyerNoteTooLong, ordertransport.ErrBuyerNoteTooLong},
 		{orderapp.ErrProductSKURequired, ordertransport.ErrProductSKURequired},
 		{orderapp.ErrInvalidOrderAmount, ordertransport.ErrInvalidOrderAmount},
 		{orderapp.ErrGuestEmailRequired, ordertransport.ErrGuestEmailRequired},
