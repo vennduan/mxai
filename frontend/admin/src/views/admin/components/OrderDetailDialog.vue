@@ -701,6 +701,13 @@ watch(
                 <div class="break-all text-sm text-foreground">{{ selectedOrder.client_ip || '-' }}</div>
               </CardContent>
             </Card>
+            <!-- 买家留言：纯文本插值展示，禁止 v-html（访客输入，非运营富文本） -->
+            <Card v-if="selectedOrder.buyer_note" class="min-w-0 rounded-sm border-border bg-muted/20 shadow-none md:col-span-2">
+              <CardContent class="p-3">
+                <div class="mx-label-dim">{{ t('admin.orders.detailBuyerNote') }}</div>
+                <div class="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{{ selectedOrder.buyer_note }}</div>
+              </CardContent>
+            </Card>
           </div>
 
           <div class="rounded-sm border border-border bg-muted/20 p-4">

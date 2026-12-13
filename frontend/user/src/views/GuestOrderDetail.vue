@@ -77,6 +77,12 @@
           </div>
         </div>
 
+        <!-- 买家留言：纯文本插值展示，禁止 v-html（访客输入，非运营富文本） -->
+        <div v-if="order.buyer_note" class="mx-panel p-6">
+          <h2 class="mb-3 text-lg font-bold tracking-tight">{{ t('orderDetail.buyerNoteTitle') }}</h2>
+          <div class="rounded-sm border border-border bg-secondary/40 p-4 text-sm whitespace-pre-wrap break-words text-foreground">{{ order.buyer_note }}</div>
+        </div>
+
         <div v-if="order.children && order.children.length > 0"
           class="mx-panel p-6">
           <h2 class="mb-4 text-lg font-bold tracking-tight">{{ t('orderDetail.childOrdersTitle') }}</h2>

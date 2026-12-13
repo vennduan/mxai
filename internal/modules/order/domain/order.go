@@ -35,6 +35,7 @@ type Order struct {
 	ResellerID              *uint        `gorm:"index" json:"reseller_id,omitempty"`                                               // 分销商ID，主站订单为 NULL
 	ResellerDomain          string       `gorm:"type:varchar(255);index" json:"reseller_domain,omitempty"`                         // 下单分销域名快照
 	ResellerProfitAmount    money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"reseller_profit_amount"`              // 分销差价快照
+	BuyerNote               string       `gorm:"type:varchar(500)" json:"buyer_note,omitempty"`                                    // 买家留言（下单时填写，纯文本，最长 BuyerNoteMaxLength 字符）
 	ClientIP                string       `gorm:"type:varchar(64)" json:"client_ip,omitempty"`                                      // 下单客户端IP
 	RiskIP                  string       `gorm:"type:varchar(80);index;index:idx_orders_risk_pending,priority:1" json:"-"`         // 规范化风控IP（IPv6按/64）
 	ExpiresAt               *time.Time   `gorm:"index" json:"expires_at"`                                                          // 过期时间
@@ -54,6 +55,11 @@ type Order struct {
 func (Order) TableName() string {
 	return "orders"
 }
+
+// BuyerNoteMaxLength 买家留言的最大字符数（按 rune 计）。
+// 与 Order.BuyerNote 的 varchar(500) 保持一致：超长在应用层直接拒绝，
+// 不做静默截断——买家以为写完了、运营看到的却是半截，比报错更糟。
+const BuyerNoteMaxLength = 500
 
 // StripCostPrice 清除订单项中的成本价信息，避免前台用户看到成本价。
 func (o *Order) StripCostPrice() {

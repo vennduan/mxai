@@ -103,6 +103,24 @@
             :manual-field-error="manualFieldError"
           />
 
+          <div class="mx-panel p-6">
+            <h2 class="mb-4 text-lg font-bold tracking-tight text-foreground">{{ t('checkout.buyerNoteTitle') }}</h2>
+            <Textarea
+              v-model="buyerNote"
+              :rows="3"
+              class="resize-y"
+              :placeholder="t('checkout.buyerNotePlaceholder')"
+              :maxlength="buyerNoteMaxLength + 50"
+            />
+            <div class="mt-2 flex items-center justify-between gap-3 text-xs">
+              <p class="text-muted-foreground">{{ t('checkout.buyerNoteHint') }}</p>
+              <p :class="buyerNoteTooLong ? 'text-destructive font-semibold' : 'text-muted-foreground'" class="font-mono tabular-nums whitespace-nowrap">
+                {{ buyerNoteLength }} / {{ buyerNoteMaxLength }}
+              </p>
+            </div>
+            <p v-if="buyerNoteTooLong" class="mt-1 text-xs text-destructive">{{ t('checkout.buyerNoteTooLong', { max: buyerNoteMaxLength }) }}</p>
+          </div>
+
           <div v-if="!isResellerTenant" class="mx-panel p-6">
             <h2 class="mb-4 text-lg font-bold tracking-tight text-foreground">{{ t('checkout.couponTitle') }}</h2>
             <Input
@@ -356,6 +374,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SmartImage from '../components/SmartImage.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCheckout } from '../composables/useCheckout'
@@ -368,6 +387,7 @@ const {
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
+  buyerNote, buyerNoteMaxLength, buyerNoteLength, buyerNoteTooLong,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,

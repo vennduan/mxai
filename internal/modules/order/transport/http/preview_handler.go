@@ -37,6 +37,7 @@ var (
 	ErrOrderCurrencyMismatch     = errors.New("order currency mismatch")
 	ErrProductNotAvailable       = errors.New("product not available")
 	ErrResellerCouponNotAllowed  = errors.New("reseller coupon not allowed")
+	ErrBuyerNoteTooLong          = errors.New("buyer note too long")
 	ErrQueueUnavailable          = errors.New("queue unavailable")
 	ErrRiskIPBlacklisted         = errors.New("risk: ip blacklisted")
 	ErrRiskClientIPUnavailable   = errors.New("risk: client ip unavailable")
@@ -91,6 +92,7 @@ type CreateOrderRequest struct {
 	AffiliateCode       string                  `json:"affiliate_code"`
 	AffiliateVisitorKey string                  `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON `json:"manual_form_data"`
+	BuyerNote           string                  `json:"buyer_note"`
 }
 
 // CreateGuestOrderRequest 游客订单预览请求体。
@@ -103,6 +105,7 @@ type CreateGuestOrderRequest struct {
 	AffiliateVisitorKey string                            `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON           `json:"manual_form_data"`
 	CaptchaPayload      captchahttp.CaptchaPayloadRequest `json:"captcha_payload"`
+	BuyerNote           string                            `json:"buyer_note"`
 }
 
 // CreateOrderItem 创建/预览订单项。
@@ -123,6 +126,7 @@ type CreateOrderInput struct {
 	AffiliateVisitorKey string
 	ClientIP            string
 	ManualFormData      map[string]jsonmap.JSON
+	BuyerNote           string
 }
 
 // CreateGuestOrderInput 游客订单预览输入。
@@ -137,6 +141,7 @@ type CreateGuestOrderInput struct {
 	AffiliateVisitorKey string
 	ClientIP            string
 	ManualFormData      map[string]jsonmap.JSON
+	BuyerNote           string
 }
 
 // OrderPreview 订单金额预览。
@@ -210,6 +215,7 @@ func (h *PreviewHandler) PreviewOrder(c *gin.Context) {
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
 		ManualFormData:      req.ManualFormData,
+		BuyerNote:           req.BuyerNote,
 	})
 	if err != nil {
 		respondUserOrderPreviewError(c, err)
@@ -237,6 +243,7 @@ func (h *PreviewHandler) PreviewGuestOrder(c *gin.Context) {
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
 		ManualFormData:      req.ManualFormData,
+		BuyerNote:           req.BuyerNote,
 	})
 	if err != nil {
 		respondGuestOrderPreviewError(c, err)
@@ -343,6 +350,7 @@ var guestOrderCreateExtraErrorRules = []mappedError{
 }
 
 var userOrderCommonErrorRules = []mappedError{
+	{target: ErrBuyerNoteTooLong, code: response.CodeBadRequest, key: "error.buyer_note_too_long"},
 	{target: ErrProductSKURequired, code: response.CodeBadRequest, key: "error.order_item_invalid"},
 	{target: productcontract.ErrProductSKUInvalid, code: response.CodeBadRequest, key: "error.order_item_invalid"},
 	{target: productdomain.ErrPurchaseQuantityInvalid, code: response.CodeBadRequest, key: "error.order_item_invalid"},
@@ -387,6 +395,7 @@ var userOrderPreviewExtraErrorRules = []mappedError{
 }
 
 var guestOrderCommonErrorRules = []mappedError{
+	{target: ErrBuyerNoteTooLong, code: response.CodeBadRequest, key: "error.buyer_note_too_long"},
 	{target: ErrProductSKURequired, code: response.CodeBadRequest, key: "error.order_item_invalid"},
 	{target: productcontract.ErrProductSKUInvalid, code: response.CodeBadRequest, key: "error.order_item_invalid"},
 	{target: ErrGuestEmailRequired, code: response.CodeBadRequest, key: "error.guest_email_required"},

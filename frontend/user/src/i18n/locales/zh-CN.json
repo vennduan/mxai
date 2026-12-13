@@ -1211,7 +1211,11 @@
       "submitFailed": "提交失败，请稍后重试",
       "manualFormInvalid": "请完善交付信息后再提交",
       "selectPayment": "请选择支付方式"
-    }
+    },
+    "buyerNoteTitle": "买家留言",
+    "buyerNotePlaceholder": "有什么想告诉我们的？（可选）",
+    "buyerNoteHint": "留言仅供商家查看，不支持图片和链接",
+    "buyerNoteTooLong": "买家留言最多 {max} 个字符"
   },
   "payment": {
     "title": "发起支付",
@@ -1694,7 +1698,8 @@
     "fulfillmentDownloading": "下载中...",
     "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整交付内容",
     "fulfillmentDownloadFailed": "交付内容下载失败，请稍后重试",
-    "fulfillmentCopyFailed": "复制失败，请手动选择文本复制"
+    "fulfillmentCopyFailed": "复制失败，请手动选择文本复制",
+    "buyerNoteTitle": "买家留言"
   },
   "guestOrders": {
     "title": "游客订单查询",

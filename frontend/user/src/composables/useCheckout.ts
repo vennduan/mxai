@@ -381,6 +381,15 @@ export function useCheckout() {
   const manualFormData = ref<Record<string, Record<string, any>>>({})
   const submitAttempted = ref(false)
 
+  // 买家留言：可选自由文本，服务端上限 orderdomain.BuyerNoteMaxLength = 500 字符。
+  // 按 Array.from 计码点，与后端 rune 口径一致；超长在本地提示并拦截提交，
+  // 但服务端仍是唯一判据（这里只是减少一次失败往返）。
+  const buyerNote = ref('')
+  const buyerNoteMaxLength = 500
+  const buyerNoteTrimmed = computed(() => buyerNote.value.trim())
+  const buyerNoteLength = computed(() => Array.from(buyerNoteTrimmed.value).length)
+  const buyerNoteTooLong = computed(() => buyerNoteLength.value > buyerNoteMaxLength)
+
   const normalizeManualFormSchema = (rawSchema: any): ManualFormField[] => {
     const rawFields = Array.isArray(rawSchema?.fields) ? rawSchema.fields : []
     return rawFields
@@ -632,6 +641,7 @@ export function useCheckout() {
     if (submitting.value) return false
     if (cartItems.value.length === 0) return false
     if (!manualFormValidation.value.valid) return false
+    if (buyerNoteTooLong.value) return false
     if (cartItems.value.some((item) => itemStockExceeded(item))) return false
     if (cartItems.value.some((item) => itemMinNotMet(item))) return false
     if (walletOnlyPayment.value && expectedOnlinePayCents.value > 0) return false
@@ -656,6 +666,7 @@ export function useCheckout() {
     if (!manualFormValidation.value.valid) {
       return manualFormValidation.value.firstError || t('checkout.errors.manualFormInvalid')
     }
+    if (buyerNoteTooLong.value) return t('checkout.buyerNoteTooLong', { max: buyerNoteMaxLength })
     const stockBlockedItem = cartItems.value.find((item) => itemStockExceeded(item))
     if (stockBlockedItem) {
       return itemStockHint(stockBlockedItem) || t('cart.stockOut')
@@ -713,6 +724,7 @@ export function useCheckout() {
     affiliate_visitor_key: getAffiliateVisitorKey() || undefined,
     items: buildItemsPayload(),
     manual_form_data: buildManualFormDataPayload(),
+    buyer_note: buyerNoteTrimmed.value || undefined,
   })
 
   const resetOrderPaymentChannels = (loaded = false) => {
@@ -1232,6 +1244,11 @@ export function useCheckout() {
     getManualFieldLabel,
     getManualFieldPlaceholder,
     manualFieldError,
+    // buyer note
+    buyerNote,
+    buyerNoteMaxLength,
+    buyerNoteLength,
+    buyerNoteTooLong,
     // coupon
     couponCode,
     isResellerTenant,

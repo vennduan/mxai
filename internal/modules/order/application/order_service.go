@@ -148,8 +148,9 @@ type CreateOrderInput struct {
 	AffiliateVisitorKey string
 	ClientIP            string
 	ManualFormData      map[string]jsonmap.JSON
-	SkipRiskControl     bool // 完全跳过风控（下游订单）
-	SkipIPRiskControl   bool // 跳过 IP 维度风控（渠道/Bot 订单）
+	BuyerNote           string // 买家留言，下单时填写
+	SkipRiskControl     bool   // 完全跳过风控（下游订单）
+	SkipIPRiskControl   bool   // 跳过 IP 维度风控（渠道/Bot 订单）
 }
 
 // CreateGuestOrderInput 游客创建订单输入
@@ -164,6 +165,7 @@ type CreateGuestOrderInput struct {
 	AffiliateVisitorKey string
 	ClientIP            string
 	ManualFormData      map[string]jsonmap.JSON
+	BuyerNote           string // 买家留言，下单时填写
 }
 
 // CreateOrderItem 创建订单项输入
@@ -239,6 +241,7 @@ func (s *OrderService) CreateOrder(input CreateOrderInput) (*orderdomain.Order, 
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 		SkipRiskControl:     input.SkipRiskControl,
 		SkipIPRiskControl:   input.SkipIPRiskControl,
 	})
@@ -268,6 +271,7 @@ func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdoma
 		ClientIP:            input.ClientIP,
 		IsGuest:             true,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 	})
 }
 
@@ -287,6 +291,7 @@ type orderCreateParams struct {
 	RiskCheckResult          orderriskcontract.CheckResult
 	IsGuest                  bool
 	ManualFormData           map[string]jsonmap.JSON
+	BuyerNote                string
 	SkipManualFormCheck      bool
 	SkipRiskControl          bool
 	SkipIPRiskControl        bool
@@ -352,6 +357,7 @@ func (s *OrderService) PreviewOrder(input CreateOrderInput) (*OrderPreview, erro
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 		SkipManualFormCheck: true,
 	}
 	if err := s.checkOrderRisk(&params, false); err != nil {
@@ -374,6 +380,7 @@ func (s *OrderService) PreviewGuestOrder(input CreateGuestOrderInput) (*OrderPre
 		ClientIP:            input.ClientIP,
 		IsGuest:             true,
 		ManualFormData:      input.ManualFormData,
+		BuyerNote:           input.BuyerNote,
 		SkipManualFormCheck: true,
 	}
 	if err := s.checkOrderRisk(&params, false); err != nil {
@@ -532,6 +539,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		ExpiresAt:               &expiresAt,
 		ClientIP:                strings.TrimSpace(input.ClientIP),
 		RiskIP:                  input.RiskIP,
+		BuyerNote:               strings.TrimSpace(input.BuyerNote),
 		CreatedAt:               now,
 		UpdatedAt:               now,
 	}
@@ -589,6 +597,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 				ExpiresAt:               &expiresAt,
 				ClientIP:                order.ClientIP,
 				RiskIP:                  order.RiskIP,
+				BuyerNote:               order.BuyerNote,
 				CreatedAt:               now,
 				UpdatedAt:               now,
 			}
