@@ -3,6 +3,7 @@ package gormstore
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -906,4 +907,271 @@ func TestProductRepositoryListFiltersTag(t *testing.T) {
 			t.Fatalf("tag=%q must match nothing, got %v", tag, got)
 		}
 	}
+}
+
+// ---------------------------------------------------------------------------
+// 上游 v1.6.2 27a7f4ec 对应场景的回归锚：增量同步游标时区（item 686）。
+//
+// 机制（已由玉环生产只读实测 + 参数侧探针独立坐实，本文件不重复证明驱动
+// 行为，只钉住本仓库 store 层的端到端行为）：
+//
+//  1. 本站写侧（internal/platform/database/gormdb/db.go:44 的
+//     NowFunc: time.Now().UTC()）把 GORM autoUpdateTime 按 UTC 写库；
+//     glebarez/go-sqlite 把 time.Time 按其自身 location 序列化为带偏移
+//     文本（driver 默认 writeTimeFormat = parseTimeFormats[0] =
+//     "2006-01-02 15:04:05.999999999-07:00"，即生产备份形态
+//     "2026-12-10 04:44:49.933358377+00:00"）。绑定 time.Time 查询参数
+//     同样按其 location 序列化（保留偏移）。
+//     注意：把该列直接 SELECT 进 Go string 会看到 "T"/"Z" 形态，那是
+//     driver 把文本解析回 time.Time 后的再序列化显示，不是落库形态；
+//     要看真实落库文本必须 CAST(updated_at AS TEXT)。
+//  2. SQLite 对带偏移时间文本做字典序比较，不归一到时刻。
+//  3. 由此得到恒定盲区模型：游标 time.Time 带 +08 location、行是 UTC
+//     形态时，游标文本的钟面 = 真实时刻 + 8h，行按钟面与之比较，等价于
+//     「每个同步 tick 之后固定 8 小时盲区，全天如此」：
+//       行真实时刻距游标 >8h  → 必命中
+//       行真实时刻晚于游标但 ≤8h → 必漏
+//     不存在「过度包含」：比游标更旧的行任何形态下都不会误命中。
+//     （禁止按 UTC 时段/跨日写用例——那会把错模型钉进仓库。）
+//
+// 两张脸在 store 层入口同形（都是「带 +08 location 的 time.Time 进
+// UpdatedAfter」），故同一组断言覆盖两脸：
+//   脸 A（我方为下游）：sync.go:607/654/656 用 time.Now().Format(RFC3339)
+//     写 redis 游标（绕过 NowFunc，+08 容器落 "+08:00" 串）→ 回读
+//     time.Parse 保留偏移 → dujiao_next.go:107 再 Format 发给上游。
+//     修复：写侧 .UTC()（sync.go 三处 + dujiao_next.go:107 随之 UTC 形态）。
+//   脸 B（我方为上游）：第三方下游的游标串进 upstream_catalog.go:104
+//     time.Parse（保留对方偏移）→ query.go:141 ListForUpstreamSync →
+//     product_store.go:99 after := *filter.UpdatedAfter 无归一 → 与我方
+//     UTC 行字典序比。修复：product_store.go:99 加 after.UTC()。
+//
+// 断言分三段（item 686 分档口径）：
+//   - TestListUpdatedAfterMixedFormsPinsBlindWindow  钉住修复前现行为：
+//     ≤8h 漏 / >8h 命中 / 更旧行不误命中。这是「证明缺陷存在」的锚；
+//     比较侧修复（product_store.go:99）落地后 ≤8h 期望翻转为命中——
+//     届时在本文件改这一处期望，不要删测试。
+//   - TestListUpdatedAfterUTCKeyRestoresHit          修复后形态（游标
+//     .UTC()）必须命中，修复前后都应当绿。
+//   - TestListUpdatedAfterSameFormNeverMisses        控制组：游标与存储
+//     同形（都 UTC）时不漏，证明问题只在「混形」。
+//
+// 混形写入路径演示：
+//   a. syncStyleCursor：sync.go:607/654/656 在 +08 容器的 Format 产物，
+//      回读得 +08 location 游标（脸 A 形态）。
+//   b. 裸 SQL datetime('utc') 写入：无偏移 UTC 文本，代表 CURRENT_TIMESTAMP
+//      / 外部工具路径，与 +08 游标同样构成混形盲区。
+// ---------------------------------------------------------------------------
+
+// newTZReproDB 建一个与生产 gormdb.InitDB 同形的库：同样的 glebarez/sqlite
+// dialector + NowFunc=UTC（db.go:44）。不复用 setupProductStoreTest——
+// 它没配 NowFunc，测的是假环境。
+func newTZReproDB(t *testing.T) (*gorm.DB, *ProductStore) {
+	t.Helper()
+	dsn := "file:updated_after_tz_repro?mode=memory&cache=shared"
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
+		NowFunc: func() time.Time { return time.Now().UTC() },
+	})
+	if err != nil {
+		t.Fatalf("open sqlite failed: %v", err)
+	}
+	if err := db.AutoMigrate(
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&cardsecretdomain.Secret{},
+	); err != nil {
+		t.Fatalf("migrate product/sku/secret failed: %v", err)
+	}
+	if err := db.Exec("DELETE FROM products").Error; err != nil {
+		t.Fatalf("clear products failed: %v", err)
+	}
+	return db, NewProductStore(db)
+}
+
+// seedRowWithUpdatedAt 写一行商品并把 updated_at 钉到指定时刻（保留
+// location，由驱动序列化决定文本形态）。
+func seedRowWithUpdatedAt(t *testing.T, db *gorm.DB, slug string, updatedAt time.Time) uint {
+	t.Helper()
+	p := &productdomain.Product{
+		CategoryID: 1,
+		Slug:       slug,
+		TitleJSON:  jsonmap.JSON{"zh-CN": "时区回归"},
+	}
+	if err := db.Create(p).Error; err != nil {
+		t.Fatalf("seed product %s failed: %v", slug, err)
+	}
+	// Create 的 autoUpdateTime 会覆盖显式值，落库后用 UpdateColumn 钉回。
+	if err := db.Model(&productdomain.Product{}).Where("id = ?", p.ID).
+		UpdateColumn("updated_at", updatedAt).Error; err != nil {
+		t.Fatalf("pin updated_at for %s failed: %v", slug, err)
+	}
+	return p.ID
+}
+
+// storedUpdatedAtText 读回 updated_at 原始文本，用于断言混形确实成立。
+// CAST AS TEXT 防止驱动把偏移串解析回 time.Time 再序列化成 T/Z 形态。
+func storedUpdatedAtText(t *testing.T, db *gorm.DB, id uint) string {
+	t.Helper()
+	var text string
+	if err := db.Raw("SELECT CAST(updated_at AS TEXT) FROM products WHERE id = ?", id).Scan(&text).Error; err != nil {
+		t.Fatalf("read raw updated_at failed: %v", err)
+	}
+	return text
+}
+
+// listHit reports whether the given cursor sees the slug.
+func listHit(t *testing.T, repo *ProductStore, slug string, cursor time.Time) bool {
+	t.Helper()
+	rows, _, err := repo.List(productcontract.ListFilter{Page: 1, PageSize: 50, UpdatedAfter: &cursor})
+	if err != nil {
+		t.Fatalf("list failed: %v", err)
+	}
+	for _, row := range rows {
+		if row.Slug == slug {
+			return true
+		}
+	}
+	return false
+}
+
+// syncStyleCursor 演示脸 A 游标写入路径：sync.go:607/654/656 在 +08 容器
+// 里 time.Now().Format(time.RFC3339) 落 "+08:00" 串，回读 time.Parse 后
+// 即得带 +08 location 的 time.Time。
+func syncStyleCursor(t *testing.T, instant time.Time, loc *time.Location) time.Time {
+	t.Helper()
+	stored := instant.In(loc).Format(time.RFC3339)
+	parsed, err := time.Parse(time.RFC3339, stored)
+	if err != nil {
+		t.Fatalf("parse sync-style cursor %q failed: %v", stored, err)
+	}
+	if _, offset := parsed.Zone(); offset != 8*60*60 {
+		t.Fatalf("cursor must carry +08 zone to reproduce the mixed-form bug, got offset %d", offset)
+	}
+	return parsed
+}
+
+// TestListUpdatedAfterMixedFormsPinsBlindWindow 修复前现行为锚（脸 B 形态：
+// 混形游标直入 store 层；脸 A 回读后同形进入同一入口）。库行 UTC 形态
+// （生产 NowFunc 所致）+ 游标 +08 形态（sync.go 写侧所致）：
+//
+//	行时刻 = 游标 + 1min（晚于游标且 ≤8h）→ 漏（缺陷）
+//	行时刻 = 游标 + 9h （>8h）→ 命中（盲区边界外恢复可见）
+//	行时刻 = 游标 - 1h  → 不误命中（无过度包含）
+//
+// 比较侧修复（product_store.go:99 after.UTC()）落地后，≤8h 期望翻转为命中。
+func TestListUpdatedAfterMixedFormsPinsBlindWindow(t *testing.T) {
+	db, repo := newTZReproDB(t)
+
+	cst := time.FixedZone("CST", 8*60*60)
+	cursorInstant := time.Date(2026, 12, 17, 10, 30, 0, 0, time.UTC)
+	cursor := syncStyleCursor(t, cursorInstant, cst)
+
+	justAfterID := seedRowWithUpdatedAt(t, db, "changed-1min-after-cursor", cursorInstant.Add(time.Minute))
+	_ = seedRowWithUpdatedAt(t, db, "changed-9h-after-cursor", cursorInstant.Add(9*time.Hour))
+	_ = seedRowWithUpdatedAt(t, db, "older-than-cursor", cursorInstant.Add(-time.Hour))
+
+	// 混形成立性：行文本必须带 UTC 偏移（+00:00 形态），游标串带 +08:00。
+	if rowText := storedUpdatedAtText(t, db, justAfterID); !strings.Contains(rowText, "+00:00") {
+		t.Fatalf("fixture must store UTC-offset-form text, got %q", rowText)
+	}
+
+	if hit := listHit(t, repo, "changed-1min-after-cursor", cursor); hit {
+		t.Fatalf("MIXED-FORM BUG ABSENT: row 1min after a +08-form cursor was SEEN — the blind window no longer holds; flip this expectation to require a hit (comparison-side fix landed)")
+	}
+	if !listHit(t, repo, "changed-9h-after-cursor", cursor) {
+		t.Fatalf("row 9h after cursor must be visible even under +08-form cursor (blind window is bounded at 8h); model wrong or driver behavior changed")
+	}
+	if hit := listHit(t, repo, "older-than-cursor", cursor); hit {
+		t.Fatalf("row older than cursor must never appear (no over-inclusion)")
+	}
+	t.Logf("pre-fix behavior pinned: 1min-after row missed, 9h-after row hit, older row excluded (cursor=%s)", cursor.Format(time.RFC3339))
+}
+
+// TestListUpdatedAfterUTCKeyRestoresHit 修复后形态（写侧 sync.go .UTC() 或
+// 比较侧归一）同一数据必须命中。修复前后都必须绿——修复验证锚。
+func TestListUpdatedAfterUTCKeyRestoresHit(t *testing.T) {
+	db, repo := newTZReproDB(t)
+
+	cursorInstant := time.Date(2026, 12, 17, 10, 30, 0, 0, time.UTC)
+	_ = seedRowWithUpdatedAt(t, db, "changed-1min-after-cursor", cursorInstant.Add(time.Minute))
+	_ = seedRowWithUpdatedAt(t, db, "older-than-cursor", cursorInstant.Add(-time.Hour))
+
+	// 同一条 sync.go 游标路径按修复后写法：写侧 .UTC() 后落 "+00:00" 形态。
+	fixedCursorStr := cursorInstant.In(time.UTC).Format(time.RFC3339)
+	if !strings.Contains(fixedCursorStr, "+00:00") && !strings.HasSuffix(fixedCursorStr, "Z") {
+		t.Fatalf("fixed cursor fixture must be UTC-form, got %q", fixedCursorStr)
+	}
+	fixedCursor, err := time.Parse(time.RFC3339, fixedCursorStr)
+	if err != nil {
+		t.Fatalf("parse fixed cursor failed: %v", err)
+	}
+	if _, offset := fixedCursor.Zone(); offset != 0 {
+		t.Fatalf("fixed cursor must be UTC, got offset %d", offset)
+	}
+
+	if !listHit(t, repo, "changed-1min-after-cursor", fixedCursor) {
+		t.Fatalf("UTC-form cursor %s must see the row 1min after it (fix anchor)", fixedCursorStr)
+	}
+	if hit := listHit(t, repo, "older-than-cursor", fixedCursor); hit {
+		t.Fatalf("older row must stay excluded under UTC cursor")
+	}
+}
+
+// TestListUpdatedAfterSameFormNeverMisses 控制组：游标与存储同形（都 UTC
+// 形态）时不漏，证明缺陷只在「混形」，不是 UpdatedAfter 过滤本身坏了。
+func TestListUpdatedAfterSameFormNeverMisses(t *testing.T) {
+	db, repo := newTZReproDB(t)
+
+	cursorInstant := time.Date(2026, 12, 17, 10, 30, 0, 0, time.UTC)
+	_ = seedRowWithUpdatedAt(t, db, "changed-same-form", cursorInstant.Add(time.Minute))
+
+	cursor := cursorInstant.In(time.UTC)
+	if !listHit(t, repo, "changed-same-form", cursor) {
+		t.Fatalf("same-form (UTC) cursor %s must see the row", cursor.Format(time.RFC3339))
+	}
+}
+
+// TestListUpdatedAfterBareSQLRowsAlsoBlinded 混形写入路径 2（对照）：裸 SQL
+// CURRENT_TIMESTAMP / datetime('utc') / 外部工具写入落成无偏移 UTC 文本
+// （"2026-12-17 10:31:00"）。它与 +08 形态游标同样构成混形：钟面差 8h，
+// 盲区模型照旧（≤8h 漏、>8h 命中）。证明漏行不限于偏移串行，而是任何
+// 与游标不同形的组合。
+func TestListUpdatedAfterBareSQLRowsAlsoBlinded(t *testing.T) {
+	db, repo := newTZReproDB(t)
+
+	cst := time.FixedZone("CST", 8*60*60)
+	cursorInstant := time.Date(2026, 12, 17, 10, 30, 0, 0, time.UTC)
+	cursor := syncStyleCursor(t, cursorInstant, cst)
+
+	// 裸 SQL 写入无偏移 UTC 文本。datetime(?, 'utc') 把输入串原样当 UTC
+	// 钟面输出无偏移文本（"2026-12-17 10:31:00"），等价于 CURRENT_TIMESTAMP
+	// 形态；入参直接给钟面串，不经驱动 time.Time 绑定。
+	seedBare := func(slug string, utcWallClock string) uint {
+		t.Helper()
+		p := &productdomain.Product{CategoryID: 1, Slug: slug, TitleJSON: jsonmap.JSON{"zh-CN": "时区回归"}}
+		if err := db.Create(p).Error; err != nil {
+			t.Fatalf("seed bare-sql row %s failed: %v", slug, err)
+		}
+		if err := db.Exec(
+			"UPDATE products SET updated_at = datetime(?) WHERE id = ?",
+			utcWallClock, p.ID,
+		).Error; err != nil {
+			t.Fatalf("bare sql update failed: %v", err)
+		}
+		return p.ID
+	}
+	// 行真实时刻 = UTC 钟面 10:31:00（游标 +1min）与 19:30:00（游标 +9h）。
+	justAfterID := seedBare("bare-1min-after", "2026-12-17 10:31:00")
+	_ = seedBare("bare-9h-after", "2026-12-17 19:30:00")
+
+	if bareText := storedUpdatedAtText(t, db, justAfterID); strings.Contains(bareText, "+") {
+		t.Fatalf("bare-SQL row must be offset-free UTC text, got %q", bareText)
+	}
+
+	if hit := listHit(t, repo, "bare-1min-after", cursor); hit {
+		t.Fatalf("BARE-SQL MIXED-FORM BUG ABSENT: offset-free row 1min after a +08-form cursor was SEEN — flip this expectation to require a hit (comparison-side fix landed)")
+	}
+	if !listHit(t, repo, "bare-9h-after", cursor) {
+		t.Fatalf("offset-free row 9h after cursor must be visible under +08-form cursor")
+	}
+	t.Logf("bare-SQL rows follow the same blind window under a +08-form cursor")
 }
