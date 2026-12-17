@@ -531,7 +531,7 @@ func (s *Service) SyncConnectionStock(connectionID uint, connMappings []mappingd
 		}
 	}
 
-	syncStartTime := time.Now()
+	syncStartTime := time.Now().UTC()
 
 	// 批量拉取上游商品（分页）。include_inactive=true 让上游连同已下架商品一起返回，
 	// 下游凭此识别"上游已下架"和"上游已删除"两种状态。
