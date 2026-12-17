@@ -25,15 +25,17 @@ import { readFileSync } from 'node:fs'
 //
 // 已知限制（不在本格修，PR 正文复述）：结账侧 useCheckout.ts:1173 / useCart.ts:158
 // 的 auto 分支仍走 clamp 版 normalizeStockNumber，会把生产侧保下来的 -1 再截一次
-// 0。那一处属 item 691 的消费侧文件（本格禁止改动），691 合入后 resolveAutoStockLimit
-// 会把 -1 读成 null（无限）。⇒ 本文件对结账可用量的断言钉「691 合入前=0、
-// 合入后应翻 null」的跨 PR 形态，见 :214 / :226 的 FLIP-after-691 注释。
+// 0。那一处属 item 691 的消费侧文件（本格禁止改动）⇒ **buyNow 结账腿在 691 合入前
+// 仍显示售罄**，693 先合缩短不了这个窗口。原 687 文件在 :214/:226 钉过该结账形态，
+// 玉环裁定 C（item 693）将其删除：把待修缺陷写成断言、指望另一个 PR 来翻是一笔债；
+// 这两条改由 691 第二段以**修复后形态**（结账可用量 = null 无限）在本文件新增。
 //
-// 形态说明：useCheckout.ts 顶层 import vue-router / vue-i18n / .vue 组件，
-// ProductQuickBuy.vue 更是 .vue 文件，Node ESM 都无法直接装载（无 tests/loader.mjs，
-// 本文件只 import 纯 TS 的 utils/publicStock.ts + 从源文件抠函数体求值），故沿用
-// tests 目录既有的纯函数级做法（对照 quickBuyTransition.test.ts 的源码断言）：从
-// 源文件**原样抠出**相关函数体求值执行 —— 断言的是随包发走的真实表达式，不是手抄镜像副本。
+// 形态说明（硬要求，691 二段及后续加断言者照做）：useCheckout.ts 顶层 import
+// vue-router / vue-i18n / .vue 组件，ProductQuickBuy.vue 更是 .vue 文件，Node ESM
+// 都无法直接装载 —— 故**本文件只用「从源文件抠函数体 new Function 求值」这套机制，
+// 不装载 .vue、不使用 tests/loader.mjs**，只 import 纯 TS 的 utils/publicStock.ts。
+// 沿用 tests 目录既有做法（对照 quickBuyTransition.test.ts 的源码断言）：从源文件
+// **原样抠出**相关函数体求值执行 —— 断言的是随包发走的真实表达式，不是手抄镜像副本。
 // ---------------------------------------------------------------------------
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
@@ -124,7 +126,6 @@ const fnExpr = (source: string, name: string): string =>
 
 const quickBuySource = read('../src/components/ProductQuickBuy.vue')
 const detailSource = read('../src/composables/useProductDetail.ts')
-const checkoutSource = read('../src/composables/useCheckout.ts')
 const { resolveSkuAvailableStock, resolveSkuStockDisplay } = await import('../src/utils/publicStock.ts')
 
 // 修复后生产侧应把 auto 字段路由到「保 -1 版」normalizeManualStockTotal，
@@ -208,8 +209,9 @@ test('useProductDetail.buildItemPayload 的 auto 字段改走保 -1 版（addToC
 
 // ---------------------------------------------------------------------------
 // 4) buyNow 端到端（生产侧 + 门禁侧）：上游 auto -1 → 「立即购买」显示无限库存、
-//    不误判售罄。结账可用量受 useCheckout:1173 截断（属 item 691 文件，本格不改），
-//    故「结账完成」那一腿在 691 合入前仍为 0，见下一节跨 PR 形态。
+//    不误判售罄。结账可用量那一腿仍被 useCheckout:1173 截断（属 item 691 文件，
+//    本格不改，见文件头已知限制）——按裁定 C 不在本格钉跨 PR pin，691 二段将以
+//    修复后形态在本文件补「结账可用量 = null」断言（沿用本文件的抠取机制）。
 // ---------------------------------------------------------------------------
 
 // 从源文件块里抠出 skuAutoStockAvailable 实际调用的归一函数名，再取该函数真实
@@ -258,65 +260,4 @@ test('buyNow 端到端对照（真 0 仍售罄）：auto_stock_available=0 时�
     'gate: real 0 → 0 remaining (sold out), not null')
   const display = resolveSkuStockDisplay(product, { auto_stock_available: 0, stock_status: 'out_of_stock' })
   assert.equal(display.kind, 'out', 'display: a true sell-out still shows out-of-stock')
-})
-
-// ---------------------------------------------------------------------------
-// 5) 跨 PR 已知限制：结账侧第二处截断（useCheckout.ts:1173 auto 分支）。
-//    本格不改 useCheckout（属 item 691），故此节钉「691 合入前=0、合入后应翻 null」，
-//    措辞不再是本格 CONFIRMED BUG，而是「修复后护栏 + 691 待合」。
-// ---------------------------------------------------------------------------
-
-// 从 useCheckout.ts 抠出真实函数，按其自由变量注入依赖。
-const checkoutAvailableStock = (item) => {
-  const normalizeStockNumber = new Function(`return (${fnExpr(checkoutSource, 'normalizeStockNumber')})`)()
-  const normalizeManualStockTotal = new Function(`return (${fnExpr(checkoutSource, 'normalizeManualStockTotal')})`)()
-  const hasItemStockSnapshot = new Function(`return (${fnExpr(checkoutSource, 'hasItemStockSnapshot')})`)()
-  const shouldEnforceItemStock = new Function(
-    'normalizeManualStockTotal',
-    'hasItemStockSnapshot',
-    `return (${fnExpr(checkoutSource, 'shouldEnforceItemStock')})`,
-  )(normalizeManualStockTotal, hasItemStockSnapshot)
-  const itemAvailableStock = new Function(
-    'normalizeStockNumber',
-    'normalizeManualStockTotal',
-    'shouldEnforceItemStock',
-    `return (${fnExpr(checkoutSource, 'itemAvailableStock')})`,
-  )(normalizeStockNumber, normalizeManualStockTotal, shouldEnforceItemStock)
-  return itemAvailableStock(item)
-}
-
-test('跨 PR 形态：修复后 buyNow 快照带 -1，但结账 itemAvailableStock 在 691 合入前仍截 0', () => {
-  const buyNowHandler = quickBuySource.slice(quickBuySource.indexOf('const handleBuyNow'))
-  const setItemBlock = buyNowHandler.slice(buyNowHandler.indexOf('buyNowStore.setItem({'))
-  const item = {
-    productId: 1,
-    skuId: 2,
-    fulfillmentType: 'auto',
-    skuAutoStockAvailable: applySkuAutoMapping(setItemBlock, quickBuySource, -1), // 生产侧修复后为 -1
-    skuManualStockTotal: 0,
-    skuUpstreamStock: 0,
-    skuStockStatus: 'unlimited',
-    skuStockQuantityHidden: false,
-    skuStockEnforced: true,
-    quantity: 1,
-  }
-  assert.equal(item.skuAutoStockAvailable, -1, 'precondition: producer fix preserves the -1 unlimited sentinel')
-  const avail = checkoutAvailableStock(item)
-  // 修复前（687）这里 skuAutoStockAvailable 已是 0；修复后生产侧给它 -1，
-  // 但 useCheckout:1173 的 auto 分支仍 normalizeStockNumber(-1)=0 ⇒ 结账可用量
-  // 在 691 落地前仍是 0（售罄）。FLIP-after-691：691 把 :1173 换成
-  // resolveAutoStockLimit 后，此 avail 应为 null（无限）。
-  assert.equal(avail, 0, 'known cross-PR limitation (item 691 owns useCheckout:1173): the auto branch still clamps a surviving -1 to 0 until 691 merges — FLIP to null once 691 lands')
-})
-
-test('跨 PR 形态：即便直接喂 -1，useCheckout:1173 的 auto 分支仍截 0——第二处截断点属 691', () => {
-  const avail = checkoutAvailableStock({
-    fulfillmentType: 'auto',
-    skuAutoStockAvailable: -1,
-    skuStockQuantityHidden: false,
-    quantity: 1,
-  })
-  // 钉住结账侧第二处截断（与上游 f17afdd2 修的 itemAvailableStock 同位）。
-  // FLIP-after-691：691 修复后应为 null。本格不改 useCheckout，故维持 0。
-  assert.equal(avail, 0, 'second truncation site lives in useCheckout.ts (item 691 file, untouched here): a raw -1 is still clamped to 0 — flips to null with 691')
 })
