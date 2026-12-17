@@ -320,3 +320,263 @@ func TestUpstreamCategoryParentsRejectsUnsupportedUpstream(t *testing.T) {
 		t.Fatal("expected ok=false when upstream does not support categories")
 	}
 }
+
+// ---------------------------------------------------------------------------
+// 上游 v1.6.2 f17afdd2 对应场景（item 686，测试 10）的 Go 侧回归锚：
+// 自动交付商品的「无限库存」标记（-1）在我方同步链路上必须原样保留。
+//
+// 上游 f17afdd2 是纯前端修复：它修的是 user SPA 把 auto_stock_available=-1
+// 用 normalizeStockNumber 截成 0、结算误报售罄的那条链。commit message
+// 写的是「保留上游自动交付商品的无限库存标记」——标记来自上游商品接口的
+// stock_quantity=-1（我方 adapter 已有此约定，见
+// internal/upstream/adapter.go:104 `StockQuantity int // 实际可用库存（-1=无限）`）。
+//
+// 本文件钉住「Go 侧不丢标记」这条契约：
+//   - sync 落库后 sku_mappings.upstream_stock 必须仍是 -1（不是 0）；
+//   - 新建映射同样必须是 -1；
+//   - 下单前库存兜底 EnsureUpstreamStockForOrder 必须把 -1 视为无限库存
+//     （不因 stock=0+无限 而判售罄），而真正的 0 仍必须被拒。
+// 上游 -1 语义一旦在 Go 侧被改坏，前端修复也无从谈起——所以这层要有锚。
+//
+// 结论定位（供 item 686 决策参考）：Go 侧链路本身是通的，
+// 「误报售罄」发生在前端快照链（frontend/user/tests/cartAutoStockUnlimited.test.ts
+// 已钉住四处截断）。若要给「上游是否可能返回 0+无限」补证据，
+// 应补在 upstream adapter 的接口契约测试里，而不是在这里。
+// ---------------------------------------------------------------------------
+
+// stockAdapter 返回指定库存量的上游自动交付商品。
+type stockAdapter struct {
+	upstream.Adapter
+	product *upstream.UpstreamProduct
+}
+
+func (a stockAdapter) ListCategories(_ context.Context) (*upstream.CategoryListResult, error) {
+	return &upstream.CategoryListResult{Supported: false}, nil
+}
+
+func (a stockAdapter) GetProduct(_ context.Context, _ uint) (*upstream.UpstreamProduct, error) {
+	return a.product, nil
+}
+
+// capturingSKUMappingRepo 记录同步写入的 SKU 映射（含 UpstreamStock）。
+type capturingSKUMappingRepo struct {
+	mappingcontract.SKUMappingRepository
+	existing []mappingdomain.SKUMapping
+	created  []mappingdomain.SKUMapping
+}
+
+func (r *capturingSKUMappingRepo) ListByProductMapping(_ uint) ([]mappingdomain.SKUMapping, error) {
+	return r.existing, nil
+}
+
+func (r *capturingSKUMappingRepo) Create(mapping *mappingdomain.SKUMapping) error {
+	copied := *mapping
+	r.created = append(r.created, copied)
+	return nil
+}
+
+func (r *capturingSKUMappingRepo) Update(mapping *mappingdomain.SKUMapping) error {
+	copied := *mapping
+	for i := range r.existing {
+		if r.existing[i].ID == copied.ID {
+			r.existing[i] = copied
+		}
+	}
+	return nil
+}
+
+func (r *capturingSKUMappingRepo) GetByLocalSKUID(skuID uint) (*mappingdomain.SKUMapping, error) {
+	for i := range r.existing {
+		if r.existing[i].LocalSKUID == skuID {
+			found := r.existing[i]
+			return &found, nil
+		}
+	}
+	return nil, nil
+}
+
+// staticSKURepo 提供一个固定的本地 SKU（价格字段用于改价路径）。
+type staticSKURepo struct {
+	mappingcontract.SKURepository
+	sku *productdomain.ProductSKU
+}
+
+func (r *staticSKURepo) GetByID(_ uint) (*productdomain.ProductSKU, error) {
+	return r.sku, nil
+}
+
+func (r *staticSKURepo) Update(_ *productdomain.ProductSKU) error { return nil }
+
+func (r *staticSKURepo) Create(_ *productdomain.ProductSKU) error { return nil }
+
+// upstreamAutoProduct 构造上游自动交付商品：SKU 的 StockQuantity 由参数给出
+// （-1 = 上游约定的无限库存）。
+func upstreamAutoProduct(stockQuantity int) *upstream.UpstreamProduct {
+	return &upstream.UpstreamProduct{
+		ID:          20,
+		CategoryID:  2,
+		IsActive:    true,
+		PriceAmount: "10",
+		SKUs: []upstream.UpstreamSKU{{
+			ID:            99,
+			SKUCode:       "AUTO-UNLIMITED",
+			PriceAmount:   "10",
+			StockQuantity: stockQuantity,
+			IsActive:      true,
+		}},
+	}
+}
+
+// newSyncService 搭一个够跑 SyncProduct 的 Service（自动同步价格关闭）。
+func newSyncService(conn *siteconnectiondomain.Connection, adapter upstream.Adapter, skuMappings mappingcontract.SKUMappingRepository, skus mappingcontract.SKURepository) *Service {
+	mapping := &mappingdomain.Mapping{
+		ID:                      1,
+		ConnectionID:            1,
+		LocalProductID:          10,
+		UpstreamProductID:       20,
+		UpstreamFulfillmentType: "auto",
+	}
+	return &Service{
+		mappings:    staticMappingRepo{mapping: mapping},
+		connections: staticConnectionProvider{conn: conn, adapter: adapter},
+		products:    staticProductRepo{},
+		skus:        skus,
+		skuMappings: skuMappings,
+	}
+}
+
+// TestSyncProductPreservesUnlimitedUpstreamStock 上游 SKU 报告无限库存（-1）
+// 时，同步落库的 sku_mappings.upstream_stock 必须仍是 -1。
+// 若被归零，下游前端会把「无限库存」当成「库存 0」而误报售罄
+// （前端截断链见 frontend/user/tests/cartAutoStockUnlimited.test.ts）。
+func TestSyncProductPreservesUnlimitedUpstreamStock(t *testing.T) {
+	conn := &siteconnectiondomain.Connection{
+		ID:                 1,
+		ExchangeRate:       decimal.NewFromInt(1),
+		PriceMarkupPercent: decimal.Zero,
+		AutoSyncPrice:      false,
+	}
+	skuMappings := &capturingSKUMappingRepo{
+		existing: []mappingdomain.SKUMapping{{
+			ID:               1,
+			ProductMappingID: 1,
+			LocalSKUID:       1,
+			UpstreamSKUID:    99,
+			UpstreamIsActive: true,
+			UpstreamStock:    5,
+		}},
+	}
+	svc := newSyncService(conn, stockAdapter{product: upstreamAutoProduct(-1)}, skuMappings, &staticSKURepo{sku: &productdomain.ProductSKU{
+		ID:          1,
+		ProductID:   10,
+		PriceAmount: money.FromDecimal(decimal.NewFromInt(100)),
+		IsActive:    true,
+	}})
+
+	if err := svc.SyncProduct(1); err != nil {
+		t.Fatalf("sync failed: %v", err)
+	}
+
+	if len(skuMappings.existing) != 1 {
+		t.Fatalf("expected one sku mapping, got %d", len(skuMappings.existing))
+	}
+	if got := skuMappings.existing[0].UpstreamStock; got != -1 {
+		t.Fatalf("upstream unlimited stock (-1) must survive sync, got %d", got)
+	}
+}
+
+// TestSyncProductCreatesUnlimitedStockMapping 上游新增 SKU 且为无限库存时，
+// 新建的 sku_mappings.upstream_stock 同样必须是 -1。
+func TestSyncProductCreatesUnlimitedStockMapping(t *testing.T) {
+	conn := &siteconnectiondomain.Connection{
+		ID:                 1,
+		ExchangeRate:       decimal.NewFromInt(1),
+		PriceMarkupPercent: decimal.Zero,
+		AutoSyncPrice:      false,
+	}
+	skuMappings := &capturingSKUMappingRepo{}
+	svc := newSyncService(conn, stockAdapter{product: upstreamAutoProduct(-1)}, skuMappings, &creatingSKURepo{})
+
+	if err := svc.SyncProduct(1); err != nil {
+		t.Fatalf("sync failed: %v", err)
+	}
+
+	if len(skuMappings.created) != 1 {
+		t.Fatalf("expected one created sku mapping, got %d", len(skuMappings.created))
+	}
+	if got := skuMappings.created[0].UpstreamStock; got != -1 {
+		t.Fatalf("new sku mapping upstream stock must be -1 (unlimited), got %d", got)
+	}
+}
+
+// fakePreOrderCheckSettings 只实现下单前库存检查开关。
+type fakePreOrderCheckSettings struct {
+	mappingcontract.SettingsProvider
+	enabled bool
+}
+
+func (f fakePreOrderCheckSettings) GetUpstreamSyncConfig(_ string) (settingsintegration.UpstreamSyncConfig, error) {
+	cfg := settingsintegration.DefaultUpstreamSyncConfig()
+	cfg.PreOrderStockCheckEnabled = f.enabled
+	return cfg, nil
+}
+
+// TestEnsureUpstreamStockForOrderTreatsUnlimitedAsAvailable 下单前库存兜底：
+// 映射库存为 -1（无限库存）时必须放行，不能判成「库存不足/售罄」。
+// 这是「无限库存被误判售罄」在 Go 侧的最后一道闸门。
+func TestEnsureUpstreamStockForOrderTreatsUnlimitedAsAvailable(t *testing.T) {
+	skuMappings := &capturingSKUMappingRepo{
+		existing: []mappingdomain.SKUMapping{{
+			ID:               1,
+			ProductMappingID: 1,
+			LocalSKUID:       1,
+			UpstreamSKUID:    99,
+			UpstreamIsActive: true,
+			UpstreamStock:    -1,
+		}},
+	}
+	svc := &Service{
+		skuMappings: skuMappings,
+		settings:    fakePreOrderCheckSettings{enabled: true},
+	}
+
+	if err := svc.EnsureUpstreamStockForOrder(1, 1); err != nil {
+		t.Fatalf("unlimited stock must pass pre-order check, got %v", err)
+	}
+}
+
+// TestEnsureUpstreamStockForOrderRejectsZeroStock 对照组：库存 0（真售罄）
+// 必须仍然被拒——证明上一条不是因为检查被跳过。
+func TestEnsureUpstreamStockForOrderRejectsZeroStock(t *testing.T) {
+	conn := &siteconnectiondomain.Connection{
+		ID:                 1,
+		ExchangeRate:       decimal.NewFromInt(1),
+		PriceMarkupPercent: decimal.Zero,
+		AutoSyncPrice:      false,
+	}
+	skuMappings := &capturingSKUMappingRepo{
+		existing: []mappingdomain.SKUMapping{{
+			ID:               1,
+			ProductMappingID: 1,
+			LocalSKUID:       1,
+			UpstreamSKUID:    99,
+			UpstreamIsActive: true,
+			UpstreamStock:    0,
+		}},
+	}
+	svc := newSyncService(conn, stockAdapter{product: upstreamAutoProduct(0)}, skuMappings, &staticSKURepo{sku: &productdomain.ProductSKU{
+		ID:          1,
+		ProductID:   10,
+		PriceAmount: money.FromDecimal(decimal.NewFromInt(100)),
+		IsActive:    true,
+	}})
+	svc.settings = fakePreOrderCheckSettings{enabled: true}
+
+	err := svc.EnsureUpstreamStockForOrder(1, 1)
+	if err == nil {
+		t.Fatalf("zero stock must fail pre-order check")
+	}
+	if err != mappingcontract.ErrUpstreamStockInsufficient {
+		t.Fatalf("expected ErrUpstreamStockInsufficient, got %v", err)
+	}
+}
