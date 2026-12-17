@@ -261,3 +261,31 @@ test('buyNow 端到端对照（真 0 仍售罄）：auto_stock_available=0 时�
   const display = resolveSkuStockDisplay(product, { auto_stock_available: 0, stock_status: 'out_of_stock' })
   assert.equal(display.kind, 'out', 'display: a true sell-out still shows out-of-stock')
 })
+
+// ---------------------------------------------------------------------------
+// 5) 语义钉（玉环复核 #71 追加，只新增不删）：normalizeManualStockTotal 的
+//    「仅 -1 是无限」负数语义。抠取对象 = **ProductQuickBuy.vue:537-543 定义的
+//    normalizeManualStockTotal**（非有限→0 / floor / `i===-1`→-1 / 其余
+//    Math.max(i,0)），按函数名直接抠，与三处调用点的接线无关——#71 改的只是
+//    调用点，此函数 main 上本就有，故源文件回退的负向对照里**这条应当仍绿**
+//    （守的是「函数语义不被顺手改」，不是本次接线）。它自己的真对照是
+//    **变异对照**：去掉 `i===-1` 分支后本钉必须红。
+//    本钉**刻意不引用 691 侧任何归一函数**（useCart.ts / cartStock.ts /
+//    cart.ts / useCheckout.ts 均不出现于此）——691 第二段为它自己那份副本另立
+//    同形钉，两份各自钉各自的，不制造跨 PR 依赖。
+//    这是刻意的语义决定：**只有 -1 是「无限」约定，其余负数一律按 0**（与
+//    upstream/manual 同形）。钉住它是为了防止后人以为「负数就该是无限」而顺手
+//    把 -2 之类放行成无限——那会把脏数据伪装成不限库存。
+// ---------------------------------------------------------------------------
+
+test('语义钉：ProductQuickBuy.vue:537-543 的 normalizeManualStockTotal 只有 -1 是无限，其余负数按 0（-2→0 / 0.7→0 / undefined与NaN→0）', () => {
+  // 按函数名抠源文件里的那份定义（沿用文件头的抠函数体机制，不开第二套跑法）。
+  const keep = new Function(`return (${fnExpr(quickBuySource, 'normalizeManualStockTotal')})`)()
+  assert.equal(keep(-1), -1, 'only -1 is the unlimited sentinel — must survive as -1')
+  assert.equal(keep(-2), 0, 'deliberate semantics: other negatives are NOT unlimited — -2 clamps to 0')
+  assert.equal(keep(0.7), 0, 'fractional counts floor to 0 (never rounded up, never treated as unlimited)')
+  assert.equal(keep(undefined), 0, 'missing value normalizes to 0, not -1 (no phantom unlimited)')
+  assert.equal(keep(NaN), 0, 'NaN normalizes to 0, not -1')
+})
+
+
