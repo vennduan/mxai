@@ -715,7 +715,12 @@ func TestProductRepositoryListOnlyActiveTakesPrecedenceOverIsActive(t *testing.T
 // 增量同步的 updated_after 必须能看到 SKU 库存与卡密变化，它们不会改动商品行本身。
 func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
 	repo, db := setupProductStoreTest(t)
-	old := time.Now().Add(-2 * time.Hour)
+	// 钉 UTC 形态时刻：本用例的库没配 NowFunc（setupProductStoreTest 用默认
+	// 落库），游标侧修复后 product_store.go:99 会把 after 归一到 UTC 形态，
+	// 若这里仍按机器本地钟面钉行，+08 机器上就会与 UTC 游标混形、把"未变更"
+	// 行误判为增量命中。生产行本就是 UTC 形态（db.go:44 NowFunc=UTC），按
+	// UTC 钉才与实际一致，且与机器时区无关。
+	old := time.Now().UTC().Add(-2 * time.Hour)
 	mk := func(slug string) *productdomain.Product {
 		p := createManualProduct(t, repo, slug, 10, 0, 0)
 		sku := productdomain.ProductSKU{ProductID: p.ID, SKUCode: "DEFAULT", PriceAmount: money.FromDecimal(decimal.NewFromInt(1)), ManualStockTotal: 10, IsActive: true}
@@ -936,20 +941,22 @@ func TestProductRepositoryListFiltersTag(t *testing.T) {
 //
 // 两张脸在 store 层入口同形（都是「带 +08 location 的 time.Time 进
 // UpdatedAfter」），故同一组断言覆盖两脸：
-//   脸 A（我方为下游）：sync.go:607/654/656 用 time.Now().Format(RFC3339)
-//     写 redis 游标（绕过 NowFunc，+08 容器落 "+08:00" 串）→ 回读
-//     time.Parse 保留偏移 → dujiao_next.go:107 再 Format 发给上游。
-//     修复：写侧 .UTC()（sync.go 三处 + dujiao_next.go:107 随之 UTC 形态）。
+//   脸 A（我方为下游）：sync.go:534 syncStartTime := time.Now()（+08 容器）经
+//     607/654/656 三处 Format(RFC3339) 写 redis 游标（绕过 NowFunc，落 "+08:00"
+//     串）→ 回读 time.Parse 保留偏移 → dujiao_next.go:107 再 Format 发给上游。
+//     修复：源头 syncStartTime 一处 .UTC()（sync.go:534），607/654/656 的 Format
+//     与 dujiao_next.go:107 随之产出 UTC 形态串，无需逐处再改。
 //   脸 B（我方为上游）：第三方下游的游标串进 upstream_catalog.go:104
 //     time.Parse（保留对方偏移）→ query.go:141 ListForUpstreamSync →
 //     product_store.go:99 after := *filter.UpdatedAfter 无归一 → 与我方
 //     UTC 行字典序比。修复：product_store.go:99 加 after.UTC()。
 //
 // 断言分三段（item 686 分档口径）：
-//   - TestListUpdatedAfterMixedFormsPinsBlindWindow  钉住修复前现行为：
-//     ≤8h 漏 / >8h 命中 / 更旧行不误命中。这是「证明缺陷存在」的锚；
-//     比较侧修复（product_store.go:99）落地后 ≤8h 期望翻转为命中——
-//     届时在本文件改这一处期望，不要删测试。
+//   - TestListUpdatedAfterMixedFormsPinsBlindWindow  修复后回归护栏（名称保留
+//     以对应 item 686 / PR #69 的缺陷锚；语义已从「钉住盲区」翻转为「钉住盲区
+//     已关闭」）：比较侧修复（product_store.go:99 after.UTC()）落地后，≤8h 的
+//     混形行不再被漏，期望从「漏」翻转为「命中」；>8h 命中 / 更旧行不误命中
+//     两条不变。若归一被回退，+1min 会重新变「漏」，本测试即红。
 //   - TestListUpdatedAfterUTCKeyRestoresHit          修复后形态（游标
 //     .UTC()）必须命中，修复前后都应当绿。
 //   - TestListUpdatedAfterSameFormNeverMisses        控制组：游标与存储
@@ -1033,9 +1040,10 @@ func listHit(t *testing.T, repo *ProductStore, slug string, cursor time.Time) bo
 	return false
 }
 
-// syncStyleCursor 演示脸 A 游标写入路径：sync.go:607/654/656 在 +08 容器
-// 里 time.Now().Format(time.RFC3339) 落 "+08:00" 串，回读 time.Parse 后
-// 即得带 +08 location 的 time.Time。
+// syncStyleCursor 造一个带 +08 location 的游标：修复前这是我方写侧
+// （sync.go:534 源头 time.Now()，经 607/654/656 Format）的真实形态；修复后
+// 我方游标变 UTC 形态，但第三方下游（脸 B）的游标仍是这种 foreign-offset
+// 形态进 store，故仍需用它驱动断言。
 func syncStyleCursor(t *testing.T, instant time.Time, loc *time.Location) time.Time {
 	t.Helper()
 	stored := instant.In(loc).Format(time.RFC3339)
@@ -1049,15 +1057,17 @@ func syncStyleCursor(t *testing.T, instant time.Time, loc *time.Location) time.T
 	return parsed
 }
 
-// TestListUpdatedAfterMixedFormsPinsBlindWindow 修复前现行为锚（脸 B 形态：
+// TestListUpdatedAfterMixedFormsPinsBlindWindow 混形游标回归护栏（脸 B 形态：
 // 混形游标直入 store 层；脸 A 回读后同形进入同一入口）。库行 UTC 形态
-// （生产 NowFunc 所致）+ 游标 +08 形态（sync.go 写侧所致）：
+// （生产 NowFunc 所致）+ 游标 +08 形态（修复前 sync.go 写侧所致）。
+// 比较侧修复（product_store.go:99 after.UTC()）已落地，游标进比较前被归一到
+// UTC 形态，盲区关闭，期望为修复后行为：
 //
-//	行时刻 = 游标 + 1min（晚于游标且 ≤8h）→ 漏（缺陷）
-//	行时刻 = 游标 + 9h （>8h）→ 命中（盲区边界外恢复可见）
+//	行时刻 = 游标 + 1min（晚于游标且 ≤8h）→ 命中（修复前为漏，此处翻转）
+//	行时刻 = 游标 + 9h （>8h）→ 命中
 //	行时刻 = 游标 - 1h  → 不误命中（无过度包含）
 //
-// 比较侧修复（product_store.go:99 after.UTC()）落地后，≤8h 期望翻转为命中。
+// 归一若被回退，+1min 会重新变「漏」，本测试转红——即修复的回归护栏。
 func TestListUpdatedAfterMixedFormsPinsBlindWindow(t *testing.T) {
 	db, repo := newTZReproDB(t)
 
@@ -1074,16 +1084,16 @@ func TestListUpdatedAfterMixedFormsPinsBlindWindow(t *testing.T) {
 		t.Fatalf("fixture must store UTC-offset-form text, got %q", rowText)
 	}
 
-	if hit := listHit(t, repo, "changed-1min-after-cursor", cursor); hit {
-		t.Fatalf("MIXED-FORM BUG ABSENT: row 1min after a +08-form cursor was SEEN — the blind window no longer holds; flip this expectation to require a hit (comparison-side fix landed)")
+	if !listHit(t, repo, "changed-1min-after-cursor", cursor) {
+		t.Fatalf("REGRESSION: row 1min after a +08-form cursor was MISSED — the comparison-side fix (product_store.go:99 after.UTC()) is not normalizing the cursor; the 8h blind window is back")
 	}
 	if !listHit(t, repo, "changed-9h-after-cursor", cursor) {
-		t.Fatalf("row 9h after cursor must be visible even under +08-form cursor (blind window is bounded at 8h); model wrong or driver behavior changed")
+		t.Fatalf("row 9h after cursor must be visible under a +08-form cursor")
 	}
 	if hit := listHit(t, repo, "older-than-cursor", cursor); hit {
 		t.Fatalf("row older than cursor must never appear (no over-inclusion)")
 	}
-	t.Logf("pre-fix behavior pinned: 1min-after row missed, 9h-after row hit, older row excluded (cursor=%s)", cursor.Format(time.RFC3339))
+	t.Logf("post-fix: 1min-after row hit (blind window closed), 9h-after row hit, older row excluded (cursor=%s)", cursor.Format(time.RFC3339))
 }
 
 // TestListUpdatedAfterUTCKeyRestoresHit 修复后形态（写侧 sync.go .UTC() 或
@@ -1117,7 +1127,7 @@ func TestListUpdatedAfterUTCKeyRestoresHit(t *testing.T) {
 }
 
 // TestListUpdatedAfterSameFormNeverMisses 控制组：游标与存储同形（都 UTC
-// 形态）时不漏，证明缺陷只在「混形」，不是 UpdatedAfter 过滤本身坏了。
+// 形态）时不漏，证明原缺陷只在「混形」，不是 UpdatedAfter 过滤本身坏了。
 func TestListUpdatedAfterSameFormNeverMisses(t *testing.T) {
 	db, repo := newTZReproDB(t)
 
@@ -1132,9 +1142,9 @@ func TestListUpdatedAfterSameFormNeverMisses(t *testing.T) {
 
 // TestListUpdatedAfterBareSQLRowsAlsoBlinded 混形写入路径 2（对照）：裸 SQL
 // CURRENT_TIMESTAMP / datetime('utc') / 外部工具写入落成无偏移 UTC 文本
-// （"2026-12-17 10:31:00"）。它与 +08 形态游标同样构成混形：钟面差 8h，
-// 盲区模型照旧（≤8h 漏、>8h 命中）。证明漏行不限于偏移串行，而是任何
-// 与游标不同形的组合。
+// （"2026-12-17 10:31:00"）。比较侧修复后游标进 store 前被归一到 UTC 形态，
+// 与这类无偏移 UTC 文本同形，盲区关闭：≤8h 行命中、>8h 行命中。证明修复覆盖
+// 所有写入形态（偏移串 / 无偏移串），不只是偏移串行。
 func TestListUpdatedAfterBareSQLRowsAlsoBlinded(t *testing.T) {
 	db, repo := newTZReproDB(t)
 
@@ -1167,11 +1177,11 @@ func TestListUpdatedAfterBareSQLRowsAlsoBlinded(t *testing.T) {
 		t.Fatalf("bare-SQL row must be offset-free UTC text, got %q", bareText)
 	}
 
-	if hit := listHit(t, repo, "bare-1min-after", cursor); hit {
-		t.Fatalf("BARE-SQL MIXED-FORM BUG ABSENT: offset-free row 1min after a +08-form cursor was SEEN — flip this expectation to require a hit (comparison-side fix landed)")
+	if !listHit(t, repo, "bare-1min-after", cursor) {
+		t.Fatalf("REGRESSION: offset-free row 1min after a +08-form cursor was MISSED — cursor normalization (product_store.go:99 after.UTC()) is not covering offset-free UTC text rows")
 	}
 	if !listHit(t, repo, "bare-9h-after", cursor) {
 		t.Fatalf("offset-free row 9h after cursor must be visible under +08-form cursor")
 	}
-	t.Logf("bare-SQL rows follow the same blind window under a +08-form cursor")
+	t.Logf("post-fix: offset-free rows hit under a normalized cursor (both ≤8h and >8h)")
 }
