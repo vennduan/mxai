@@ -22,6 +22,21 @@ const normalizeManualStockTotal = (value: unknown) => {
   return Math.max(integerValue, 0)
 }
 
+// 上游自动交付（auto）SKU 用 -1 表示不限库存，保存快照时不能把它截断为 0。
+const normalizeAutoStock = (value: unknown) => {
+  const numberValue = Number(value)
+  if (numberValue === -1) return -1
+  if (!Number.isFinite(numberValue)) return 0
+  return Math.max(Math.floor(numberValue), 0)
+}
+
+// auto 库存可用量 → 可购买上限：-1（无限）返回 null，表示不受库存上限约束；
+// 真 0 仍返回 0（售罄）。
+export const resolveAutoStockLimit = (value: unknown): number | null => {
+  const available = normalizeAutoStock(value)
+  return available === -1 ? null : available
+}
+
 const normalizeSkuCode = (value: unknown) => String(value || '').trim().toUpperCase()
 
 const normalizeOptionalLimitNumber = (value: unknown) => {
@@ -120,7 +135,7 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
     const manualStockTotal = normalizeManualStockTotal(matchedSku?.manual_stock_total)
     const manualStockLocked = normalizeStockNumber(matchedSku?.manual_stock_locked)
     const manualStockSold = normalizeStockNumber(matchedSku?.manual_stock_sold)
-    const autoStockAvailable = normalizeStockNumber(matchedSku?.auto_stock_available)
+    const autoStockAvailable = normalizeAutoStock(matchedSku?.auto_stock_available)
     const upstreamStock = normalizeManualStockTotal(matchedSku?.upstream_stock)
     const skuStockEnforced = shouldEnforceSkuStock(product, matchedSku)
     const stockRangeMin = normalizeStockNumber(matchedSku?.stock_range_min)

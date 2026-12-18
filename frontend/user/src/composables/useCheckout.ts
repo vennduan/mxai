@@ -10,7 +10,7 @@ import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
-import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
+import { refreshCartStockSnapshots, resolveAutoStockLimit, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
@@ -1130,12 +1130,6 @@ export function useCheckout() {
     return originalCents !== null && payableCents !== null && originalCents > payableCents
   }
 
-  const normalizeStockNumber = (value: unknown) => {
-    const numberValue = Number(value)
-    if (!Number.isFinite(numberValue)) return 0
-    return Math.max(Math.floor(numberValue), 0)
-  }
-
   const normalizeManualStockTotal = (value: unknown) => {
     const numberValue = Number(value)
     if (!Number.isFinite(numberValue)) return 0
@@ -1170,7 +1164,7 @@ export function useCheckout() {
       return Math.max(upstreamStock, 0)
     }
     if (item.fulfillmentType === 'auto') {
-      return normalizeStockNumber(item.skuAutoStockAvailable)
+      return resolveAutoStockLimit(item.skuAutoStockAvailable)
     }
     const total = normalizeManualStockTotal(item.skuManualStockTotal)
     if (total === -1) return null
