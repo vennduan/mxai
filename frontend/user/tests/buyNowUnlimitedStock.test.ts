@@ -67,10 +67,13 @@ const extractFnSource = (source: string, name: string): string => {
   assert.ok(paramEnd > start, `params of ${name} not closed`)
 
   const afterParams = source.slice(paramEnd + 1)
-  assert.match(afterParams, /^\s*=>/, `${name} must be an arrow function`)
+  // 允许参数与 `=>` 之间有返回值标注（如 `): number | null =>`，checkout 侧
+  // resolveAutoStockLimit 即为此形态）；标注内不含 `=`/`>`，正则安全。
+  const arrowMatch = /^\s*(?::\s*[^=>]+?)?\s*=>/.exec(afterParams)
+  assert.ok(arrowMatch, `${name} must be an arrow function`)
 
   // `=>` 之后：花括号体走花括号配对；表达式体走到语句结束。
-  const bodyOffset = paramEnd + 1 + afterParams.indexOf('>') + 1
+  const bodyOffset = paramEnd + 1 + arrowMatch[0].length
   let cursor = bodyOffset
   while (cursor < source.length && /\s/.test(source[cursor])) cursor++
   assert.ok(cursor < source.length, `body of ${name} not found`)
@@ -289,3 +292,116 @@ test('语义钉：ProductQuickBuy.vue:537-543 的 normalizeManualStockTotal 只�
 })
 
 
+
+// ---------------------------------------------------------------------------
+// 6) item 691 第二段第 2 半（玉环裁定 C）：结账侧修复后形态的接线断言 +
+//    useCart.ts 副本的语义钉。
+//    背景：#71 修了 buyNow 生产侧（快照保 -1），但结账侧两处消费点
+//    （useCheckout.ts itemAvailableStock 的 auto 分支、useCart.ts 同位分支）
+//    仍走 clamp 版 normalizeStockNumber，会把保下来的 -1 再截一次 0——即原
+//    687 文件（cecd5c4d）:214/:226 钉过的「两处都要修」。#72（item 691 第一段）
+//    把这两处改走共享 resolveAutoStockLimit（-1 → null 无限、真 0 → 0 售罄）。
+//    本节按**修复后形态**重新钉这两处（对应原 :214/:226），并给 useCart.ts
+//    自己的 normalizeManualStockTotal 副本钉一条独立语义钉——与第 5 节钉的
+//    ProductQuickBuy.vue 副本各钉各的，不互相引用、不造跨 PR 依赖。
+//    装载方式沿用文件头硬要求：只用抠函数体 new Function 求值，不装载 .vue、
+//    不使用 tests/loader.mjs、不开第二套跑法。
+// ---------------------------------------------------------------------------
+
+const checkoutSource = read('../src/composables/useCheckout.ts')
+const cartComposableSource = read('../src/composables/useCart.ts')
+// resolveAutoStockLimit 定义在 utils/cartStock.ts（useCheckout 只是 import 它），
+// 仍按文件头硬要求以文本抠函数体、不 import、不引 loader.mjs。
+const cartStockSource = read('../src/utils/cartStock.ts')
+
+// 从两份源码里找定义了 <name> 的那份抠出函数体求值。resolveAutoStockLimit 的
+// 宿主是 cartStock.ts，且它体内引用 normalizeAutoStock（同文件），需一并抠出注入；
+// 结账侧回退到 main 时 auto 分支改调 useCheckout 本文件内的 clamp 版
+// normalizeStockNumber，宿主换成 checkoutSource、无外部依赖。两种形态都覆盖。
+const evalNormalizer = (name) => {
+  const host = checkoutSource.includes(`const ${name} = (`) ? checkoutSource : cartStockSource
+  if (name === 'resolveAutoStockLimit') {
+    const normalizeAutoStock = new Function(`return (${fnExpr(cartStockSource, 'normalizeAutoStock')})`)()
+    return new Function('normalizeAutoStock', `return (${fnExpr(host, name)})`)(normalizeAutoStock)
+  }
+  return new Function(`return (${fnExpr(host, name)})`)()
+}
+
+// 抠出 useCheckout 的结账可用量链并按**真实接线**注入依赖：先从源码里读出
+// auto 分支实际调用的归一函数名（修复后 = 共享 resolveAutoStockLimit；回退到
+// main = 文件内 clamp 版 normalizeStockNumber），再从同一份源码抠出该函数的
+// 真实体注入 itemAvailableStock —— 与第 4 节 applySkuAutoMapping 同法，断言
+// 因此直接吃接线本身：结账侧回退，这里求值的就是 clamp 语义，-1 → 0，
+// 修复后断言立即红（负向对照的抓手）。
+const checkoutAvailableStock = (item) => {
+  const autoBranch = /if \(item\.fulfillmentType === 'auto'\) \{\s*return (\w+)\(item\.skuAutoStockAvailable\)/.exec(checkoutSource)
+  assert.ok(autoBranch, 'auto branch of useCheckout.itemAvailableStock not found — update this anchor regex if the source shape changed')
+  const autoNormalizer = evalNormalizer(autoBranch[1])
+  const normalizeManualStockTotal = new Function(`return (${fnExpr(checkoutSource, 'normalizeManualStockTotal')})`)()
+  const hasItemStockSnapshot = new Function(`return (${fnExpr(checkoutSource, 'hasItemStockSnapshot')})`)()
+  const shouldEnforceItemStock = new Function(
+    'normalizeManualStockTotal',
+    'hasItemStockSnapshot',
+    `return (${fnExpr(checkoutSource, 'shouldEnforceItemStock')})`,
+  )(normalizeManualStockTotal, hasItemStockSnapshot)
+  const itemAvailableStock = new Function(
+    autoBranch[1],
+    'normalizeManualStockTotal',
+    'shouldEnforceItemStock',
+    `return (${fnExpr(checkoutSource, 'itemAvailableStock')})`,
+  )(autoNormalizer, normalizeManualStockTotal, shouldEnforceItemStock)
+  return itemAvailableStock(item)
+}
+
+test('结账侧接线断言（原 :214 的修复后形态）：ProductQuickBuy buyNow 快照带 -1 进 useCheckout.itemAvailableStock，auto 分支返回 null（无限）而不是 0', () => {
+  // 快照按第 4 节同一抓手从生产侧真实接线复刻（#71 已在 main：保 -1）。
+  const buyNowHandler = quickBuySource.slice(quickBuySource.indexOf('const handleBuyNow'))
+  const setItemBlock = buyNowHandler.slice(buyNowHandler.indexOf('buyNowStore.setItem({'))
+  const snapshot = {
+    productId: 1,
+    skuId: 2,
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: applySkuAutoMapping(setItemBlock, quickBuySource, -1),
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }
+  assert.equal(snapshot.skuAutoStockAvailable, -1, 'precondition: post-#71 buyNow snapshot carries the -1 unlimited sentinel')
+  // #72 修复后结账侧：-1 → null（无限、可过结账），不再被截成 0 误报售罄。
+  assert.equal(checkoutAvailableStock(snapshot), null,
+    'post-fix: checkout itemAvailableStock resolves the -1 snapshot to null (unlimited), not 0 (sold-out)')
+  // 真 0 对照走同一条链：库存真是 0 时必须仍是 0（售罄），证明 null 不是无脑放行。
+  assert.equal(checkoutAvailableStock({ ...snapshot, skuAutoStockAvailable: 0 }), 0,
+    'control: a real 0 through the same checkout chain is still 0 (sold out), not unlimited')
+})
+
+test('结账侧接线断言（原 :226 的修复后形态）：绕过快照直接喂 -1 进结账侧也返回 null——证明第二处截断点（#72 改的 auto 分支本身）已修', () => {
+  // 不经 ProductQuickBuy / store 快照，直接构造 item ——钉的是 itemAvailableStock
+  // auto 分支自身（原 687 注释「两处都要修」的第二处），与上一条互补。
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: -1,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), null, 'post-fix: the auto branch itself maps -1 to null (unlimited) — the second truncation site is closed')
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: 0,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), 0, 'control: real 0 fed directly is still 0 (sold out)')
+})
+
+// 语义钉（对应第 5 节对组件副本的同形钉，本条钉 useCart.ts 那份副本）。
+// 抠取对象 = useCart.ts 定义的 normalizeManualStockTotal（#72 删的是 useCart 的
+// normalizeStockNumber 与 auto 分支接线，**没碰这份副本**，main 上 :124 本就有）。
+// 因此结账侧回退的负向对照里本条**应当仍绿**（守「函数语义不被顺手改」）；
+// 它自己的红法是变异对照：去掉 `integerValue === -1` 分支后本钉必须红。
+// 刻意不引用组件第 5 节那份断言——两份副本各钉各的，互不依赖。
+test('语义钉：useCart.ts 的 normalizeManualStockTotal 副本只有 -1 是无限，其余负数按 0（-2→0 / 0.7→0 / undefined与NaN→0）', () => {
+  const keep = new Function(`return (${fnExpr(cartComposableSource, 'normalizeManualStockTotal')})`)()
+  assert.equal(keep(-1), -1, 'only -1 is the unlimited sentinel — must survive as -1')
+  assert.equal(keep(-2), 0, 'deliberate semantics: other negatives are NOT unlimited — -2 clamps to 0')
+  assert.equal(keep(0.7), 0, 'fractional counts floor to 0 (never rounded up, never treated as unlimited)')
+  assert.equal(keep(undefined), 0, 'missing value normalizes to 0, not -1 (no phantom unlimited)')
+  assert.equal(keep(NaN), 0, 'NaN normalizes to 0, not -1')
+})
