@@ -11,6 +11,7 @@ import (
 	"github.com/dujiao-next/internal/constants"
 	cardsecretcontract "github.com/dujiao-next/internal/modules/cardsecret/contract"
 	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
+	"github.com/dujiao-next/internal/shared/csvescape"
 )
 
 // ExportAvailableCardSecretInput 可用卡密出库导出输入。
@@ -157,9 +158,20 @@ func buildCardSecretExportContent(items []cardsecretdomain.Secret, normalizedFor
 		if item.BatchID != nil {
 			batchID = strconv.FormatUint(uint64(*item.BatchID), 10)
 		}
+		// 公式注入防护按列来源分流：本导出的列里没有运营/用户自由文本列——
+		// status 写入侧全部枚举收口（manage.go:77/:124 白名单 available/reserved/used、
+		// store.go Reserve/ReleaseByOrder/MarkUsed 写常量），其余是 FormatUint 数值与
+		// RFC3339 时间戳。唯一文本列是 Secret 本身：它是交付给买家的凭据值，绝不能加
+		// 前导单引号（加了运营复制出来就是坏卡密），故显式走 csvescape.Raw，让
+		// “这一列故意不转义”在代码里可读并有测试护栏。
+		// 注意：secret 来源于卡密 CSV 导入，导入侧（normalizeSecrets/parseCSVSecrets）只
+		// 做 TrimSpace/BOM、无起始符校验，以 = + - @ 开头的值能进库并在此原样导出
+		// ⇒ 公式注入防线对该列天然失效。这是保证凭据字节不变的有意取舍，不是遗漏。
+		// 后台界面默认选 TXT（CardSecretExports.vue:29；后端 normalizeCardSecretExportFormat 无默认值，格式为空即 ErrInvalid，TXT 路径无注入面）；CSV 仅在需要表格对齐时使用，且凭据列
+		// secret 不做转义（保持字节原样），CSV 中凭据列被表格软件当公式的风险靠 TXT 路径规避。
 		row := []string{
 			strconv.FormatUint(uint64(item.ID), 10),
-			item.Secret,
+			csvescape.Raw(item.Secret),
 			item.Status,
 			strconv.FormatUint(uint64(item.ProductID), 10),
 			strconv.FormatUint(uint64(item.SKUID), 10),

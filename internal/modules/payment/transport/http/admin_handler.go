@@ -17,6 +17,7 @@ import (
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/csvescape"
 
 	"github.com/gin-gonic/gin"
 )
@@ -400,6 +401,30 @@ func buildAdminPaymentFilter(c *gin.Context, page, pageSize int) (AdminPaymentLi
 	}, nil
 }
 
+// writeAdminPaymentCSVRows 写支付导出 CSV 数据行。列级公式注入防护按真实来源分流：
+//   - csvescape.Text（自由文本/外部文本）：display_channel_type（domain/payment.go:40 是
+//     gorm:"-" 不落库，paymentDisplayChannelType 实际取 ProviderPayload["display_channel_type"]，
+//     即第三方回调原文）、provider_type/channel_type（渠道创建/更新只有 binding:"required"、
+//     无白名单，admin_channel_handler.go:61-62 原样入库；注册表 Lookup 带 (providerType,"")
+//     回退，对 epay 等六个 provider 任意 channel_type 都能过，建支付时再原样拷进支付行，
+//     payment_service_create.go:234-235——finance 角色可自由填写，属真实注入面；对正常
+//     枚举值转义是 no-op）。
+//   - csvescape.Text：currency——创建路径虽有 ^[A-Z]{3}$ 校验（payment_service_rules.go:198-204），
+//     但回调路径 adoptVerifiedLegacyDujiaoPayCurrency（payment_service_callback.go:210）只做
+//     ToUpper+TrimSpace、网关转换路径（payment_service_provider.go:214）直接赋 result.CurrencySent，
+//     两条后续写路径都不受该校验约束，与 display_channel_type 同为一路进来的外部文本；
+//     正常值首字符是字母，Text 恒等，异常值才会被加前缀。
+//   - 原样不转义：id/order_id/channel_id/recharge_user_id（FormatUint 数值）、recharge_no
+//     （serial.Generate("WR") 机器生成）、recharge_status/status（写入侧枚举白名单
+//     isPaymentStatusValid / WalletRechargeStatus* 常量）、amount（decimal 格式化）、
+//     created_at/paid_at/expired_at（RFC3339）。
+//
+// 本导出只有 CSV 一种格式，没有 TXT 通道。provider_ref 为网关回传或后台手工录入的对账
+// 标识（payment_service_callback.go:223-224 原样存第三方流水号；AdminManualConfirmPaymentRequest.ProviderRef
+// 经 payment_service_capture.go:180-191 由 finance 手工填写），不做公式转义——改坏比被
+// 表格软件当公式更难查，转义会破坏与网关对账及人工核对的复制粘贴匹配 ⇒ 若该值以 = / + / - / @
+// 开头，用表格软件打开本文件时该单元格会被当公式，属已知残余风险，无 TXT 路径可规避。
+// 这是保证对账标识字节不变的有意取舍，不是遗漏。
 func (h *AdminHandler) writeAdminPaymentCSVRows(writer *csv.Writer, payments []paymentdomain.Payment) error {
 	rechargeMetaMap, err := h.resolvePaymentRechargeMeta(payments)
 	if err != nil {
@@ -414,16 +439,16 @@ func (h *AdminHandler) writeAdminPaymentCSVRows(writer *csv.Writer, payments []p
 			rechargeMeta.Status,
 			strconv.FormatUint(uint64(rechargeMeta.UserID), 10),
 			strconv.FormatUint(uint64(payment.ChannelID), 10),
-			payment.ProviderType,
-			payment.ChannelType,
-			paymentDisplayChannelType(payment),
+			csvescape.Text(payment.ProviderType),
+			csvescape.Text(payment.ChannelType),
+			csvescape.Text(paymentDisplayChannelType(payment)),
 			payment.Status,
 			payment.Amount.String(),
-			payment.Currency,
+			csvescape.Text(payment.Currency),
 			payment.CreatedAt.Format(time.RFC3339),
 			formatTimeNullable(payment.PaidAt),
 			formatTimeNullable(payment.ExpiredAt),
-			payment.ProviderRef,
+			csvescape.Raw(payment.ProviderRef),
 		}); err != nil {
 			return err
 		}

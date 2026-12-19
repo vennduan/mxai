@@ -623,3 +623,149 @@ type noopAdminPaymentConfirmer struct{}
 func (noopAdminPaymentConfirmer) ManualConfirmPayment(ManualConfirmPaymentInput) (*paymentdomain.Payment, error) {
 	return nil, nil
 }
+
+// TestWriteAdminPaymentCSVRowsEscapesFreeTextColumns 钉住自由文本列的字节形态：
+// display_channel_type 以 = 开头时导出必须带前导单引号（csv 层再按 RFC4180 加外层引号）。
+func TestWriteAdminPaymentCSVRowsEscapesFreeTextColumns(t *testing.T) {
+	h, fixture := setupAdminPaymentHandlerTest(t)
+	query := h.payments.(*fakeAdminPaymentQuery)
+	for i := range query.payments {
+		if query.payments[i].ID == fixture.OrderPaymentID {
+			query.payments[i].ProviderPayload = jsonmap.JSON{"display_channel_type": `=HYPERLINK("http://evil")`}
+		}
+	}
+	payments, _, err := h.payments.ListPayments(AdminPaymentListFilter{Page: 1, PageSize: 50, UserID: fixture.User1ID})
+	if err != nil {
+		t.Fatalf("list payments failed: %v", err)
+	}
+
+	builder := &strings.Builder{}
+	writer := csv.NewWriter(builder)
+	if err := h.writeAdminPaymentCSVRows(writer, payments); err != nil {
+		t.Fatalf("write csv rows failed: %v", err)
+	}
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		t.Fatalf("flush csv rows failed: %v", err)
+	}
+
+	raw := builder.String()
+	if !strings.Contains(raw, `"'=HYPERLINK(""http://evil"")"`) {
+		t.Fatalf("display_channel_type must be escaped with leading apostrophe in raw csv bytes:\n%s", raw)
+	}
+	rows, err := csv.NewReader(strings.NewReader(raw)).ReadAll()
+	if err != nil {
+		t.Fatalf("read csv rows failed: %v", err)
+	}
+	for _, row := range rows {
+		if row[0] == strconv.FormatUint(uint64(fixture.OrderPaymentID), 10) && row[8] != `'=HYPERLINK("http://evil")` {
+			t.Fatalf("decoded display_channel_type want escaped value, got %q", row[8])
+		}
+	}
+}
+
+// TestWriteAdminPaymentCSVRowsKeepsCredentialReconciliationAndNumericColumnsRaw 钉住
+// 对账标识与数值/枚举列逐字节不变：provider_ref 即使以 = 开头也不得转义（对账标识），
+// 金额/ID/币种/时间戳原样。这条断言比转义本身更重要，是防“顺手全表套转义”的护栏。
+func TestWriteAdminPaymentCSVRowsKeepsCredentialReconciliationAndNumericColumnsRaw(t *testing.T) {
+	h, fixture := setupAdminPaymentHandlerTest(t)
+	query := h.payments.(*fakeAdminPaymentQuery)
+	dangerousRef := "=SUM(1,2)*PAY-DO-NOT-ESCAPE"
+	for i := range query.payments {
+		if query.payments[i].ID == fixture.OrderPaymentID {
+			query.payments[i].ProviderRef = dangerousRef
+			// currency 的创建路径有 ^[A-Z]{3}$ 校验，但回调/网关转换两条后续写路径绕过它
+			// （payment_service_callback.go:210 / payment_service_provider.go:214），异常值可进库
+			// ⇒ currency 走 csvescape.Text，这里钉住异常值已转义、正常行（50.00/CNY）不受影响。
+			query.payments[i].Currency = "=GBP"
+		}
+	}
+	payments, _, err := h.payments.ListPayments(AdminPaymentListFilter{Page: 1, PageSize: 50, UserID: fixture.User1ID})
+	if err != nil {
+		t.Fatalf("list payments failed: %v", err)
+	}
+
+	builder := &strings.Builder{}
+	writer := csv.NewWriter(builder)
+	if err := h.writeAdminPaymentCSVRows(writer, payments); err != nil {
+		t.Fatalf("write csv rows failed: %v", err)
+	}
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		t.Fatalf("flush csv rows failed: %v", err)
+	}
+
+	raw := builder.String()
+	// provider_ref 原样进 csv（含逗号，外层引号由 encoding/csv 决定，但绝无前导单引号）。
+	if !strings.Contains(raw, dangerousRef) {
+		t.Fatalf("provider_ref must remain byte-identical, raw csv:\n%s", raw)
+	}
+	if strings.Contains(raw, "'"+dangerousRef) {
+		t.Fatalf("provider_ref must NOT be escaped (reconciliation identifier):\n%s", raw)
+	}
+	rows, err := csv.NewReader(strings.NewReader(raw)).ReadAll()
+	if err != nil {
+		t.Fatalf("read csv rows failed: %v", err)
+	}
+	for _, row := range rows {
+		if row[0] != strconv.FormatUint(uint64(fixture.OrderPaymentID), 10) {
+			continue
+		}
+		if row[15] != dangerousRef {
+			t.Fatalf("decoded provider_ref = %q, want %q", row[15], dangerousRef)
+		}
+		if row[0] != "11" || row[1] != "101" || row[5] != "1" {
+			t.Fatalf("numeric columns changed: id=%q order_id=%q channel_id=%q", row[0], row[1], row[5])
+		}
+		if row[10] != "100.00" || row[11] != "'=GBP" {
+			t.Fatalf("amount column changed or escaped currency mismatch: %q %q", row[10], row[11])
+		}
+	}
+}
+
+// TestWriteAdminPaymentCSVRowsEscapesChannelTypeColumns 钉住本轮新增的真实注入面：
+// finance 角色可建 channel_type（及 provider_type）以 = 开头的渠道（admin_channel_handler
+// 仅 binding:"required"、注册表 Lookup 对六个非 official provider 带 (providerType,"")
+// 回退），建支付时原样拷入支付行 ⇒ 导出必须已转义（前导单引号）。
+func TestWriteAdminPaymentCSVRowsEscapesChannelTypeColumns(t *testing.T) {
+	h, fixture := setupAdminPaymentHandlerTest(t)
+	query := h.payments.(*fakeAdminPaymentQuery)
+	dangerous := "=cmd|'/C calc'!A0"
+	for i := range query.payments {
+		if query.payments[i].ID == fixture.OrderPaymentID {
+			query.payments[i].ProviderType = dangerous
+			query.payments[i].ChannelType = dangerous
+		}
+	}
+	payments, _, err := h.payments.ListPayments(AdminPaymentListFilter{Page: 1, PageSize: 50, UserID: fixture.User1ID})
+	if err != nil {
+		t.Fatalf("list payments failed: %v", err)
+	}
+
+	builder := &strings.Builder{}
+	writer := csv.NewWriter(builder)
+	if err := h.writeAdminPaymentCSVRows(writer, payments); err != nil {
+		t.Fatalf("write csv rows failed: %v", err)
+	}
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		t.Fatalf("flush csv rows failed: %v", err)
+	}
+
+	raw := builder.String()
+	if !strings.Contains(raw, `'=cmd|'/C calc'!A0,'=cmd|'/C calc'!A0,`) {
+		t.Fatalf("provider_type/channel_type must be escaped in raw csv bytes:\n%s", raw)
+	}
+	rows, err := csv.NewReader(strings.NewReader(raw)).ReadAll()
+	if err != nil {
+		t.Fatalf("read csv rows failed: %v", err)
+	}
+	for _, row := range rows {
+		if row[0] != strconv.FormatUint(uint64(fixture.OrderPaymentID), 10) {
+			continue
+		}
+		if row[6] != "'"+dangerous || row[7] != "'"+dangerous {
+			t.Fatalf("decoded provider_type/channel_type not escaped: %q %q", row[6], row[7])
+		}
+	}
+}
