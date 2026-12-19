@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/constants"
+	auditlogdomain "github.com/dujiao-next/internal/modules/auditlog/domain"
 	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
 	cartdomain "github.com/dujiao-next/internal/modules/cart/domain"
 	externalidentitydomain "github.com/dujiao-next/internal/modules/identity/externalidentity/domain"
@@ -764,5 +765,52 @@ func TestAutoMigrateAddsBuyerNoteToExistingOrdersTable(t *testing.T) {
 	}
 	if withNoteRow.BuyerNote != note {
 		t.Fatalf("buyer_note not stored verbatim: got %q want %q", withNoteRow.BuyerNote, note)
+	}
+}
+
+// TestAutoMigrateCreatesDataAccessLogsOnExistingDB 验证敏感数据访问审计表已在中央注册表内：
+// 在一张「已有数据」的旧库上跑完整 AutoMigrate，要求新表建得出来、可幂等重跑、且不破坏既有行。
+// 这是漏注册判据的兜底——若 registry 少了 &DataAccessLog{}，此测试直接红，而不是生产静默不写。
+func TestAutoMigrateCreatesDataAccessLogsOnExistingDB(t *testing.T) {
+	db := setupRegistryMigrationTestDB(t)
+
+	// 1) 旧库：先建业务表（不含新审计表），并塞入存量订单，模拟升级前既有数据。
+	if err := db.AutoMigrate(&orderdomain.Order{}); err != nil {
+		t.Fatalf("create legacy orders table: %v", err)
+	}
+	if db.Migrator().HasTable(&auditlogdomain.DataAccessLog{}) {
+		t.Fatalf("test setup: data_access_logs should not exist before central AutoMigrate")
+	}
+	legacyOrders := []orderdomain.Order{
+		{OrderNo: "LEGACY-DAL-1", UserID: 11, Status: "paid", Currency: "CNY", TotalAmount: money.FromDecimal(decimal.NewFromInt(120))},
+		{OrderNo: "LEGACY-DAL-2", UserID: 12, Status: "pending_payment", Currency: "CNY", TotalAmount: money.FromDecimal(decimal.NewFromInt(60))},
+	}
+	for i := range legacyOrders {
+		if err := db.Create(&legacyOrders[i]).Error; err != nil {
+			t.Fatalf("insert legacy order: %v", err)
+		}
+	}
+
+	// 2) 完整注册表迁移：必须建出 data_access_logs 及其索引。
+	if err := AutoMigrate(); err != nil {
+		t.Fatalf("central AutoMigrate: %v", err)
+	}
+	if !db.Migrator().HasTable(&auditlogdomain.DataAccessLog{}) {
+		t.Fatalf("central AutoMigrate did not create data_access_logs table")
+	}
+	assertModelIndexesExist(t, db, &auditlogdomain.DataAccessLog{})
+
+	// 3) 幂等：滚动重启再跑一次不应报错（表已存在时 GORM 应跳过）。
+	if err := AutoMigrate(); err != nil {
+		t.Fatalf("idempotent central AutoMigrate: %v", err)
+	}
+
+	// 4) 既有行未被破坏，仍可正常读回。
+	var count int64
+	if err := db.Model(&orderdomain.Order{}).Where("order_no IN ?", []string{"LEGACY-DAL-1", "LEGACY-DAL-2"}).Count(&count).Error; err != nil {
+		t.Fatalf("count legacy orders after migration: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("legacy orders lost during data_access migration: count=%d", count)
 	}
 }

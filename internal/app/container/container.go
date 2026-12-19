@@ -112,6 +112,7 @@ type Container struct {
 	AuthzAuditLogRepo      auditlogcontract.AuthzRepository
 	NotificationLogRepo    *notificationgormstore.LogStore
 	AdminLoginLogRepo      auditlogcontract.AdminLoginRepository
+	DataAccessLogRepo      auditlogcontract.DataAccessRepository
 	DashboardRepo          dashboardcontract.Repository
 	AffiliateRepo          affiliatecontract.Store
 	ResellerStore          *resellergormstore.Store
@@ -166,6 +167,7 @@ type Container struct {
 	UserLoginLogService           *auditlogapp.UserLoginService
 	AuthzAuditService             *auditlogapp.AuthzService
 	AdminLoginLogService          *auditlogapp.AdminLoginService
+	DataAccessAuditService        *auditlogapp.DataAccessService
 	NotificationLogService        *notificationapp.LogService
 	DashboardService              *dashboardapp.Service
 	NotificationService           *notificationapp.Service

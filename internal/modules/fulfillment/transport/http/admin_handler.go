@@ -39,20 +39,40 @@ type AdminOrderReader interface {
 	GetOrderForAdmin(orderID uint) (*orderdomain.Order, error)
 }
 
+// FulfillmentAccessAuditRecorder 交付内容下载审计端口（由 bootstrap 适配到 auditlog 模块）。
+// 记录的是「谁在什么时候取走了哪一单的几行交付内容」，不含内容本身。
+type FulfillmentAccessAuditRecorder interface {
+	RecordFulfillmentAccess(input FulfillmentAccessAudit) error
+}
+
+// FulfillmentAccessAudit 交付内容下载审计输入。
+type FulfillmentAccessAudit struct {
+	OrderID          uint
+	OrderNo          string
+	OperatorAdminID  uint
+	OperatorUsername string
+	RecordCount      int
+	RequestID        string
+}
+
 // AdminHandler 处理后台交付相关 HTTP 请求。
 type AdminHandler struct {
 	creator ManualCreator
 	orders  AdminOrderReader
+	audit   FulfillmentAccessAuditRecorder
 }
 
-func NewAdminHandler(creator ManualCreator, orders AdminOrderReader) *AdminHandler {
+func NewAdminHandler(creator ManualCreator, orders AdminOrderReader, audit FulfillmentAccessAuditRecorder) *AdminHandler {
 	if creator == nil {
 		panic("fulfillment admin handler: creator is nil")
 	}
 	if orders == nil {
 		panic("fulfillment admin handler: orders is nil")
 	}
-	return &AdminHandler{creator: creator, orders: orders}
+	if audit == nil {
+		panic("fulfillment admin handler: audit is nil")
+	}
+	return &AdminHandler{creator: creator, orders: orders, audit: audit}
 }
 
 // AdminCreateFulfillmentRequest 管理端录入交付请求。
@@ -101,7 +121,15 @@ func (h *AdminHandler) AdminCreateFulfillment(c *gin.Context) {
 }
 
 // AdminDownloadFulfillment 管理端下载订单交付内容。
+//
+// 敏感数据出口：每次成功下发前必须先落一条访问审计，审计写失败则拒绝下发
+// （fail-closed），避免退化成「能取走明文却查无记录」。审计只记访问事实
+// （哪一单、几行、谁、哪次请求），不含 payload 内容。
 func (h *AdminHandler) AdminDownloadFulfillment(c *gin.Context) {
+	adminID, ok := ginutil.GetAdminID(c)
+	if !ok {
+		return
+	}
 	orderID, err := ginutil.ParseParamUint(c, "id")
 	if err != nil {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
@@ -114,13 +142,37 @@ func (h *AdminHandler) AdminDownloadFulfillment(c *gin.Context) {
 	}
 	payload := collectAdminFulfillmentPayload(order)
 	if payload == "" {
+		// 空 payload 未向外部交付任何敏感内容，不写审计记录。
 		ginutil.RespondError(c, response.CodeNotFound, "error.fulfillment_not_found", nil)
+		return
+	}
+	if err := h.audit.RecordFulfillmentAccess(FulfillmentAccessAudit{
+		OrderID:          order.ID,
+		OrderNo:          order.OrderNo,
+		OperatorAdminID:  adminID,
+		OperatorUsername: strings.TrimSpace(c.GetString("username")),
+		RecordCount:      countPayloadLines(payload),
+		RequestID:        strings.TrimSpace(c.GetString("request_id")),
+	}); err != nil {
+		ginutil.RequestLog(c).Errorw("fulfillment_access_audit_failed", "order_id", order.ID, "error", err)
+		ginutil.RespondError(c, response.CodeInternal, "error.fulfillment_audit_failed", err)
 		return
 	}
 	filename := "fulfillment-" + order.OrderNo + ".txt"
 	c.Header("Content-Type", "text/plain; charset=utf-8")
 	c.Header("Content-Disposition", "attachment; filename=\""+filename+"\"")
 	c.Data(200, "text/plain; charset=utf-8", []byte(payload))
+}
+
+// countPayloadLines 统计实际交付的行数（空行不计）。
+func countPayloadLines(payload string) int {
+	count := 0
+	for _, line := range strings.Split(payload, "\n") {
+		if strings.TrimSpace(line) != "" {
+			count++
+		}
+	}
+	return count
 }
 
 func collectAdminFulfillmentPayload(order *orderdomain.Order) string {
