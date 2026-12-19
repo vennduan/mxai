@@ -713,6 +713,9 @@ func buildAdminOrderExportRow(
 
 // adminOrderExportItemsText 把订单项压成一个可读单元格：
 // 「商品名 x数量 @售价」，多项以 " | " 分隔。只带售价，不带成本价快照。
+//
+// 逐段转义是纵深防御：单元格整体只在以 = + - @ / tab / CR 开头时会被表格软件当公式执行，
+// 但若下游有人按 " | " 拆列（或未来把订单项拆成多列），每段都已是转义过的，不会再开新面。
 func adminOrderExportItemsText(order *orderdomain.Order, locale string) string {
 	if len(order.Items) == 0 {
 		return ""
@@ -723,7 +726,7 @@ func adminOrderExportItemsText(order *orderdomain.Order, locale string) string {
 		if title == "" {
 			title = fmt.Sprintf("product:%d", item.ProductID)
 		}
-		parts = append(parts, fmt.Sprintf("%s x%d @%s", title, item.Quantity, item.UnitPrice.String()))
+		parts = append(parts, escapeCSVCell(fmt.Sprintf("%s x%d @%s", title, item.Quantity, item.UnitPrice.String())))
 	}
 	return strings.Join(parts, " | ")
 }

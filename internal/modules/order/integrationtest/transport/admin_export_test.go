@@ -321,6 +321,35 @@ func TestExportOrdersEscapesFormulaInjection(t *testing.T) {
 	}
 }
 
+// TestExportOrdersMultiItemSegmentsIndividuallyEscaped 钉住订单项单元格的逐段转义：
+// 第二段商品名以 = 开头时也必须带转义前缀，防止未来拆列/下游按 " | " 解析时重开公式面。
+func TestExportOrdersMultiItemSegmentsIndividuallyEscaped(t *testing.T) {
+	order := exportOrder(7, "A-7", constants.OrderStatusPaid, 0)
+	order.Items = []orderdomain.OrderItem{
+		{ProductID: 1, Quantity: 1, UnitPrice: money.FromDecimal(decimal.NewFromInt(9)), TitleJSON: jsonmap.JSON{"zh-CN": "正常商品"}},
+		{ProductID: 2, Quantity: 1, UnitPrice: money.FromDecimal(decimal.NewFromInt(9)), TitleJSON: jsonmap.JSON{"zh-CN": "=SUM(A1:A9)"}},
+	}
+	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, exportUserDirectory{})
+	rec := postExport(t, handler, `{}`)
+	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv: %v", err)
+	}
+	items := records[1][0]
+	for i, c := range records[0] {
+		if c == "items" {
+			items = records[1][i]
+		}
+	}
+	segments := strings.Split(items, " | ")
+	if len(segments) != 2 {
+		t.Fatalf("want 2 item segments, got %v", segments)
+	}
+	if !strings.HasPrefix(segments[1], "'=") {
+		t.Fatalf("second segment must carry formula-escape prefix, got %q", segments[1])
+	}
+}
+
 // TestExportOrdersCardSecretsNotLeaked 覆盖「默认不含卡密明文」：
 // 交付 payload 就是卡密明文按行拼接，导出只应出现计数，绝不出现明文本身。
 func TestExportOrdersCardSecretsNotLeaked(t *testing.T) {
