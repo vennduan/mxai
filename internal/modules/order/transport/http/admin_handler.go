@@ -666,8 +666,10 @@ func (h *AdminHandler) resolveNewExportUserNames(orders []orderdomain.Order, kno
 }
 
 // resolveExportUserNames 按订单收集 UserID 去重（跳过 0 游客单），known 命中则跳过，
-// 一次 ListByIDs 取回。用户存在但邮箱为空的 UserID 会被视为未知而每页重查——
-// 导出每页至多一次重查且行数有上限，可接受，换取「已解决的不重查」这条主保证。
+// 一次 ListByIDs 取回。已在 users 表命中的 UserID 无论邮箱/昵称是否为空都会写入
+// key、后续页不再重查；查不到的 UserID（用户已删除或从未存在）key 永不落地，
+// 会在其出现的每一页各重查一次——每页至多一次批量查询、页数有行数上限兜底，
+// 属有界成本，换取「已解决的不重查」这条主保证。
 func (h *AdminHandler) resolveExportUserNames(orders []orderdomain.Order, known func(uint) bool) (map[uint]string, map[uint]string, error) {
 	emails := make(map[uint]string, len(orders))
 	displayNames := make(map[uint]string, len(orders))
