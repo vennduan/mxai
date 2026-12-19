@@ -9,6 +9,7 @@ import (
 	"github.com/dujiao-next/internal/constants"
 	giftcardapp "github.com/dujiao-next/internal/modules/giftcard/application"
 	giftcarddomain "github.com/dujiao-next/internal/modules/giftcard/domain"
+	"github.com/dujiao-next/internal/shared/csvescape"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/shopspring/decimal"
@@ -86,9 +87,14 @@ func TestGiftCardExportCSVEscapesFreeTextNameColumn(t *testing.T) {
 }
 
 // TestGiftCardExportCSVKeepsCredentialCodeAndNumericColumnsRaw 是凭据/数值列的逐字节
-// 护栏（比转义更重要）：兑换码 Code 必须原样（无首导单引号），金额/币种/ID 不变——
-// 否则运营复制出来的兑换码核销失败。Code 由 generateCode 机器生成，本就全大写不会以
-// 公式符开头，这条断言防的是将来把 code 误纳入转义。
+// 护栏（比转义更重要）：兑换码 Code 必须原样（无前导单引号），金额/币种/ID 不变——
+// 否则运营复制出来的兑换码核销失败。
+// 护栏必须有牙齿：generateCode（helpers.go:54）产出的 code 恒为大写字母数字，
+// csvescape.Text 对它是恒等函数，只用机器生成的 code 断言等于没断言。故这里直接写库
+// 把一张卡的 code 改成以 = 开头的危险值（绕过机器生成），再断言导出逐字节原样——
+// 若有人把 csvescape.Raw(card.Code) 改成 Text(card.Code)（正是本护栏要防的改动），
+// 导出会变成 '=EVIL-...，本测试立刻红。Raw→Text 是本 PR 后果最重的改动（兑换码变
+// 坏值＝出货事故），这条护栏就是钉它的。
 func TestGiftCardExportCSVKeepsCredentialCodeAndNumericColumnsRaw(t *testing.T) {
 	svc, _, db := setupGiftCardServiceTest(t)
 
@@ -104,6 +110,14 @@ func TestGiftCardExportCSVKeepsCredentialCodeAndNumericColumnsRaw(t *testing.T) 
 	if err := db.Where("batch_id = ?", batch.ID).Find(&cards).Error; err != nil {
 		t.Fatalf("query cards failed: %v", err)
 	}
+	// 把第一张卡的 code 直接写库换成以 = 开头的危险值（绕过 generateCode 的机器生成）。
+	const dangerousCode = "=EVIL-CODE-DO-NOT-ESCAPE"
+	if err := db.Model(&giftcarddomain.GiftCard{}).Where("id = ?", cards[0].ID).
+		Update("code", dangerousCode).Error; err != nil {
+		t.Fatalf("seed dangerous code failed: %v", err)
+	}
+	cards[0].Code = dangerousCode
+
 	ids := make([]uint, 0, len(cards))
 	codeByCard := map[string]string{} // 卡片 ID -> code
 	amountByCard := map[string]string{}
@@ -121,6 +135,10 @@ func TestGiftCardExportCSVKeepsCredentialCodeAndNumericColumnsRaw(t *testing.T) 
 	records, err := csv.NewReader(strings.NewReader(raw)).ReadAll()
 	if err != nil {
 		t.Fatalf("parse exported csv failed: %v", err)
+	}
+	// 先证 Text 对这条危险 code 确实会改值（护栏有牙齿的前提），否则本测试的断言无意义。
+	if csvescape.Text(dangerousCode) != "'"+dangerousCode {
+		t.Fatalf("guard premise broken: Text must alter %q (fix fixture)", dangerousCode)
 	}
 	checked := 0
 	for _, record := range records[1:] {

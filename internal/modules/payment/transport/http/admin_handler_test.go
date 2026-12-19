@@ -674,6 +674,10 @@ func TestWriteAdminPaymentCSVRowsKeepsCredentialReconciliationAndNumericColumnsR
 	for i := range query.payments {
 		if query.payments[i].ID == fixture.OrderPaymentID {
 			query.payments[i].ProviderRef = dangerousRef
+			// currency 的创建路径有 ^[A-Z]{3}$ 校验，但回调/网关转换两条后续写路径绕过它
+			// （payment_service_callback.go:210 / payment_service_provider.go:214），异常值可进库
+			// ⇒ currency 走 csvescape.Text，这里钉住异常值已转义、正常行（50.00/CNY）不受影响。
+			query.payments[i].Currency = "=GBP"
 		}
 	}
 	payments, _, err := h.payments.ListPayments(AdminPaymentListFilter{Page: 1, PageSize: 50, UserID: fixture.User1ID})
@@ -713,8 +717,8 @@ func TestWriteAdminPaymentCSVRowsKeepsCredentialReconciliationAndNumericColumnsR
 		if row[0] != "11" || row[1] != "101" || row[5] != "1" {
 			t.Fatalf("numeric columns changed: id=%q order_id=%q channel_id=%q", row[0], row[1], row[5])
 		}
-		if row[10] != "100.00" || row[11] != "CNY" {
-			t.Fatalf("amount/currency columns changed: %q %q", row[10], row[11])
+		if row[10] != "100.00" || row[11] != "'=GBP" {
+			t.Fatalf("amount column changed or escaped currency mismatch: %q %q", row[10], row[11])
 		}
 	}
 }

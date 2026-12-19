@@ -167,7 +167,7 @@ func buildCardSecretExportContent(items []cardsecretdomain.Secret, normalizedFor
 		// 注意：secret 来源于卡密 CSV 导入，导入侧（normalizeSecrets/parseCSVSecrets）只
 		// 做 TrimSpace/BOM、无起始符校验，以 = + - @ 开头的值能进库并在此原样导出
 		// ⇒ 公式注入防线对该列天然失效。这是保证凭据字节不变的有意取舍，不是遗漏。
-		// 默认导出格式为 TXT（TXT 无注入面）；CSV 仅在需要表格对齐时使用，且凭据列
+		// 后台界面默认选 TXT（CardSecretExports.vue:29；后端 normalizeCardSecretExportFormat 无默认值，格式为空即 ErrInvalid，TXT 路径无注入面）；CSV 仅在需要表格对齐时使用，且凭据列
 		// secret 不做转义（保持字节原样），CSV 中凭据列被表格软件当公式的风险靠 TXT 路径规避。
 		row := []string{
 			strconv.FormatUint(uint64(item.ID), 10),
