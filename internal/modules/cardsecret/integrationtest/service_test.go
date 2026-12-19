@@ -2,9 +2,11 @@ package integrationtest
 
 import (
 	"bytes"
+	"encoding/csv"
 	"fmt"
 	"mime/multipart"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -889,5 +891,93 @@ func TestExportAvailableCardSecretsDeletesAfterExport(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Secret != "EXP-D-002" || rows[0].Status != cardsecretdomain.StatusAvailable {
 		t.Fatalf("unexpected remaining rows: %+v", rows)
+	}
+}
+
+// TestExportCardSecretCSVKeepsCredentialSecretByteIdentical 是凭据列的“逐字节不变”护栏
+// （item 716）：卡密 CSV 导出没有运营自由文本列可转义，本测试不证明“挡住了注入”，而是
+// 防止将来有人“补漏”把 secret 一并套上公式转义——那会把交付凭据改坏。经由真实 CSV 导入
+// 一条以 = 开头的 secret，断言 CSV 与 TXT 两条导出路径都让它逐字节原样（无前导单引号），
+// 并顺带钉住数值列不变。这条断言比转义本身更重要。
+func TestExportCardSecretCSVKeepsCredentialSecretByteIdentical(t *testing.T) {
+	db := setupCardSecretServiceTestDB(t)
+	const dangerousSecret = "=SUM(1+1)*card-key-DO-NOT-ESCAPE"
+
+	product := &productdomain.Product{
+		CategoryID:      1,
+		Slug:            "card-secret-credential-raw-guard",
+		TitleJSON:       jsonmap.JSON{"zh-CN": "卡密凭据不转义商品"},
+		PriceAmount:     money.FromDecimal(decimal.NewFromInt(20)),
+		PurchaseType:    constants.ProductPurchaseMember,
+		FulfillmentType: constants.FulfillmentTypeAuto,
+		IsActive:        true,
+	}
+	if err := db.Create(product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+	defaultSKU := &productdomain.ProductSKU{
+		ProductID:   product.ID,
+		SKUCode:     productdomain.DefaultSKUCode,
+		PriceAmount: money.FromDecimal(decimal.NewFromInt(20)),
+		IsActive:    true,
+	}
+	if err := db.Create(defaultSKU).Error; err != nil {
+		t.Fatalf("create default sku failed: %v", err)
+	}
+	svc := NewCardSecretService(
+		cardsecretgormstore.New(db),
+		cardsecretgormstore.NewBatch(db),
+		productgormstore.NewProductStore(db),
+		productgormstore.NewSKUStore(db),
+	)
+
+	// 走真实 CSV 导入路径：导入侧无起始符校验（刻意事实，见 import.go:163
+	// normalizeSecrets 与 :187 parseCSVSecrets 只 TrimSpace/BOM），= 开头的 secret
+	// 能进库，才能验证导出端不篡改凭据。
+	batch, _, err := svc.ImportCardSecretCSV(ImportCardSecretCSVInput{
+		ProductID: product.ID,
+		File:      newCardSecretCSVFileHeader(t, "secret\n"+dangerousSecret+"\nPLAIN-001\n"),
+		BatchNo:   "CREDENTIAL-RAW",
+	})
+	if err != nil {
+		t.Fatalf("import card secrets failed: %v", err)
+	}
+
+	csvContent, _, err := svc.ExportCardSecrets(nil, batch.ID, ListCardSecretInput{}, constants.ExportFormatCSV)
+	if err != nil {
+		t.Fatalf("export csv failed: %v", err)
+	}
+	rawCSV := string(csvContent)
+	if strings.Contains(rawCSV, "'"+dangerousSecret) {
+		t.Fatalf("secret must NOT gain a leading apostrophe in CSV:\n%s", rawCSV)
+	}
+	if !strings.Contains(rawCSV, dangerousSecret) {
+		t.Fatalf("secret missing verbatim from CSV:\n%s", rawCSV)
+	}
+	records, err := csv.NewReader(strings.NewReader(rawCSV)).ReadAll()
+	if err != nil {
+		t.Fatalf("parse exported csv failed: %v", err)
+	}
+	found := false
+	for _, record := range records[1:] {
+		if record[1] == dangerousSecret {
+			found = true
+			// 数值列同样逐字节不变。
+			if _, convErr := strconv.ParseUint(record[0], 10, 64); convErr != nil {
+				t.Fatalf("id column not raw numeric: %q", record[0])
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("decoded csv rows missing raw secret: %v", records)
+	}
+
+	txtContent, _, err := svc.ExportCardSecrets(nil, batch.ID, ListCardSecretInput{}, constants.ExportFormatTXT)
+	if err != nil {
+		t.Fatalf("export txt failed: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(txtContent)), "\n")
+	if len(lines) != 2 || lines[0] != dangerousSecret {
+		t.Fatalf("TXT path must keep secret byte-identical, got %#v", lines)
 	}
 }
