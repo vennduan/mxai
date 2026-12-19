@@ -78,9 +78,13 @@ func (q *exportOrderQuery) UpdateOrderStatus(orderID uint, status string) (*orde
 	return nil, nil
 }
 
-type exportUserDirectory struct{ users map[uint]userdomain.User }
+type exportUserDirectory struct {
+	users map[uint]userdomain.User
+	calls int // ListByIDs 次数，用于钉「每页只查新面孔、不 N² 重查」
+}
 
-func (d exportUserDirectory) ListByIDs(ids []uint) ([]userdomain.User, error) {
+func (d *exportUserDirectory) ListByIDs(ids []uint) ([]userdomain.User, error) {
+	d.calls++
 	out := make([]userdomain.User, 0, len(ids))
 	for _, id := range ids {
 		if user, ok := d.users[id]; ok {
@@ -90,7 +94,7 @@ func (d exportUserDirectory) ListByIDs(ids []uint) ([]userdomain.User, error) {
 	return out, nil
 }
 
-func (d exportUserDirectory) GetByID(id uint) (*userdomain.User, error) { return nil, nil }
+func (d *exportUserDirectory) GetByID(id uint) (*userdomain.User, error) { return nil, nil }
 
 // 导出 handler 只用到 orders 与 users 两个端口，其余端口给空壳即可。
 type stubCouponLookup struct{}
@@ -117,7 +121,7 @@ type stubAccounting struct{}
 
 func (stubAccounting) RefundReversesCost() bool { return false }
 
-func newExportHandler(query *exportOrderQuery, users exportUserDirectory) *orderhttp.AdminHandler {
+func newExportHandler(query *exportOrderQuery, users *exportUserDirectory) *orderhttp.AdminHandler {
 	return orderhttp.NewAdminHandler(query, users, stubCouponLookup{}, stubPromotionLookup{}, stubPaymentDirectory{}, stubPaymentChannelDirectory{}, stubAccounting{})
 }
 
@@ -149,7 +153,7 @@ func exportOrder(id uint, orderNo, status string, userID uint) orderdomain.Order
 // TestExportOrdersEmptyOnlyHeader 覆盖「空结果只出表头、不报错」：
 // 没有命中订单时仍返回 200 + text/csv + 表头行，而不是业务错误或空响应。
 func TestExportOrdersEmptyOnlyHeader(t *testing.T) {
-	handler := newExportHandler(&exportOrderQuery{}, exportUserDirectory{})
+	handler := newExportHandler(&exportOrderQuery{}, &exportUserDirectory{})
 	rec := postExport(t, handler, `{}`)
 
 	if rec.Code != http.StatusOK {
@@ -184,7 +188,7 @@ func TestExportOrdersRespectsFilters(t *testing.T) {
 		exportOrder(2, "A-2", constants.OrderStatusCanceled, 20),
 		exportOrder(3, "A-3", constants.OrderStatusPaid, 10),
 	}}
-	users := exportUserDirectory{users: map[uint]userdomain.User{
+	users := &exportUserDirectory{users: map[uint]userdomain.User{
 		10: {ID: 10, Email: "buyer@example.com", DisplayName: "买家十"},
 	}}
 	handler := newExportHandler(query, users)
@@ -232,7 +236,7 @@ func TestExportOrdersOverLimitIsBusinessError(t *testing.T) {
 		exportOrder(2, "A-2", constants.OrderStatusPaid, 10),
 		exportOrder(3, "A-3", constants.OrderStatusPaid, 10),
 	}}
-	handler := newExportHandler(query, exportUserDirectory{})
+	handler := newExportHandler(query, &exportUserDirectory{})
 
 	rec := postExport(t, handler, `{"limit":2}`)
 	if rec.Code != http.StatusOK {
@@ -272,7 +276,7 @@ func TestExportOrdersEscapesFormulaInjection(t *testing.T) {
 		UnitPrice: money.FromDecimal(decimal.NewFromInt(1)),
 		TitleJSON: jsonmap.JSON{"zh-CN": "=cmd|'/C calc'!A0"},
 	}}
-	users := exportUserDirectory{users: map[uint]userdomain.User{
+	users := &exportUserDirectory{users: map[uint]userdomain.User{
 		10: {ID: 10, Email: "-2+3@evil.example", DisplayName: "+注入昵称"},
 	}}
 	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, users)
@@ -329,7 +333,7 @@ func TestExportOrdersMultiItemSegmentsIndividuallyEscaped(t *testing.T) {
 		{ProductID: 1, Quantity: 1, UnitPrice: money.FromDecimal(decimal.NewFromInt(9)), TitleJSON: jsonmap.JSON{"zh-CN": "正常商品"}},
 		{ProductID: 2, Quantity: 1, UnitPrice: money.FromDecimal(decimal.NewFromInt(9)), TitleJSON: jsonmap.JSON{"zh-CN": "=SUM(A1:A9)"}},
 	}
-	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, exportUserDirectory{})
+	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, &exportUserDirectory{})
 	rec := postExport(t, handler, `{}`)
 	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
 	if err != nil {
@@ -350,6 +354,80 @@ func TestExportOrdersMultiItemSegmentsIndividuallyEscaped(t *testing.T) {
 	}
 }
 
+// TestExportOrdersUserNamesAcrossBatches 钉跨批次边界的用户表回填：
+// 批次大小是生产常量 500，用 502 条替身订单（纯内存、无真库）跨过边界——
+// u33 同时出现在第 1 页与第 2 页（验证 map 合并不清掉已有条目），
+// u22 只在第 2 页出现（修复前该列邮箱/昵称必为空 ⇒ 本测试必红）。
+func TestExportOrdersUserNamesAcrossBatches(t *testing.T) {
+	orders := make([]orderdomain.Order, 0, 502)
+	userOf := func(i int) uint {
+		switch {
+		case i == 0 || i == 501:
+			return 33 // 跨页用户：第 1 页与最后一行都出现
+		case i == 500:
+			return 22 // 仅第 2 页出现的用户
+		default:
+			return 11
+		}
+	}
+	for i := 0; i < 502; i++ {
+		orders = append(orders, exportOrder(uint(2000+i), fmt.Sprintf("BATCH-%04d", i), constants.OrderStatusPaid, userOf(i)))
+	}
+	users := &exportUserDirectory{users: map[uint]userdomain.User{
+		11: {ID: 11, Email: "u11@example.com", DisplayName: "用户十一"},
+		22: {ID: 22, Email: "u22@example.com", DisplayName: "用户二十二"},
+		33: {ID: 33, Email: "u33@example.com", DisplayName: "用户三十三"},
+	}}
+	handler := newExportHandler(&exportOrderQuery{orders: orders}, users)
+	rec := postExport(t, handler, `{}`)
+	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv: %v", err)
+	}
+	if len(records) != 503 { // 表头 + 502 行
+		t.Fatalf("want 503 csv rows got %d", len(records))
+	}
+	h := records[0]
+	col := func(name string) int {
+		for i, c := range h {
+			if c == name {
+				return i
+			}
+		}
+		t.Fatalf("missing column %q", name)
+		return -1
+	}
+	emailCol, nameCol, idCol := col("user_email"), col("user_display_name"), col("id")
+	byID := map[string][2]string{}
+	for _, r := range records[1:] {
+		byID[r[idCol]] = [2]string{r[emailCol], r[nameCol]}
+	}
+	// 第 2 页新面孔（订单 id 2500 → user 22）：修复前此处必为空
+	if v := byID["2500"]; v[0] != "u22@example.com" || v[1] != "用户二十二" {
+		t.Fatalf("page-2-only user row lost contact info: %q/%q", v[0], v[1])
+	}
+	// 同一 UserID 跨页出现：第 1 页行与第 2 页行都要有邮箱（map 合并不得清掉已有条目）
+	if v := byID["2000"]; v[0] != "u33@example.com" || v[1] != "用户三十三" {
+		t.Fatalf("first-page row of cross-page user lost contact info: %q/%q", v[0], v[1])
+	}
+	if v := byID["2500"]; v[0] != "u22@example.com" || v[1] != "用户二十二" {
+		t.Fatalf("page-2 u22 contact info wrong: %q/%q", v[0], v[1])
+	}
+	if v := byID["2501"]; v[0] != "u33@example.com" || v[1] != "用户三十三" {
+		t.Fatalf("second-page repeat of cross-page user lost contact info: %q/%q", v[0], v[1])
+	}
+	// 全表 502 行都必须是带邮箱的用户单（0 个游客单），任何一行空值都是回归
+	for _, r := range records[1:] {
+		if r[emailCol] == "" || r[nameCol] == "" {
+			t.Fatalf("row id=%s has empty email/display_name (batch-boundary regression)", r[idCol])
+		}
+	}
+	// 每页至多一次用户查询（首批 1 次 + 翻页补新面孔 1 次），不是每页全量重查的 N²。
+	if users.calls != 2 {
+		t.Fatalf("want exactly 2 user lookups for 2 pages, got %d", users.calls)
+	}
+}
+
 // TestExportOrdersCardSecretsNotLeaked 覆盖「默认不含卡密明文」：
 // 交付 payload 就是卡密明文按行拼接，导出只应出现计数，绝不出现明文本身。
 func TestExportOrdersCardSecretsNotLeaked(t *testing.T) {
@@ -360,7 +438,7 @@ func TestExportOrdersCardSecretsNotLeaked(t *testing.T) {
 		Status:  constants.FulfillmentStatusDelivered,
 		Payload: "CARD-SECRET-PLAINTEXT-AAA\nCARD-SECRET-PLAINTEXT-BBB",
 	}
-	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, exportUserDirectory{})
+	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, &exportUserDirectory{})
 
 	rec := postExport(t, handler, `{}`)
 	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
@@ -428,7 +506,7 @@ func TestExportOrdersLimitCannotExceedConstant(t *testing.T) {
 	for i := 1; i <= orderhttp.AdminOrderExportMaxRows+1; i++ {
 		orders = append(orders, exportOrder(uint(i), "A-"+strconv.Itoa(i), constants.OrderStatusPaid, 10))
 	}
-	handler := newExportHandler(&exportOrderQuery{orders: orders}, exportUserDirectory{})
+	handler := newExportHandler(&exportOrderQuery{orders: orders}, &exportUserDirectory{})
 
 	// 请求一个天文数字 limit：仍应命中默认上限护栏并返回业务错误。
 	rec := postExport(t, handler, fmt.Sprintf(`{"limit":%d}`, orderhttp.AdminOrderExportMaxRows+100))

@@ -624,6 +624,19 @@ func (h *AdminHandler) AdminExportOrders(c *gin.Context) {
 			ginutil.RequestLog(c).Errorw("admin_order_export_batch_fetch_failed", "page", page, "error", err)
 			return
 		}
+		// 每页取数后补齐该页新出现用户的邮箱/昵称：map 只增不改，已查过的 UserID
+		// 不重复查询（避免 N² 重查），漏了这步则第 501 单起两列静默为空。
+		pageEmails, pageNames, err := h.resolveNewExportUserNames(orders, emailMap, displayNameMap)
+		if err != nil {
+			ginutil.RequestLog(c).Errorw("admin_order_export_users_fetch_failed", "page", page, "error", err)
+			return
+		}
+		for userID, email := range pageEmails {
+			emailMap[userID] = email
+		}
+		for userID, name := range pageNames {
+			displayNameMap[userID] = name
+		}
 		if int64(written) >= total {
 			break
 		}
@@ -638,6 +651,24 @@ func (h *AdminHandler) AdminExportOrders(c *gin.Context) {
 
 // resolveAdminExportUserNames 批量补齐用户邮箱与昵称，口径与订单列表页一致。
 func (h *AdminHandler) resolveAdminExportUserNames(orders []orderdomain.Order) (map[uint]string, map[uint]string, error) {
+	return h.resolveExportUserNames(orders, nil)
+}
+
+// resolveNewExportUserNames 只查 cumulative map 里还没有的 UserID，返回增量。
+// 导出翻页后调用：邮箱/昵称按页补齐，历史已查用户不重复查询，已有条目不被覆盖。
+func (h *AdminHandler) resolveNewExportUserNames(orders []orderdomain.Order, knownEmails, knownNames map[uint]string) (map[uint]string, map[uint]string, error) {
+	known := func(userID uint) bool {
+		_, emailOK := knownEmails[userID]
+		_, nameOK := knownNames[userID]
+		return emailOK && nameOK
+	}
+	return h.resolveExportUserNames(orders, known)
+}
+
+// resolveExportUserNames 按订单收集 UserID 去重（跳过 0 游客单），known 命中则跳过，
+// 一次 ListByIDs 取回。用户存在但邮箱为空的 UserID 会被视为未知而每页重查——
+// 导出每页至多一次重查且行数有上限，可接受，换取「已解决的不重查」这条主保证。
+func (h *AdminHandler) resolveExportUserNames(orders []orderdomain.Order, known func(uint) bool) (map[uint]string, map[uint]string, error) {
 	emails := make(map[uint]string, len(orders))
 	displayNames := make(map[uint]string, len(orders))
 	userIDs := make([]uint, 0, len(orders))
@@ -648,6 +679,9 @@ func (h *AdminHandler) resolveAdminExportUserNames(orders []orderdomain.Order) (
 			continue
 		}
 		if _, ok := seen[userID]; ok {
+			continue
+		}
+		if known != nil && known(userID) {
 			continue
 		}
 		seen[userID] = struct{}{}
