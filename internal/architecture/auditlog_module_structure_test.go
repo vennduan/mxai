@@ -17,9 +17,10 @@ func TestAuditLogImplementationLivesInBoundedContextDirectories(t *testing.T) {
 	assertFileDeclaresTypes(t, filepath.Join(domainRoot, "admin_login.go"), []string{"AdminLoginLog"})
 	assertFileDeclaresTypes(t, filepath.Join(domainRoot, "user_login.go"), []string{"UserLoginLog"})
 	assertFileDeclaresTypes(t, filepath.Join(domainRoot, "authz.go"), []string{"AuthzAuditLog"})
+	assertFileDeclaresTypes(t, filepath.Join(domainRoot, "data_access.go"), []string{"DataAccessLog"})
 	assertFileDeclaresTypes(t, filepath.Join(contractRoot, "repository.go"), []string{
-		"UserLoginFilter", "AuthzFilter", "AdminLoginFilter",
-		"UserLoginRepository", "AuthzRepository", "AdminLoginRepository",
+		"UserLoginFilter", "AuthzFilter", "AdminLoginFilter", "DataAccessFilter",
+		"UserLoginRepository", "AuthzRepository", "AdminLoginRepository", "DataAccessRepository",
 	})
 	assertFileDeclaresTypes(t, filepath.Join(applicationRoot, "user_login_service.go"), []string{
 		"UserLoginRecord", "UserLoginService",
@@ -30,9 +31,13 @@ func TestAuditLogImplementationLivesInBoundedContextDirectories(t *testing.T) {
 	assertFileDeclaresTypes(t, filepath.Join(applicationRoot, "admin_login_service.go"), []string{
 		"AdminLoginRecord", "AdminLoginService",
 	})
+	assertFileDeclaresTypes(t, filepath.Join(applicationRoot, "data_access_service.go"), []string{
+		"DataAccessRecord", "DataAccessService",
+	})
 	assertFileDeclaresTypes(t, filepath.Join(storeRoot, "user_login_store.go"), []string{"UserLoginStore"})
 	assertFileDeclaresTypes(t, filepath.Join(storeRoot, "authz_store.go"), []string{"AuthzStore"})
 	assertFileDeclaresTypes(t, filepath.Join(storeRoot, "admin_login_store.go"), []string{"AdminLoginStore"})
+	assertFileDeclaresTypes(t, filepath.Join(storeRoot, "data_access_store.go"), []string{"DataAccessStore"})
 	assertFileDeclaresFunctions(t, filepath.Join(transportRoot, "routes.go"), []string{
 		"RegisterAdminRoutes", "RegisterUserRoutes",
 	})
@@ -41,9 +46,9 @@ func TestAuditLogImplementationLivesInBoundedContextDirectories(t *testing.T) {
 	if production != 0 || total != 0 {
 		t.Fatalf("auditlog module root must remain structural only, got production=%d total=%d", production, total)
 	}
-	assertDirectoryGoFileBudget(t, domainRoot, 3)
+	assertDirectoryGoFileBudget(t, domainRoot, 4)
 	assertDirectoryGoFileBudget(t, contractRoot, 1)
-	assertDirectoryGoFileBudget(t, applicationRoot, 4)
+	assertDirectoryGoFileBudget(t, applicationRoot, 5)
 	assertDirectoryGoFileBudget(t, storeRoot, 5)
 	assertDirectoryGoFileBudget(t, transportRoot, 5)
 }

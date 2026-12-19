@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	auditlogapp "github.com/dujiao-next/internal/modules/auditlog/application"
+	auditlogdomain "github.com/dujiao-next/internal/modules/auditlog/domain"
 	fulfillmentapp "github.com/dujiao-next/internal/modules/fulfillment/application"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderapp "github.com/dujiao-next/internal/modules/order/application"
@@ -11,6 +13,28 @@ import (
 
 	fulfillmenttransport "github.com/dujiao-next/internal/modules/fulfillment/transport/http"
 )
+
+// fulfillmentAccessAuditAdapter 把交付下载审计端口适配到 auditlog 模块的敏感数据访问审计服务。
+// 只转发访问事实（哪一单、几行、谁、哪次请求），payload 内容绝不进入审计。
+type fulfillmentAccessAuditAdapter struct {
+	svc *auditlogapp.DataAccessService
+}
+
+func (a fulfillmentAccessAuditAdapter) RecordFulfillmentAccess(input fulfillmenttransport.FulfillmentAccessAudit) error {
+	if a.svc == nil {
+		return errors.New("fulfillment access audit: service is nil")
+	}
+	return a.svc.Record(auditlogapp.DataAccessRecord{
+		ResourceType:     auditlogdomain.DataAccessResourceFulfillment,
+		ResourceID:       input.OrderID,
+		ResourceNo:       input.OrderNo,
+		OperatorAdminID:  input.OperatorAdminID,
+		OperatorUsername: input.OperatorUsername,
+		Action:           auditlogdomain.DataAccessActionDownload,
+		RecordCount:      input.RecordCount,
+		RequestID:        input.RequestID,
+	})
+}
 
 type fulfillmentManualCreatorAdapter struct {
 	svc *fulfillmentapp.Service

@@ -66,6 +66,7 @@ func (c *Container) initRepositories() error {
 	c.AuthzAuditLogRepo = auditloggormstore.NewAuthzStore(db)
 	c.NotificationLogRepo = notificationgormstore.NewLogStore(db)
 	c.AdminLoginLogRepo = auditloggormstore.NewAdminLoginStore(db)
+	c.DataAccessLogRepo = auditloggormstore.NewDataAccessStore(db)
 	c.DashboardRepo = dashboardgormstore.New(db)
 	c.AffiliateRepo = affiliategormstore.New(db)
 	c.ResellerStore = resellergormstore.New(db)

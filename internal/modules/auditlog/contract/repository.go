@@ -40,6 +40,19 @@ type AdminLoginFilter struct {
 	Status    string
 }
 
+// DataAccessFilter 敏感数据访问审计查询条件。
+type DataAccessFilter struct {
+	Page            int
+	PageSize        int
+	ResourceType    string
+	ResourceID      uint
+	OperatorAdminID uint
+	Action          string
+	RequestID       string
+	CreatedFrom     *time.Time
+	CreatedTo       *time.Time
+}
+
 type UserLoginRepository interface {
 	Create(log *domain.UserLoginLog) error
 	ListAdmin(filter UserLoginFilter) ([]domain.UserLoginLog, int64, error)
@@ -54,4 +67,10 @@ type AuthzRepository interface {
 type AdminLoginRepository interface {
 	Create(log *domain.AdminLoginLog) error
 	List(filter AdminLoginFilter) ([]domain.AdminLoginLog, int64, error)
+}
+
+// DataAccessRepository 敏感数据访问审计存储端口。
+type DataAccessRepository interface {
+	Create(log *domain.DataAccessLog) error
+	List(filter DataAccessFilter) ([]domain.DataAccessLog, int64, error)
 }
