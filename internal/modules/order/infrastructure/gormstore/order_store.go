@@ -422,11 +422,9 @@ func (r *Store) ListChildren(parentID uint) ([]orderdomain.Order, error) {
 	return orders, nil
 }
 
-// ListAdmin 管理端订单列表
-func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order, int64, error) {
-	var orders []orderdomain.Order
-	query := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND parent_id IS NULL")
-
+// applyAdminListFilters 组装后台订单列表的全部筛选子句，ListAdmin / ListAdminIDs 共用，
+// 保证「导出快照取 id」与「列表页取行」的过滤语义永不分叉。纯读拼接，不触发写副作用。
+func (r *Store) applyAdminListFilters(query *gorm.DB, filter ordercontract.ListFilter) *gorm.DB {
 	if filter.UserID != 0 {
 		query = query.Where("user_id = ?", filter.UserID)
 	}
@@ -480,6 +478,13 @@ func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order,
 	if filter.CreatedTo != nil {
 		query = query.Where("created_at <= ?", *filter.CreatedTo)
 	}
+	return query
+}
+
+// ListAdmin 管理端订单列表
+func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order, int64, error) {
+	var orders []orderdomain.Order
+	query := r.applyAdminListFilters(r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND parent_id IS NULL"), filter)
 
 	var total int64
 	if err := query.Session(&gorm.Session{}).Count(&total).Error; err != nil {
@@ -494,6 +499,39 @@ func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order,
 		return nil, 0, err
 	}
 	return orders, total, nil
+}
+
+// ListAdminIDs 按与 ListAdmin 完全相同的筛选与排序取订单 ID 快照；limit>0 时至多返回
+// limit 条。只 Pluck id：不 Preload、不经过应用层 ensure* 懒同步——导出用它做一次性
+// ID 快照，让「声称条数」与「实际写出」同源，且这一步读取本身绝不改库。
+func (r *Store) ListAdminIDs(filter ordercontract.ListFilter, limit int) ([]uint, error) {
+	var ids []uint
+	query := r.applyAdminListFilters(r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND parent_id IS NULL"), filter)
+	query = query.Session(&gorm.Session{}).Order(resolveAdminOrderSort(filter.SortBy, filter.SortOrder))
+	if limit > 0 {
+		query = query.Limit(limit)
+	}
+	if err := query.Pluck("orders.id", &ids).Error; err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
+// ListAdminByIDs 按 id 批量取订单详情，Preload 与 ListAdmin 相同（withChildren：
+// Items/Fulfillment/Children 与子单项/子单交付）。导出的 items、fulfillment_status、
+// card_secret_delivered_count 三列全依赖这些预加载——漏一个就是静默空列，比空更坏的
+// 是把「未加载」写成计数 0。纯读，不触发 lazy-cancel / refund-sync。
+// 返回顺序不保证，由调用方按快照 id 顺序重排。
+func (r *Store) ListAdminByIDs(ids []uint) ([]orderdomain.Order, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var orders []orderdomain.Order
+	query := r.withChildren(r.db.Model(&orderdomain.Order{}).Where("orders.id IN ?", ids))
+	if err := query.Find(&orders).Error; err != nil {
+		return nil, err
+	}
+	return orders, nil
 }
 
 // resolveAdminOrderSort 解析排序参数，返回安全的 ORDER BY 子句。

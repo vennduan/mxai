@@ -61,6 +61,25 @@ func (a orderAdminQueryAdapter) ListOrdersForAdmin(filter ordertransport.OrderLi
 	})
 }
 
+func (a orderAdminQueryAdapter) ExportOrderIDs(filter ordertransport.OrderListFilter, limit int) ([]uint, error) {
+	return a.orders.ListOrderIDsForAdminExport(ordercontract.ListFilter{
+		UserID:         filter.UserID,
+		UserKeyword:    filter.UserKeyword,
+		Status:         filter.Status,
+		OrderNo:        filter.OrderNo,
+		GuestEmail:     filter.GuestEmail,
+		ProductKeyword: filter.ProductKeyword,
+		CreatedFrom:    filter.CreatedFrom,
+		CreatedTo:      filter.CreatedTo,
+		SortBy:         filter.SortBy,
+		SortOrder:      filter.SortOrder,
+	}, limit)
+}
+
+func (a orderAdminQueryAdapter) ExportOrdersByIDs(ids []uint) ([]orderdomain.Order, error) {
+	return a.orders.ListOrdersForAdminExportByIDs(ids)
+}
+
 func (a orderAdminQueryAdapter) GetOrderForAdmin(orderID uint) (*orderdomain.Order, error) {
 	order, err := a.orders.GetOrderForAdmin(orderID)
 	return order, mapOrderTransportError(err)

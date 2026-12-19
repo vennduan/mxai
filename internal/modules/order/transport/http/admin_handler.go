@@ -53,10 +53,17 @@ type OrderListFilter struct {
 }
 
 // OrderQuery 管理端订单查询与状态更新端口。
+//
+// ExportOrderIDs / ExportOrdersByIDs 是导出专用的无写副作用读路径（ID 快照分页），
+// 与 ListOrdersForAdmin 的区别：后者读取时懒同步过期/退款状态（会改库并就地改写
+// 返回行），导出若沿用它分页，第 1 页就会把筛选命中的过期单改出结果集，
+// 后续页 offset 落空、静默缺行。
 type OrderQuery interface {
 	ListOrdersForAdmin(filter OrderListFilter) ([]orderdomain.Order, int64, error)
 	GetOrderForAdmin(orderID uint) (*orderdomain.Order, error)
 	UpdateOrderStatus(orderID uint, status string) (*orderdomain.Order, error)
+	ExportOrderIDs(filter OrderListFilter, limit int) ([]uint, error)
+	ExportOrdersByIDs(ids []uint) ([]orderdomain.Order, error)
 }
 
 // UserDirectory 用户目录端口。
@@ -562,12 +569,16 @@ func (h *AdminHandler) AdminExportOrders(c *gin.Context) {
 		SortOrder:      strings.TrimSpace(req.SortOrder),
 	}
 
-	orders, total, err := h.orders.ListOrdersForAdmin(filter)
+	// ID 快照：先一次性拿齐命中 id（无写副作用），后续全部按快照分批取详情。
+	// 上限判定取「快照再多要一条」：拿得到第 maxRows+1 条即超限。绝不能再走
+	// ListOrdersForAdmin 分页——它每页读取都跑 lazy-cancel/refund-sync，既改库
+	// 又就地改写返回行，第 1 页就会把筛选命中的过期单改出结果集，后续页静默缺行。
+	ids, err := h.orders.ExportOrderIDs(filter, maxRows+1)
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
 		return
 	}
-	// 先数后写：CSV 一旦开始流出，HTTP 状态码就固定是 200，没法再改成业务错误。
+	total := int64(len(ids))
 	if total > int64(maxRows) {
 		ginutil.RequestLog(c).Warnw("admin_order_export_row_limit_exceeded",
 			"limit", maxRows,
@@ -586,8 +597,22 @@ func (h *AdminHandler) AdminExportOrders(c *gin.Context) {
 	c.Header("X-Export-Count", strconv.FormatInt(total, 10))
 	c.Header("X-Export-Limit", strconv.Itoa(maxRows))
 
-	emailMap, displayNameMap, err := h.resolveAdminExportUserNames(orders)
+	locale := i18n.ResolveLocale(c)
+	emailMap := make(map[uint]string)
+	displayNameMap := make(map[uint]string)
+
+	// 第一批先取行、先解析用户：此时 CSV 一个字节都还没写，失败还能返回业务错误。
+	// 后续批次在 CSV 已开始流之后出错只能落日志（响应头与状态码早已发出，改不了）。
+	firstEnd := adminOrderExportBatchSize
+	if firstEnd > len(ids) {
+		firstEnd = len(ids)
+	}
+	firstOrders, err := h.orders.ExportOrdersByIDs(ids[:firstEnd])
 	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		return
+	}
+	if err := h.mergeAdminExportUserNames(firstOrders, emailMap, displayNameMap); err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
 		return
 	}
@@ -598,55 +623,69 @@ func (h *AdminHandler) AdminExportOrders(c *gin.Context) {
 		return
 	}
 
-	locale := i18n.ResolveLocale(c)
 	written := int64(0)
-	page := 1
-	for {
+	writeBatch := func(orders []orderdomain.Order, page int) bool {
 		for i := range orders {
 			if err := writer.Write(buildAdminOrderExportRow(&orders[i], emailMap, displayNameMap, locale)); err != nil {
 				ginutil.RequestLog(c).Errorw("admin_order_export_rows_write_failed", "page", page, "error", err)
-				return
+				return false
 			}
 			written++
 		}
 		writer.Flush()
 		if err := writer.Error(); err != nil {
 			ginutil.RequestLog(c).Errorw("admin_order_export_flush_failed", "page", page, "error", err)
-			return
+			return false
 		}
-		if len(orders) < adminOrderExportBatchSize {
-			break
+		return true
+	}
+
+	page := 1
+	if !writeBatch(firstOrders, page) {
+		return
+	}
+	for start := firstEnd; start < len(ids); start += adminOrderExportBatchSize {
+		end := start + adminOrderExportBatchSize
+		if end > len(ids) {
+			end = len(ids)
 		}
 		page++
-		filter.Page = page
-		orders, _, err = h.orders.ListOrdersForAdmin(filter)
+		orders, err := h.orders.ExportOrdersByIDs(ids[start:end])
 		if err != nil {
 			ginutil.RequestLog(c).Errorw("admin_order_export_batch_fetch_failed", "page", page, "error", err)
 			return
 		}
-		// 每页取数后补齐该页新出现用户的邮箱/昵称：map 只增不改，已查过的 UserID
-		// 不重复查询（避免 N² 重查），漏了这步则第 501 单起两列静默为空。
-		pageEmails, pageNames, err := h.resolveNewExportUserNames(orders, emailMap, displayNameMap)
-		if err != nil {
+		// 每批补齐该批新出现用户的邮箱/昵称：map 只增不改，已查过的 UserID 不重查。
+		if err := h.mergeAdminExportUserNames(orders, emailMap, displayNameMap); err != nil {
 			ginutil.RequestLog(c).Errorw("admin_order_export_users_fetch_failed", "page", page, "error", err)
 			return
 		}
-		for userID, email := range pageEmails {
-			emailMap[userID] = email
-		}
-		for userID, name := range pageNames {
-			displayNameMap[userID] = name
-		}
-		if int64(written) >= total {
-			break
+		if !writeBatch(orders, page) {
+			return
 		}
 	}
-	ginutil.RequestLog(c).Infow("admin_order_export_completed",
-		"rows", written,
-		"total", total,
-		"limit", maxRows,
-		"operator_admin_id", c.GetUint("admin_id"),
-	)
+	// 收尾 flush：空结果时循环体一次都不进，只写过的表头行需要在这里落盘。
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		ginutil.RequestLog(c).Errorw("admin_order_export_flush_failed", "page", page, "error", err)
+		return
+	}
+	// 快照 id 与实写行的差 = 建快照后被并发删除的订单（无行可写）。CSV 头已发出，
+	// 无法再报错，必须留 Warn 级信号并带上两个数字，不许混在正常完成里。
+	if written != total {
+		ginutil.RequestLog(c).Warnw("admin_order_export_rows_missing_vs_snapshot",
+			"declared", total,
+			"written", written,
+			"operator_admin_id", c.GetUint("admin_id"),
+		)
+	} else {
+		ginutil.RequestLog(c).Infow("admin_order_export_completed",
+			"rows", written,
+			"total", total,
+			"limit", maxRows,
+			"operator_admin_id", c.GetUint("admin_id"),
+		)
+	}
 }
 
 // resolveAdminExportUserNames 批量补齐用户邮箱与昵称，口径与订单列表页一致。
@@ -654,15 +693,26 @@ func (h *AdminHandler) resolveAdminExportUserNames(orders []orderdomain.Order) (
 	return h.resolveExportUserNames(orders, nil)
 }
 
-// resolveNewExportUserNames 只查 cumulative map 里还没有的 UserID，返回增量。
-// 导出翻页后调用：邮箱/昵称按页补齐，历史已查用户不重复查询，已有条目不被覆盖。
-func (h *AdminHandler) resolveNewExportUserNames(orders []orderdomain.Order, knownEmails, knownNames map[uint]string) (map[uint]string, map[uint]string, error) {
+// mergeAdminExportUserNames 解析本批订单出现、且累计 map 里还没有的 UserID，
+// 并把结果并入累计 map（只增不改）。导出按批翻页时调用：历史已查用户不重复查询，
+// 已有条目不被覆盖；漏了这步则第 501 单起两列静默为空。
+func (h *AdminHandler) mergeAdminExportUserNames(orders []orderdomain.Order, emailMap, displayNameMap map[uint]string) error {
 	known := func(userID uint) bool {
-		_, emailOK := knownEmails[userID]
-		_, nameOK := knownNames[userID]
+		_, emailOK := emailMap[userID]
+		_, nameOK := displayNameMap[userID]
 		return emailOK && nameOK
 	}
-	return h.resolveExportUserNames(orders, known)
+	emails, names, err := h.resolveExportUserNames(orders, known)
+	if err != nil {
+		return err
+	}
+	for userID, email := range emails {
+		emailMap[userID] = email
+	}
+	for userID, name := range names {
+		displayNameMap[userID] = name
+	}
+	return nil
 }
 
 // resolveExportUserNames 按订单收集 UserID 去重（跳过 0 游客单），known 命中则跳过，
