@@ -759,9 +759,10 @@ func (h *AdminHandler) resolveExportUserNames(orders []orderdomain.Order, known 
 //   - 自由文本列（订单号、状态、币种、邮箱、昵称、客户端 IP、买家备注、订单项……）过
 //     csvescape.Text：这些值全部外部可控，而导出的 CSV 会被下载、转发、长期留在运营本机，
 //     威胁模型高于只在后台页面上看一遍，须防止其在表格软件里被当成公式执行。
-//   - 金额（Amount.String()）、ID、时间戳、计数列原样写出，不经 Text：值由 FormatUint、
-//     RFC3339、decimal.StringFixed 产出，恒不命中公式起始符（负金额以 - 开头，但那列
-//     本就是数值口径），保持原样也避免前导单引号让运营复制出坏值。
+//   - 金额（Amount.String()）、ID、时间戳、计数列原样写出，刻意不经 Text：ID / 计数 / 时间戳
+//     由 FormatUint 与 RFC3339 产出、首字符恒为数字或字母，本就不会命中公式起始符；金额由
+//     decimal.StringFixed 产出，负数会以 - 开头、确实命中起始符，但给数值加前导单引号会让
+//     运营复制出坏金额——把安全修复变成出货事故的代价更高，故这类列按 Raw 口径保持原样。
 func buildAdminOrderExportRow(
 	order *orderdomain.Order,
 	emailMap map[uint]string,
