@@ -1214,6 +1214,38 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 	if len(oldRows) != len(newRows) {
 		t.Fatalf("row count mismatch: old %d new %d", len(oldRows), len(newRows))
 	}
+	// 多商品订单的绝对断言：items 必须真的是子单聚合出来的 2 条（标题/数量/单价对得上
+	// 子单）。只断言「两边相等」不够——两边一起退化成空数组时相等判据会空转放行。
+	// 放在「逐项相等」循环之前：子单聚合一旦断掉，这条（新增的、专打多商品形态的）
+	// 断言必须先红，不许让既有那条 index 比较的顺带红顶替它。
+	for _, pair := range []struct {
+		name string
+		rows []orderdomain.Order
+	}{{"old", oldRows}, {"new", newRows}} {
+		found := false
+		for i := range pair.rows {
+			if pair.rows[i].ID != 7100 {
+				continue
+			}
+			found = true
+			if len(pair.rows[i].Children) != 2 {
+				t.Fatalf("%s path multi-product children want 2 got %d", pair.name, len(pair.rows[i].Children))
+			}
+			if len(pair.rows[i].Items) != 2 {
+				t.Fatalf("%s path multi-product items want 2 (aggregated from children) got %d", pair.name, len(pair.rows[i].Items))
+			}
+			got := map[string]string{}
+			for _, item := range pair.rows[i].Items {
+				got[fmt.Sprintf("%v", item.TitleJSON["zh-CN"])] = fmt.Sprintf("x%d @%s", item.Quantity, item.UnitPrice.String())
+			}
+			if got["子商品甲"] != "x1 @30.00" || got["子商品乙"] != "x2 @12.00" {
+				t.Fatalf("%s path multi-product items mismatch: %+v", pair.name, pair.rows[i].Items)
+			}
+		}
+		if !found {
+			t.Fatalf("%s path multi-product order 7100 not found", pair.name)
+		}
+	}
 	for i := range oldRows {
 		o, n := oldRows[i], newRows[i]
 		if o.ID != n.ID {
@@ -1240,33 +1272,6 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 		}
 		if o.Fulfillment != nil && o.Fulfillment.Payload != n.Fulfillment.Payload {
 			t.Fatalf("row %d fulfillment payload mismatch", i)
-		}
-	}
-	// 多商品订单的绝对断言：items 必须真的是子单聚合出来的 2 条（标题/数量/单价对得上
-	// 子单）。只断言「两边相等」不够——两边一起退化成空数组时相等判据会空转放行。
-	for name, rows := range map[string][]orderdomain.Order{"old": oldRows, "new": newRows} {
-		found := false
-		for i := range rows {
-			if rows[i].ID != 7100 {
-				continue
-			}
-			found = true
-			if len(rows[i].Children) != 2 {
-				t.Fatalf("%s path multi-product children want 2 got %d", name, len(rows[i].Children))
-			}
-			if len(rows[i].Items) != 2 {
-				t.Fatalf("%s path multi-product items want 2 (aggregated from children) got %d", name, len(rows[i].Items))
-			}
-			got := map[string]string{}
-			for _, item := range rows[i].Items {
-				got[fmt.Sprintf("%v", item.TitleJSON["zh-CN"])] = fmt.Sprintf("x%d @%s", item.Quantity, item.UnitPrice.String())
-			}
-			if got["子商品甲"] != "x1 @30.00" || got["子商品乙"] != "x2 @12.00" {
-				t.Fatalf("%s path multi-product items mismatch: %+v", name, rows[i].Items)
-			}
-		}
-		if !found {
-			t.Fatalf("%s path multi-product order 7100 not found", name)
 		}
 	}
 }
