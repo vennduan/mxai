@@ -1,6 +1,7 @@
 package integrationtest
 
 import (
+	"bytes"
 	"encoding/csv"
 	"fmt"
 	"net/http"
@@ -28,6 +29,7 @@ import (
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/csvescape"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
 
@@ -1272,6 +1274,125 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 		}
 		if o.Fulfillment != nil && o.Fulfillment.Payload != n.Fulfillment.Payload {
 			t.Fatalf("row %d fulfillment payload mismatch", i)
+		}
+	}
+}
+
+// legacyEscapeCSVCell 是被删掉的 order 包私有 CSV 转义副本（原
+// internal/modules/order/transport/http/admin_handler.go 的 escapeCSVCell）在本测试里的
+// 逐字留档，只作等价基线用，生产代码不得再引用它。
+//
+// 原注释的实质内容（威胁模型）一并留在这里：订单里的 buyer_note、商品名、邮箱都是外部
+// 可控输入，而导出的 CSV 会被下载、转发、长期留在运营本机，威胁模型高于只在后台页面上看
+// 一遍——所以这些自由文本列必须以 csvescape.Text 过一遍，防其在表格软件里被当成公式执行。
+func legacyEscapeCSVCell(value string) string {
+	if value == "" {
+		return value
+	}
+	switch value[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + value
+	}
+	return value
+}
+
+// TestAdminExportEscapeMatchesDeletedPrivateCopy 钉住 item 723 的收敛前提：共享包
+// csvescape.Text 与被删的 order 私有副本 escapeCSVCell 对同一批输入逐字节一致，因此这次
+// 替换是纯去重、不是行为改动（CSV 里每个自由文本单元格的字节不变）。
+//
+// 有效性自证：把 internal/shared/csvescape/csvescape.go 的 Text 改成「早返回不转义」后
+// 本测试必红（第一个命中转义集的输入就不等了），还原后绿——说明基线真在约束生产路径。
+func TestAdminExportEscapeMatchesDeletedPrivateCopy(t *testing.T) {
+	cases := []struct {
+		name  string
+		value string
+	}{
+		{"empty", ""},
+		{"equals-prefix", `=HYPERLINK("http://evil.example","点我")`},
+		{"plus-prefix", "+1-555-0000"},
+		{"minus-prefix", "-AFF-CODE"},
+		{"at-prefix", "@evil.example"},
+		{"tab-prefix", "\t=cmd|'/C calc'!A0"},
+		{"cr-prefix", "\r=cmd|'/C calc'!A0"},
+		{"plain", "normal buyer note"},
+		{"already-prefixed", "'already escaped"},
+		// 空格开头不是公式起始符：挡住「先 TrimSpace 再判首字节」的改写。
+		{"space-prefix", " =cmd"},
+		// 以 - 开头的金额字符串（如 money.Amount.String() 对负数渲染出的 "-12.50"）：
+		// 命中起始符 ⇒ 两个实现都会转义成 "'-12.50"。本例只钉「两边一致」，不代表订单导出
+		// 真把金额交给 Text——金额列走不转义的数值口径（见 TestAdminExportAmountColumnsStayRaw）。
+		{"negative-amount", "-12.50"},
+		{"zero-amount", "0.00"},
+		{"timestamp", "2026-01-02T03:04:05Z"},
+		// 首字节非控制符、但串内含逗号/换行/等号：只有「按 starts-with 判定」才正确。若有人
+		// 改成「含 = 或含换行就转义」，这两例必红——加引号是 encoding/csv 的职责，不归本函数。
+		{"contains-comma", "备注，含全角逗号"},
+		{"contains-newline", "line1\nline2"},
+		{"contains-equals", "coupon=SINGLE"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			want := legacyEscapeCSVCell(tc.value)
+			got := csvescape.Text(tc.value)
+			if !bytes.Equal([]byte(got), []byte(want)) {
+				t.Fatalf("csvescape.Text(%q) = %q (%d bytes %v), legacy escapeCSVCell = %q (%d bytes %v): not byte-identical",
+					tc.value, got, len(got), []byte(got), want, len(want), []byte(want))
+			}
+			// NeedsEscape 是 Text 的判据入口，必须与旧副本的 switch 集合同判（空串不算公式）。
+			if gotEsc, wantEsc := csvescape.NeedsEscape(tc.value), want != tc.value; gotEsc != wantEsc {
+				t.Fatalf("csvescape.NeedsEscape(%q) = %v, but legacy copy would escape = %v", tc.value, gotEsc, wantEsc)
+			}
+		})
+	}
+}
+
+// TestAdminExportAmountColumnsStayRaw 钉住「以 - 开头但不该被当公式」的真实导出值：金额列
+// 由 money.Amount.String() 产出，负数会渲染成 "-12.50" 这种 - 开头的串，而它们按设计保持
+// 不转义。若有人把整行都套上 csvescape.Text，运营复制出来的金额就带前导单引号、进表格软件
+// 成坏值——这条比「相等」更严：直接断言金额单元格逐字节等于未转义的 "-12.50" / "-0.50"。
+// 同一次导出里 currency、buyer_note 这类自由文本列仍须带 ' 前缀，两列对照才能证明分流是
+// 「按列」生效，而不是「全都不转义」或「全都转义」。
+func TestAdminExportAmountColumnsStayRaw(t *testing.T) {
+	order := exportOrder(21, "DJ-RAW-0001", constants.OrderStatusPaid, 0)
+	order.TotalAmount = money.FromDecimal(decimal.NewFromInt(-1250).Div(decimal.NewFromInt(100)))
+	order.RefundedAmount = money.FromDecimal(decimal.NewFromInt(-1).Div(decimal.NewFromInt(2)))
+	order.Currency = "-CNY"
+	order.BuyerNote = "- 客户要求退款"
+	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, &exportUserDirectory{})
+
+	rec := postExport(t, handler, `{}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status want 200 got %d body=%s", rec.Code, rec.Body.String())
+	}
+	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv: %v", err)
+	}
+	if len(records) != 2 {
+		t.Fatalf("want header + 1 row, got %d records", len(records))
+	}
+	cell := func(name string) string {
+		for i, c := range records[0] {
+			if c == name {
+				return records[1][i]
+			}
+		}
+		t.Fatalf("missing column %q", name)
+		return ""
+	}
+	for _, column := range []struct{ name, want string }{
+		{"total_amount", "-12.50"},
+		{"refunded_amount", "-0.50"},
+	} {
+		if got := cell(column.name); got != column.want {
+			t.Fatalf("%s must stay unescaped: want %q got %q (a leading quote would hand ops a broken amount)",
+				column.name, column.want, got)
+		}
+	}
+	// 同一行里的自由文本列仍按 Text 转义：证明分流是按列生效的，不是整体不转义。
+	for _, column := range []string{"currency", "buyer_note"} {
+		if got := cell(column); !strings.HasPrefix(got, "'-") {
+			t.Fatalf("%s is a free-text column and must be formula-escaped, got %q", column, got)
 		}
 	}
 }
