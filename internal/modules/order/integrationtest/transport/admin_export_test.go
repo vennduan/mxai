@@ -1396,3 +1396,115 @@ func TestAdminExportAmountColumnsStayRaw(t *testing.T) {
 		}
 	}
 }
+
+// TestAdminExportEscapesEveryFreeTextColumn 钉住导出行的「接线」而非函数等价：把订单上
+// 每个外部可控的字符串字段（含回填的邮箱/昵称、交付状态、订单项标题）都喂成以 = 开头的
+// 值，然后逐列断言 CSV 结果。与 TestExportOrdersEscapesFormulaInjection 只盯 buyer_note
+// 等 5 列不同，这条要求每一列都有人咬：任何一列的 csvescape.Text 在重构中被剥掉，本测试
+// 必红（MUT 验证：剥 client_ip 或 affiliate_code 均红）。
+//
+// 列分两类，白名单按列名逐条写死，不用「看起来像数字就跳过」的模糊判据：
+//   - escapedColumns（13 列）：自由文本列，喂 = 开头的值后必须逐字节等于 "'" + 输入。
+//   - rawColumns（19 列）：金额 / ID / 计数 / 时间戳，设计上不经 Text（负金额以 - 开头
+//     仍保持原样的原因见 TestAdminExportAmountColumnsStayRaw）。这些列无法从外部喂入
+//     公式起始符（值由 FormatUint / decimal / RFC3339 产出），断言它们不带前导 ' 即可。
+//
+// 两集合必须恰好铺满表头：将来加列而不归类，这里直接失败，逼作者显式表态 Text 还是 Raw。
+func TestAdminExportEscapesEveryFreeTextColumn(t *testing.T) {
+	inject := "=-INJECTED"
+	order := exportOrder(31, inject, inject, 41)
+	order.Currency = inject
+	order.GuestEmail = inject
+	order.GuestLocale = inject
+	order.ClientIP = inject
+	order.AffiliateCode = inject
+	order.ResellerDomain = inject
+	order.BuyerNote = inject
+	order.Fulfillment = &fulfillmentdomain.Fulfillment{Status: inject}
+	order.Items = []orderdomain.OrderItem{{
+		ProductID: 5, Quantity: 1,
+		UnitPrice: money.FromDecimal(decimal.NewFromInt(9)),
+		TitleJSON: jsonmap.JSON{"zh-CN": inject},
+	}}
+	users := &exportUserDirectory{users: map[uint]userdomain.User{
+		41: {ID: 41, Email: inject, DisplayName: inject},
+	}}
+	handler := newExportHandler(&exportOrderQuery{orders: []orderdomain.Order{order}}, users)
+
+	rec := postExport(t, handler, `{}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status want 200 got %d body=%s", rec.Code, rec.Body.String())
+	}
+	records, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv: %v", err)
+	}
+	if len(records) != 2 {
+		t.Fatalf("want header + 1 row, got %d records", len(records))
+	}
+	header, row := records[0], records[1]
+	cells := make(map[string]string, len(header))
+	for i, name := range header {
+		if i >= len(row) {
+			t.Fatalf("row shorter than header at column %q", name)
+		}
+		cells[name] = row[i]
+	}
+
+	// items 列的值是「标题 x数量 @单价」再整体过 Text：标题带 = 前缀 ⇒ 段首即公式符 ⇒
+	// 整格以 ' 开头，其余部分仍是可预期的拼接结果。
+	itemsWant := "'" + inject + " x1 @9.00"
+	escapedColumns := map[string]string{
+		"order_no":           "'" + inject,
+		"status":             "'" + inject,
+		"currency":           "'" + inject,
+		"user_email":         "'" + inject,
+		"user_display_name":  "'" + inject,
+		"guest_email":        "'" + inject,
+		"guest_locale":       "'" + inject,
+		"client_ip":          "'" + inject,
+		"affiliate_code":     "'" + inject,
+		"reseller_domain":    "'" + inject,
+		"buyer_note":         "'" + inject,
+		"fulfillment_status": "'" + inject,
+		"items":              itemsWant,
+	}
+	rawColumns := []string{
+		"id", "original_amount", "discount_amount", "total_amount",
+		"wallet_paid_amount", "online_paid_amount", "refunded_amount",
+		"user_id", "coupon_id", "promotion_id", "reseller_id",
+		"reseller_profit_amount", "card_secret_delivered_count", "item_count",
+		"created_at", "paid_at", "expires_at", "canceled_at", "updated_at",
+	}
+
+	// 完整性：两集合恰好铺满表头，缺一即失败（防「加列不表态」与「删列忘了同步本测试」）。
+	classified := make(map[string]struct{}, len(escapedColumns)+len(rawColumns))
+	for name := range escapedColumns {
+		classified[name] = struct{}{}
+	}
+	for _, name := range rawColumns {
+		if _, dup := classified[name]; dup {
+			t.Fatalf("column %q classified as both escaped and raw", name)
+		}
+		classified[name] = struct{}{}
+	}
+	for _, name := range header {
+		if _, ok := classified[name]; !ok {
+			t.Fatalf("header column %q is neither in escapedColumns nor rawColumns — classify it explicitly", name)
+		}
+	}
+	if len(classified) != len(header) {
+		t.Fatalf("classification covers %d columns but header has %d", len(classified), len(header))
+	}
+
+	for name, want := range escapedColumns {
+		if got := cells[name]; got != want {
+			t.Fatalf("free-text column %q must go through csvescape.Text: want %q got %q", name, want, got)
+		}
+	}
+	for _, name := range rawColumns {
+		if got := cells[name]; strings.HasPrefix(got, "'") {
+			t.Fatalf("column %q is Raw by design and must not carry a formula-escape prefix, got %q", name, got)
+		}
+	}
+}
