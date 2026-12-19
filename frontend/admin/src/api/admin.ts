@@ -426,6 +426,7 @@ export const adminAPI = {
   getDashboardInventoryAlerts: () => api.get('/admin/dashboard/inventory-alerts'),
   updatePassword: (data: { old_password: string; new_password: string }) => api.put('/admin/password', data),
   getOrders: (params?: Record<string, unknown>) => api.get('/admin/orders', { params }),
+  exportOrders: (data: Record<string, unknown>) => api.post('/admin/orders/export', data, { blob: true }),
   getOrder: (id: number) => api.get(`/admin/orders/${id}`),
   updateOrderStatus: (id: number, data: { status: string }) => api.patch(`/admin/orders/${id}`, data),
   createFulfillment: (data: Partial<AdminFulfillment>) => api.post('/admin/fulfillments', data),

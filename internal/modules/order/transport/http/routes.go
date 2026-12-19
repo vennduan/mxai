@@ -8,6 +8,7 @@ func RegisterAdminRoutes(authorized gin.IRoutes, handler *AdminHandler) {
 		panic("order admin routes: required dependency is nil")
 	}
 	authorized.GET("/orders", handler.AdminListOrders)
+	authorized.POST("/orders/export", handler.AdminExportOrders)
 	authorized.GET("/orders/:id", handler.AdminGetOrder)
 	authorized.PATCH("/orders/:id", handler.AdminUpdateOrderStatus)
 }
