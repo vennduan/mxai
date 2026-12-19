@@ -296,9 +296,10 @@ func TestServiceListReadsBackWithoutPlaintext(t *testing.T) {
 // 超管带 admin_is_super 时 AdminRBACMiddleware 直接 c.Next() 跳过一切策略判定
 // （middleware.go:254-259），若把审计记在 RBAC 中间件里这条路径必然零记录。
 // 本测试用真实 JWT + 真实 Casbin 中间件栈走 HTTP，断言：
-//   a) 超管下载 200 且 data_access_logs 落库（中间件方案的漏记路径）；
-//   b) 有 support 角色的普通管理员下载同样落库；
-//   c) 无任何角色的管理员被 RBAC 403 拒绝，且不产生审计行（记录点在 handler、发生在授权之后）。
+//
+//	a) 超管下载 200 且 data_access_logs 落库（中间件方案的漏记路径）；
+//	b) 有 support 角色的普通管理员下载同样落库；
+//	c) 无任何角色的管理员被 RBAC 403 拒绝，且不产生审计行（记录点在 handler、发生在授权之后）。
 func TestSuperAdminRBACBypassPathStillAudited(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, svc := newAuditRecorder(t)
