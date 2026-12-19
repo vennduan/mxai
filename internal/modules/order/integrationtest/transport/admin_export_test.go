@@ -724,6 +724,92 @@ func (f *realOrderStoreFixture) seedExpiredPendingOrder(t *testing.T, id uint, o
 	return order
 }
 
+// seedMultiProductOrder 造一条「多商品订单」：父单**不带任何订单项**，2 个子单各挂 1 条
+// OrderItem（ParentID 指父单），其中一个子单带已交付的卡密记录。
+//
+// 这复刻生产里的真实形态：多商品单走 orderStore.Create(order, nil)（父单无 items），
+// 明细只在子单 Create(childOrder, items) 上挂载 ⇒ 父单的 items 列完全依赖
+// FillOrderItemsFromChildren 从子单聚合。而此前所有用例的父单都直挂 items，
+// 会让 FillOrdersItemsFromChildren 因守卫 len(order.Items) > 0 而恒为 no-op，
+// 使「子单聚合」这条路径没有测试牙齿（变异测试：注释掉 Fill 或删掉
+// Preload("Children")/Preload("Children.Items") 都不会红）。
+func (f *realOrderStoreFixture) seedMultiProductOrder(t *testing.T, parentID uint, parentOrderNo, status string) orderdomain.Order {
+	t.Helper()
+	now := time.Now()
+	parent := orderdomain.Order{
+		ID:          parentID,
+		OrderNo:     parentOrderNo,
+		Status:      status,
+		Currency:    "CNY",
+		TotalAmount: money.FromDecimal(decimal.NewFromInt(54)),
+		PaidAt:      &now,
+		CreatedAt:   now.Add(-2 * time.Hour),
+		UpdatedAt:   now.Add(-2 * time.Hour),
+	}
+	if err := f.db.Create(&parent).Error; err != nil {
+		t.Fatalf("create parent order failed: %v", err)
+	}
+	// 父单刻意不写任何 OrderItem：它的 items 只能来自子单聚合。
+	children := []struct {
+		seq        int
+		productID  uint
+		quantity   int
+		unitPrice  int64
+		title      string
+		withSecret bool
+	}{
+		{seq: 1, productID: 21, quantity: 1, unitPrice: 30, title: "子商品甲", withSecret: true},
+		{seq: 2, productID: 22, quantity: 2, unitPrice: 12, title: "子商品乙"},
+	}
+	for _, c := range children {
+		childID := parentID + uint(c.seq)
+		child := orderdomain.Order{
+			ID:          childID,
+			OrderNo:     fmt.Sprintf("%s-%02d", parentOrderNo, c.seq),
+			ParentID:    &parentID,
+			Status:      constants.OrderStatusCompleted,
+			Currency:    "CNY",
+			TotalAmount: money.FromDecimal(decimal.NewFromInt(c.unitPrice * int64(c.quantity))),
+			PaidAt:      &now,
+			CreatedAt:   now.Add(-2 * time.Hour),
+			UpdatedAt:   now.Add(-2 * time.Hour),
+		}
+		if err := f.db.Create(&child).Error; err != nil {
+			t.Fatalf("create child order failed: %v", err)
+		}
+		item := orderdomain.OrderItem{
+			ID:              childID * 10,
+			OrderID:         childID,
+			ProductID:       c.productID,
+			Quantity:        c.quantity,
+			UnitPrice:       money.FromDecimal(decimal.NewFromInt(c.unitPrice)),
+			TotalPrice:      money.FromDecimal(decimal.NewFromInt(c.unitPrice * int64(c.quantity))),
+			FulfillmentType: constants.FulfillmentTypeAuto,
+			TitleJSON:       jsonmap.JSON{"zh-CN": c.title},
+			CreatedAt:       now.Add(-2 * time.Hour),
+			UpdatedAt:       now.Add(-2 * time.Hour),
+		}
+		if err := f.db.Create(&item).Error; err != nil {
+			t.Fatalf("create child order item failed: %v", err)
+		}
+		if c.withSecret {
+			fulfillment := fulfillmentdomain.Fulfillment{
+				ID:        childID * 10,
+				OrderID:   childID,
+				Type:      constants.FulfillmentTypeAuto,
+				Status:    constants.FulfillmentStatusDelivered,
+				Payload:   "CARD-SECRET-CHILD-A\nCARD-SECRET-CHILD-B",
+				CreatedAt: now.Add(-time.Hour),
+				UpdatedAt: now.Add(-time.Hour),
+			}
+			if err := f.db.Create(&fulfillment).Error; err != nil {
+				t.Fatalf("create child fulfillment failed: %v", err)
+			}
+		}
+	}
+	return parent
+}
+
 // reloadStatus 重新读库拿 status（绕过内存对象，直接看库里的值）。
 func (f *realOrderStoreFixture) reloadStatus(t *testing.T, id uint) string {
 	t.Helper()
@@ -747,6 +833,10 @@ func TestExportOrdersRealStoreNoWriteSideEffectAndSameColumns(t *testing.T) {
 	for i := 1; i <= total; i++ {
 		fixture.seedExpiredPendingOrder(t, uint(9000+i), fmt.Sprintf("REAL-%04d", i), i > 501)
 	}
+	// 多商品订单（父单无 items，明细只在子单上）：与上面「父单直挂 items」的形态混合，
+	// 真实数据两种形态都有。状态取 completed，不进 pending_payment 筛选集，
+	// 免得动到上面那组跨批分页的行数断言；下面单独导一次 completed 验它。
+	fixture.seedMultiProductOrder(t, 9700, "MULTI-0001", constants.OrderStatusCompleted)
 
 	// 旧实现的基准：同一形状的另一批独立数据（取基准会改库，所以必须独立数据集，
 	// 否则新路径查到的筛选集已被「取基准」这一步改空，对照就与实现对错无关）。
@@ -846,6 +936,52 @@ func TestExportOrdersRealStoreNoWriteSideEffectAndSameColumns(t *testing.T) {
 	}
 	if withSecret != 100 {
 		t.Fatalf("want 100 rows with delivered secrets, got %d", withSecret)
+	}
+	// ⑤ 多商品订单形态：父单本身没有订单项，items 列必须来自子单聚合
+	//（FillOrdersItemsFromChildren + Preload("Children"/"Children.Items")），
+	// fulfillment_status / card_secret_delivered_count 来自子单的交付记录。
+	// 少了任一环，这一行就会退化成空 items / 空 fulfillment_status。
+	multiRec := postExport(t, handler, `{"status":"completed"}`)
+	if multiRec.Code != http.StatusOK {
+		t.Fatalf("multi-product export status want 200 got %d body=%s", multiRec.Code, multiRec.Body.String())
+	}
+	multiRecords, err := csv.NewReader(strings.NewReader(multiRec.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse multi-product csv: %v", err)
+	}
+	if got := len(multiRecords) - 1; got != 1 {
+		t.Fatalf("multi-product export want 1 row got %d: %v", got, multiRecords)
+	}
+	multiRow := multiRecords[1]
+	mcol := func(name string) int {
+		for i, c := range multiRecords[0] {
+			if c == name {
+				return i
+			}
+		}
+		t.Fatalf("missing column %q", name)
+		return -1
+	}
+	multiItemsCol := mcol("items")
+	multiItemCountCol := mcol("item_count")
+	multiFulCol := mcol("fulfillment_status")
+	multiSecretCol := mcol("card_secret_delivered_count")
+	if multiRow[multiItemsCol] == "" {
+		t.Fatalf("multi-product parent items must be aggregated from child orders, got empty: %v", multiRow)
+	}
+	for _, want := range []string{"子商品甲 x1 @30.00", "子商品乙 x2 @12.00"} {
+		if !strings.Contains(multiRow[multiItemsCol], want) {
+			t.Fatalf("multi-product parent items must contain %q (aggregated from children), got %q", want, multiRow[multiItemsCol])
+		}
+	}
+	if multiRow[multiItemCountCol] != "2" {
+		t.Fatalf("multi-product parent item_count want 2 got %q", multiRow[multiItemCountCol])
+	}
+	if multiRow[multiFulCol] != constants.FulfillmentStatusDelivered {
+		t.Fatalf("multi-product parent fulfillment_status want %q got %q", constants.FulfillmentStatusDelivered, multiRow[multiFulCol])
+	}
+	if multiRow[multiSecretCol] != "2" {
+		t.Fatalf("multi-product parent card_secret_delivered_count want 2 got %q", multiRow[multiSecretCol])
 	}
 	// 与旧实现「同输入下」对照：同一份明细项 + 交付记录下，新路径取到的
 	// items / fulfillment / 交付条数与旧路径一致（逐项比对这些依赖列）。
@@ -1050,6 +1186,11 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 		seed(oldFixture, uint(7000+i), fmt.Sprintf("CMP-%04d", i))
 		seed(newFixture, uint(7000+i), fmt.Sprintf("CMP-%04d", i))
 	}
+	// 多商品订单形态（父单无 items，明细只在子单上）：旧实现同样调 Fill，
+	// 期望仍是「逐项相等」；同时对绝对值下断言（两边的 items 必须真的是子单聚合
+	// 出来的 2 条），否则两边一起退化成空数组时「相等」判据会空转放行。
+	oldFixture.seedMultiProductOrder(t, 7100, "CMP-MULTI-0001", constants.OrderStatusCompleted)
+	newFixture.seedMultiProductOrder(t, 7100, "CMP-MULTI-0001", constants.OrderStatusCompleted)
 
 	oldRows, oldTotal, err := oldFixture.svc.ListOrdersForAdmin(ordercontract.ListFilter{
 		Page: 1, PageSize: 100, Status: constants.OrderStatusCompleted,
@@ -1057,8 +1198,8 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("old path list failed: %v", err)
 	}
-	if oldTotal != 3 {
-		t.Fatalf("old path total want 3 got %d", oldTotal)
+	if oldTotal != 4 {
+		t.Fatalf("old path total want 4 got %d", oldTotal)
 	}
 	ids, err := newFixture.svc.ListOrderIDsForAdminExport(ordercontract.ListFilter{
 		Status: constants.OrderStatusCompleted,
@@ -1099,6 +1240,33 @@ func TestExportOrdersDetailColumnsIdenticalToOldImplementation(t *testing.T) {
 		}
 		if o.Fulfillment != nil && o.Fulfillment.Payload != n.Fulfillment.Payload {
 			t.Fatalf("row %d fulfillment payload mismatch", i)
+		}
+	}
+	// 多商品订单的绝对断言：items 必须真的是子单聚合出来的 2 条（标题/数量/单价对得上
+	// 子单）。只断言「两边相等」不够——两边一起退化成空数组时相等判据会空转放行。
+	for name, rows := range map[string][]orderdomain.Order{"old": oldRows, "new": newRows} {
+		found := false
+		for i := range rows {
+			if rows[i].ID != 7100 {
+				continue
+			}
+			found = true
+			if len(rows[i].Children) != 2 {
+				t.Fatalf("%s path multi-product children want 2 got %d", name, len(rows[i].Children))
+			}
+			if len(rows[i].Items) != 2 {
+				t.Fatalf("%s path multi-product items want 2 (aggregated from children) got %d", name, len(rows[i].Items))
+			}
+			got := map[string]string{}
+			for _, item := range rows[i].Items {
+				got[fmt.Sprintf("%v", item.TitleJSON["zh-CN"])] = fmt.Sprintf("x%d @%s", item.Quantity, item.UnitPrice.String())
+			}
+			if got["子商品甲"] != "x1 @30.00" || got["子商品乙"] != "x2 @12.00" {
+				t.Fatalf("%s path multi-product items mismatch: %+v", name, rows[i].Items)
+			}
+		}
+		if !found {
+			t.Fatalf("%s path multi-product order 7100 not found", name)
 		}
 	}
 }
