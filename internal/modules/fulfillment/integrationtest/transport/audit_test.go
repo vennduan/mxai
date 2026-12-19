@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
 	"github.com/dujiao-next/internal/authz"
@@ -411,4 +412,41 @@ func signE2EAdminToken(t *testing.T, admin *admindomain.Admin) string {
 		t.Fatalf("sign token: %v", err)
 	}
 	return signed
+}
+
+// TestDownloadSucceedsWhenClientRequestIDExceedsColumnWidth 超长 X-Request-ID（客户端可控、
+// RequestIDMiddleware 无长度上限）经 clamp 后不得触发 fail-closed：下载照常 200，库里
+// request_id 收敛到 ≤64 rune。SQLite 不校验列宽，断言长度即可证 clamp 生效；报错只在
+// Postgres 出现，不能让"测试绿"掩盖列宽溢出。fail-closed 本身不受影响（见
+// TestDownloadFailClosedWhenAuditFails：store 真失败仍拒绝下发）。
+func TestDownloadSucceedsWhenClientRequestIDExceedsColumnWidth(t *testing.T) {
+	db, svc := newAuditRecorder(t)
+	h := fulfillmenttransport.NewAdminHandler(stubCreator{}, stubOrderReader{order: orderWithPayload(knownSecretPlaintext)}, recorderAdapter{svc: svc})
+
+	dctx := newDownloadRequest("4242", 77, "审计管理员名字特别长的中文用户名一二三四五六七八九十", "r-9f3a-"+strings.Repeat("x", 200))
+	h.AdminDownloadFulfillment(dctx.c)
+
+	if dctx.w.Code != http.StatusOK {
+		t.Fatalf("oversized request id must not break download: status=%d body=%q", dctx.w.Code, dctx.w.Body.String())
+	}
+	var rows []auditlogdomain.DataAccessLog
+	if err := db.Find(&rows).Error; err != nil {
+		t.Fatalf("read back audit: %v", err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 audit row, got %d", len(rows))
+	}
+	row := rows[0]
+	if n := utf8.RuneCountInString(row.RequestID); n > 64 {
+		t.Fatalf("request_id exceeded varchar(64): rune_len=%d", n)
+	}
+	if n := utf8.RuneCountInString(row.OperatorUsername); n > 100 {
+		t.Fatalf("operator_username exceeded varchar(100): rune_len=%d", n)
+	}
+	if !utf8.ValidString(row.OperatorUsername) {
+		t.Fatalf("clamped username must stay valid UTF-8 (rune truncation): %q", row.OperatorUsername)
+	}
+	if !strings.HasPrefix("审计管理员名字特别长的中文用户名一二三四五六七八九十", row.OperatorUsername) {
+		t.Fatalf("clamped username must be a rune prefix of input: %q", row.OperatorUsername)
+	}
 }
