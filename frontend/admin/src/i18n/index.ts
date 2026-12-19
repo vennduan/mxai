@@ -882,6 +882,9 @@ const messages = {
         sortUpdatedAsc: '更新时间 ↑',
         sortAmountDesc: '金额 ↓',
         sortAmountAsc: '金额 ↑',
+        exportOrders: '导出',
+        exportingOrders: '导出中…',
+        exportOrdersFailed: '导出失败',
         table: {
           id: 'ID',
           orderNo: '订单号',
@@ -5470,6 +5473,9 @@ const messages = {
         sortUpdatedAsc: '更新時間 ↑',
         sortAmountDesc: '金額 ↓',
         sortAmountAsc: '金額 ↑',
+        exportOrders: '匯出',
+        exportingOrders: '匯出中…',
+        exportOrdersFailed: '匯出失敗',
         table: {
           id: 'ID',
           orderNo: '訂單號',
@@ -10058,6 +10064,9 @@ const messages = {
         sortUpdatedAsc: 'Updated ↑',
         sortAmountDesc: 'Amount ↓',
         sortAmountAsc: 'Amount ↑',
+        exportOrders: 'Export',
+        exportingOrders: 'Exporting…',
+        exportOrdersFailed: 'Export failed',
         table: {
           id: 'ID',
           orderNo: 'Order No',

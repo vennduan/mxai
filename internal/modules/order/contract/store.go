@@ -44,6 +44,10 @@ type Store interface {
 	ListByGuest(email, password string, page, pageSize int) ([]orderdomain.Order, int64, error)
 	ListByGuestScoped(email, password string, page, pageSize int, scope TenantScope) ([]orderdomain.Order, int64, error)
 	ListAdmin(filter ListFilter) ([]orderdomain.Order, int64, error)
+	// ListAdminIDs / ListAdminByIDs 是后台导出的无写副作用读路径：
+	// 前者按列表同款筛选取 ID 快照（只 Pluck id），后者按 id 批量取带 Preload 的详情。
+	ListAdminIDs(filter ListFilter, limit int) ([]uint, error)
+	ListAdminByIDs(ids []uint) ([]orderdomain.Order, error)
 	UpdateStatus(id uint, status string, updates map[string]interface{}) error
 	CountOrderItemsByProduct(productID uint) (int64, error)
 	CountPendingByUserID(userID uint) (int64, error)

@@ -24,6 +24,8 @@ import { adminUrl } from '@/utils/adminBase'
 
 const loading = ref(true)
 const { refreshing, refreshList } = useListRefresh()
+const exporting = ref(false)
+const exportError = ref('')
 const orders = ref<AdminOrder[]>([])
 const pagination = ref({
   page: 1,
@@ -134,6 +136,54 @@ const debouncedSearch = useDebounceFn(handleSearch, 300)
 
 const refresh = () => {
   refreshList(() => fetchOrders(pagination.value.page, { preserveRows: true }))
+}
+
+// 导出走 JSON body，后端按数字绑定 user_id；列表页是 query 参数不受影响。
+// 非数字输入直接忽略，避免把 NaN 序列化成 null 传给后端。
+const exportUserId = () => {
+  const raw = String(filters.userId || '').trim()
+  if (!raw) return undefined
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+}
+
+const exportQuery = () => ({
+  status: normalizeFilterValue(filters.status) || undefined,
+  user_id: exportUserId(),
+  user_keyword: filters.userKeyword || undefined,
+  order_no: filters.orderNo || undefined,
+  guest_email: filters.guestEmail || undefined,
+  product_keyword: filters.productKeyword || undefined,
+  created_from: toRFC3339(filters.createdFrom),
+  created_to: toRFC3339(filters.createdTo),
+  ...parseSortValue(normalizeFilterValue(filters.sortBy)),
+})
+
+const handleExport = async () => {
+  if (exporting.value) return
+  exportError.value = ''
+  exporting.value = true
+  try {
+    const response = await adminAPI.exportOrders(exportQuery())
+    // 文件名优先取后端 Content-Disposition，回落到本地时间戳，与其它导出页一致。
+    const contentDisposition = String(response?.headers?.['content-disposition'] || '')
+    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/i)
+    const fallbackName = `orders-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`
+    const filename = filenameMatch?.[1] || fallbackName
+    const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  } catch (error: any) {
+    exportError.value = error?.message || t('admin.orders.exportOrdersFailed')
+  } finally {
+    exporting.value = false
+  }
 }
 
 const changePage = (page: number) => {
@@ -342,8 +392,13 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
+        <Button size="sm" variant="outline" class="btn-press w-full sm:w-auto" :disabled="exporting" @click="handleExport">{{ exporting ? t('admin.orders.exportingOrders') : t('admin.orders.exportOrders') }}</Button>
         <Button size="sm" class="mx-action btn-press w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
+    </div>
+
+    <div v-if="exportError" class="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+      {{ exportError }}
     </div>
 
     <div class="mx-panel overflow-x-auto relative">

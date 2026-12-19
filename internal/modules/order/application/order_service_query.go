@@ -541,6 +541,44 @@ func (s *OrderService) ListOrdersForAdmin(filter ordercontract.ListFilter) ([]or
 	return orders, total, nil
 }
 
+// ListOrderIDsForAdminExport 取后台导出的 ID 快照：与列表页同筛选、同排序的一次性
+// id 集合。刻意不调用 ensureOrdersCanceledIfExpired / ensureOrdersRefundStatusSynced
+// ——那两个懒同步会在读取时改库并就地改写内存行，若快照步带上它，count 与后续页的
+// 结果集会互相漂移（导出静默缺行）。limit<=0 时用实现层默认，调用方应始终传入生效上限。
+func (s *OrderService) ListOrderIDsForAdminExport(filter ordercontract.ListFilter, limit int) ([]uint, error) {
+	ids, err := s.orderStore.ListAdminIDs(filter, limit)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	return ids, nil
+}
+
+// ListOrdersForAdminExportByIDs 按快照 id 分批取导出详情。走无副作用的批量读，
+// store 已带 withChildren（Items/Fulfillment/Children 预加载，三列语义依赖它），
+// 这里补调 FillOrdersItemsFromChildren —— ListOrdersForAdmin 里它紧跟 ensure* 之后，
+// 绕开那个接口就得自己做，否则父单 items 列全空。返回顺序跟随入参 ids。
+func (s *OrderService) ListOrdersForAdminExportByIDs(ids []uint) ([]orderdomain.Order, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	orders, err := s.orderStore.ListAdminByIDs(ids)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	FillOrdersItemsFromChildren(orders)
+	byID := make(map[uint]orderdomain.Order, len(orders))
+	for i := range orders {
+		byID[orders[i].ID] = orders[i]
+	}
+	ordered := make([]orderdomain.Order, 0, len(orders))
+	for _, id := range ids {
+		if order, ok := byID[id]; ok {
+			ordered = append(ordered, order)
+		}
+	}
+	return ordered, nil
+}
+
 // GetOrderForAdmin 管理端订单详情
 func (s *OrderService) GetOrderForAdmin(orderID uint) (*orderdomain.Order, error) {
 	if orderID == 0 {
