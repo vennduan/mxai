@@ -232,6 +232,10 @@ func (h *AdminHandler) AdminListOrders(c *gin.Context) {
 			email = user.Email
 			displayName = user.DisplayName
 		}
+		// 列表不下发交付内容明文（卡密）：一行一单，一页多单全量下发等于把多份
+		// 卡密灌进浏览器内存；payload 与同源的 delivery_data 一起清。
+		// 详情接口仍按原口径截断返回，逐单下载仍带访问审计。
+		order.OmitFulfillmentPayload()
 		items = append(items, AdminOrderListItem{
 			Order:           order,
 			UserEmail:       email,

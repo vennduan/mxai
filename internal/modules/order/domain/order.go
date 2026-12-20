@@ -89,6 +89,25 @@ func (o *Order) MaskUpstreamFulfillmentType() {
 	}
 }
 
+// OmitFulfillmentPayload 清空订单及子订单中的交付内容明文（卡密）：payload 与
+// 同源的 delivery_data 一起清，只保留 payload_line_count。
+//
+// 后台订单列表一页多单，明文交付内容随行下发＝一次把多份卡密灌进浏览器内存与
+// 前端状态快照；列表页本就不展示交付内容（详情接口另走一条路，逐单下载带访问
+// 审计），因此列表口径是「有交付记录，但不回明文」，只保留 payload_line_count。
+// 交付记录对象本身必须保留（前端按 fulfillment 是否存在判已交付），故只清字段。
+func (o *Order) OmitFulfillmentPayload() {
+	if o == nil {
+		return
+	}
+	if o.Fulfillment != nil {
+		o.Fulfillment.StripPayload()
+	}
+	for i := range o.Children {
+		o.Children[i].OmitFulfillmentPayload()
+	}
+}
+
 // TruncateFulfillmentPayload 截断订单及子订单中超长的交付内容，防止前端渲染崩溃。
 func (o *Order) TruncateFulfillmentPayload() {
 	if o.Fulfillment != nil {
