@@ -5,6 +5,7 @@ import (
 
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
+	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
 // 落点说明：internal/modules/order/domain 目录已达架构文件预算（5/5，见
@@ -18,13 +19,15 @@ func TestOrderOmitFulfillmentPayloadClearsParentAndChildren(t *testing.T) {
 	order := &orderdomain.Order{
 		ID: 1,
 		Fulfillment: &fulfillmentdomain.Fulfillment{
-			Payload: "CARD-PARENT-A\nCARD-PARENT-B",
+			Payload:       "CARD-PARENT-A\nCARD-PARENT-B",
+			LogisticsJSON: jsonmap.JSON{"note": "CARD-PARENT-DELIVERY"},
 		},
 		Children: []orderdomain.Order{
 			{
 				ID: 2,
 				Fulfillment: &fulfillmentdomain.Fulfillment{
-					Payload: "CARD-CHILD-A",
+					// type=manual 形态：payload 留空，明文只在 delivery_data。
+					LogisticsJSON: jsonmap.JSON{"note": "CARD-CHILD-MANUAL"},
 				},
 			},
 			{ID: 3}, // 无交付记录
@@ -39,11 +42,14 @@ func TestOrderOmitFulfillmentPayloadClearsParentAndChildren(t *testing.T) {
 	if order.Fulfillment.PayloadLineCount != 2 {
 		t.Fatalf("parent payload_line_count want 2 got %d", order.Fulfillment.PayloadLineCount)
 	}
-	if order.Children[0].Fulfillment.Payload != "" {
-		t.Fatalf("child payload must be cleared, got %q", order.Children[0].Fulfillment.Payload)
+	if order.Fulfillment.LogisticsJSON != nil {
+		t.Fatalf("parent delivery_data must be cleared, got %v", order.Fulfillment.LogisticsJSON)
 	}
-	if order.Children[0].Fulfillment.PayloadLineCount != 1 {
-		t.Fatalf("child payload_line_count want 1 got %d", order.Children[0].Fulfillment.PayloadLineCount)
+	if order.Children[0].Fulfillment.LogisticsJSON != nil {
+		t.Fatalf("child delivery_data must be cleared, got %v", order.Children[0].Fulfillment.LogisticsJSON)
+	}
+	if order.Children[0].Fulfillment.Payload != "" || order.Children[0].Fulfillment.PayloadLineCount != 0 {
+		t.Fatalf("empty-payload child must stay empty without invented count")
 	}
 	if order.Children[1].Fulfillment != nil {
 		t.Fatalf("child without fulfillment must stay nil, got %+v", order.Children[1].Fulfillment)

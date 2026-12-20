@@ -15,6 +15,7 @@ import (
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	orderhttp "github.com/dujiao-next/internal/modules/order/transport/http"
+	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/gin-gonic/gin"
@@ -80,11 +81,12 @@ type listAdminRow struct {
 }
 
 type listFulfillment struct {
-	ID               uint   `json:"id"`
-	Type             string `json:"type"`
-	Status           string `json:"status"`
-	Payload          string `json:"payload"`
-	PayloadLineCount int    `json:"payload_line_count"`
+	ID               uint           `json:"id"`
+	Type             string         `json:"type"`
+	Status           string         `json:"status"`
+	Payload          string         `json:"payload"`
+	PayloadLineCount int            `json:"payload_line_count"`
+	DeliveryData     map[string]any `json:"delivery_data"`
 }
 
 // seedListOrderWithFulfillment 造一条带交付记录的订单（含子单形态），
@@ -182,6 +184,73 @@ func TestAdminOrderListDoesNotLeakFulfillmentPlaintext(t *testing.T) {
 	}
 	if child.Fulfillment.PayloadLineCount != listChildSecretLines {
 		t.Fatalf("child payload_line_count want %d got %d", listChildSecretLines, child.Fulfillment.PayloadLineCount)
+	}
+}
+
+// TestAdminOrderListDoesNotLeakManualDeliveryDataPlaintext 钉住 delivery_data 这条
+// 同源泄漏：type=manual 的单 payload 可以留空，卡密明文只存在
+// delivery_data 的 note / entries[].key / entries[].value 里
+// （fulfillment/application/service.go 的 buildManualDeliveryPayload 正是从它们
+// 拼 payload），只清 Payload 等于换个字段继续泄。本用例明文只放 delivery_data，
+// 「删掉 StripPayload 里清 LogisticsJSON 那行」必须让**这条**用例红。
+func TestAdminOrderListDoesNotLeakManualDeliveryDataPlaintext(t *testing.T) {
+	fixture := newRealOrderStoreFixture(t, "listmanual")
+	now := time.Now()
+	order := orderdomain.Order{
+		ID:          8201,
+		OrderNo:     "LIST-MANUAL-0001",
+		Status:      constants.OrderStatusDelivered,
+		Currency:    "CNY",
+		TotalAmount: money.FromDecimal(decimal.NewFromInt(66)),
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	if err := fixture.db.Create(&order).Error; err != nil {
+		t.Fatalf("create manual order failed: %v", err)
+	}
+	fulfillment := fulfillmentdomain.Fulfillment{
+		ID:      82010,
+		OrderID: 8201,
+		Type:    constants.FulfillmentTypeManual,
+		Status:  constants.FulfillmentStatusDelivered,
+		// 明文只在 delivery_data：payload 留空，复刻手动交付最短形态。
+		LogisticsJSON: jsonmap.JSON{
+			"note":    "MANUAL-DELIVERY-DATA-PLAINTEXT-note",
+			"entries": []any{map[string]any{"key": "MANUAL-DELIVERY-DATA-PLAINTEXT-key", "value": "MANUAL-DELIVERY-DATA-PLAINTEXT-value"}},
+		},
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	if err := fixture.db.Create(&fulfillment).Error; err != nil {
+		t.Fatalf("create manual fulfillment failed: %v", err)
+	}
+
+	handler := newExportHandler(&listAdminQuery{svc: fixture.svc}, &exportUserDirectory{})
+	recorder, parsed := getAdminList(t, handler)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status want 200 got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "MANUAL-DELIVERY-DATA-PLAINTEXT") {
+		t.Fatalf("admin order list leaked delivery_data plaintext:\n%s", recorder.Body.String())
+	}
+	if len(parsed.Data) != 1 {
+		t.Fatalf("want 1 row got %d: %s", len(parsed.Data), recorder.Body.String())
+	}
+	row := parsed.Data[0]
+	// 交付记录对象必须保留非 nil：Orders.vue 用 `if (order.fulfillment)` 判已交付，
+	// 置 nil 会让列表的交付状态回归。
+	if row.Fulfillment == nil {
+		t.Fatal("fulfillment object must stay non-nil for the list's delivered check")
+	}
+	if row.Fulfillment.Payload != "" {
+		t.Fatalf("payload must be empty, got %q", row.Fulfillment.Payload)
+	}
+	if row.Fulfillment.PayloadLineCount != 0 {
+		t.Fatalf("payload_line_count want 0 got %d", row.Fulfillment.PayloadLineCount)
+	}
+	if row.Fulfillment.DeliveryData != nil {
+		t.Fatalf("delivery_data must be cleared, got %v", row.Fulfillment.DeliveryData)
 	}
 }
 
