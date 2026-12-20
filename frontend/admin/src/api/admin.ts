@@ -132,6 +132,22 @@ export interface AdminAuthzAuditLog {
   created_at: string
 }
 
+// 敏感数据访问审计（"谁在什么时候取走了哪类数据的多少行"）。
+// 字段与后端 domain/data_access.go 一一对应：该表只存访问事实、无内容列，
+// 所以这里刻意不声明 payload / detail 之类的字段。
+export interface AdminDataAccessLog {
+  id: number
+  resource_type: string
+  resource_id: number
+  resource_no: string
+  operator_admin_id: number
+  operator_username: string
+  action: string
+  record_count: number
+  request_id: string
+  created_at: string
+}
+
 export interface AdminPermissionCatalogItem {
   module: string
   method: string
@@ -343,6 +359,8 @@ export const adminAPI = {
   updateAuthzAdmin: (id: number, data: AuthzUpdateAdminRequest) => api.put(`/admin/authz/admins/${id}`, data),
   deleteAuthzAdmin: (id: number) => api.delete(`/admin/authz/admins/${id}`),
   listAuthzAuditLogs: (params?: Record<string, unknown>) => api.get("/admin/authz/audit-logs", { params }),
+  // 敏感数据访问审计查询口（只读，路径与 RBAC 种子逐字一致）。
+  listDataAccessLogs: (params?: Record<string, unknown>) => api.get("/admin/data-access-logs", { params }),
   listAuthzPermissionCatalog: () => api.get("/admin/authz/permissions/catalog"),
   createAuthzRole: (data: { role: string }) => api.post('/admin/authz/roles', data),
   deleteAuthzRole: (role: string) => api.delete(`/admin/authz/roles/${encodeURIComponent(role)}`),

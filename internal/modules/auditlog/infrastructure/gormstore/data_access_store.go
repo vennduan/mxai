@@ -34,8 +34,17 @@ func (r *DataAccessStore) List(filter contract.DataAccessFilter) ([]domain.DataA
 	if filter.ResourceID != 0 {
 		query = query.Where("resource_id = ?", filter.ResourceID)
 	}
+	if filter.ResourceNo != "" {
+		query = query.Where("resource_no = ?", filter.ResourceNo)
+	}
 	if filter.OperatorAdminID != 0 {
 		query = query.Where("operator_admin_id = ?", filter.OperatorAdminID)
+	}
+	if filter.OperatorUsername != "" {
+		// 查「谁取走过数据」时管理员往往只记得名字片段，故做包含匹配。
+		// 用 LOWER(col) LIKE LOWER(?) 而非裸 LIKE（card_secret store 同款写法）：
+		// SQLite 的 LIKE 对 ASCII 大小写不敏感而 Postgres 敏感，LOWER 包裹后两库语义一致。
+		query = query.Where("LOWER(operator_username) LIKE LOWER(?)", "%"+filter.OperatorUsername+"%")
 	}
 	if filter.Action != "" {
 		query = query.Where("action = ?", filter.Action)

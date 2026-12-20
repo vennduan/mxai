@@ -267,6 +267,11 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/authz/policies", Action: "*"},
 				{Object: "/admin/authz/permissions/catalog", Action: "GET"},
 				{Object: "/admin/authz/audit-logs", Action: "GET"},
+				// 敏感数据访问审计（谁取走过卡密等敏感内容）。与 /admin/authz/audit-logs 同档：
+				// 只有 system_admin 可见。刻意不给 readonly_auditor —— 它是其余四个角色共同的
+				// 继承基座，授给它等于一次性授给所有角色；也不给 support / finance —— 他们有
+				// 下载口权限，但"谁下载过"不是其工作必需，属权限面扩张需另行评审。
+				{Object: "/admin/data-access-logs", Action: "GET"},
 				// 渠道客户端管理
 				{Object: "/admin/channel-clients", Action: "*"},
 				{Object: "/admin/channel-clients/:id", Action: "*"},

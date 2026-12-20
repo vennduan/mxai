@@ -298,6 +298,12 @@ const routes = [
         meta: { permission: 'GET:/admin/authz/audit-logs' },
       },
       {
+        path: 'data-access-audit-logs',
+        name: 'data-access-audit-logs',
+        component: () => import('@/views/admin/DataAccessAuditLogs.vue'),
+        meta: { permission: 'GET:/admin/data-access-logs' },
+      },
+      {
         path: 'site-connections',
         name: 'site-connections',
         component: () => import('@/views/admin/SiteConnections.vue'),

@@ -541,6 +541,12 @@ const navGroups = computed<NavGroup[]>(() => {
           permission: 'GET:/admin/authz/audit-logs',
         },
         {
+          label: t('admin.navItems.dataAccessAudit'),
+          to: '/data-access-audit-logs',
+          icon: ScrollText,
+          permission: 'GET:/admin/data-access-logs',
+        },
+        {
           label: t('admin.navItems.security'),
           to: '/security',
           icon: Lock,

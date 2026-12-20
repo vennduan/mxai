@@ -41,16 +41,24 @@ type AdminLoginFilter struct {
 }
 
 // DataAccessFilter 敏感数据访问审计查询条件。
+//
+// 只承载「访问事实」的检索维度：谁（operator）、取了什么类别/编号的数据（resource）、
+// 什么动作、什么时间。绝不含内容列——本表本身不存 payload 明文，筛选条件同样不得
+// 提供按内容检索的入口（那会把审计表变成可反查明文库的接口）。
+// 除 OperatorUsername 外一律精确匹配，与本模块其它审计 store 的过滤口径一致；
+// OperatorUsername 走大小写不敏感的包含匹配（见 gormstore 注释）。
 type DataAccessFilter struct {
-	Page            int
-	PageSize        int
-	ResourceType    string
-	ResourceID      uint
-	OperatorAdminID uint
-	Action          string
-	RequestID       string
-	CreatedFrom     *time.Time
-	CreatedTo       *time.Time
+	Page             int
+	PageSize         int
+	ResourceType     string
+	ResourceID       uint
+	ResourceNo       string
+	OperatorAdminID  uint
+	OperatorUsername string
+	Action           string
+	RequestID        string
+	CreatedFrom      *time.Time
+	CreatedTo        *time.Time
 }
 
 type UserLoginRepository interface {
