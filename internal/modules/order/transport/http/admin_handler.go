@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/i18n"
+	"github.com/dujiao-next/internal/shared/csvescape"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
@@ -753,8 +754,15 @@ func (h *AdminHandler) resolveExportUserNames(orders []orderdomain.Order, known 
 	return emails, displayNames, nil
 }
 
-// buildAdminOrderExportRow 组装一行导出单元格。所有可能来自外部的文本都过
-// escapeCSVCell，防止在表格软件里被当成公式执行。
+// buildAdminOrderExportRow 组装一行导出单元格，转义口径见 internal/shared/csvescape。
+//
+//   - 自由文本列（订单号、状态、币种、邮箱、昵称、客户端 IP、买家备注、订单项……）过
+//     csvescape.Text：这些值全部外部可控，而导出的 CSV 会被下载、转发、长期留在运营本机，
+//     威胁模型高于只在后台页面上看一遍，须防止其在表格软件里被当成公式执行。
+//   - 金额（Amount.String()）、ID、时间戳、计数列原样写出，刻意不经 Text：ID / 计数 / 时间戳
+//     由 FormatUint 与 RFC3339 产出、首字符恒为数字或字母，本就不会命中公式起始符；金额由
+//     decimal.StringFixed 产出，负数会以 - 开头、确实命中起始符，但给数值加前导单引号会让
+//     运营复制出坏金额——把安全修复变成出货事故的代价更高，故这类列按 Raw 口径保持原样。
 func buildAdminOrderExportRow(
 	order *orderdomain.Order,
 	emailMap map[uint]string,
@@ -763,9 +771,9 @@ func buildAdminOrderExportRow(
 ) []string {
 	return []string{
 		strconv.FormatUint(uint64(order.ID), 10),
-		escapeCSVCell(order.OrderNo),
-		escapeCSVCell(order.Status),
-		escapeCSVCell(order.Currency),
+		csvescape.Text(order.OrderNo),
+		csvescape.Text(order.Status),
+		csvescape.Text(order.Currency),
 		order.OriginalAmount.String(),
 		order.DiscountAmount.String(),
 		order.TotalAmount.String(),
@@ -773,22 +781,22 @@ func buildAdminOrderExportRow(
 		order.OnlinePaidAmount.String(),
 		order.RefundedAmount.String(),
 		strconv.FormatUint(uint64(order.UserID), 10),
-		escapeCSVCell(emailMap[order.UserID]),
-		escapeCSVCell(displayNameMap[order.UserID]),
-		escapeCSVCell(order.GuestEmail),
-		escapeCSVCell(order.GuestLocale),
-		escapeCSVCell(order.ClientIP),
+		csvescape.Text(emailMap[order.UserID]),
+		csvescape.Text(displayNameMap[order.UserID]),
+		csvescape.Text(order.GuestEmail),
+		csvescape.Text(order.GuestLocale),
+		csvescape.Text(order.ClientIP),
 		formatOptionalAdminExportUint(order.CouponID),
 		formatOptionalAdminExportUint(order.PromotionID),
-		escapeCSVCell(order.AffiliateCode),
+		csvescape.Text(order.AffiliateCode),
 		formatOptionalAdminExportUint(order.ResellerID),
-		escapeCSVCell(order.ResellerDomain),
+		csvescape.Text(order.ResellerDomain),
 		order.ResellerProfitAmount.String(),
-		escapeCSVCell(order.BuyerNote),
-		escapeCSVCell(adminOrderExportFulfillmentStatus(order)),
+		csvescape.Text(order.BuyerNote),
+		csvescape.Text(adminOrderExportFulfillmentStatus(order)),
 		strconv.Itoa(adminOrderExportSecretCount(order)),
 		strconv.Itoa(len(order.Items)),
-		escapeCSVCell(adminOrderExportItemsText(order, locale)),
+		csvescape.Text(adminOrderExportItemsText(order, locale)),
 		formatAdminExportTime(order.CreatedAt),
 		formatOptionalAdminExportTime(order.PaidAt),
 		formatOptionalAdminExportTime(order.ExpiresAt),
@@ -812,7 +820,7 @@ func adminOrderExportItemsText(order *orderdomain.Order, locale string) string {
 		if title == "" {
 			title = fmt.Sprintf("product:%d", item.ProductID)
 		}
-		parts = append(parts, escapeCSVCell(fmt.Sprintf("%s x%d @%s", title, item.Quantity, item.UnitPrice.String())))
+		parts = append(parts, csvescape.Text(fmt.Sprintf("%s x%d @%s", title, item.Quantity, item.UnitPrice.String())))
 	}
 	return strings.Join(parts, " | ")
 }
@@ -856,20 +864,6 @@ func countAdminExportDeliveredPayloadLines(fulfillment *fulfillmentdomain.Fulfil
 		}
 	}
 	return count
-}
-
-// escapeCSVCell 防电子表格公式注入：以 = + - @ 或 tab/CR 开头的值前置单引号，
-// 使其被当作文本渲染。订单里的 buyer_note、商品名、邮箱都是外部可控输入，而导出的
-// CSV 会被下载、转发、长期留在运营本机，威胁模型高于只在页面上看一遍。
-func escapeCSVCell(value string) string {
-	if value == "" {
-		return value
-	}
-	switch value[0] {
-	case '=', '+', '-', '@', '\t', '\r':
-		return "'" + value
-	}
-	return value
 }
 
 func formatOptionalAdminExportUint(value *uint) string {

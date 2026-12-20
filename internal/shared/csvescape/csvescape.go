@@ -35,10 +35,9 @@
 //   - payment：没有 TXT 通道，不存在规避路径，只能在 payment 导出文件头把已知残余
 //     风险明面化（provider_ref 若以公式符开头，表格软件打开该 CSV 时该单元格被当公式）。
 //
-// 复用性（务必读）：本包是所有 CSV 导出的唯一转义入口。PR #74（feat/order-export）的
-// 订单导出自带一份私有 escapeCSVCell；该 PR 合并进 main 后，应在跟进的小 PR 里删掉那份
-// 自用副本，把订单导出的自由文本列改调本包的 Text、凭据/数值列改调 Raw，避免两套实现漂移。
-// 在此之前本包不碰 order 模块（零文件交集是硬约束）。
+// 复用性（务必读）：本包是所有 CSV 导出的唯一转义入口。订单导出原有一份私有
+// escapeCSVCell，已随 #79 删除并改调本包的 Text（自由文本列）/ Raw（凭据与数值列）；
+// 新增调用点不要再自带副本。
 package csvescape
 
 import "strings"
