@@ -101,6 +101,9 @@ jobs:
           # 必须证明「跑到了判定」的用例清单。放进来的都是带「前提不成立就主动 t.Skip」
           # 保护的关键用例（如 cardsecret 的同秒样本数阈值）：前提不满足时整包仍然 pass，
           # 唯一性/并发断言却一条都没执行，CI 看不出区别。每加一条写清它为什么要强制 pass。
+          # 作用域提醒：下面按名字查的是「顶层用例名」的 Action——父用例本身 pass、t.Skip 发生在
+          # t.Run 子测试里时，父用例的 Action 仍是 pass，本检查会假绿（已实测退出码 0）。
+          # 因此加条目必须避开「skip 发生在子测试里」的形态，或显式把子测试全名 TestX/sub 写进清单。
           REQUIRED_PASS = [
               # 卡密批次号唯一性：minSameSecond 前提不成立时 t.Skip，需证明同秒撞键场景被覆盖
               "TestCreateCardSecretBatchGeneratedBatchNosAreUnique",
