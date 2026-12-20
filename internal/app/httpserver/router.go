@@ -54,6 +54,7 @@ import (
 	"github.com/dujiao-next/internal/web"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // SetupRouter 初始化路由。
@@ -63,7 +64,7 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 		log = logger.Init(cfg.Server.Mode, cfg.Log.ToLoggerOptions())
 	}
 	r := gin.New()
-	if err := configureTrustedProxies(r, cfg.Server.TrustedProxies); err != nil {
+	if err := configureTrustedProxies(r, cfg.Server.TrustedProxies, log); err != nil {
 		panic(fmt.Errorf("server.trusted_proxies 配置错误: %w", err))
 	}
 	captchaVerifier := captchahttp.NewVerifier(c.CaptchaService)
@@ -296,7 +297,14 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	return r
 }
 
-func configureTrustedProxies(engine *gin.Engine, trustedProxies []string) error {
+// trustedProxiesLoopbackOnlyWarnMsg 是 trusted_proxies 为空或只含回环网段时的启动告警消息键。
+const trustedProxiesLoopbackOnlyWarnMsg = "server_trusted_proxies_loopback_only"
+
+// trustedProxiesLoopbackOnlyConsequence 说明 trusted_proxies 不含非回环网段时的后果：
+// gin 不采信 X-Forwarded-For，ClientIP() 全部回落到反向代理自身的 TCP 源地址。
+const trustedProxiesLoopbackOnlyConsequence = "trusted_proxies 为空或只含回环地址，gin 不会采信 X-Forwarded-For：按 IP 的身份识别将全部落在代理地址上；按 IP 的限流会全站共用一个桶（默认登录 5 次/300s，超限封禁 900s），第 6 个访客即会触发封禁。反向代理 / Docker / CDN 部署请把 trusted_proxies 改为真实代理网段"
+
+func configureTrustedProxies(engine *gin.Engine, trustedProxies []string, log *zap.Logger) error {
 	if engine == nil {
 		return fmt.Errorf("gin engine is nil")
 	}
@@ -317,7 +325,60 @@ func configureTrustedProxies(engine *gin.Engine, trustedProxies []string) error 
 			return fmt.Errorf("trusted proxy %q would trust every address", proxy)
 		}
 	}
-	return engine.SetTrustedProxies(trustedProxies)
+	if err := engine.SetTrustedProxies(trustedProxies); err != nil {
+		return err
+	}
+	// 只告警不降级：mxai 的登录限流是纯 IP 维度，关掉按 IP 限流等于让登录不受限。
+	if !hasNonLoopbackTrustedProxy(trustedProxies) {
+		if log == nil {
+			log = logger.Z()
+		}
+		log.Sugar().Warnw(
+			trustedProxiesLoopbackOnlyWarnMsg,
+			"trusted_proxies", trustedProxies,
+			"consequence", trustedProxiesLoopbackOnlyConsequence,
+		)
+	}
+	return nil
+}
+
+// hasNonLoopbackTrustedProxy 判断 trusted_proxies 是否至少包含一个非回环网段。
+// 单个 IP 与 CIDR 两种写法都按网段判断；只有整段落在 127.0.0.0/8 或 ::1/128 内才算回环。
+func hasNonLoopbackTrustedProxy(trustedProxies []string) bool {
+	for _, rawProxy := range trustedProxies {
+		proxy := strings.TrimSpace(rawProxy)
+		if proxy == "" {
+			continue
+		}
+		if ip := net.ParseIP(proxy); ip != nil {
+			if !ip.IsLoopback() {
+				return true
+			}
+			continue
+		}
+		_, network, err := net.ParseCIDR(proxy)
+		if err != nil {
+			continue
+		}
+		if !isLoopbackNetwork(network) {
+			return true
+		}
+	}
+	return false
+}
+
+func isLoopbackNetwork(network *net.IPNet) bool {
+	ones, bits := network.Mask.Size()
+	switch bits {
+	case 32:
+		ip4 := network.IP.To4()
+		// 必须整段落在 127.0.0.0/8 内（如 127.0.0.1/32）；127.0.0.0/7 这类更宽的网段不算回环。
+		return ip4 != nil && ip4[0] == 127 && ones >= 8
+	case 128:
+		return ones == 128 && network.IP.Equal(net.IPv6loopback)
+	default:
+		return false
+	}
 }
 
 type adminPermissionCatalogItem struct {
