@@ -49,6 +49,19 @@ func (f *Fulfillment) TruncatePayload(maxLines int) {
 	}
 }
 
+// StripPayload 清空交付内容明文，只保留总行数。
+//
+// 用于「知道有交付内容、但本次响应不回明文」的接口（后台订单列表）：
+// payload 就是卡密明文按行拼接，一页多单全量下发等于把多份卡密一次性灌进
+// 浏览器内存与前端状态快照；行数留在 payload_line_count，运营仍能判断交付规模。
+func (f *Fulfillment) StripPayload() {
+	if f == nil || f.Payload == "" {
+		return
+	}
+	f.PayloadLineCount = len(strings.Split(f.Payload, "\n"))
+	f.Payload = ""
+}
+
 // TableName 指定表名
 func (Fulfillment) TableName() string {
 	return "fulfillments"
