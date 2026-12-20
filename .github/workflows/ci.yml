@@ -83,8 +83,103 @@ jobs:
       - name: Run vet
         run: go vet ./...
 
+      # go test 不带 -json 时只打「ok」，某条用例被 t.Skip 掉也照样绿灯，没人知道断言其实没跑。
+      # 这里把结构化输出留下来，并逐条断言 REQUIRED_PASS 里的用例 Action=="pass"：
+      # 被 Skip 或压根没出现（未执行 / 改名 / 所属包没编译）都让本步骤显式失败并打印原因。
       - name: Run tests
-        run: go test ./...
+        shell: bash
+        run: |
+          status=0
+          go test -json ./... > go-test.json || status=$?
+          python3 - "$status" <<'PY'
+          import json
+          import sys
+          from collections import defaultdict
+
+          go_status = int(sys.argv[1])
+
+          # 必须证明「跑到了判定」的用例清单。放进来的都是带「前提不成立就主动 t.Skip」
+          # 保护的关键用例（如 cardsecret 的同秒样本数阈值）：前提不满足时整包仍然 pass，
+          # 唯一性/并发断言却一条都没执行，CI 看不出区别。每加一条写清它为什么要强制 pass。
+          REQUIRED_PASS = [
+              # 卡密批次号唯一性：minSameSecond 前提不成立时 t.Skip，需证明同秒撞键场景被覆盖
+              "TestCreateCardSecretBatchGeneratedBatchNosAreUnique",
+          ]
+
+          test_action = {}
+          test_output = defaultdict(list)
+          pkg_action = {}
+          pkg_output = defaultdict(list)
+          unparsed = 0
+
+          with open("go-test.json", encoding="utf-8", errors="replace") as handle:
+              for line in handle:
+                  line = line.strip()
+                  if not line.startswith("{"):
+                      continue
+                  try:
+                      event = json.loads(line)
+                  except json.JSONDecodeError:
+                      unparsed += 1
+                      continue
+                  action = event.get("Action")
+                  if action not in ("pass", "fail", "skip", "output"):
+                      continue
+                  name = event.get("Test")
+                  if name is None:
+                      pkg = event.get("Package", "?")
+                      if action == "output":
+                          pkg_output[pkg].append(event.get("Output", ""))
+                      else:
+                          pkg_action[pkg] = action
+                  else:
+                      if action == "output":
+                          test_output[name].append(event.get("Output", ""))
+                      else:
+                          test_action[name] = action
+
+          for pkg in sorted(pkg_action):
+              print(f"{'ok  ' if pkg_action[pkg] == 'pass' else 'FAIL' if pkg_action[pkg] == 'fail' else 'skip'}\t{pkg}")
+          if unparsed:
+              print(f"note: {unparsed} 行无法按 JSON 解析，已忽略")
+
+          failed_pkgs = [p for p, a in pkg_action.items() if a == "fail"]
+          for pkg in failed_pkgs:
+              for chunk in pkg_output[pkg][:200]:
+                  sys.stdout.write(chunk)
+
+          failed_tests = sorted(n for n, a in test_action.items() if a == "fail")
+          if failed_tests:
+              print(f"::error::失败用例 {len(failed_tests)} 条：")
+              for name in failed_tests:
+                  print(f"  FAIL {name}")
+                  for chunk in test_output[name][:80]:
+                      sys.stdout.write(chunk)
+
+          problems = []
+          for name in REQUIRED_PASS:
+              action = test_action.get(name)
+              if action == "pass":
+                  print(f"OK   {name}: Action==pass，已执行到判定")
+              elif action is None:
+                  problems.append(f"{name}: go test 输出里没有这条用例——未执行 / 已改名 / 所属包未编译，无法证明它跑到了判定")
+              elif action == "skip":
+                  reason = "".join(test_output[name]).strip() or "(无 Skip 输出)"
+                  problems.append(f"{name}: 被 t.Skip，断言没有实际执行。原因：{reason}")
+              else:
+                  problems.append(f"{name}: Action=={action}，不是 pass")
+
+          if problems:
+              print("::error::关键用例未证明执行到判定：")
+              for problem in problems:
+                  print(f"  {problem}")
+
+          if go_status != 0:
+              sys.exit(go_status)
+          if problems:
+              sys.exit(1)
+          print("关键用例判定检查通过")
+          PY
 
       - name: Build server
         run: go build ./cmd/server
