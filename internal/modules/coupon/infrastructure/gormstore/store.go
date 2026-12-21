@@ -82,7 +82,23 @@ func (r *Store) ListByIDs(ids []uint) ([]coupondomain.Coupon, error) {
 
 // Create 创建优惠券
 func (r *Store) Create(coupon *coupondomain.Coupon) error {
-	return r.db.Create(coupon).Error
+	requestedActive := coupon.IsActive
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(coupon).Error; err != nil {
+			return err
+		}
+		if requestedActive {
+			return nil
+		}
+		// IsActive 带有 default:true，GORM Create 会把 false 当作零值省略，
+		// 由数据库 DEFAULT true 生效并把 true 回填进内存 struct。
+		// 用同一事务内的显式列更新保留调用方的 false 语义（与 channel/banner store 一致）。
+		if err := tx.Model(coupon).UpdateColumn("is_active", false).Error; err != nil {
+			return err
+		}
+		coupon.IsActive = false
+		return nil
+	})
 }
 
 // Update 更新优惠券

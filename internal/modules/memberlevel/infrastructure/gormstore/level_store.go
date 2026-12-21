@@ -76,7 +76,23 @@ func (r *LevelStore) ListAllActive() ([]memberleveldomain.MemberLevel, error) {
 }
 
 func (r *LevelStore) Create(level *memberleveldomain.MemberLevel) error {
-	return r.db.Create(level).Error
+	requestedActive := level.IsActive
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(level).Error; err != nil {
+			return err
+		}
+		if requestedActive {
+			return nil
+		}
+		// IsActive 带有 default:true，GORM Create 会把 false 当作零值省略，
+		// 由数据库 DEFAULT true 生效并把 true 回填进内存 struct。
+		// 用同一事务内的显式列更新保留调用方的 false 语义（与 channel/banner store 一致）。
+		if err := tx.Model(level).UpdateColumn("is_active", false).Error; err != nil {
+			return err
+		}
+		level.IsActive = false
+		return nil
+	})
 }
 
 func (r *LevelStore) Update(level *memberleveldomain.MemberLevel) error {
