@@ -35,3 +35,57 @@ func TestUintsValueAndScan(t *testing.T) {
 		t.Fatalf("unexpected uints: %#v", decoded)
 	}
 }
+
+func TestStringsScanStringReadsJSONText(t *testing.T) {
+	var decoded Strings
+	if err := decoded.Scan(`["alpha","beta"]`); err != nil {
+		t.Fatalf("scan strings text: %v", err)
+	}
+	if !reflect.DeepEqual(decoded, Strings{"alpha", "beta"}) {
+		t.Fatalf("unexpected strings: %#v", decoded)
+	}
+}
+
+func TestStringsScanStringRejectsInvalidJSON(t *testing.T) {
+	var decoded Strings
+	if err := decoded.Scan(`["alpha",`); err == nil {
+		t.Fatal("scan invalid strings text must return an error")
+	}
+}
+
+func TestStringsScanUnknownTypeKeepsZeroValue(t *testing.T) {
+	var decoded Strings
+	if err := decoded.Scan(42); err != nil {
+		t.Fatalf("scan unknown type must not fail: %v", err)
+	}
+	if decoded != nil {
+		t.Fatalf("scan unknown type must not assign, got %#v", decoded)
+	}
+}
+
+func TestUintsScanStringReadsJSONText(t *testing.T) {
+	var decoded Uints
+	if err := decoded.Scan(`[1,2,3]`); err != nil {
+		t.Fatalf("scan uints text: %v", err)
+	}
+	if !reflect.DeepEqual(decoded, Uints{1, 2, 3}) {
+		t.Fatalf("unexpected uints: %#v", decoded)
+	}
+}
+
+func TestUintsScanStringRejectsInvalidJSON(t *testing.T) {
+	var decoded Uints
+	if err := decoded.Scan(`[1,`); err == nil {
+		t.Fatal("scan invalid uints text must return an error")
+	}
+}
+
+func TestUintsScanUnknownTypeKeepsZeroValue(t *testing.T) {
+	var decoded Uints
+	if err := decoded.Scan(42); err != nil {
+		t.Fatalf("scan unknown type must not fail: %v", err)
+	}
+	if decoded != nil {
+		t.Fatalf("scan unknown type must not assign, got %#v", decoded)
+	}
+}

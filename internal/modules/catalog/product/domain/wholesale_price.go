@@ -36,6 +36,14 @@ func (w *WholesalePriceTiers) Scan(value interface{}) error {
 	}
 	bytes, ok := value.([]byte)
 	if !ok {
+		if text, isText := value.(string); isText {
+			// 外部直写 SQL 的 json 列在 SQLite/Pg 上会以 TEXT 存形，
+			// 驱动交给 Scan 的是 string 而非 []byte，这里按 JSON 文本解析。
+			// 解析失败原样返回错误（fail-loud），不静默丢值。
+			return json.Unmarshal([]byte(text), w)
+		}
+		// 未知类型维持现状：置空阶梯且不报错。
+		// 「空阶梯 = 无阶梯」是既有语义，是否改为报错留待现网证据，属下一步议题。
 		*w = WholesalePriceTiers{}
 		return nil
 	}
