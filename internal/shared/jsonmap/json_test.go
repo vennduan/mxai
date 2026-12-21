@@ -46,3 +46,32 @@ func TestJSONNilDatabaseValueStaysNull(t *testing.T) {
 		t.Fatalf("nil JSON should produce a NULL driver value, got %#v", encoded)
 	}
 }
+
+func TestJSONScanStringReadsJSONText(t *testing.T) {
+	var value JSON
+	if err := value.Scan(`{"enabled":true,"name":"storefront"}`); err != nil {
+		t.Fatalf("scan JSON text: %v", err)
+	}
+	want := JSON{"enabled": true, "name": "storefront"}
+	if !reflect.DeepEqual(value, want) {
+		t.Fatalf("scan JSON text mismatch\nwant: %#v\ngot:  %#v", want, value)
+	}
+}
+
+func TestJSONScanStringRejectsInvalidJSON(t *testing.T) {
+	var value JSON
+	err := value.Scan(`{"enabled":`)
+	if err == nil {
+		t.Fatal("scan invalid JSON text must return an error")
+	}
+}
+
+func TestJSONScanUnknownTypeKeepsZeroValue(t *testing.T) {
+	var value JSON
+	if err := value.Scan(42); err != nil {
+		t.Fatalf("scan unknown type must not fail: %v", err)
+	}
+	if value != nil {
+		t.Fatalf("scan unknown type must not assign, got %#v", value)
+	}
+}
