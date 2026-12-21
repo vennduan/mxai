@@ -66,7 +66,7 @@ DEMO-AUTO-0003-XXXXXXXX
 | `provider_type` | `epay` |
 | `channel_type` | `alipay` / `wechat` / `qqpay`（epay 支持这三种） |
 | `interaction_mode` | `redirect`（跳转网关）或 `qr`（扫码） |
-| `config_json.gateway_url` | 易支付网关地址，**必须带协议**，如 `https://pay.example.com` |
+| `config_json.gateway_url` | 易支付网关地址，**必须带协议且填站点根地址**（不带 `/submit.php` 等文件路径），如 `https://pay.example.com` |
 | `config_json.epay_version` | `v1`（MD5，用 `merchant_key`）或 `v2`（RSA，用 `private_key` + `platform_public_key`） |
 | `config_json.merchant_id` | 易支付商户号（PID） |
 | `config_json.merchant_key` | v1 商户密钥（KEY）；v2 改填 `private_key` 与 `platform_public_key` |

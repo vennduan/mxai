@@ -102,8 +102,8 @@ func ValidateConfig(cfg *Config) error {
 	if cfg == nil {
 		return fmt.Errorf("%w: config is nil", ErrConfigInvalid)
 	}
-	if strings.TrimSpace(cfg.GatewayURL) == "" {
-		return fmt.Errorf("%w: gateway_url is required", ErrConfigInvalid)
+	if err := validateGatewayURL(cfg.GatewayURL); err != nil {
+		return err
 	}
 	if strings.TrimSpace(cfg.MerchantID) == "" {
 		return fmt.Errorf("%w: merchant_id is required", ErrConfigInvalid)
@@ -126,6 +126,55 @@ func ValidateConfig(cfg *Config) error {
 		if strings.TrimSpace(cfg.MerchantKey) == "" {
 			return fmt.Errorf("%w: merchant_key is required for v1", ErrConfigInvalid)
 		}
+	}
+	return nil
+}
+
+// validateGatewayURL 校验 gateway_url 的形态。
+//
+// gateway_url 的语义是「易支付站点根地址」：接口路径由系统自己拼接
+// （/api/pay/create、/mapi.php、/api/pay/submit、/submit.php，见 buildEndpoint）。
+// 管理员若误填了带文件名的地址（如 https://host/submit.php），
+// buildEndpoint 会拼成 https://host/submit.php/submit.php，请求必然落空。
+//
+// 判定规则：
+//  1. 必须是绝对的 http/https URL，且 host 非空；
+//  2. URL path 的最后一段不得含 "."（含点即视为「带扩展名的文件名」）。
+//     判据只有一条「末段含点」，不做后缀名单——名单式实现明天多一个 .asp 就漏，
+//     submit.php / mapi.php / index.php 只是注释与测试里的举例。
+//     判据只作用在 path 段，不作用在 host（host 恒含点）；path 为空或只有 "/"
+//     时末段是空串，不含点，因此 https://host 与 https://host/ 照常通过。
+//
+// 两点取舍：
+//   - 不禁整个 path：易支付支持子目录部署（https://host/epay/ 这类纯目录形态），
+//     这类配置今天可用、拼接结果也正确，一刀切禁止 path 会误杀既有可用配置。
+//   - 带点的目录名（如 https://host/api/v2.1/）会被这条规则一并拒掉。这是刻意的：
+//     宁可漏放目录形态，不可漏放文件形态，因为病根是 buildEndpoint 会把接口路径
+//     追加到 gateway 之后，末段已像文件必然拼坏。不为放行这类目录而把规则复杂化。
+//
+// 校验放在 ValidateConfig 一处：admin 保存路径
+// （admin_channel_handler → PaymentService.ValidateChannel → provider.ValidateConfig）
+// 与运行期路径（CreatePayment / BuildRedirectURL 的 parseConfig）以及启动自检
+// （internal/app/paymentcheck）都汇聚到它，避免多处各写一份规则。
+func validateGatewayURL(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return fmt.Errorf("%w: gateway_url is required, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid)
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return fmt.Errorf("%w: gateway_url %q is not a valid URL: %v, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed, err)
+	}
+	if !parsed.IsAbs() || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return fmt.Errorf("%w: gateway_url %q must be an absolute http/https URL of the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed)
+	}
+	if strings.TrimSpace(parsed.Hostname()) == "" {
+		return fmt.Errorf("%w: gateway_url %q has no host, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed)
+	}
+	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	last := segments[len(segments)-1]
+	if strings.Contains(last, ".") {
+		return fmt.Errorf("%w: gateway_url %q must be the epay site root address (e.g. https://pay.example.com), not a file path such as %q; the system appends the API path itself", ErrConfigInvalid, trimmed, last)
 	}
 	return nil
 }
