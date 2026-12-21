@@ -100,7 +100,23 @@ func (r *SKUStore) Create(item *productdomain.ProductSKU) error {
 	if item == nil {
 		return errors.New("sku is nil")
 	}
-	return r.db.Create(item).Error
+	requestedActive := item.IsActive
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(item).Error; err != nil {
+			return err
+		}
+		if requestedActive {
+			return nil
+		}
+		// IsActive 带有 default:true，GORM Create 会把 false 当作零值省略，
+		// 由数据库 DEFAULT true 生效并把 true 回填进内存 struct。
+		// 用同一事务内的显式列更新保留调用方的 false 语义（与 channel/banner store 一致）。
+		if err := tx.Model(item).UpdateColumn("is_active", false).Error; err != nil {
+			return err
+		}
+		item.IsActive = false
+		return nil
+	})
 }
 
 // CreateBatch 批量创建 SKU
@@ -108,7 +124,37 @@ func (r *SKUStore) CreateBatch(items []productdomain.ProductSKU) error {
 	if len(items) == 0 {
 		return nil
 	}
-	return r.db.Create(&items).Error
+	requestedActive := make([]bool, len(items))
+	for i := range items {
+		requestedActive[i] = items[i].IsActive
+	}
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&items).Error; err != nil {
+			return err
+		}
+		// 批量 Create 同样会省略 default:true 列的 false 值，DB DEFAULT true 生效，
+		// 因此需要按行补一次显式列更新，只有请求为 false 的行受影响。
+		inactiveIDs := make([]uint, 0, len(items))
+		for i := range items {
+			if !requestedActive[i] {
+				inactiveIDs = append(inactiveIDs, items[i].ID)
+			}
+		}
+		if len(inactiveIDs) == 0 {
+			return nil
+		}
+		if err := tx.Model(&productdomain.ProductSKU{}).
+			Where("id IN ?", inactiveIDs).
+			UpdateColumn("is_active", false).Error; err != nil {
+			return err
+		}
+		for i := range items {
+			if !requestedActive[i] {
+				items[i].IsActive = false
+			}
+		}
+		return nil
+	})
 }
 
 // Update 更新 SKU

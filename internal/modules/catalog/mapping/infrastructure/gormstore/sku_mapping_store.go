@@ -65,7 +65,26 @@ func (r *SKUMappingStore) ListByProductMappingIDs(productMappingIDs []uint) ([]m
 }
 
 func (r *SKUMappingStore) Create(mapping *mappingdomain.SKUMapping) error {
-	return r.db.Create(mapping).Error
+	if mapping == nil {
+		return errors.New("sku mapping is nil")
+	}
+	requestedActive := mapping.UpstreamIsActive
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(mapping).Error; err != nil {
+			return err
+		}
+		if requestedActive {
+			return nil
+		}
+		// UpstreamIsActive 带有 default:true，GORM Create 会把 false 当作零值省略，
+		// 由数据库 DEFAULT true 生效并把 true 回填进内存 struct。
+		// 用同一事务内的显式列更新保留调用方的 false 语义（与 channel/banner store 一致）。
+		if err := tx.Model(mapping).UpdateColumn("upstream_is_active", false).Error; err != nil {
+			return err
+		}
+		mapping.UpstreamIsActive = false
+		return nil
+	})
 }
 
 func (r *SKUMappingStore) Update(mapping *mappingdomain.SKUMapping) error {
