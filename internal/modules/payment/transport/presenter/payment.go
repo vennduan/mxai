@@ -43,6 +43,9 @@ type CreatePaymentResultView struct {
 	OrderPaid        bool
 	WalletPaidAmount money.Amount
 	OnlinePayAmount  money.Amount
+	// OrderCurrency 是订单币种。钱包全额抵扣分支不返回 Payment 记录，
+	// 响应里的 currency 只能回落到订单币种，否则会返回空币种。
+	OrderCurrency string
 }
 
 // NewCreatePaymentResp 从创建支付结果视图构造响应
@@ -77,6 +80,11 @@ func NewCreatePaymentResp(result *CreatePaymentResultView) CreatePaymentResp {
 	}
 	if result.Channel != nil {
 		resp.ChannelName = result.Channel.Name
+	}
+	// 钱包全额抵扣等「无 Payment 记录」的分支没有可取的结算币种，回落订单币种，
+	// 避免响应里 currency 为空串导致前端渲染空币种。
+	if resp.Currency == "" {
+		resp.Currency = result.OrderCurrency
 	}
 	return resp
 }

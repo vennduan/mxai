@@ -139,6 +139,7 @@ func (h *WriteHandler) CreatePayment(c *gin.Context) {
 		OrderPaid:        result.OrderPaid,
 		WalletPaidAmount: result.WalletPaidAmount,
 		OnlinePayAmount:  result.OnlinePayAmount,
+		OrderCurrency:    order.Currency,
 	}))
 }
 
@@ -227,6 +228,7 @@ func (h *WriteHandler) CreateGuestPayment(c *gin.Context) {
 		OrderPaid:        result.OrderPaid,
 		WalletPaidAmount: result.WalletPaidAmount,
 		OnlinePayAmount:  result.OnlinePayAmount,
+		OrderCurrency:    guestOrder.Currency,
 	}))
 }
 
