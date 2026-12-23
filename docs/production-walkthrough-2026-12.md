@@ -72,7 +72,7 @@
 
 ### 2.1 JWT 双 realm ✅
 
-- admin / user 独立 secret：`config/config.go:21-22`（`JWT` / `UserJWT`）、以及 `Load()` 里 `jwt.secret` / `jwt.expire_hours` / `user_jwt.secret` / `user_jwt.expire_hours` 的默认值。
+- admin / user 独立 secret：`internal/config/config.go` 的 `Config.JWT` / `Config.UserJWT` 字段，以及 `Load()` 里 `jwt.secret` / `jwt.expire_hours` / `user_jwt.secret` / `user_jwt.expire_hours` 的默认值。
 - 中间件分别用 `adminauthapp.JWTClaims` 与 `userauthapp.UserJWTClaims` 解析，且校验 `AdminID==0`/`UserID==0` 与 `typ`（access vs `2fa_challenge`）：`app/httpserver/middleware/middleware.go:186-203`（admin）、`:346-360`（user）。
 - **启动强制**：弱/重复/默认 secret 直接 `Fatalf`（`cmd/server/main.go:95-98`，`isWeakSecret` 要求 ≥32 字符且不含 change-me/your-secret-key）。
 - 结论：双 realm 隔离成立，默认值上线即崩，不会带着默认密钥上线。
@@ -139,7 +139,7 @@
 
 ### 3.2 PostgreSQL 化：默认池配置会**误伤 PG**（P0 配置陷阱）
 
-- item 571 之前：`Load()` 给 `database.pool.max_open_conns` 的全局默认是 1（`internal/config/config.go` 的 `Load()`，`config.yml.example` 的 `database.pool.max_open_conns`），`applyDBPool` 对 SQLite/PG **一视同仁**（`internal/platform/database/gormdb/db.go` 的 `applyDBPool()`）。
+- item 571 之前（2026-12-24 之前的状态）：`Load()` 给 `database.pool.max_open_conns` 的全局默认是 1（`internal/config/config.go` 的 `Load()`，`config.yml.example` 的 `database.pool.max_open_conns`），`applyDBPool` 对 SQLite/PG **一视同仁**（`internal/platform/database/gormdb/db.go` 的 `applyDBPool()`）。
   —— item 571 已改成按 driver 校正（`internal/config.ResolvePoolConfig`），这段描述是当时的现状。
 - 即：切到 PostgreSQL 但忘改 pool，PG 也只有 1 条连接，白切。**必须**在切库时同时把 `max_open_conns` 调到 ≥20、`max_idle_conns` ≥5。
   - ✅ 已由 item 571 修正（2026-12-24）：连接池默认改为**按驱动取值**——SQLite 固定 1/1，
@@ -166,7 +166,7 @@
 
 - 订单详情 `Preload` 了 Items/Children/Children.Items（`order_store.go:46-50`），列表页 admin 额外批量查用户（`AdminListOrders`，`internal/modules/order/transport/http/admin_handler.go`，已做 `ListByIDs` 批查，无 N+1）。
 - 健康检查 `/health` 仅返回静态 ok（`app/httpserver/router.go:280-282`），**不探 DB/Redis**——负载均衡健康检查会误判「进程活着但依赖挂了」。建议加依赖探测（P1）。
-- 无 Prometheus/metrics/pprof（go.mod 无相关依赖），可观测性靠日志（lumberjack 轮转 `config.go:322-324`）。单机版可接受，扩容前需补。
+- 无 Prometheus/metrics/pprof（go.mod 无相关依赖），可观测性靠日志（lumberjack 轮转 `internal/config/config.go` 的 `Load()` 里 `log.filename` / `log.max_size_mb` / `log.max_backups` / `log.max_age_days`）。单机版可接受，扩容前需补。
 
 ---
 

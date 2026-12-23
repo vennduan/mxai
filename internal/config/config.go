@@ -103,6 +103,10 @@ const (
 	//   - 应用自身的并发来源：HTTP 请求（每个请求同时最多占 1 条连接）、队列 worker
 	//     （queue.concurrency 默认 10）、上游同步（默认 3 路）。
 	//     10 + 少量后台任务 < 25，25 条足以吸收突发，又不会顶到服务端上限。
+	//   - 不计入连接预算的：图片变体处理（internal/modules/upload/application/service.go
+	//     的 variantProcessingConcurrency = 2）。那是 CPU/内存层面的处理路数，
+	//     上传写盘走 localstore（internal/modules/upload/infrastructure/localstore），
+	//     全程不查库，所以不额外占用 DB 连接。
 	//   - idle 默认取 open 的 40%（25 -> 10）：PG 侧空闲连接不占 CPU，只占少量后端
 	//     内存，但省掉重连握手；10 条常驻覆盖「HTTP 请求之间的自然间隔」，
 	//     并在 open 之下留 15 条突发余量。
