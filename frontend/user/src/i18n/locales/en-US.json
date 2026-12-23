@@ -1127,6 +1127,8 @@
         "emailDomainUnavailable": "No email domains are currently allowed. Please contact the administrator.",
         "inviteCodeRequired": "Please enter an invite code"
       },
+      "configUnavailable": "Site settings failed to load, so we cannot tell whether registration is open.",
+      "loadingConfig": "Loading site settings…",
       "registrationDisabled": "Registration is currently disabled"
     },
     "forgot": {

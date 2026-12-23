@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
 import { resolveAuthConfigGate } from '../utils/authConfigGate'
+import { resolveRegistrationGate } from '../utils/registrationGate'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { buildTelegramMiniAppEntryLink, isTelegramUrlEnvironment, openTelegramCompatibleLink } from '../utils/telegramMiniApp'
 import { userAuthAPI } from '../api'
@@ -92,7 +93,17 @@ export function useLogin() {
     ? tryBuildGoogleRedirectCredentialCallbackURL()
     : ''
   const googleRedirectAvailable = googleIdentityUXMode === 'popup' || googleRedirectLoginURI !== ''
-  const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
+  // 注册入口按三态判定（item 600）：config 未到 / config 请求失败 / config 到达。
+  // 失败态下 config 停在 null，旧写法 `!== false` 恒为 true，等于宣称「本站开放注册」，
+  // 属于乐观说谎；因此只有「已知开放」时才给出注册入口。
+  const registrationGate = computed(() =>
+    resolveRegistrationGate({
+      configLoaded: appStore.config !== null,
+      configFailed: appStore.configError,
+      registrationEnabled: appStore.config?.registration_enabled !== false,
+    }),
+  )
+  const registrationEnabled = computed(() => registrationGate.value.showForm)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
   // 透传 ?invite=，方便站长分发的邀请链接在登录/注册间切换时不丢失
   const registerLink = computed(() => ({

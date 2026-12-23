@@ -9,7 +9,33 @@
       </div>
 
       <Card class="p-7 sm:p-9">
-        <div v-if="!registrationEnabled" class="py-7 text-center">
+        <!-- 三态判定（item 600）：config 未到 → 中性占位；config 失败 → 可重试提示；
+             config 到达且关闭注册 → 现状文案；config 到达且开放 → 表单。
+             失败态绝不能复用「已关闭注册」文案，那时我们并不知道开关的值。 -->
+        <div v-if="registrationGate.state === 'pending'" class="py-7 text-center" data-testid="registration-pending">
+          <Loader2 class="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
+          <p class="mt-3 text-sm text-muted-foreground">{{ t('auth.register.loadingConfig') }}</p>
+        </div>
+
+        <Alert v-else-if="registrationGate.state === 'failed'" variant="destructive" class="text-center font-mono text-[12px]" data-testid="registration-failed">
+          <AlertDescription class="block">
+            <p class="text-sm font-medium">{{ t('auth.register.configUnavailable') }}</p>
+            <button
+              v-if="registrationGate.canRetry"
+              type="button"
+              class="mt-3 inline-block text-sm font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground disabled:opacity-60"
+              :disabled="configFetching"
+              @click="retryConfig"
+            >
+              {{ t('auth.common.retry') }}
+            </button>
+            <RouterLink to="/auth/login" class="mt-3 inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">
+              {{ t('auth.register.hasAccount') }}
+            </RouterLink>
+          </AlertDescription>
+        </Alert>
+
+        <div v-else-if="registrationGate.state === 'disabled'" class="py-7 text-center" data-testid="registration-disabled">
           <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <RouterLink to="/auth/login" class="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
             {{ t('auth.register.hasAccount') }}
@@ -185,7 +211,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Mail, Lock, ShieldCheck, Eye, EyeOff, UserPlus, Ticket } from 'lucide-vue-next'
+import { ArrowLeft, Mail, Lock, ShieldCheck, Eye, EyeOff, UserPlus, Ticket, Loader2 } from 'lucide-vue-next'
 import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../../components/captcha/TurnstileCaptcha.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -204,7 +230,8 @@ const {
   passwordStrength, error, sending, countdown,
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,
-  registrationEnabled, emailVerificationEnabled,
+  registrationGate, configFetching, retryConfig,
+  emailVerificationEnabled,
   emailDomainAllowlistEnabled, allowedEmailDomains, allowedEmailDomainsText, emailDomainSelectionRequired,
   touchRegistrationEmail, formValidation, handleCaptchaConfigStale, handleSendCode, handleRegister,
 } = useRegister()

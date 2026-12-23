@@ -1079,6 +1079,8 @@
         "emailDomainUnavailable": "当前未配置允许注册的邮箱后缀，请联系管理员",
         "inviteCodeRequired": "请输入邀请码"
       },
+      "configUnavailable": "站点信息加载失败，暂时无法确认是否开放注册。",
+      "loadingConfig": "正在加载站点配置…",
       "registrationDisabled": "注册功能已关闭"
     },
     "forgot": {
