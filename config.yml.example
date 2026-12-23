@@ -29,6 +29,19 @@ database:
   driver: sqlite  # sqlite / postgres
   dsn: ./db/dujiao.db
   pool:
+    # 连接池按 driver 分别取值（应用在 Unmarshal 之后按 database.driver 做一次校正）：
+    #   - driver=sqlite：固定 1/1。这两个键在 sqlite 下**不生效**——
+    #     SQLite 是单写库，多连接会打开 WAL 并发写的锁争用，事务内再取连接还会自锁。
+    #     所以这里的 1 不要调大。
+    #   - driver=postgres：这两个值 <= 1 视为「未显式配置」，自动取 25/10；
+    #     显式填 >= 2 时按填的值生效（idle 必须小于 open）。
+    #     即：换到 postgres 不需要手动把 1 调大；想偏离 25/10 才需要改这里。
+    # 单位：条连接数。什么时候该调：
+    #   - PG 侧 max_connections（内置默认 100）扛不住「HTTP 并发 + 队列 worker
+    #     (queue.concurrency 默认 10)」时，调大 max_open_conns；
+    #   - 观察到频繁重连 / 建连耗时抖动时，调大 max_idle_conns（必须小于 open）。
+    # 环境变量 DATABASE_POOL_MAX_OPEN_CONNS / DATABASE_POOL_MAX_IDLE_CONNS
+    # 优先级高于本文件（viper AutomaticEnv，`.` -> `_`）。
     max_open_conns: 1
     max_idle_conns: 1
     conn_max_lifetime_seconds: 0  # 0 表示不限制

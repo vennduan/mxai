@@ -79,6 +79,90 @@ type DatabasePoolConfig struct {
 	ConnMaxIdleTimeSeconds int `mapstructure:"conn_max_idle_time_seconds"`
 }
 
+// 连接池取值口径（driver 感知）。
+//
+// 这两个键的 0 表示「未设置」；1 是 SQLite 的遗留默认写法（单连接）。
+// 应用在 Unmarshal 之后按 database.driver 做一次校正（见 ResolvePoolConfig）：
+//   - sqlite：固定 1/1。SQLite 是单写库，多连接会打开 WAL 并发写的锁争用，
+//     且事务闭包内再取连接会自锁（见 AGENTS.md）。配置在这里不生效，
+//     所以 config.yml.example 里 sqlite 侧的 1 不要调大。
+//   - postgres：配置值 <= 1 视为「未显式配置」，自动取 25/10；
+//     显式填 >= 2 时按填的值生效（idle 必须小于 open）。
+const (
+	// PoolValueUnset 表示「未设置」。
+	PoolValueUnset = 0
+	// SQLiteMaxOpenConns / SQLiteMaxIdleConns：SQLite 分支固定单连接。
+	SQLiteMaxOpenConns = 1
+	SQLiteMaxIdleConns = 1
+	// PostgresDefaultMaxOpenConns / PostgresDefaultMaxIdleConns：PostgreSQL 分支默认。
+	//
+	// 依据（可核数字）：
+	//   - PostgreSQL 服务端 max_connections 的内置默认是 100。应用侧池上限取 25
+	//     = 100 的 1/4，把另外 75 个连接槽留给 pg_dump / 监控 / 同机其它服务，
+	//     避免应用把服务端连接槽吃满后连维护操作都连不上。
+	//   - 应用自身的并发来源：HTTP 请求（每个请求同时最多占 1 条连接）、队列 worker
+	//     （queue.concurrency 默认 10）、上游同步（默认 3 路）、图片变体处理（2 路）。
+	//     10 + 少量后台任务 < 25，25 条足以吸收突发，又不会顶到服务端上限。
+	//   - idle 默认取 open 的 40%（25 -> 10）：PG 侧空闲连接不占 CPU，只占少量后端
+	//     内存，但省掉重连握手；10 条常驻覆盖「HTTP 请求之间的自然间隔」，
+	//     并在 open 之下留 15 条突发余量。
+	PostgresDefaultMaxOpenConns = 25
+	PostgresDefaultMaxIdleConns = 10
+)
+
+// ResolvePoolConfig 按驱动校正连接池配置，返回真正生效的取值。
+//
+// sqlite：固定 1/1，不读配置里的 open/idle（单写库 + 自锁约束）。
+// postgres：配置值 <= 1 视为「未显式配置」，取上面的默认；显式配置时
+// idle 必须小于 open（违反时按 open-1 收敛）。
+//
+// 这是连接池取值的唯一实现处：config.Load() 在 Unmarshal 之后调用它，
+// gormdb 只负责把结果落到 sql.DB 上。
+func ResolvePoolConfig(driver string, pool DatabasePoolConfig) DatabasePoolConfig {
+	switch strings.ToLower(strings.TrimSpace(driver)) {
+	case "", "sqlite":
+		pool.MaxOpenConns = SQLiteMaxOpenConns
+		pool.MaxIdleConns = SQLiteMaxIdleConns
+	case "postgres", "postgresql":
+		pool.MaxOpenConns = resolvePostgresMaxOpenConns(pool.MaxOpenConns)
+		pool.MaxIdleConns = resolvePostgresMaxIdleConns(pool.MaxIdleConns, pool.MaxOpenConns)
+	}
+	return pool
+}
+
+// resolvePostgresMaxOpenConns 解析 PostgreSQL 的 max_open_conns。
+//
+// <= 1 视为「未显式配置」：0 是「未设置」，1 是 SQLite 遗留的默认写法
+// （1 条连接的 PG 等于没切库，且队列 worker 并发 10 会自锁）。
+func resolvePostgresMaxOpenConns(configured int) int {
+	if configured > SQLiteMaxOpenConns {
+		return configured
+	}
+	return PostgresDefaultMaxOpenConns
+}
+
+// resolvePostgresMaxIdleConns 解析 PostgreSQL 的 max_idle_conns。
+//
+// 未显式配置时取默认（但不超过 open-1）；显式配置时同样按 open-1 收敛，
+// 保证 idle < open 这条约束在任何配置组合下都成立。
+func resolvePostgresMaxIdleConns(configured, open int) int {
+	if open <= 0 {
+		open = PostgresDefaultMaxOpenConns
+	}
+	limit := open - 1
+	if limit < 0 {
+		limit = 0
+	}
+	idle := configured
+	if idle <= SQLiteMaxIdleConns {
+		idle = PostgresDefaultMaxIdleConns
+	}
+	if idle > limit {
+		idle = limit
+	}
+	return idle
+}
+
 // DatabaseConfig 数据库配置
 type DatabaseConfig struct {
 	Driver string             `mapstructure:"driver"` // 数据库驱动（sqlite/postgres）
@@ -326,8 +410,13 @@ func Load() *Config {
 	viper.SetDefault("log.compress", true)
 	viper.SetDefault("database.driver", "sqlite")
 	viper.SetDefault("database.dsn", "./db/dujiao.db")
-	viper.SetDefault("database.pool.max_open_conns", 1)
-	viper.SetDefault("database.pool.max_idle_conns", 1)
+	// 连接池：0 = 未设置。这里不再给「全局默认 1」——那个 1 是 SQLite 单连接的
+	// 约束，套到 PG 上会把 PG 的池也压成 1 条。真正的取值在 Unmarshal 之后
+	// 按 driver 校正（ResolvePoolConfig）：
+	//   - sqlite：固定 1/1（单写库，配置在这里不生效）；
+	//   - postgres：配置值 <= 1 视为「未显式配置」，取 25/10。
+	viper.SetDefault("database.pool.max_open_conns", PoolValueUnset)
+	viper.SetDefault("database.pool.max_idle_conns", PoolValueUnset)
 	viper.SetDefault("database.pool.conn_max_lifetime_seconds", 0)
 	viper.SetDefault("database.pool.conn_max_idle_time_seconds", 0)
 	viper.SetDefault("jwt.secret", "change-me-in-production")
@@ -448,6 +537,10 @@ func Load() *Config {
 		logger.Errorw("config_unmarshal_failed", "error", err)
 		panic(fmt.Errorf("配置解析失败: %w", err))
 	}
+
+	// 连接池按驱动校正：SQLite 固定单连接（配置不生效），PostgreSQL 未显式配置时
+	// 取 25/10。校正放在 Unmarshal 之后，因为 config.yml 的显式值会压过 viper 默认。
+	cfg.Database.Pool = ResolvePoolConfig(cfg.Database.Driver, cfg.Database.Pool)
 
 	return &cfg
 }

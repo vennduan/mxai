@@ -140,7 +140,13 @@
 ### 3.2 PostgreSQL 化：默认池配置会**误伤 PG**（P0 配置陷阱）
 
 - 默认 `database.pool.max_open_conns: 1`（`config/config.go:329`，`config.yml.example:32`），`applyDBPool` 对 SQLite/PG **一视同仁**（`platform/database/gormdb/db.go:94-110`）。
+  —— item 571 已改成按 driver 校正（`config.ResolvePoolConfig`），这段描述是当时的现状。
 - 即：切到 PostgreSQL 但忘改 pool，PG 也只有 1 条连接，白切。**必须**在切库时同时把 `max_open_conns` 调到 ≥20、`max_idle_conns` ≥5。
+  - ✅ 已由 item 571 修正（2026-12-24）：连接池默认改为**按驱动取值**——SQLite 固定 1/1，
+    PostgreSQL 在 `max_open_conns` / `max_idle_conns` 未显式配置（<= 1）时自动取 25/10；
+    `config.yml.example` 保持 sqlite 的 1（只加注释说明两个 driver 的推荐值不同），
+    `docs/部署-生产.md` 同步改成「新版起 driver=postgres 且 pool 未显式配置时自动取 25/10」。
+    本条下面的「必须手动调到 ≥20」不再是硬要求，除非要偏离 25/10 这个默认。
 - PG 驱动已就绪（`gormdb/db.go:37-38`），迁移全按双库写（底稿 §3.2 已确认），切换无代码成本，纯配置+数据迁移。
 - 建议：上线即上 PG（订单/流水并发写是核心路径，SQLite 单连接是吞吐天花板），或至少在压测前切。
 
@@ -224,7 +230,7 @@ admin 暗色 muted 53% / 1.2%             = 5.74:1  ✅
 | B2 | **拆除 ads 网关外联（雷 B）** | 每次进后台都外呼上游，品牌泄露 + 无谓供应链面 | 下线 `adproxy` 装配 `services_application.go:50`/`routes_admin.go:107` + `DashboardAd` 三处 + `authz` `/admin/ads/*` | 0.5 人日 |
 | B3 | **支付渠道启动自检 + 堵静默兜底** | PayPal 漏配=收假钱、OKPay 漏配=1:1 错价，两者都**静默** | 改 `paypal.go:565-567`、`okpay.go:105-107` 的 Normalize 为「空则报错」；启动遍历已启用渠道做 `ValidateChannel`，命中 sandbox/1:1 `Fatalf` | 1.5 人日 |
 | B4 | **Redis 生产化** | 队列是下单硬依赖；限流/登录态也依赖 | 独立实例 + AOF + 主从/哨兵；`config.yml` 配 `queue.db=1`/`redis.db=0` | 0.5 人日（运维） |
-| B5 | **PostgreSQL 化 + 修 pool 默认** | SQLite 单连接是吞吐天花板；且默认 `max_open_conns:1` 会误伤 PG | 切 driver + 迁移数据 + `max_open_conns≥20` | 1–2 人日 |
+| B5 | **PostgreSQL 化 + 修 pool 默认** | SQLite 单连接是吞吐天花板；且默认 `max_open_conns:1` 会误伤 PG（pool 默认已由 item 571 改为按驱动取值，PG 默认 25/10） | 切 driver + 迁移数据 +（如需偏离默认再显式填 `max_open_conns`） | 1–2 人日 |
 | B6 | **前台商品筛选/排序** | 上线即被运营抱怨「没法逛店」，直接影响转化 | `public_handler.go` 加 sort/price_min/price_max/tag 参数 + `product_store.go` 白名单排序 + 前端筛选 UI | 2 人日 |
 | B7 | **备份+恢复演练** | 单机自营，无备份=一次误删全没；无恢复演练=备份不可信 | 写 `backup.sh`/`restore.sh`（DB+uploads），空机演练一次 | 1 人日 |
 | B8 | **强制超管 2FA** | 后台是卡密+资金入口，现无强制策略 | 加 `require_admin_2fa` 设置 + 登录/中间件拦截 | 1 人日 |
