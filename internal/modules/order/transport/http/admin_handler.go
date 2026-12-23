@@ -473,7 +473,7 @@ const adminOrderExportBatchSize = 500
 //
 // 上限存在的理由：导出是同步流式响应，行数没有边界时一次请求会长时间占住
 // 连接与 goroutine，把数据库和 60s 写超时一起拖垮。瓶颈随驱动不同：
-//   - SQLite：连接池固定单连接（MaxOpenConns=1，见 gormdb.ResolvePoolConfig），
+//   - SQLite：连接池固定单连接（MaxOpenConns=1，见 internal/config.ResolvePoolConfig），
 //     导出期间其它请求全部排队；
 //   - PostgreSQL：连接池默认 25 条（可配），导出只占其中一条，主要风险变成
 //     60s 写超时与内存占用。
