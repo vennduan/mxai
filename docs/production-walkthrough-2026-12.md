@@ -72,7 +72,7 @@
 
 ### 2.1 JWT 双 realm ✅
 
-- admin / user 独立 secret：`config/config.go:21-22`（`JWT` / `UserJWT`）、`:333-336` 默认值。
+- admin / user 独立 secret：`internal/config/config.go` 的 `Config.JWT` / `Config.UserJWT` 字段，以及 `Load()` 里 `jwt.secret` / `jwt.expire_hours` / `user_jwt.secret` / `user_jwt.expire_hours` 的默认值。
 - 中间件分别用 `adminauthapp.JWTClaims` 与 `userauthapp.UserJWTClaims` 解析，且校验 `AdminID==0`/`UserID==0` 与 `typ`（access vs `2fa_challenge`）：`app/httpserver/middleware/middleware.go:186-203`（admin）、`:346-360`（user）。
 - **启动强制**：弱/重复/默认 secret 直接 `Fatalf`（`cmd/server/main.go:95-98`，`isWeakSecret` 要求 ≥32 字符且不含 change-me/your-secret-key）。
 - 结论：双 realm 隔离成立，默认值上线即崩，不会带着默认密钥上线。
@@ -94,7 +94,7 @@
 
 ### 2.4 上传面 ✅ 设计到位（一处需注意）
 
-- 扩展名+Content-Type 双白名单，SVG 默认关闭（`config.yml.example:97-107`）。
+- 扩展名+Content-Type 双白名单，SVG 默认关闭（`config.yml.example` 的 `upload` 段）。
 - SVG 用 XML 解析器逐 token 检查脚本/事件/危险协议（`upload/application/service.go:235-260`），不是正则黑名单——正确做法。
 - 静态服务对 `/uploads` 全量加 `CSP: sandbox; script-src 'none'` + `nosniff`，SVG 强制 `attachment`（`app/httpserver/router.go:254-262`），即使上传校验被绕过也不会在站点源下执行脚本。
 - ⚠️ 注意：`scene == "telegram"` 时**跳过扩展名与类型白名单**（`upload/application/service.go:74,102`），仅靠 CSP 兜底。Telegram 场景上传的内容若被引用到 `<img>`，SVG/HTML 风险由 CSP 挡住，但建议上线前确认该 scene 的入口鉴权。
@@ -135,18 +135,24 @@
 - 队列客户端：`queue.NewClient` 在 `cfg.Queue.Enabled=false` 时返回 `enabled:false`（`internal/queue/client.go:26-31`）；容器装配失败只 `Errorw` 不退出（`app/container/bootstrap.go:33-41`）。
 - 但**下单直接依赖队列**：`order_service.go:430-435` 队列不可用即 `ErrQueueUnavailable`；支付回调后自动交付/邮件也靠队列（`payment_service_callback_dispatch.go:41-96`）；钱包充值同理（`payment_service_recharge.go:194-207`）。
 - Redis 还承担：限流（`middleware/rate_limit.go:156-196`，Redis 失败自动回落本地内存计数——**降级是安全的**）、公共配置缓存 60s（`settings/transport/http/public/handler.go:144,243`，miss 回落 DB——**安全**）、dashboard 缓存 45s（`dashboard/application/service.go:17,57`）、admin 鉴权状态缓存（`middleware/middleware.go:208`）、Google 登录态 `GETDEL`（`identity/userauth/infrastructure/cachestore/google_redirect.go:34-45`，**要求 Redis 7，fail-closed**）。
-- 结论：**Redis 不能省**。队列/登录态是硬依赖；限流/配置缓存有优雅降级。生产必须给 Redis 做持久化+主从/哨兵，单机版至少 `appendonly yes` + 独立 db（队列 db1、缓存 db0，`config.yml.example:75-89`）。
+- 结论：**Redis 不能省**。队列/登录态是硬依赖；限流/配置缓存有优雅降级。生产必须给 Redis 做持久化+主从/哨兵，单机版至少 `appendonly yes` + 独立 db（队列 db1、缓存 db0，`config.yml.example` 的 `redis` / `queue` 段）。
 
 ### 3.2 PostgreSQL 化：默认池配置会**误伤 PG**（P0 配置陷阱）
 
-- 默认 `database.pool.max_open_conns: 1`（`config/config.go:329`，`config.yml.example:32`），`applyDBPool` 对 SQLite/PG **一视同仁**（`platform/database/gormdb/db.go:94-110`）。
+- item 571 之前（2026-12-24 之前的状态）：`Load()` 给 `database.pool.max_open_conns` 的全局默认是 1（`internal/config/config.go` 的 `Load()`，`config.yml.example` 的 `database.pool.max_open_conns`），`applyDBPool` 对 SQLite/PG **一视同仁**（`internal/platform/database/gormdb/db.go` 的 `applyDBPool()`）。
+  —— item 571 已改成按 driver 校正（`internal/config.ResolvePoolConfig`），这段描述是当时的现状。
 - 即：切到 PostgreSQL 但忘改 pool，PG 也只有 1 条连接，白切。**必须**在切库时同时把 `max_open_conns` 调到 ≥20、`max_idle_conns` ≥5。
-- PG 驱动已就绪（`gormdb/db.go:37-38`），迁移全按双库写（底稿 §3.2 已确认），切换无代码成本，纯配置+数据迁移。
+  - ✅ 已由 item 571 修正（2026-12-24）：连接池默认改为**按驱动取值**——SQLite 固定 1/1，
+    PostgreSQL 在 `max_open_conns` / `max_idle_conns` 未显式配置（<= 1）时自动取 25/10；
+    `config.yml.example` 保持 sqlite 的 1（只加注释说明两个 driver 的推荐值不同），
+    `docs/部署-生产.md` 同步改成「新版起 driver=postgres 且 pool 未显式配置时自动取 25/10」。
+    本条下面的「必须手动调到 ≥20」不再是硬要求，除非要偏离 25/10 这个默认。
+- PG 驱动已就绪（`internal/platform/database/gormdb/db.go` 的 `InitDB()` 里 postgres 分支），迁移全按双库写（底稿 §3.2 已确认），切换无代码成本，纯配置+数据迁移。
 - 建议：上线即上 PG（订单/流水并发写是核心路径，SQLite 单连接是吞吐天花板），或至少在压测前切。
 
 ### 3.3 asynq 队列热点
 
-- 18 类任务全走单一 `default` 队列（`queue/client.go:64,81,95...` 全部 `asynq.Queue(c.defaultQueue)`），`config.yml.example:90-92` 配了 `default:10 / critical:5` 但**代码从不投 `critical`**（grep `critical` 在 `internal/queue` 为空）。
+- 18 类任务全走单一 `default` 队列（`queue/client.go:64,81,95...` 全部 `asynq.Queue(c.defaultQueue)`），`config.yml.example` 的 `queue` 段配了 `default:10 / critical:5` 但**代码从不投 `critical`**（grep `critical` 在 `internal/queue` 为空）。
 - 并发默认 10（`queue/client.go:253`）。超时取消、自动交付、通知、采购轮询、对账全部挤一条队列，大促时「支付成功→自动交付」可能排在批量邮件后面。
 - 建议（P1）：把 `TaskOrderAutoFulfill`/`TaskOrderTimeoutCancel`/`TaskProcurementSubmit` 投到 `critical` 队列并给更高权重；邮件/群发留 `default`。改动集中在 `queue/client.go` 各 `Enqueue*` 的 `asynq.Queue(...)` 参数。
 
@@ -158,9 +164,9 @@
 
 ### 3.5 其它性能观察
 
-- 订单详情 `Preload` 了 Items/Children/Children.Items（`order_store.go:46-50`），列表页 admin 额外批量查用户（`admin_handler.go:192-215`，已做 `ListByIDs` 批查，无 N+1）。
+- 订单详情 `Preload` 了 Items/Children/Children.Items（`order_store.go:46-50`），列表页 admin 额外批量查用户（`AdminListOrders`，`internal/modules/order/transport/http/admin_handler.go`，已做 `ListByIDs` 批查，无 N+1）。
 - 健康检查 `/health` 仅返回静态 ok（`app/httpserver/router.go:280-282`），**不探 DB/Redis**——负载均衡健康检查会误判「进程活着但依赖挂了」。建议加依赖探测（P1）。
-- 无 Prometheus/metrics/pprof（go.mod 无相关依赖），可观测性靠日志（lumberjack 轮转 `config.go:322-324`）。单机版可接受，扩容前需补。
+- 无 Prometheus/metrics/pprof（go.mod 无相关依赖），可观测性靠日志（lumberjack 轮转 `internal/config/config.go` 的 `Load()` 里 `log.filename` / `log.max_size_mb` / `log.max_backups` / `log.max_age_days`）。单机版可接受，扩容前需补。
 
 ---
 
@@ -224,7 +230,7 @@ admin 暗色 muted 53% / 1.2%             = 5.74:1  ✅
 | B2 | **拆除 ads 网关外联（雷 B）** | 每次进后台都外呼上游，品牌泄露 + 无谓供应链面 | 下线 `adproxy` 装配 `services_application.go:50`/`routes_admin.go:107` + `DashboardAd` 三处 + `authz` `/admin/ads/*` | 0.5 人日 |
 | B3 | **支付渠道启动自检 + 堵静默兜底** | PayPal 漏配=收假钱、OKPay 漏配=1:1 错价，两者都**静默** | 改 `paypal.go:565-567`、`okpay.go:105-107` 的 Normalize 为「空则报错」；启动遍历已启用渠道做 `ValidateChannel`，命中 sandbox/1:1 `Fatalf` | 1.5 人日 |
 | B4 | **Redis 生产化** | 队列是下单硬依赖；限流/登录态也依赖 | 独立实例 + AOF + 主从/哨兵；`config.yml` 配 `queue.db=1`/`redis.db=0` | 0.5 人日（运维） |
-| B5 | **PostgreSQL 化 + 修 pool 默认** | SQLite 单连接是吞吐天花板；且默认 `max_open_conns:1` 会误伤 PG | 切 driver + 迁移数据 + `max_open_conns≥20` | 1–2 人日 |
+| B5 | **PostgreSQL 化 + 修 pool 默认** | SQLite 单连接是吞吐天花板；且默认 `max_open_conns:1` 会误伤 PG（pool 默认已由 item 571 改为按驱动取值，PG 默认 25/10） | 切 driver + 迁移数据 +（如需偏离默认再显式填 `max_open_conns`） | 1–2 人日 |
 | B6 | **前台商品筛选/排序** | 上线即被运营抱怨「没法逛店」，直接影响转化 | `public_handler.go` 加 sort/price_min/price_max/tag 参数 + `product_store.go` 白名单排序 + 前端筛选 UI | 2 人日 |
 | B7 | **备份+恢复演练** | 单机自营，无备份=一次误删全没；无恢复演练=备份不可信 | 写 `backup.sh`/`restore.sh`（DB+uploads），空机演练一次 | 1 人日 |
 | B8 | **强制超管 2FA** | 后台是卡密+资金入口，现无强制策略 | 加 `require_admin_2fa` 设置 + 登录/中间件拦截 | 1 人日 |

@@ -24,6 +24,15 @@ type DBPoolConfig struct {
 	ConnMaxIdleTimeSeconds int
 }
 
+// 连接池取值的唯一实现处不在这里，而是 internal/config.ResolvePoolConfig：
+// 应用在配置 Unmarshal 之后按 database.driver 校正过一次（SQLite 固定单连接，
+// PostgreSQL 未显式配置时取默认），这里只负责把结果落到 sql.DB 上。
+//
+// 兜底：0 在 database/sql 里表示「不限连接数」，绝不能落到 SetMaxOpenConns ——
+// SQLite 单连接一旦变成不限连接，依赖「MaxOpenConns=1」的既有论证当场作废。
+// 正常路径上这里的值已经过校正（>= 1），这段只是防止绕过校正的调用方
+// 把连接池变成不限连接。
+
 // InitDB 初始化数据库连接
 func InitDB(driver, dsn string, pool DBPoolConfig, mode string) error {
 	var err error
@@ -50,6 +59,9 @@ func InitDB(driver, dsn string, pool DBPoolConfig, mode string) error {
 	sqlDB, err := DB.DB()
 	if err != nil {
 		return err
+	}
+	if pool.MaxOpenConns < 1 {
+		pool.MaxOpenConns = 1
 	}
 	applyDBPool(sqlDB, pool)
 
@@ -95,7 +107,12 @@ func applyDBPool(sqlDB *sql.DB, pool DBPoolConfig) {
 	if sqlDB == nil {
 		return
 	}
-	if pool.MaxOpenConns > 0 {
+	// 入参是 internal/config.ResolvePoolConfig 解析过的取值：open 恒 >= 1，idle 恒 >= 0。
+	// 这里的判断不是「猜」0 的含义，而是防止 0 被漏下去：
+	// database/sql 的 SetMaxOpenConns(0) 表示「不限连接数」，一旦漏下去，
+	// SQLite 就会从单连接悄悄变成不限连接（兜底理由见本文件 InitDB 上方那段
+	// 「连接池取值」注释）。
+	if pool.MaxOpenConns >= 1 {
 		sqlDB.SetMaxOpenConns(pool.MaxOpenConns)
 	}
 	if pool.MaxIdleConns >= 0 {

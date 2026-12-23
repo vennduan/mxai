@@ -471,9 +471,16 @@ const adminOrderExportBatchSize = 500
 
 // AdminOrderExportMaxRows 后台订单导出的默认行数上限。
 //
-// 上限存在的理由：导出是同步流式响应，行数没有边界时一次请求可以拖垮
-// SQLite（MaxOpenConns=1）与 60s 写超时。超限必须返回明确的业务错误而不是
-// 静默截断——截断后的 CSV 看起来是完整文件，运营会拿半份数据去对账。
+// 上限存在的理由：导出是同步流式响应，行数没有边界时一次请求会长时间占住
+// 连接与 goroutine，把数据库和 60s 写超时一起拖垮。瓶颈随驱动不同：
+//   - SQLite：连接池固定单连接（MaxOpenConns=1，见 internal/config.ResolvePoolConfig），
+//     导出期间其它请求全部排队；
+//   - PostgreSQL：连接池默认 25 条（可配），导出只占其中一条，主要风险变成
+//     60s 写超时与内存占用。
+//
+// 两种驱动下上限都成立，只是卡点不同。
+// 超限必须返回明确的业务错误而不是静默截断——截断后的 CSV 看起来是完整文件，
+// 运营会拿半份数据去对账。
 const AdminOrderExportMaxRows = 50000
 
 // AdminOrderExportRequest 后台订单导出入参。
