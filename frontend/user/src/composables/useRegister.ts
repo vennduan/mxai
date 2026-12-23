@@ -8,6 +8,7 @@ import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation, getPasswordStrength } from './useFormValidation'
+import { resolveRegistrationGate } from '../utils/registrationGate'
 
 /**
  * 用户注册页共享逻辑（classic + vault 双模板共用）。
@@ -49,7 +50,25 @@ export function useRegister() {
   const captchaProvider = computed(() => String(captchaConfig.value?.provider || 'none'))
   const sendCodeCaptchaEnabled = computed(() => !!captchaConfig.value?.scenes?.register_send_code && captchaProvider.value !== 'none')
   const turnstileSiteKey = computed(() => String(captchaConfig.value?.turnstile?.site_key || ''))
-  const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
+  // 注册入口按三态判定：config 未到（中性）/ config 请求失败（可重试提示）/
+  // config 到达且开关关闭（已关闭注册）/ config 到达且开关开启（渲染表单）。
+  // 旧写法 `config?.registration_enabled !== false` 在失败态恒为 true，
+  // 会照常渲染注册表单（乐观说谎），详见 utils/registrationGate.ts 与 item 600。
+  const registrationGate = computed(() =>
+    resolveRegistrationGate({
+      configLoaded: appStore.config !== null,
+      configFailed: appStore.configError,
+      registrationEnabled: appStore.config?.registration_enabled !== false,
+    }),
+  )
+  // 仅在「已知开放」时为 true：失败/未到时既不渲染表单也不谎称已关闭。
+  const registrationEnabled = computed(() => registrationGate.value.showForm)
+  // 页面内重试按钮据此禁用，不触发全屏遮罩
+  const configFetching = computed(() => appStore.configFetching)
+  const retryConfig = () => {
+    void appStore.loadConfig(true)
+  }
+
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
   const loginLink = computed(() => ({
@@ -265,7 +284,10 @@ export function useRegister() {
     captchaProvider,
     sendCodeCaptchaEnabled,
     turnstileSiteKey,
+    registrationGate,
     registrationEnabled,
+    configFetching,
+    retryConfig,
     emailVerificationEnabled,
     emailDomainAllowlistEnabled,
     allowedEmailDomains,

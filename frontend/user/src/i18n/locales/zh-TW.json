@@ -1127,6 +1127,8 @@
         "emailDomainUnavailable": "目前未設定允許註冊的信箱後綴，請聯絡管理員",
         "inviteCodeRequired": "請輸入邀請碼"
       },
+      "configUnavailable": "站點資訊載入失敗，暫時無法確認是否開放註冊。",
+      "loadingConfig": "正在載入站點設定…",
       "registrationDisabled": "註冊功能已關閉"
     },
     "forgot": {
