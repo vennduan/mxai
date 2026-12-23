@@ -24,7 +24,6 @@ permissions:
 
 concurrency:
   group: image-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   image:
