@@ -275,6 +275,12 @@ func mapEpayError(err error) error {
 	if err == nil {
 		return nil
 	}
+	// 字段级错误优先：保留「缺哪个字段」，后台才能回显到具体输入框，
+	// 而不是只说一句「配置不完整」。
+	var missing *epay.MissingFieldError
+	if errors.As(err, &missing) {
+		return &paymentcontract.GatewayConfigFieldError{Field: missing.Field, Reason: missing.Reason}
+	}
 	switch {
 	case errors.Is(err, epay.ErrConfigInvalid):
 		return fmt.Errorf("%w: %v", paymentcontract.ErrGatewayConfigInvalid, err)

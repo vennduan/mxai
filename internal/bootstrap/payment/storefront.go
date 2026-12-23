@@ -99,6 +99,11 @@ func mapTransportError(err error) error {
 	if err == nil {
 		return nil
 	}
+	// 渠道配置非法要保留底层错误链：provider 的字段级错误（缺哪个 config 字段）
+	// 必须能穿过这层映射到达 transport，否则 admin 端只能回显笼统的「配置不完整」。
+	if errors.Is(err, paymentapp.ErrPaymentChannelConfigInvalid) {
+		return fmt.Errorf("%w: %w", paymenttransport.ErrPaymentChannelConfigInvalid, err)
+	}
 	for _, mapping := range []struct {
 		source error
 		target error

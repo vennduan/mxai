@@ -8,6 +8,7 @@ import (
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
+	"github.com/dujiao-next/internal/i18n"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	"github.com/dujiao-next/internal/cache"
@@ -153,7 +154,7 @@ func (h *AdminChannelHandler) CreatePaymentChannel(c *gin.Context) {
 		case errors.Is(err, ErrPaymentProviderNotSupported):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_provider_not_supported", nil)
 		case errors.Is(err, ErrPaymentChannelConfigInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_channel_config_invalid", nil)
+			respondChannelConfigInvalid(c, err)
 		default:
 			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_channel_invalid", nil)
 		}
@@ -248,7 +249,7 @@ func (h *AdminChannelHandler) UpdatePaymentChannel(c *gin.Context) {
 		case errors.Is(err, ErrPaymentProviderNotSupported):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_provider_not_supported", nil)
 		case errors.Is(err, ErrPaymentChannelConfigInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_channel_config_invalid", nil)
+			respondChannelConfigInvalid(c, err)
 		default:
 			ginutil.RespondError(c, response.CodeBadRequest, "error.payment_channel_invalid", nil)
 		}
@@ -368,6 +369,30 @@ func (h *AdminChannelHandler) GetPaymentChannels(c *gin.Context) {
 func isSensitivePaymentConfigKey(key string) bool {
 	_, ok := sensitivePaymentConfigKeys[strings.ToLower(strings.TrimSpace(key))]
 	return ok
+}
+
+// missingChannelConfigField 从渠道配置校验错误里取出缺失的 config_json 字段名。
+// 取不到时返回空串（退回笼统提示）。
+func missingChannelConfigField(err error) string {
+	var fieldErr *paymentcontract.GatewayConfigFieldError
+	if errors.As(err, &fieldErr) {
+		return strings.TrimSpace(fieldErr.Field)
+	}
+	return ""
+}
+
+// respondChannelConfigInvalid 回显字段级的渠道配置错误：
+// 能定位到具体字段时，消息带上字段名，并在 data.field 里给出字段名供前端标红；
+// 定位不到时退回原有的笼统提示。
+func respondChannelConfigInvalid(c *gin.Context, err error) {
+	field := missingChannelConfigField(err)
+	if field == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.payment_channel_config_invalid", nil)
+		return
+	}
+	locale := i18n.ResolveLocale(c)
+	msg := i18n.Sprintf(locale, "error.payment_channel_config_field_missing", field)
+	response.ErrorWithData(c, response.CodeBadRequest, msg, gin.H{"field": field})
 }
 
 func redactPaymentChannel(channel *paymentdomain.PaymentChannel) *paymentdomain.PaymentChannel {

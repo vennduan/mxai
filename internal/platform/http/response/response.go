@@ -92,6 +92,16 @@ func Error(c *gin.Context, statusCode int, msg string) {
 	})
 }
 
+// ErrorWithData 错误响应，并附带结构化数据（如字段级错误回显缺失的字段名）。
+// 前端可据此把对应输入框标红，而不是只拿到一句笼统提示。
+func ErrorWithData(c *gin.Context, statusCode int, msg string, data interface{}) {
+	c.JSON(http.StatusOK, Response{
+		StatusCode: statusCode,
+		Msg:        msg,
+		Data:       attachRequestID(c, data),
+	})
+}
+
 // ErrorWithHTTPStatus 返回真实 HTTP 状态码(非 200),body 仍使用统一 Response 结构。
 // 仅基础设施层(recovery、auth 中间件等异常路径)应使用;业务层继续用 Error。
 func ErrorWithHTTPStatus(c *gin.Context, httpStatus, statusCode int, msg string) {

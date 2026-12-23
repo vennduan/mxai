@@ -5,6 +5,7 @@ import { adminAPI } from '@/api/admin'
 import type { AdminGatewaySecurityTestResult, AdminMemberLevel } from '@/api/types'
 import { getLocalizedText } from '@/utils/format'
 import { resolveOkpayChannelTypeFromConfig } from '@/utils/paymentChannelDisplay'
+import { epayDefaultNotifyURL, epayDefaultReturnURL } from '@/utils/paymentChannelDefaults'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,9 @@ const { t } = useI18n()
 
 const isEditing = computed(() => props.channelId !== null)
 const error = ref('')
+// invalidConfigField 记录后端回显的缺失配置字段（如 notify_url），
+// 用于把对应输入框标红，而不是只显示一条笼统的错误提示。
+const invalidConfigField = ref('')
 const showAdvanced = ref(false)
 const applyingChannelData = ref(false)
 const configJsonPlaceholder = '{ "key": "value" }'
@@ -55,6 +59,38 @@ const form = reactive({
 })
 
 const memberLevels = ref<AdminMemberLevel[]>([])
+
+// epay 配置字段 → 后台表单里的字段名。用于把后端回显的缺失字段
+// （config_json 的键名）翻译成运营看得懂的字段标题。
+const epayFieldLabelKeys: Record<string, string> = {
+  gateway_url: 'admin.paymentChannels.modal.gatewayUrl',
+  merchant_id: 'admin.paymentChannels.modal.merchantId',
+  merchant_key: 'admin.paymentChannels.modal.merchantKey',
+  private_key: 'admin.paymentChannels.modal.privateKey',
+  platform_public_key: 'admin.paymentChannels.modal.platformPublicKey',
+  notify_url: 'admin.paymentChannels.modal.notifyUrl',
+  return_url: 'admin.paymentChannels.modal.returnUrl',
+}
+
+const isFieldInvalid = (field: string) => invalidConfigField.value === field
+
+const invalidFieldClass = (field: string) =>
+  isFieldInvalid(field) ? 'border-destructive focus-visible:ring-destructive' : ''
+
+const invalidFieldLabel = computed(() => {
+  const field = invalidConfigField.value
+  if (!field) {
+    return ''
+  }
+  const labelKey = epayFieldLabelKeys[field]
+  return labelKey ? t(labelKey) : field
+})
+
+const invalidFieldMessage = computed(() =>
+  invalidConfigField.value
+    ? t('admin.paymentChannels.modal.missingField', { field: invalidFieldLabel.value })
+    : ''
+)
 
 onMounted(async () => {
   try {
@@ -978,6 +1014,7 @@ watch(
 // --- Reset form for create mode ---
 function resetFormForCreate() {
   error.value = ''
+  invalidConfigField.value = ''
   wechatPublicKeyTestResult.value = null
   showAdvanced.value = false
   applyingChannelData.value = true
@@ -998,6 +1035,10 @@ function resetFormForCreate() {
   form.is_active = true
   form.sort_order = 10
   resetAllConfigs()
+  // 新建 epay 渠道预填回调 / 返回路径：这两个字段是运营最常漏的，
+  // 漏了后端只能报「配置不完整」。预填正确的路径形态，运营只需改域名。
+  epayConfig.notify_url = epayDefaultNotifyURL
+  epayConfig.return_url = epayDefaultReturnURL
   applyingChannelData.value = false
 }
 
@@ -1095,6 +1136,7 @@ const handleWechatPublicKeyTest = async () => {
 
 const handleSubmit = async () => {
   error.value = ''
+  invalidConfigField.value = ''
   let configJson: Record<string, unknown> = {}
   let explicitlyNullConfigKeys: string[] = []
   if (form.config_json && form.config_json.trim() !== '') {
@@ -1227,10 +1269,20 @@ const handleSubmit = async () => {
     sort_order: form.sort_order,
   }
 
-  if (isEditing.value && props.channelId) {
-    await adminAPI.updatePaymentChannel(props.channelId, payload)
-  } else {
-    await adminAPI.createPaymentChannel(payload)
+  try {
+    if (isEditing.value && props.channelId) {
+      await adminAPI.updatePaymentChannel(props.channelId, payload)
+    } else {
+      await adminAPI.createPaymentChannel(payload)
+    }
+  } catch (err: any) {
+    // 后端字段级错误会带上缺失的 config 字段名（data.field），
+    // 据此把对应输入框标红；拿不到字段名时退回普通错误提示。
+    const payloadData = (err?.payload as { data?: { field?: string } } | undefined)?.data
+    const field = String(payloadData?.field || '').trim()
+    invalidConfigField.value = field
+    error.value = err?.message || t('admin.paymentChannels.modal.saveFailed')
+    return
   }
   emit('update:modelValue', false)
   emit('success')
@@ -1379,31 +1431,38 @@ const closeModal = () => {
             </div>
             <div class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.gatewayUrl') }}</label>
-              <Input v-model="epayConfig.gateway_url" :placeholder="t('admin.paymentChannels.modal.gatewayUrlPlaceholder')" />
+              <Input v-model="epayConfig.gateway_url" :class="invalidFieldClass('gateway_url')" :placeholder="t('admin.paymentChannels.modal.gatewayUrlPlaceholder')" />
+              <p v-if="isFieldInvalid('gateway_url')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.merchantId') }}</label>
-              <Input v-model="epayConfig.merchant_id" :placeholder="t('admin.paymentChannels.modal.merchantIdPlaceholder')" />
+              <Input v-model="epayConfig.merchant_id" :class="invalidFieldClass('merchant_id')" :placeholder="t('admin.paymentChannels.modal.merchantIdPlaceholder')" />
+              <p v-if="isFieldInvalid('merchant_id')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div v-if="epayConfig.epay_version === 'v1'" class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.merchantKey') }}</label>
-              <Input v-model="epayConfig.merchant_key" :placeholder="t('admin.paymentChannels.modal.merchantKeyPlaceholder')" />
+              <Input v-model="epayConfig.merchant_key" :class="invalidFieldClass('merchant_key')" :placeholder="t('admin.paymentChannels.modal.merchantKeyPlaceholder')" />
+              <p v-if="isFieldInvalid('merchant_key')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div v-else class="min-w-0 md:col-span-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.privateKey') }}</label>
-              <Textarea v-model="epayConfig.private_key" rows="4" :placeholder="t('admin.paymentChannels.modal.privateKeyPlaceholder')" />
+              <Textarea v-model="epayConfig.private_key" rows="4" :class="invalidFieldClass('private_key')" :placeholder="t('admin.paymentChannels.modal.privateKeyPlaceholder')" />
+              <p v-if="isFieldInvalid('private_key')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div v-if="epayConfig.epay_version === 'v2'" class="min-w-0 md:col-span-2">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.platformPublicKey') }}</label>
-              <Textarea v-model="epayConfig.platform_public_key" rows="4" :placeholder="t('admin.paymentChannels.modal.platformPublicKeyPlaceholder')" />
+              <Textarea v-model="epayConfig.platform_public_key" rows="4" :class="invalidFieldClass('platform_public_key')" :placeholder="t('admin.paymentChannels.modal.platformPublicKeyPlaceholder')" />
+              <p v-if="isFieldInvalid('platform_public_key')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.notifyUrl') }}</label>
-              <Input v-model="epayConfig.notify_url" :placeholder="t('admin.paymentChannels.modal.notifyUrlPlaceholder')" />
+              <Input v-model="epayConfig.notify_url" :class="invalidFieldClass('notify_url')" :placeholder="t('admin.paymentChannels.modal.notifyUrlPlaceholder')" />
+              <p v-if="isFieldInvalid('notify_url')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.returnUrl') }}</label>
-              <Input v-model="epayConfig.return_url" :placeholder="t('admin.paymentChannels.modal.returnUrlPlaceholder')" />
+              <Input v-model="epayConfig.return_url" :class="invalidFieldClass('return_url')" :placeholder="t('admin.paymentChannels.modal.returnUrlPlaceholder')" />
+              <p v-if="isFieldInvalid('return_url')" class="mt-1 text-xs text-destructive">{{ invalidFieldMessage }}</p>
             </div>
             <div class="min-w-0">
               <label class="mx-label-dim mb-1.5 block">{{ t('admin.paymentChannels.modal.targetCurrency') }}</label>

@@ -10,11 +10,17 @@ const t = (key: string, params?: Record<string, unknown>) =>
 
 interface NotifiedError extends Error {
   __notified?: boolean
+  // payload 带上后端返回的完整响应体，便于调用方读取结构化信息
+  // （如渠道配置错误回显的缺失字段名 data.field）。
+  payload?: unknown
 }
 
-const createNotifiedError = (message: string): NotifiedError => {
+const createNotifiedError = (message: string, payload?: unknown): NotifiedError => {
   const error = new Error(message) as NotifiedError
   error.__notified = true
+  if (payload !== undefined) {
+    error.payload = payload
+  }
   return error
 }
 
@@ -216,7 +222,7 @@ async function request(method: string, path: string, bodyOrOptions?: any, option
       return Promise.reject(createNotifiedError(message))
     }
     notifyError(message)
-    return Promise.reject(createNotifiedError(message))
+    return Promise.reject(createNotifiedError(message, data))
   }
 
   return { data }

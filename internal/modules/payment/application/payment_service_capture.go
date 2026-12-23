@@ -130,7 +130,9 @@ func mapProviderErrorToService(err error) error {
 	}
 	switch {
 	case errors.Is(err, paymentcontract.ErrGatewayConfigInvalid):
-		return fmt.Errorf("%w: %v", ErrPaymentChannelConfigInvalid, err)
+		// 用 %w 保留底层错误链：provider 的字段级错误（缺哪个配置字段）
+		// 要能一路传到 admin 端做字段级回显。
+		return fmt.Errorf("%w: %w", ErrPaymentChannelConfigInvalid, err)
 	case errors.Is(err, paymentcontract.ErrGatewayRequestFailed), errors.Is(err, paymentcontract.ErrGatewayAuthFailed):
 		return fmt.Errorf("%w: %v", ErrPaymentGatewayRequestFailed, err)
 	case errors.Is(err, paymentcontract.ErrGatewayResponseInvalid), errors.Is(err, paymentcontract.ErrGatewaySignatureInvalid):

@@ -55,6 +55,30 @@ var (
 	ErrSignatureInvalid  = errors.New("epay signature invalid")
 )
 
+// MissingFieldError 表示配置缺少某个必填字段（字段级错误）。
+//
+// 用途：后台保存渠道配置时，除了「配置不完整」还要能指出缺的是哪一项。
+// Error() 拼出的文案与旧的 fmt.Errorf("%w: <field> <reason>") 完全一致，
+// 因此既有断言文案的测试不受影响；差别只在于多了可被 errors.As 取出的 Field。
+type MissingFieldError struct {
+	Field  string // 缺失的配置字段名，如 notify_url
+	Reason string // 缺失原因，如 "is required"
+}
+
+func (e *MissingFieldError) Error() string {
+	if e == nil {
+		return ""
+	}
+	msg := fmt.Sprintf("%s: %s", ErrConfigInvalid, e.Field)
+	if e.Reason != "" {
+		msg = fmt.Sprintf("%s %s", msg, e.Reason)
+	}
+	return msg
+}
+
+// Unwrap 让 errors.Is(err, ErrConfigInvalid) 继续成立。
+func (e *MissingFieldError) Unwrap() error { return ErrConfigInvalid }
+
 // Config 易支付配置
 type Config struct {
 	common.ExchangeRateConfig
@@ -106,25 +130,25 @@ func ValidateConfig(cfg *Config) error {
 		return err
 	}
 	if strings.TrimSpace(cfg.MerchantID) == "" {
-		return fmt.Errorf("%w: merchant_id is required", ErrConfigInvalid)
+		return &MissingFieldError{Field: "merchant_id", Reason: "is required"}
 	}
 	if strings.TrimSpace(cfg.NotifyURL) == "" {
-		return fmt.Errorf("%w: notify_url is required", ErrConfigInvalid)
+		return &MissingFieldError{Field: "notify_url", Reason: "is required"}
 	}
 	if strings.TrimSpace(cfg.ReturnURL) == "" {
-		return fmt.Errorf("%w: return_url is required", ErrConfigInvalid)
+		return &MissingFieldError{Field: "return_url", Reason: "is required"}
 	}
 	switch cfg.EpayVersion {
 	case VersionV2:
 		if strings.TrimSpace(cfg.PrivateKey) == "" {
-			return fmt.Errorf("%w: private_key is required for v2", ErrConfigInvalid)
+			return &MissingFieldError{Field: "private_key", Reason: "is required for v2"}
 		}
 		if strings.TrimSpace(cfg.PublicKey) == "" {
-			return fmt.Errorf("%w: platform_public_key is required for v2", ErrConfigInvalid)
+			return &MissingFieldError{Field: "platform_public_key", Reason: "is required for v2"}
 		}
 	default:
 		if strings.TrimSpace(cfg.MerchantKey) == "" {
-			return fmt.Errorf("%w: merchant_key is required for v1", ErrConfigInvalid)
+			return &MissingFieldError{Field: "merchant_key", Reason: "is required for v1"}
 		}
 	}
 	return nil
@@ -159,22 +183,22 @@ func ValidateConfig(cfg *Config) error {
 func validateGatewayURL(raw string) error {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return fmt.Errorf("%w: gateway_url is required, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid)
+		return &MissingFieldError{Field: "gateway_url", Reason: "is required, it must be the epay site root address (e.g. https://pay.example.com) without any file path"}
 	}
 	parsed, err := url.Parse(trimmed)
 	if err != nil {
-		return fmt.Errorf("%w: gateway_url %q is not a valid URL: %v, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed, err)
+		return &MissingFieldError{Field: "gateway_url", Reason: fmt.Sprintf("%q is not a valid URL: %v, it must be the epay site root address (e.g. https://pay.example.com) without any file path", trimmed, err)}
 	}
 	if !parsed.IsAbs() || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return fmt.Errorf("%w: gateway_url %q must be an absolute http/https URL of the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed)
+		return &MissingFieldError{Field: "gateway_url", Reason: fmt.Sprintf("%q must be an absolute http/https URL of the epay site root address (e.g. https://pay.example.com) without any file path", trimmed)}
 	}
 	if strings.TrimSpace(parsed.Hostname()) == "" {
-		return fmt.Errorf("%w: gateway_url %q has no host, it must be the epay site root address (e.g. https://pay.example.com) without any file path", ErrConfigInvalid, trimmed)
+		return &MissingFieldError{Field: "gateway_url", Reason: fmt.Sprintf("%q has no host, it must be the epay site root address (e.g. https://pay.example.com) without any file path", trimmed)}
 	}
 	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
 	last := segments[len(segments)-1]
 	if strings.Contains(last, ".") {
-		return fmt.Errorf("%w: gateway_url %q must be the epay site root address (e.g. https://pay.example.com), not a file path such as %q; the system appends the API path itself", ErrConfigInvalid, trimmed, last)
+		return &MissingFieldError{Field: "gateway_url", Reason: fmt.Sprintf("%q must be the epay site root address (e.g. https://pay.example.com), not a file path such as %q; the system appends the API path itself", trimmed, last)}
 	}
 	return nil
 }

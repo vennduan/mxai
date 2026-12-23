@@ -20,6 +20,7 @@ import (
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
+	"github.com/dujiao-next/internal/platform/http/response"
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/shared/jsonmap"
@@ -96,9 +97,12 @@ type fakeAdminChannelCatalog struct {
 	channel            *paymentdomain.PaymentChannel
 	securityTestResult *paymentcontract.GatewaySecurityTestResult
 	securityTestErr    error
+	validateErr        error
 }
 
-func (f *fakeAdminChannelCatalog) ValidateChannel(*paymentdomain.PaymentChannel) error { return nil }
+func (f *fakeAdminChannelCatalog) ValidateChannel(*paymentdomain.PaymentChannel) error {
+	return f.validateErr
+}
 func (f *fakeAdminChannelCatalog) GetChannel(uint) (*paymentdomain.PaymentChannel, error) {
 	copied := *f.channel
 	copied.ConfigJSON = jsonmap.JSON{}
@@ -767,5 +771,46 @@ func TestWriteAdminPaymentCSVRowsEscapesChannelTypeColumns(t *testing.T) {
 		if row[6] != "'"+dangerous || row[7] != "'"+dangerous {
 			t.Fatalf("decoded provider_type/channel_type not escaped: %q %q", row[6], row[7])
 		}
+	}
+}
+
+// TestCreatePaymentChannelMissingConfigFieldReturnsFieldName 新建渠道缺必填配置时，
+// 接口必须回显「缺哪个字段」：消息里带字段名，data.field 里给出字段名供前端标红，
+// 不能只回一句笼统的「支付渠道配置不完整」。
+func TestCreatePaymentChannelMissingConfigFieldReturnsFieldName(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	catalog := &fakeAdminChannelCatalog{
+		channel: &paymentdomain.PaymentChannel{ID: 1},
+		validateErr: fmt.Errorf("%w: %w", ErrPaymentChannelConfigInvalid, &paymentcontract.GatewayConfigFieldError{
+			Field:  "notify_url",
+			Reason: "is required",
+		}),
+	}
+	handler := NewAdminChannelHandler(catalog)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/payment-channels", strings.NewReader(`{"name":"epay","provider_type":"epay","channel_type":"alipay","interaction_mode":"qr"}`))
+	c.Request.Header.Set("Content-Type", "application/json")
+
+	handler.CreatePaymentChannel(c)
+
+	var payload struct {
+		StatusCode int    `json:"status_code"`
+		Msg        string `json:"msg"`
+		Data       struct {
+			Field string `json:"field"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode response body failed: %v (body=%s)", err, recorder.Body.String())
+	}
+	if payload.StatusCode != response.CodeBadRequest {
+		t.Fatalf("status_code = %d, want %d", payload.StatusCode, response.CodeBadRequest)
+	}
+	if !strings.Contains(payload.Msg, "notify_url") {
+		t.Fatalf("message should mention the missing field notify_url, got: %s", payload.Msg)
+	}
+	if payload.Data.Field != "notify_url" {
+		t.Fatalf("data.field = %q, want notify_url", payload.Data.Field)
 	}
 }
