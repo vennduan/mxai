@@ -207,11 +207,11 @@ func TestAdminDataAccessAuditQuery(t *testing.T) {
 			t.Fatalf("response contains forbidden content key %q: %q", forbiddenKey, full)
 		}
 	}
-	// 每行只允许出现审计元数据列。
+	// 每行只允许出现审计元数据列（client_ip 与 request_id 同属访问元数据，非内容列）。
 	allowed := map[string]bool{
 		"id": true, "resource_type": true, "resource_id": true, "resource_no": true,
 		"operator_admin_id": true, "operator_username": true, "action": true,
-		"record_count": true, "request_id": true, "created_at": true,
+		"record_count": true, "request_id": true, "client_ip": true, "created_at": true,
 	}
 	for _, row := range decodeRows(t, query(systemAdmin, "")) {
 		for key := range row {

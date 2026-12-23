@@ -53,6 +53,7 @@ type FulfillmentAccessAudit struct {
 	OperatorUsername string
 	RecordCount      int
 	RequestID        string
+	ClientIP         string
 }
 
 // AdminHandler 处理后台交付相关 HTTP 请求。
@@ -153,6 +154,7 @@ func (h *AdminHandler) AdminDownloadFulfillment(c *gin.Context) {
 		OperatorUsername: strings.TrimSpace(c.GetString("username")),
 		RecordCount:      countPayloadLines(payload),
 		RequestID:        strings.TrimSpace(c.GetString("request_id")),
+		ClientIP:         strings.TrimSpace(c.ClientIP()),
 	}); err != nil {
 		ginutil.RequestLog(c).Errorw("fulfillment_access_audit_failed", "order_id", order.ID, "error", err)
 		ginutil.RespondError(c, response.CodeInternal, "error.fulfillment_audit_failed", err)

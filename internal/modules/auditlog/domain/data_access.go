@@ -28,6 +28,7 @@ type DataAccessLog struct {
 	Action           string    `gorm:"type:varchar(64);index;not null" json:"action"`
 	RecordCount      int       `gorm:"not null;default:0" json:"record_count"`
 	RequestID        string    `gorm:"type:varchar(64);index;not null;default:''" json:"request_id"`
+	ClientIP         string    `gorm:"type:varchar(64);index" json:"client_ip"` // 客户端IP，口径同 AdminLoginLog.client_ip
 	CreatedAt        time.Time `gorm:"index" json:"created_at"`
 }
 

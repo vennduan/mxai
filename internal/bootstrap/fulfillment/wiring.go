@@ -33,6 +33,7 @@ func (a fulfillmentAccessAuditAdapter) RecordFulfillmentAccess(input fulfillment
 		Action:           auditlogdomain.DataAccessActionDownload,
 		RecordCount:      input.RecordCount,
 		RequestID:        input.RequestID,
+		ClientIP:         input.ClientIP,
 	})
 }
 

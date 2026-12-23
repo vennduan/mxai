@@ -75,6 +75,7 @@ func (r recorderAdapter) RecordFulfillmentAccess(in fulfillmenttransport.Fulfill
 		Action:           auditlogdomain.DataAccessActionDownload,
 		RecordCount:      in.RecordCount,
 		RequestID:        in.RequestID,
+		ClientIP:         in.ClientIP,
 	})
 }
 
@@ -175,6 +176,37 @@ func TestDownloadRecordsAuditFromDB(t *testing.T) {
 	}
 	if len(viaService) != 0 && strings.Contains(serviceBlob, "second-line") {
 		t.Fatalf("audit record leaked payload line: %q", serviceBlob)
+	}
+}
+
+// TestDownloadRecordsClientIP 走现有 download 路径发起一次带已知来源的请求，断言落库
+// 该行 client_ip 非空且与请求来源一致。取值口径与 AdminLoginLog 一致：handler 直接取
+// gin 的 c.ClientIP()（全仓无自定义 XFF 解析，统一依赖 trusted_proxies 行为），本测试
+// 只设 RemoteAddr 不设 X-Forwarded-For，故 gin 回落为 TCP 源地址。
+func TestDownloadRecordsClientIP(t *testing.T) {
+	db, svc := newAuditRecorder(t)
+	h := fulfillmenttransport.NewAdminHandler(stubCreator{}, stubOrderReader{order: orderWithPayload(knownSecretPlaintext)}, recorderAdapter{svc: svc})
+
+	const sourceIP = "203.0.113.7"
+	dctx := newDownloadRequest("4242", 77, "alice", "req-ip")
+	dctx.c.Request.RemoteAddr = sourceIP + ":54321"
+	h.AdminDownloadFulfillment(dctx.c)
+
+	if dctx.w.Code != http.StatusOK {
+		t.Fatalf("expected HTTP 200, got %d body=%q", dctx.w.Code, dctx.w.Body.String())
+	}
+	var rows []auditlogdomain.DataAccessLog
+	if err := db.Find(&rows).Error; err != nil {
+		t.Fatalf("read back audit: %v", err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 audit row, got %d", len(rows))
+	}
+	if rows[0].ClientIP == "" {
+		t.Fatalf("client_ip must be recorded, got empty")
+	}
+	if rows[0].ClientIP != sourceIP {
+		t.Fatalf("client_ip mismatch: got %q want %q", rows[0].ClientIP, sourceIP)
 	}
 }
 
