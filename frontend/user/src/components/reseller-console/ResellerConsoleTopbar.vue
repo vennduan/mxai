@@ -187,6 +187,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAppStore } from '../../stores/app'
 import { useUserAuthStore } from '../../stores/userAuth'
 import { getImageUrl } from '../../utils/image'
+import { resolveSiteName } from '../../utils/siteName'
 
 defineProps<{
   title: string
@@ -213,10 +214,9 @@ const currentLocaleLabel = computed(() => {
   return '简'
 })
 
-const brandSiteName = computed(() => {
-  const text = String(appStore.config?.brand?.site_name || '').trim()
-  return text !== '' ? text : 'Dujiao-Next'
-})
+const brandSiteName = computed(() =>
+  resolveSiteName(appStore.config?.brand?.site_name, t('common.siteName')),
+)
 
 const brandLogo = computed(() => {
   const raw = String(appStore.config?.brand?.site_logo || '').trim()

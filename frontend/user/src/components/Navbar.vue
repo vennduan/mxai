@@ -205,6 +205,7 @@ import { useAppStore } from '../stores/app'
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
 import { getImageUrl } from '../utils/image'
+import { resolveSiteName } from '../utils/siteName'
 import { useNavConfig } from '../composables/useNavConfig'
 import {
   ShoppingCart, ClipboardList, LogIn, User, LogOut, Languages,
@@ -243,10 +244,9 @@ const currentLocale = computed(() => {
 
 const cartCount = computed(() => cartStore.totalItems)
 
-const brandSiteName = computed(() => {
-  const text = String(appStore.config?.brand?.site_name || '').trim()
-  return text !== '' ? text : 'Dujiao-Next'
-})
+const brandSiteName = computed(() =>
+  resolveSiteName(appStore.config?.brand?.site_name, t('common.siteName')),
+)
 
 const brandLogo = computed(() => {
   const raw = String(appStore.config?.brand?.site_logo || '').trim()

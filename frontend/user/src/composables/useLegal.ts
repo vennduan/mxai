@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
 import { usePageSeo } from './usePageSeo'
 import { processHtmlForDisplay } from '../utils/content'
+import { resolveSiteName } from '../utils/siteName'
 
 /**
  * 条款/隐私页共享逻辑（classic + vault 双模板共用）。
@@ -26,10 +27,9 @@ export function useLegal(type: () => 'terms' | 'privacy') {
   })
 
   /** 标题区小标签（站点品牌名，展示用）。 */
-  const eyebrow = computed(() => {
-    const siteName = String(appStore.config?.brand?.site_name || '').trim()
-    return siteName !== '' ? siteName : t('common.siteName')
-  })
+  const eyebrow = computed(() =>
+    resolveSiteName(appStore.config?.brand?.site_name, t('common.siteName')),
+  )
 
   const content = computed(() => {
     const config = appStore.config

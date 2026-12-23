@@ -4,6 +4,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
+import { resolveSiteName } from '../utils/siteName'
 import { resolveAuthConfigGate } from '../utils/authConfigGate'
 import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
@@ -19,10 +20,9 @@ export function useForgot() {
   const appStore = useAppStore()
   const { t } = useI18n()
 
-  const brandSiteName = computed(() => {
-    const siteName = String(appStore.config?.brand?.site_name || '').trim()
-    return siteName !== '' ? siteName : 'Dujiao-Next'
-  })
+  const brandSiteName = computed(() =>
+    resolveSiteName(appStore.config?.brand?.site_name, t('common.siteName')),
+  )
 
   // 三态：未加载/失败、已加载且开启、已加载且关闭。仅 config 到位后才知道开关的真实值，
   // 未加载时不能当作「已关闭」——那会给出错误指引（见 utils/authConfigGate.ts）。

@@ -124,18 +124,26 @@ func NewHandler(
 	}
 }
 
-// GetConfig 获取全局配置。
-func (h *Handler) GetConfig(c *gin.Context) {
-	defaults := map[string]interface{}{
+// defaultPublicConfig 公开配置的出厂兜底值。
+// contact 兜底为空串：上游出厂默认里的 Telegram / WhatsApp 是演示值（指向别人的 Telegram
+// 和占位号码），站点未配置 site_config 时不得对外暴露，否则等于替站点展示第三方联系方式。
+// 站点配置了 site_config.contact 时仍按现有逻辑整体覆盖（见 settingsapp.Service.GetConfig）。
+func defaultPublicConfig() map[string]interface{} {
+	return map[string]interface{}{
 		"languages":                              append([]string(nil), constants.SupportedLocales...),
 		constants.SettingFieldSiteCurrency:       constants.SiteCurrencyDefault,
 		constants.SettingFieldStorefrontTemplate: constants.StorefrontTemplateDefault,
 		"contact": map[string]interface{}{
-			"telegram": "https://telegram.me/dujiaoka",
-			"whatsapp": "https://wa.me/1234567890",
+			"telegram": "",
+			"whatsapp": "",
 		},
 		"scripts": make([]interface{}, 0),
 	}
+}
+
+// GetConfig 获取全局配置。
+func (h *Handler) GetConfig(c *gin.Context) {
+	defaults := defaultPublicConfig()
 
 	tenant, _ := reseller.TenantFromContext(c.Request.Context())
 	cacheKey := h.cache.CacheKey(tenant.ResellerID)
