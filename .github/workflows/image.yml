@@ -22,8 +22,18 @@ permissions:
   contents: read
   packages: write
 
+# group 细化到 commit 级（PR #92 之后仍残留的问题）：
+# GitHub 的并发语义是「同 group 内最多一支在跑，其余排队；新的一支入队时，
+# 队里已有的 pending 会被取消」。所以只按 ref 分组时，连发三支合并，
+# 最早那一支还在 pending 就会被后来的 push 顶掉，拿不到 ghcr tag。
+# 带上 github.sha 后，三个不同 sha 落在三个不同 group，彼此既不互斥、也不会互顶。
+#
+# cancel-in-progress: false（#92 已定语义，显式写出）：保证正在跑的那一支
+# 不会被同组的新任务打断。这里同组内实际上只有同一个 sha 的重跑，
+# 保留 running 不被打断更安全。
 concurrency:
-  group: image-${{ github.ref }}
+  group: image-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   image:
