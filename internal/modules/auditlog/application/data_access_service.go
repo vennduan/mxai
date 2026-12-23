@@ -58,6 +58,7 @@ type DataAccessRecord struct {
 	Action           string
 	RecordCount      int
 	RequestID        string
+	ClientIP         string
 }
 
 // DataAccessService 敏感数据访问审计服务
@@ -98,6 +99,7 @@ func (s *DataAccessService) Record(input DataAccessRecord) error {
 		Action:           strings.TrimSpace(input.Action),
 		RecordCount:      input.RecordCount,
 		RequestID:        clampToWidth(strings.TrimSpace(input.RequestID), dataAccessRequestIDMaxRunes),
+		ClientIP:         strings.TrimSpace(input.ClientIP),
 		CreatedAt:        time.Now(),
 	}
 	return s.repo.Create(item)
