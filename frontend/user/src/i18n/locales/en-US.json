@@ -34,6 +34,11 @@
     "retry": "Retry",
     "defaultMessage": "Something went wrong. Please try again."
   },
+  "chunkReload": {
+    "autoPrompt": "The app has been updated. Reloading…",
+    "manualPrompt": "Failed to load page resources. The site may have been updated. Please reload the page.",
+    "reload": "Reload"
+  },
   "formValidation": {
     "required": "This field is required",
     "emailInvalid": "Please enter a valid email address",
