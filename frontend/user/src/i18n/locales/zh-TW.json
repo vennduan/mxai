@@ -34,6 +34,11 @@
     "retry": "重試",
     "defaultMessage": "頁面載入出錯，請重試"
   },
+  "chunkReload": {
+    "autoPrompt": "頁面已更新，正在重新載入…",
+    "manualPrompt": "頁面資源載入失敗，可能是站點已更新。請重新載入頁面。",
+    "reload": "重新載入"
+  },
   "formValidation": {
     "required": "此欄位為必填項",
     "emailInvalid": "請輸入有效的電郵地址",

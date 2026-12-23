@@ -34,6 +34,11 @@
     "retry": "重试",
     "defaultMessage": "页面加载出错，请重试"
   },
+  "chunkReload": {
+    "autoPrompt": "页面已更新，正在重新加载…",
+    "manualPrompt": "页面资源加载失败，可能是站点已更新。请重新加载页面。",
+    "reload": "重新加载"
+  },
   "formValidation": {
     "required": "此字段为必填项",
     "emailInvalid": "请输入有效的邮箱地址",
