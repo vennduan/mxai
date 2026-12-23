@@ -499,6 +499,11 @@ const messages = {
       },
     },
     admin: {
+      chunkReload: {
+        autoPrompt: '页面已更新，正在重新加载…',
+        manualPrompt: '页面资源加载失败，可能是站点已更新。请重新加载页面。',
+        reload: '重新加载',
+      },
       brand: 'Dujiao-Next Admin',
       layout: {
         controlRoom: 'Dujiao-Next Admin 控制台',
@@ -5093,6 +5098,11 @@ const messages = {
       },
     },
     admin: {
+      chunkReload: {
+        autoPrompt: '頁面已更新，正在重新載入…',
+        manualPrompt: '頁面資源載入失敗，可能是站點已更新。請重新載入頁面。',
+        reload: '重新載入',
+      },
       brand: 'Dujiao-Next Admin',
       layout: {
         controlRoom: 'Dujiao-Next Admin 控制台',
@@ -9687,6 +9697,11 @@ const messages = {
       },
     },
     admin: {
+      chunkReload: {
+        autoPrompt: 'The app has been updated. Reloading…',
+        manualPrompt: 'Failed to load page resources. The site may have been updated. Please reload the page.',
+        reload: 'Reload',
+      },
       brand: 'Dujiao-Next Admin',
       layout: {
         controlRoom: 'Dujiao-Next Admin Control Panel',
