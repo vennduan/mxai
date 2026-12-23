@@ -144,6 +144,7 @@ import { useI18n } from 'vue-i18n'
 import { Home, LayoutGrid, Newspaper, Info, Mail, Headphones } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { getImageUrl } from '../utils/image'
+import { resolveSiteName } from '../utils/siteName'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
 
 const { t } = useI18n()
@@ -151,10 +152,9 @@ const appStore = useAppStore()
 
 const config = computed(() => appStore.config)
 
-const brandSiteName = computed(() => {
-  const siteName = config.value?.brand?.site_name
-  return typeof siteName === 'string' && siteName.trim() ? siteName.trim() : 'Dujiao-Next'
-})
+const brandSiteName = computed(() =>
+  resolveSiteName(config.value?.brand?.site_name, t('common.siteName')),
+)
 
 const brandDescription = computed(() => {
   const desc = config.value?.brand?.site_description

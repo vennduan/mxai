@@ -4,6 +4,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
+import { resolveSiteName } from '../utils/siteName'
 import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
@@ -21,10 +22,9 @@ export function useRegister() {
   const appStore = useAppStore()
   const { t } = useI18n()
 
-  const brandSiteName = computed(() => {
-    const siteName = String(appStore.config?.brand?.site_name || '').trim()
-    return siteName !== '' ? siteName : 'Dujiao-Next'
-  })
+  const brandSiteName = computed(() =>
+    resolveSiteName(appStore.config?.brand?.site_name, t('common.siteName')),
+  )
 
   const email = ref('')
   const emailLocalPart = ref('')
