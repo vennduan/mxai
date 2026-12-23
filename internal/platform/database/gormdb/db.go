@@ -110,7 +110,8 @@ func applyDBPool(sqlDB *sql.DB, pool DBPoolConfig) {
 	// 入参是 internal/config.ResolvePoolConfig 解析过的取值：open 恒 >= 1，idle 恒 >= 0。
 	// 这里的判断不是「猜」0 的含义，而是防止 0 被漏下去：
 	// database/sql 的 SetMaxOpenConns(0) 表示「不限连接数」，一旦漏下去，
-	// SQLite 就会从单连接悄悄变成不限连接（见 internal/config.PoolValueUnset 的说明）。
+	// SQLite 就会从单连接悄悄变成不限连接（兜底理由见本文件 InitDB 上方那段
+	// 「连接池取值」注释）。
 	if pool.MaxOpenConns >= 1 {
 		sqlDB.SetMaxOpenConns(pool.MaxOpenConns)
 	}
