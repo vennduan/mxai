@@ -127,10 +127,18 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	if ext == ".jpeg" {
 		ext = ".jpg"
 	}
-	if allowedExtensions := s.allowedExtensionsForScene(normalizedScene); len(allowedExtensions) > 0 {
-		if ext == "" || !isAllowedExtension(ext, allowedExtensions) {
-			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
-		}
+	// 白名单为空 = 配置缺失，必须 fail-closed 拒绝，绝不退化成「不校验」：
+	// 否则任意类型文件都能写入公开可读的 /uploads。
+	// telegram 场景用的是代码内置常量（永远非空），行为逐字不变。
+	allowedExtensions := normalizeWhitelist(s.allowedExtensionsForScene(normalizedScene))
+	if len(allowedExtensions) == 0 {
+		logger.Errorw("upload_whitelist_missing",
+			"scene", normalizedScene,
+			"field", "upload.allowed_extensions")
+		return nil, newUploadValidationError("上传白名单配置缺失：upload.allowed_extensions 为空，已拒绝上传，请先配置扩展名白名单")
+	}
+	if ext == "" || !isAllowedExtension(ext, allowedExtensions) {
+		return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
 	}
 
 	// 验证文件类型
@@ -155,17 +163,22 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	if ext == ".svg" && isSVGContent(buffer) {
 		contentType = "image/svg+xml"
 	}
-	if allowedTypes := s.allowedTypesForScene(normalizedScene); len(allowedTypes) > 0 {
-		allowed := false
-		for _, t := range allowedTypes {
-			if strings.EqualFold(contentType, t) {
-				allowed = true
-				break
-			}
+	allowedTypes := normalizeWhitelist(s.allowedTypesForScene(normalizedScene))
+	if len(allowedTypes) == 0 {
+		logger.Errorw("upload_whitelist_missing",
+			"scene", normalizedScene,
+			"field", "upload.allowed_types")
+		return nil, newUploadValidationError("上传白名单配置缺失：upload.allowed_types 为空，已拒绝上传，请先配置 MIME 白名单")
+	}
+	allowed := false
+	for _, t := range allowedTypes {
+		if strings.EqualFold(contentType, t) {
+			allowed = true
+			break
 		}
-		if !allowed {
-			return nil, newUploadValidationError("文件类型不被允许: %s", contentType)
-		}
+	}
+	if !allowed {
+		return nil, newUploadValidationError("文件类型不被允许: %s", contentType)
 	}
 
 	var imgWidth, imgHeight int
@@ -394,6 +407,20 @@ func normalizeUploadScene(raw string) string {
 		return value
 	}
 	return "common"
+}
+
+// normalizeWhitelist 去掉白名单里的空串项，返回清洗后的列表。
+// 清洗后为空即视为「白名单缺失」：配置里写 [""] / [" "] 与写 [] 同样是无有效白名单，
+// 此时必须 fail-closed 拒绝，而不是当作「不做校验」。
+func normalizeWhitelist(list []string) []string {
+	cleaned := make([]string, 0, len(list))
+	for _, item := range list {
+		if strings.TrimSpace(item) == "" {
+			continue
+		}
+		cleaned = append(cleaned, item)
+	}
+	return cleaned
 }
 
 func isAllowedExtension(ext string, allowed []string) bool {
