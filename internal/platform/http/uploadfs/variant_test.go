@@ -333,3 +333,40 @@ func TestDerivedVariantPixelBudgetMatrix(t *testing.T) {
 		})
 	}
 }
+
+// TestDerivedVariantDoesNotUpscale1200To1600 覆盖 item 528 的核心尺寸段（1200–1599px 原图）：
+//
+// 上传期 DeriveTiers 跳过宽于原图的档位（1200px 图只派生 480/960），
+// 详情页固定请求 1600 档 ⇒ 该尺寸段的 1600 档请求原先必然 404。
+// 现在由请求期补派生：必须 200，且**不得放大**——回原图字节本身（宽度仍是 1200）。
+//
+// 反面证据（两条变异都必须让本用例红）：
+// ① 去掉 imagevariant.RenderTier 的「width >= srcWidth 直接回原图」分支（改成放大到 1600）⇒ 响应宽度变 1600、字节不再等于原图 ⇒ 红。
+// ② 删掉 uploadfs.Handler.serveDerivedVariant（不回落到 http.NotFound）⇒ 状态变 404 ⇒ 红。
+func TestDerivedVariantDoesNotUpscale1200To1600(t *testing.T) {
+	original := encodeJPEG(t, 1200, 900)
+	h := newImageHandler(t, map[string][]byte{"wide.jpg": original})
+
+	target := "/product/2026/12/wide-1600.jpg"
+	recorder := request(t, h, http.MethodGet, target, nil)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200（1200px 原图请求 1600 档不得 404）", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/jpeg" {
+		t.Errorf("Content-Type = %q, want image/jpeg", got)
+	}
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 1 || got[0] != CacheControl {
+		t.Errorf("Cache-Control = %v, want [%q]", got, CacheControl)
+	}
+	if recorder.Header().Get("ETag") == "" {
+		t.Error("must carry ETag")
+	}
+	// 不放大：1600 > 1200 ⇒ 回原图字节本身，响应宽度仍是 1200。
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 1200 {
+		t.Errorf("width = %d, want 1200（不得放大到 1600）", got)
+	}
+	if !bytes.Equal(recorder.Body.Bytes(), original) {
+		t.Error("响应字节必须与原图逐字节相同（回原图本身，不重新编码）")
+	}
+}
