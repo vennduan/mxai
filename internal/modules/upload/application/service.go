@@ -16,6 +16,7 @@ import (
 
 	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/modules/upload/contract"
+	"github.com/dujiao-next/internal/shared/imagevariant"
 
 	_ "image/gif"
 	_ "image/jpeg"
@@ -205,7 +206,7 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	// 派生档位需要原图完整字节：只对 jpeg/png/webp 且非 SVG 读取一份内存副本。
 	// 其余体积上限由 MaxSize（10MB）约束。
 	var originalData []byte
-	if isDerivableImage(contentType) {
+	if imagevariant.IsDerivableMIME(contentType) {
 		if _, err := src.Seek(0, 0); err != nil {
 			return nil, err
 		}
@@ -292,7 +293,7 @@ func (s *Service) generateVariants(scene, year, month, baseName, ext string, dat
 			return
 		}
 
-		encoded, err := deriveVariants(ctx, data, ext)
+		encoded, err := imagevariant.DeriveTiers(ctx, data, ext)
 		if err != nil {
 			done <- outcome{err: err}
 			return
@@ -304,7 +305,7 @@ func (s *Service) generateVariants(scene, year, month, baseName, ext string, dat
 				done <- outcome{err: &contract.ProcessingTimeoutError{}, variants: written}
 				return
 			}
-			filename := fmt.Sprintf("%s-%d.%s", baseName, variant.Width, variantExtension(variant.Format))
+			filename := imagevariant.TierFilename(baseName, ext, variant.Width)
 			variantURL, err := s.store.Save(contract.StoreInput{
 				Source:   bytes.NewReader(variant.Data),
 				Scene:    scene,

@@ -3,14 +3,25 @@
 // 不能只用 Group 中间件挂 http.FileServer：中间件无法区分响应状态，
 // 404 也会带上缓存头，客户端和中间缓存会把「暂时不存在的图片」缓存很久。
 // 这里先确认文件存在且是普通文件，命中后才设置缓存头，404 完全不设。
+//
+// 档位请求（形如 xxx-480.jpg）即使文件不存在也会返回 200：
+// 档位由 internal/shared/imagevariant 定义（原图可派生时目录内的档位一定存在），
+// 这里在请求期补派生并落盘缓存，见 serveDerivedVariant。
 package uploadfs
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
+	"time"
+
+	"github.com/dujiao-next/internal/shared/imagevariant"
 )
 
 // CacheControl 只用于成功响应（200/206/304）。
@@ -44,11 +55,28 @@ var inlineExtensions = map[string]string{
 // Handler 是按状态区分缓存的静态文件处理器。
 type Handler struct {
 	root http.Dir
+	// rootPath 是 uploads 目录的磁盘路径：补派生要把档位写回原图旁边。
+	rootPath string
+	// slots 限制同时进行的档位补派生数量（解码原图吃 CPU，2 核机器上不能放开）。
+	slots chan struct{}
 }
+
+// 同时补派生的上限，与 2 核部署机匹配。
+const variantDerivationConcurrency = 2
+
+// 补派生的排队上限：超过就直接回原图，不制造 404。
+const variantDerivationTimeout = 10 * time.Second
+
+// 参与补派生的原图大小上限（上传本身限 10MB，这里留一点余量）。
+const maxDerivableOriginalSize = 32 << 20
 
 // New 返回服务 root 目录的 Handler。
 func New(root string) *Handler {
-	return &Handler{root: http.Dir(root)}
+	return &Handler{
+		root:     http.Dir(root),
+		rootPath: root,
+		slots:    make(chan struct{}, variantDerivationConcurrency),
+	}
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +95,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	file, err := h.root.Open(r.URL.Path)
 	if err != nil {
+		// 档位文件可能还没生成（老图没有档位、上传时因原图太窄跳过了更宽的档位）：
+		// 这里按后端档位目录补派生，保证「请求的档位一定存在」。
+		if h.serveDerivedVariant(w, r) {
+			return
+		}
 		http.NotFound(w, r)
 		return
 	}
@@ -81,6 +114,130 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header.Set("Cache-Control", CacheControl)
 	header.Set("ETag", etag(info))
 	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
+}
+
+// serveDerivedVariant 处理「档位文件不存在」的请求：按后端档位目录补派生并回 200。
+//
+// 规则全部来自 internal/shared/imagevariant（档位目录、命名、渲染）：
+//   - 请求的文件名必须形如 <base>-<width>.<ext>，且 width 在档位目录内；
+//   - 原图必须存在、可派生（jpg/jpeg/png）；
+//   - 不放大：目标宽度超过原图宽度时用原图本身；
+//   - 派生结果落盘缓存（原图旁边），下次请求直接命中文件。
+//
+// 返回 true 表示已经应答，调用方不要再写 404。
+func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bool {
+	name := path.Base(r.URL.Path)
+	base, width, ext, ok := imagevariant.ParseTierName(name)
+	if !ok {
+		return false
+	}
+	if !imagevariant.IsCanonicalWidth(width) {
+		return false
+	}
+	if !imagevariant.DerivableExtension(ext) {
+		return false
+	}
+	// 只允许从原图派生，不允许从档位派生档位。
+	if _, _, isTier := imagevariant.ParseTierStem(base); isTier {
+		return false
+	}
+
+	originalPath := path.Join(path.Dir(r.URL.Path), base+ext)
+	file, err := h.root.Open(originalPath)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || info.IsDir() {
+		return false
+	}
+	if info.Size() > maxDerivableOriginalSize {
+		return false
+	}
+	original, err := io.ReadAll(file)
+	if err != nil {
+		return false
+	}
+
+	timer := time.NewTimer(variantDerivationTimeout)
+	defer timer.Stop()
+	select {
+	case h.slots <- struct{}{}:
+		defer func() { <-h.slots }()
+	case <-timer.C:
+		// 排队超时：直接回原图字节。宁可多传一点数据，也不让详情页拿到 404。
+		h.serveBytes(w, r, name, original, info.ModTime())
+		return true
+	}
+
+	tier, err := imagevariant.RenderTier(original, ext, width)
+	if err != nil {
+		// 原图损坏/解不开：这一档没法派生，交给调用方回 404。
+		return false
+	}
+	h.cacheVariant(path.Dir(r.URL.Path), name, tier.Data)
+	h.serveBytes(w, r, name, tier.Data, info.ModTime())
+	return true
+}
+
+// serveBytes 以字节形式应答（补派生结果）。
+func (h *Handler) serveBytes(w http.ResponseWriter, r *http.Request, name string, data []byte, modTime time.Time) {
+	header := w.Header()
+	header.Set("Cache-Control", CacheControl)
+	header.Set("ETag", contentETag(data))
+	http.ServeContent(w, r, name, modTime, bytes.NewReader(data))
+}
+
+// cacheVariant 把补派生出的档位写回原图旁边（best effort）。
+//
+// 写失败不影响本次响应（内容已经在内存里）：uploads 目录只读时照样能返回 200，
+// 只是每次都要重新派生。
+func (h *Handler) cacheVariant(dir, name string, data []byte) {
+	target, err := h.resolvePath(path.Join(dir, name))
+	if err != nil {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return
+	}
+	// 先写临时文件再 rename：并发请求不会读到半截文件。
+	temp, err := os.CreateTemp(filepath.Dir(target), ".variant-*")
+	if err != nil {
+		return
+	}
+	tempName := temp.Name()
+	if _, err := temp.Write(data); err != nil {
+		_ = temp.Close()
+		_ = os.Remove(tempName)
+		return
+	}
+	if err := temp.Close(); err != nil {
+		_ = os.Remove(tempName)
+		return
+	}
+	if err := os.Rename(tempName, target); err != nil {
+		_ = os.Remove(tempName)
+	}
+}
+
+// resolvePath 把 URL 路径解析成 uploads 目录内的磁盘路径，越界一律拒绝。
+func (h *Handler) resolvePath(urlPath string) (string, error) {
+	rootAbsolute, err := filepath.Abs(h.rootPath)
+	if err != nil {
+		return "", err
+	}
+	target := filepath.Join(rootAbsolute, filepath.FromSlash(path.Clean("/"+urlPath)))
+	if !strings.HasPrefix(target, rootAbsolute+string(os.PathSeparator)) {
+		return "", fmt.Errorf("upload path escapes root: %q", urlPath)
+	}
+	return target, nil
+}
+
+// contentETag 用内容哈希做 ETag：补派生结果没有稳定的 mtime。
+func contentETag(data []byte) string {
+	sum := sha256.Sum256(data)
+	return fmt.Sprintf(`"%x"`, sum[:])
 }
 
 // etag 用 size + mtime 生成，替换图片后立刻失效。
