@@ -242,11 +242,13 @@ export const useCartStore = defineStore('cart', () => {
     const addItem = async (item: CartItem, quantity = 1): Promise<boolean> => {
         const normalizedItem = normalizeCartItem(item)
         const identity = cartIdentity(normalizedItem)
-        const existing = items.value.find((entry) => cartIdentity(entry) === identity)
         const delta = Math.trunc(Number(quantity) || 1)
 
         if (isServerMode()) {
             if (!serverHydrated) await syncFromServer()
+            // existing 必须在 syncFromServer 之后重新取：同步会以服务端数据重建 items，
+            // 若沿用同步前的本地快照（登录态通常为空），targetQty 会退化成 delta 并覆盖服务端既有数量。
+            const existing = items.value.find((entry) => cartIdentity(entry) === identity)
             const targetQty = clampCartQuantity(
                 (existing?.quantity || 0) + delta,
                 normalizedItem.maxPurchaseQuantity,
@@ -268,6 +270,7 @@ export const useCartStore = defineStore('cart', () => {
             return true
         }
 
+        const existing = items.value.find((entry) => cartIdentity(entry) === identity)
         const qty = clampCartQuantity(delta, normalizedItem.maxPurchaseQuantity, normalizedItem.minPurchaseQuantity)
         const nextQty = clampCartQuantity(
             (existing?.quantity || 0) + qty,
