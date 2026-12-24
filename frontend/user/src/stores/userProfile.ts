@@ -13,6 +13,7 @@ import type {
     UserLoginLogItem,
     UserProfileData,
 } from '../api'
+import { t } from '../api/client'
 import { useAppStore } from './app'
 import { useUserAuthStore } from './userAuth'
 
@@ -25,11 +26,15 @@ interface PersonalOrderSummary {
     created_at?: string
 }
 
-const normalizeErrorMessage = (error: unknown, fallback: string) => {
+// fallback 文案走 i18n key：错误是运行时产生的，语言也是运行时切换的，
+// 所以在「产生错误的那一刻」用当前语言解析文案：切换语言后新产生的错误即为新语言。
+// 这里不监听 locale 变化重算已有文案——这些文案只在请求失败的瞬间落到 toast，
+// 用户看到的就是失败当时所选语言。
+const normalizeErrorMessage = (error: unknown, fallbackKey: string) => {
     if (error instanceof Error && error.message.trim() !== '') {
         return error.message
     }
-    return fallback
+    return t(fallbackKey)
 }
 
 export const useUserProfileStore = defineStore('user-profile', () => {
@@ -195,7 +200,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             return true
         } catch (error) {
             profile.value = null
-            profileError.value = normalizeErrorMessage(error, '加载个人资料失败')
+            profileError.value = normalizeErrorMessage(error, 'userProfile.errors.loadFailed')
             return false
         } finally {
             loadingProfile.value = false
@@ -212,7 +217,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             userAuthStore.syncUserProfile(data)
             return true
         } catch (error) {
-            profileError.value = normalizeErrorMessage(error, '保存个人资料失败')
+            profileError.value = normalizeErrorMessage(error, 'userProfile.errors.saveFailed')
             return false
         } finally {
             savingProfile.value = false
@@ -226,7 +231,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             await userProfileAPI.sendChangeEmailCode(payload)
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '发送验证码失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.sendCodeFailed')
             return false
         } finally {
             sendingCode.value = false
@@ -243,7 +248,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             userAuthStore.syncUserProfile(data)
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '更换邮箱失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.changeEmailFailed')
             return false
         } finally {
             changingEmail.value = false
@@ -257,7 +262,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             await userProfileAPI.changePassword(payload)
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '修改密码失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.changePasswordFailed')
             return false
         } finally {
             changingPassword.value = false
@@ -306,7 +311,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             return true
         } catch (error) {
             telegramBinding.value = null
-            securityError.value = normalizeErrorMessage(error, '加载 Telegram 绑定信息失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.loadTelegramBindingFailed')
             return false
         } finally {
             loadingTelegramBinding.value = false
@@ -321,7 +326,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             telegramBinding.value = response.data.data || { bound: true }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '绑定 Telegram 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.bindTelegramFailed')
             return false
         } finally {
             bindingTelegram.value = false
@@ -336,7 +341,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             telegramBinding.value = response.data.data || { bound: true }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '绑定 Telegram 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.bindTelegramFailed')
             return false
         } finally {
             bindingTelegram.value = false
@@ -351,7 +356,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             telegramBinding.value = { bound: false }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '解绑 Telegram 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.unbindTelegramFailed')
             return false
         } finally {
             unbindingTelegram.value = false
@@ -367,7 +372,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             return true
         } catch (error) {
             googleBinding.value = null
-            securityError.value = normalizeErrorMessage(error, '加载 Google 绑定信息失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.loadGoogleBindingFailed')
             return false
         } finally {
             loadingGoogleBinding.value = false
@@ -382,7 +387,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             googleBinding.value = response.data.data || { bound: true }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '绑定 Google 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.bindGoogleFailed')
             return false
         } finally {
             bindingGoogle.value = false
@@ -397,7 +402,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             googleBinding.value = response.data.data || { bound: true }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '绑定 Google 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.bindGoogleFailed')
             return false
         } finally {
             bindingGoogle.value = false
@@ -412,7 +417,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             googleBinding.value = { bound: false }
             return true
         } catch (error) {
-            securityError.value = normalizeErrorMessage(error, '解绑 Google 失败')
+            securityError.value = normalizeErrorMessage(error, 'userProfile.errors.unbindGoogleFailed')
             return false
         } finally {
             unbindingGoogle.value = false

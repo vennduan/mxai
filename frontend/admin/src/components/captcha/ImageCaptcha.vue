@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { adminAPI, type CaptchaPayload } from '@/api/admin'
 
 const props = withDefaults(defineProps<{
@@ -13,6 +14,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (event: 'update:modelValue', value: CaptchaPayload): void
 }>()
+
+const { t } = useI18n()
 
 const loading = ref(false)
 const imageBase64 = ref('')
@@ -80,14 +83,14 @@ defineExpose({
         :disabled="disabled || loading"
         @click="refresh()"
       >
-        {{ loading ? '刷新中...' : '换一张' }}
+        {{ loading ? t('admin.imageCaptcha.refreshing') : t('admin.imageCaptcha.change') }}
       </button>
     </div>
     <input
       v-model="captchaCode"
       type="text"
       class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:border-foreground/40"
-      placeholder="请输入图片验证码"
+      :placeholder="t('admin.imageCaptcha.placeholder')"
       :disabled="disabled"
       autocomplete="off"
     />

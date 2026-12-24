@@ -1792,5 +1792,20 @@
     "authInvalid": "資訊不匹配，請重新輸入",
     "authSubmit": "保存並查詢",
     "authClear": "清除已保存資訊"
+  },
+  "userProfile": {
+    "errors": {
+      "loadFailed": "載入個人資料失敗",
+      "saveFailed": "儲存個人資料失敗",
+      "sendCodeFailed": "發送驗證碼失敗",
+      "changeEmailFailed": "更換信箱失敗",
+      "changePasswordFailed": "修改密碼失敗",
+      "loadTelegramBindingFailed": "載入 Telegram 綁定資訊失敗",
+      "bindTelegramFailed": "綁定 Telegram 失敗",
+      "unbindTelegramFailed": "解除綁定 Telegram 失敗",
+      "loadGoogleBindingFailed": "載入 Google 綁定資訊失敗",
+      "bindGoogleFailed": "綁定 Google 失敗",
+      "unbindGoogleFailed": "解除綁定 Google 失敗"
+    }
   }
 }

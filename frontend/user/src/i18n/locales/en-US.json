@@ -1792,5 +1792,20 @@
     "authInvalid": "Credentials mismatch, please try again",
     "authSubmit": "Save and search",
     "authClear": "Clear saved info"
+  },
+  "userProfile": {
+    "errors": {
+      "loadFailed": "Failed to load profile",
+      "saveFailed": "Failed to save profile",
+      "sendCodeFailed": "Failed to send verification code",
+      "changeEmailFailed": "Failed to change email",
+      "changePasswordFailed": "Failed to change password",
+      "loadTelegramBindingFailed": "Failed to load Telegram binding information",
+      "bindTelegramFailed": "Failed to bind Telegram",
+      "unbindTelegramFailed": "Failed to unbind Telegram",
+      "loadGoogleBindingFailed": "Failed to load Google binding information",
+      "bindGoogleFailed": "Failed to bind Google",
+      "unbindGoogleFailed": "Failed to unbind Google"
+    }
   }
 }
