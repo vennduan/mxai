@@ -70,6 +70,17 @@ func TestBuildServerConfigDeclaresBothQueues(t *testing.T) {
 	if cfg.Queues[CriticalQueue] != 8 || cfg.Queues[DefaultQueue] != 2 {
 		t.Errorf("weights = %v, want critical:8 default:2", cfg.Queues)
 	}
+
+	// 旧配置显式写出 critical < default（如线上沿用的 default:10 / critical:5）时，
+	// 必须把钱路权重抬到 default 之上，且 default 原样保留。
+	_, cfg = BuildServerConfig(&config.QueueConfig{Queues: map[string]int{DefaultQueue: 10, CriticalQueue: 5}})
+	assertTwoQueues(t, cfg)
+	if cfg.Queues[DefaultQueue] != 10 {
+		t.Errorf("default weight = %d, want 10", cfg.Queues[DefaultQueue])
+	}
+	if cfg.Queues[CriticalQueue] != 20 {
+		t.Errorf("critical weight = %d, want 20 (default*2)", cfg.Queues[CriticalQueue])
+	}
 }
 
 func assertTwoQueues(t *testing.T, cfg asynq.Config) {

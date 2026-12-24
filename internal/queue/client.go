@@ -7,6 +7,7 @@ import (
 
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	"github.com/hibiken/asynq"
 )
 
@@ -286,6 +287,18 @@ func BuildServerConfig(cfg *config.QueueConfig) (asynq.RedisClientOpt, asynq.Con
 		if !criticalSet {
 			// 旧配置未声明 critical：补一个高于 default 的权重，保证关键任务可插队。
 			queues[CriticalQueue] = queues[DefaultQueue] * 2
+		}
+	}
+	// 不变式：只要两队列同时存在，critical 权重必须高于 default。否则旧配置（如 default:10 / critical:5）
+	// 会把钱路（履约/回调）压到普通任务之下，比改造前更差。
+	if dw, ok := queues[DefaultQueue]; ok {
+		if cw, ok := queues[CriticalQueue]; ok && cw <= dw {
+			queues[CriticalQueue] = dw * 2
+			logger.Warnw("queue_critical_weight_bumped",
+				"reason", "critical weight <= default; bumped to default*2",
+				"configured_default", dw,
+				"configured_critical", cw,
+				"applied_critical", queues[CriticalQueue])
 		}
 	}
 	return opt, asynq.Config{

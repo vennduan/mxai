@@ -140,7 +140,10 @@ higher weight gets a larger slice of the shared `queue.concurrency` workers:
   messages, and all periodic scheduler jobs.
 
 Recommended weights `critical: 6`, `default: 3` (roughly 2:1). Both queues are always declared by the server
-even if `queue.queues` is omitted or names only `default`, so critical tasks are never left unconsumed.
+even if `queue.queues` is omitted or names only `default`, so critical tasks are never left unconsumed. If a
+config explicitly sets `critical` at or below `default` (e.g. legacy `default: 10 / critical: 5`), the server
+bumps `critical` to `default*2` and logs `queue_critical_weight_bumped` — critical is never allowed below
+default, so the fulfillment/callback path can't be demoted under normal work.
 Keep `queue.concurrency` as the total worker count and let the weights split it; raise it if `critical`
 backs up, and avoid draining `default` to zero weight. Example:
 
