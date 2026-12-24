@@ -35,6 +35,37 @@ var allowedUploadScenes = map[string]struct{}{
 	"reseller": {},
 }
 
+// telegram 场景（Bot 广播附件 / 设置页封面）需要发送图片和常见文档，但落盘目录 /uploads 是公开可读的，
+// 因此不能沿用「telegram 跳过白名单」的旁路：浏览器可执行的主动内容（.html/.htm/.xhtml/.svg/.js 等）
+// 一旦写入即可被同源渲染，构成存储型 XSS。这里为该场景单独定义白名单，仍走与默认场景一致的校验逻辑。
+var telegramAllowedExtensions = []string{
+	// 图片
+	".jpg", ".jpeg", ".png", ".gif", ".webp",
+	// 文档
+	".pdf", ".txt", ".csv", ".zip", ".rar", ".7z",
+	".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+	// 音视频
+	".mp4", ".mov", ".mp3", ".m4a", ".wav",
+}
+
+// telegramAllowedTypes 与 telegramAllowedExtensions 对应的 MIME 白名单。
+// http.DetectContentType 对 zip 容器（.docx/.xlsx/.pptx）和旧版 OLE 文档只能识别为
+// application/zip 或 application/octet-stream，故显式收容这两种值；真正的边界是上面的扩展名白名单。
+var telegramAllowedTypes = []string{
+	"image/jpeg", "image/png", "image/gif", "image/webp",
+	"application/pdf",
+	"text/plain; charset=utf-8", "text/csv; charset=utf-8",
+	"application/zip", "application/x-rar-compressed", "application/x-7z-compressed",
+	"application/msword",
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	"application/vnd.ms-excel",
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"application/vnd.ms-powerpoint",
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+	"video/mp4", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav",
+	"application/octet-stream",
+}
+
 // Service 文件上传服务。
 type Service struct {
 	policy Policy
@@ -94,8 +125,8 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	if ext == ".jpeg" {
 		ext = ".jpg"
 	}
-	if normalizedScene != "telegram" && len(s.policy.AllowedExtensions) > 0 {
-		if ext == "" || !isAllowedExtension(ext, s.policy.AllowedExtensions) {
+	if allowedExtensions := s.allowedExtensionsForScene(normalizedScene); len(allowedExtensions) > 0 {
+		if ext == "" || !isAllowedExtension(ext, allowedExtensions) {
 			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
 		}
 	}
@@ -122,9 +153,9 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	if ext == ".svg" && isSVGContent(buffer) {
 		contentType = "image/svg+xml"
 	}
-	if normalizedScene != "telegram" && len(s.policy.AllowedTypes) > 0 {
+	if allowedTypes := s.allowedTypesForScene(normalizedScene); len(allowedTypes) > 0 {
 		allowed := false
-		for _, t := range s.policy.AllowedTypes {
+		for _, t := range allowedTypes {
 			if strings.EqualFold(contentType, t) {
 				allowed = true
 				break
@@ -323,6 +354,23 @@ func (s *Service) rollbackVariants(variants []contract.Variant) {
 // rollbackUpload 删除本次请求新建的原图（所有权见调用处注释）。
 func (s *Service) rollbackUpload(publicURL string) {
 	_ = s.store.Remove(publicURL)
+}
+
+// allowedExtensionsForScene 返回该上传场景使用的扩展名白名单：
+// telegram 场景用专属的文档/媒体白名单，其余场景用配置里的默认白名单。
+func (s *Service) allowedExtensionsForScene(scene string) []string {
+	if scene == "telegram" {
+		return telegramAllowedExtensions
+	}
+	return s.policy.AllowedExtensions
+}
+
+// allowedTypesForScene 返回该上传场景使用的 MIME 白名单，语义同 allowedExtensionsForScene。
+func (s *Service) allowedTypesForScene(scene string) []string {
+	if scene == "telegram" {
+		return telegramAllowedTypes
+	}
+	return s.policy.AllowedTypes
 }
 
 func normalizeUploadScene(raw string) string {
