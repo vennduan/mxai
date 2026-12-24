@@ -3,7 +3,9 @@ package application
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -580,4 +582,58 @@ func gifFixture1x1(t *testing.T) []byte {
 		t.Fatalf("decode gif fixture: %v", err)
 	}
 	return data
+}
+
+// craftPNGHeader 生成一个只有 PNG 签名与 IHDR 块的字节流：
+// 宽高可以任意指定（模拟「小文件大尺寸」的超大图），
+// 但没有 IDAT 像素数据，因此 image.Decode 一定失败，
+// 只有 image.DecodeConfig（只读图片头）能读出宽高。
+func craftPNGHeader(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	buf.Write([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a})
+
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], uint32(width))
+	binary.BigEndian.PutUint32(ihdr[4:8], uint32(height))
+	ihdr[8] = 8 // bit depth
+	ihdr[9] = 2 // color type: truecolor
+
+	body := append([]byte("IHDR"), ihdr...)
+	length := make([]byte, 4)
+	binary.BigEndian.PutUint32(length, uint32(len(ihdr)))
+	buf.Write(length)
+	buf.Write(body)
+	crc := make([]byte, 4)
+	binary.BigEndian.PutUint32(crc, crc32.ChecksumIEEE(body))
+	buf.Write(crc)
+	return buf.Bytes()
+}
+
+// TestUploadSkipsVariantsWhenPixelBudgetExceeded 上传期与请求期共用同一像素上限
+// （item 862）：超大图上传**不算失败**，只是不派生档位；
+// 请求期补派生遇到同样的上限会回原图字节（200），前端不会断图。
+func TestUploadSkipsVariantsWhenPixelBudgetExceeded(t *testing.T) {
+	store := newRecordingStore()
+	svc := NewService(Policy{
+		MaxSize:           20 * 1024 * 1024,
+		AllowedTypes:      []string{"image/png"},
+		AllowedExtensions: []string{".png"},
+		// 不限宽高：默认策略（4096×4096）恰好还在像素预算内，
+		// 这里放开策略才能触发「上传期也超预算」的场景。
+		MaxWidth:  0,
+		MaxHeight: 0,
+	}, store)
+	fh := createMultipartFile(t, "huge.png", craftPNGHeader(t, 12000, 9000))
+
+	result, err := svc.SaveFileWithMeta(fh, "common")
+	if err != nil {
+		t.Fatalf("超像素上限的上传不应失败: %v", err)
+	}
+	if len(result.Variants) != 0 {
+		t.Fatalf("超像素上限时不得派生档位, got %d: %+v", len(result.Variants), result.Variants)
+	}
+	if remaining := store.remaining(); len(remaining) != 1 { // 只剩原图
+		t.Fatalf("expected only the original file, got %v", remaining)
+	}
 }

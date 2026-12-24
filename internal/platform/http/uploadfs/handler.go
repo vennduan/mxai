@@ -12,6 +12,7 @@ package uploadfs
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -124,6 +125,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 //   - 不放大：目标宽度超过原图宽度时用原图本身；
 //   - 派生结果落盘缓存（原图旁边），下次请求直接命中文件。
 //
+// 降级路径（都返回 200，前端不需要判断）：
+//   - 排队超时：回原图字节；
+//   - 原图解码内存超限（imagevariant.ErrPixelLimitExceeded）：回原图字节，不解码。
+//
 // 返回 true 表示已经应答，调用方不要再写 404。
 func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bool {
 	name := path.Base(r.URL.Path)
@@ -173,6 +178,12 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 
 	tier, err := imagevariant.RenderTier(original, ext, width)
 	if err != nil {
+		if errors.Is(err, imagevariant.ErrPixelLimitExceeded) {
+			// 解码内存超限：不解码，直接回原图字节。
+			// 宁可多传字节，也不让一张超大图把容器内存打爆（降级路径必须保留）。
+			h.serveBytes(w, r, name, original, info.ModTime())
+			return true
+		}
 		// 原图损坏/解不开：这一档没法派生，交给调用方回 404。
 		return false
 	}
