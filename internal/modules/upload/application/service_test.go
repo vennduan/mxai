@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/modules/upload/contract"
+	"github.com/dujiao-next/internal/shared/imagevariant"
 )
 
 type memoryStore struct {
@@ -39,7 +40,7 @@ func (s *memoryStore) Save(input contract.StoreInput) (string, error) {
 func (s *memoryStore) Remove(string) error { return nil }
 
 func isVariantFilename(name string) bool {
-	for _, width := range variantWidths {
+	for _, width := range imagevariant.Widths {
 		if strings.Contains(name, fmt.Sprintf("-%d.", width)) {
 			return true
 		}
@@ -376,7 +377,7 @@ func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 	if len(result.Variants) != 3 {
 		t.Fatalf("expected 3 variants, got %d: %+v", len(result.Variants), result.Variants)
 	}
-	for i, width := range []int{480, 960, 1600} {
+	for i, width := range imagevariant.Widths {
 		if result.Variants[i].Width != width {
 			t.Errorf("variant[%d] width = %d, want %d", i, result.Variants[i].Width, width)
 		}

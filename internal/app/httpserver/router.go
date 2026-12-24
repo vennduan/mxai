@@ -255,6 +255,8 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	// 直接打开 /uploads/x.html 也不会在站点源下执行脚本；<img src> 引用不受影响。
 	// SVG 额外强制下载；CSP sandbox / nosniff / 强制下载对任何状态都生效。
 	// Cache-Control 只在命中真实文件时由 uploadfs.Handler 设置，404 不会带缓存头。
+	// 档位请求（xxx-480.jpg 形态）即使档位文件不存在也回 200：uploadfs.Handler 按后端档位目录
+	// （internal/shared/imagevariant）现场补派生并缓存，前端不需要判断档位是否存在。
 	uploadsHandler := http.StripPrefix("/uploads", uploadfs.New("./uploads"))
 	r.GET("/uploads/*filepath", gin.WrapH(uploadsHandler))
 	r.HEAD("/uploads/*filepath", gin.WrapH(uploadsHandler))
