@@ -65,6 +65,9 @@ var telegramAllowedTypes = []string{
 	"application/vnd.ms-powerpoint",
 	"application/vnd.openxmlformats-officedocument.presentationml.presentation",
 	"video/mp4", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav",
+	// http.DetectContentType 对 RIFF/WAVE 返回的是 audio/wave（不是 audio/wav / audio/x-wav），
+	// .wav 扩展名在白名单内，这个 MIME 也必须放行，否则 Bot 广播附件会被误拒。
+	"audio/wave",
 	"application/octet-stream",
 }
 
