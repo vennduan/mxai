@@ -121,6 +121,9 @@ const messages = {
       title: '对账中心',
       newJob: '发起对账',
       jobList: '对账任务',
+      scopeNotice:
+        '对账中心用于与上游站点核对订单状态与金额，需要先配置上游站点连接。单站自营商户（没有上游采购）请改用支付记录导出：',
+      scopeNoticeLink: '前往支付记录导出',
       status: {
         pending: '待执行',
         running: '执行中',
@@ -170,6 +173,7 @@ const messages = {
       },
       form: {
         connectionId: '选择连接',
+        connectionScopeHint: '只支持与上游站点对账；单站自营商户请改用支付记录导出',
         selectConnection: '请选择站点连接',
         type: '对账类型',
         timeRangeStart: '开始时间',
@@ -4720,6 +4724,9 @@ const messages = {
       title: '對帳中心',
       newJob: '發起對帳',
       jobList: '對帳任務',
+      scopeNotice:
+        '對帳中心用於與上游站點核對訂單狀態與金額，需要先設定上游站點連接。單站自營商戶（沒有上游採購）請改用付款記錄匯出：',
+      scopeNoticeLink: '前往付款記錄匯出',
       status: {
         pending: '待執行',
         running: '執行中',
@@ -4769,6 +4776,7 @@ const messages = {
       },
       form: {
         connectionId: '選擇連接',
+        connectionScopeHint: '只支援與上游站點對帳；單站自營商戶請改用付款記錄匯出',
         selectConnection: '請選擇站點連接',
         type: '對帳類型',
         timeRangeStart: '開始時間',
@@ -9319,6 +9327,9 @@ const messages = {
       title: 'Reconciliation Center',
       newJob: 'New Reconciliation',
       jobList: 'Reconciliation Jobs',
+      scopeNotice:
+        'This center reconciles order status and amounts against upstream sites, so an upstream site connection is required. Single-site merchants (no upstream purchasing) should use the payment records export instead:',
+      scopeNoticeLink: 'Go to payment records export',
       status: {
         pending: 'Pending',
         running: 'Running',
@@ -9368,6 +9379,7 @@ const messages = {
       },
       form: {
         connectionId: 'Select Connection',
+        connectionScopeHint: 'Only upstream site reconciliation is supported here; single-site merchants should use the payment records export',
         selectConnection: 'Select a site connection',
         type: 'Reconciliation Type',
         timeRangeStart: 'Start Time',

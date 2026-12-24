@@ -14,6 +14,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { notifyError, notifySuccess } from '@/utils/notify'
+import { Info } from 'lucide-vue-next'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
 
 const { t } = useI18n()
@@ -269,6 +270,20 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- 对账范围提示：对账面向上游采购，单站自营商户请走支付记录导出 -->
+    <div class="flex items-start gap-3 rounded-sm border border-info/30 bg-info/10 p-3">
+      <Info class="mt-0.5 h-4 w-4 shrink-0 text-info" />
+      <p class="text-sm leading-relaxed text-foreground">
+        {{ t('reconciliation.scopeNotice') }}
+        <router-link
+          to="/payments"
+          class="font-medium text-info underline underline-offset-4 hover:no-underline"
+        >
+          {{ t('reconciliation.scopeNoticeLink') }}
+        </router-link>
+      </p>
+    </div>
+
     <!-- Filters -->
     <div class="mx-panel flex flex-wrap items-end gap-3 p-4">
       <div class="w-full sm:w-auto">
@@ -403,6 +418,15 @@ onMounted(() => {
         </DialogHeader>
         <div class="space-y-4 pt-2">
           <div>
+            <p class="mb-1.5 text-xs leading-relaxed text-muted-foreground">
+              {{ t('reconciliation.form.connectionScopeHint') }}
+              <router-link
+                to="/payments"
+                class="font-medium text-info underline underline-offset-4 hover:no-underline"
+              >
+                {{ t('reconciliation.scopeNoticeLink') }}
+              </router-link>
+            </p>
             <label class="mx-label-dim mb-1.5 block">{{ t('reconciliation.form.connectionId') }}</label>
             <Select v-model="newJobForm.connection_id">
               <SelectTrigger class="h-9">
