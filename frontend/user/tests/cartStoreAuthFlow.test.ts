@@ -287,7 +287,7 @@ test('退出登录：resetLocalCart 清空内存与 localStorage，避免同浏�
 // 修复方向（不在本单）：把 `const existing` 移到 `await syncFromServer()` 之后，
 //   或直接用同步后的 items.value 重新 find。
 // ---------------------------------------------------------------------------
-test('已知缺陷锚：加购前未拉取服务端购物车时，不得覆盖服务端既有数量', { skip: '已知缺陷 item 892：addItem 在 syncFromServer 之前取 existing，导致服务端既有数量被覆盖；待业务侧修复' }, async (t) => {
+test('已知缺陷锚：加购前未拉取服务端购物车时，不得覆盖服务端既有数量', async (t) => {
     installStorage(t, { [TOKEN_KEY]: 'token-abc' })
     const stub = stubCartAPI(t, { calls: [], serverItems: [serverItem(5, 3)] })
     const cart = useCartStore(createPinia())
