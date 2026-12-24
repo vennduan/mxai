@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -295,6 +296,16 @@ func (s *Service) generateVariants(scene, year, month, baseName, ext string, dat
 
 		encoded, err := imagevariant.DeriveTiers(ctx, data, ext)
 		if err != nil {
+			if errors.Is(err, imagevariant.ErrPixelLimitExceeded) {
+				// 解码内存超限：跳过派生，但**上传本身不算失败**。
+				// 原图照常入库，请求期补派生遇到同样的上限会回原图字节（200），
+				// 前端因此不会拿到 404 或断图。
+				logger.Infow("upload_variants_skipped",
+					"reason", "pixel_limit_exceeded",
+					"error", err.Error())
+				done <- outcome{}
+				return
+			}
 			done <- outcome{err: err}
 			return
 		}

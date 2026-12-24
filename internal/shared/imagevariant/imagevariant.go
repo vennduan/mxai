@@ -12,6 +12,7 @@ package imagevariant
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -34,6 +35,34 @@ var Widths = []int{480, 960, 1600}
 
 // JPEGQuality 是派生档位的 JPEG 编码质量。
 const JPEGQuality = 82
+
+// 解码内存上限（唯一事实源）：上传期派生与请求期补派生共用这一套常量。
+//
+// 为什么限制「解码后的像素总量」而不是只限制文件体积：
+// 一张 10MB 的 JPEG 可以是 12000×9000（108MP），image.Decode 会按像素分配整幅位图
+// （RGBA8888 约 430MB），并发 2 个补派生就是 860MB，2 核小容器会被 OOM killer 干掉。
+// 文件体积上限（上传 10MB / 补派生 32MB）挡不住这种「小文件大尺寸」。
+//
+// 估算口径：像素数 × 4 字节（RGBA8888）× 2（解码器内部缓冲 + 缩放目标 + 编码缓冲）。
+// 上限 128MiB ⇒ 像素上限 16Mi 像素（= 4096×4096，与默认上传策略
+// upload.max_width/max_height=4096 对齐：默认策略允许的最大图恰好还在预算内）。
+// 请求期补派生并发 2 槽位，峰值估算约 256MiB。
+const (
+	// decodeBytesPerPixel 是单个像素解码后的字节数（RGBA8888）。
+	decodeBytesPerPixel = 4
+	// decodeMemoryFactor 覆盖解码中间产物带来的冗余（解码器缓冲 + 缩放目标 + 编码缓冲）。
+	decodeMemoryFactor = 2
+	// MaxDecodeMemoryBytes 是单次图片解码允许的估算内存上限。
+	MaxDecodeMemoryBytes = 128 << 20
+	// MaxDecodablePixels 是由 MaxDecodeMemoryBytes 推出的像素总量上限。
+	MaxDecodablePixels = MaxDecodeMemoryBytes / (decodeBytesPerPixel * decodeMemoryFactor)
+)
+
+// ErrPixelLimitExceeded 表示图片解码后的内存估算超过上限。
+//
+// 调用方必须把它当成「不要解码」的信号（而不是解码失败）：
+// 超限时宁可回原图字节，也不要为了派生一张缩略图把进程内存打爆。
+var ErrPixelLimitExceeded = errors.New("图片解码内存超限")
 
 // 派生档位的编码格式。
 const (
@@ -127,12 +156,52 @@ func TierFilename(base, ext string, width int) string {
 	return fmt.Sprintf("%s-%d%s", base, width, ext)
 }
 
+// inspectDimensions 只读图片头（不解码像素），返回宽高与像素总量。
+//
+// 用 image.DecodeConfig 而不是 image.Decode：前者只解析文件头（PNG 的 IHDR /
+// JPEG 的 SOF 标记），内存开销是常数级；后者会按像素分配整幅位图。
+func inspectDimensions(data []byte) (width, height int, pixels int64, err error) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("解析图片头失败: %w", err)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 {
+		return 0, 0, 0, fmt.Errorf("图片尺寸无效: %dx%d", cfg.Width, cfg.Height)
+	}
+	return cfg.Width, cfg.Height, int64(cfg.Width) * int64(cfg.Height), nil
+}
+
+// CheckDecodable 判断 data 解码后的内存估算是否在上限内。
+//
+// 超限返回 ErrPixelLimitExceeded，且本函数**不会**调用 image.Decode：
+// 这正是它存在的意义——image.Decode 会在解码瞬间按像素分配几百 MB。
+// 调用方应在 image.Decode 之前先问它。
+func CheckDecodable(data []byte) error {
+	width, height, pixels, err := inspectDimensions(data)
+	if err != nil {
+		return err
+	}
+	if pixels > MaxDecodablePixels {
+		return fmt.Errorf("%w: %dx%d = %d 像素，估算 %d 字节 > 上限 %d 字节",
+			ErrPixelLimitExceeded, width, height, pixels,
+			pixels*decodeBytesPerPixel*decodeMemoryFactor, int64(MaxDecodeMemoryBytes))
+	}
+	return nil
+}
+
 // DeriveTiers 解码原图并按 Widths 生成档位（上传期使用）。
 //
 // 目标宽度不小于原图宽度的档位会被跳过：派生不做放大（放大只会糊，不会多信息），
 // 跳过的档位由请求期补派生兜底（同样不放大，用原图本身）。
 // ctx 在每个档位前检查，取消后立即返回，避免超时后继续消耗 CPU。
+//
+// 解码前先做内存预算检查：超限返回 ErrPixelLimitExceeded 且不解码，
+// 调用方据此跳过派生（上传本身不算失败）。
 func DeriveTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, error) {
+	if err := CheckDecodable(data); err != nil {
+		return nil, err
+	}
+
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("解码图片失败: %w", err)
@@ -166,7 +235,14 @@ func DeriveTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, er
 //
 // 不放大：目标宽度不小于原图宽度时直接返回原图字节，
 // 保证「请求的档位一定存在」，同时不产生糊掉的放大图。
+//
+// 解码前先做内存预算检查：超限返回 ErrPixelLimitExceeded 且不解码，
+// 调用方据此回原图字节（200），而不是把进程内存打爆。
 func RenderTier(data []byte, sourceExt string, width int) (Tier, error) {
+	if err := CheckDecodable(data); err != nil {
+		return Tier{}, err
+	}
+
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return Tier{}, fmt.Errorf("解码图片失败: %w", err)

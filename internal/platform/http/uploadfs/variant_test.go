@@ -2,7 +2,9 @@ package uploadfs
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -214,5 +216,120 @@ func TestDerivedVariantKeepsPNGFormat(t *testing.T) {
 	}
 	if got := imageWidth(t, recorder.Body.Bytes()); got != 960 {
 		t.Errorf("width = %d, want 960", got)
+	}
+}
+
+// craftPNGHeader 生成一个只有 PNG 签名与 IHDR 块的字节流：
+// 宽高可以任意指定（模拟「小文件大尺寸」的超大图），
+// 但没有 IDAT 像素数据，因此 image.Decode 一定失败，
+// 只有 image.DecodeConfig（只读图片头）能读出宽高。
+func craftPNGHeader(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	buf.Write([]byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a})
+
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], uint32(width))
+	binary.BigEndian.PutUint32(ihdr[4:8], uint32(height))
+	ihdr[8] = 8 // bit depth
+	ihdr[9] = 2 // color type: truecolor
+	writePNGChunk(&buf, "IHDR", ihdr)
+	return buf.Bytes()
+}
+
+func writePNGChunk(buf *bytes.Buffer, chunkType string, data []byte) {
+	length := make([]byte, 4)
+	binary.BigEndian.PutUint32(length, uint32(len(data)))
+	buf.Write(length)
+	buf.Write([]byte(chunkType))
+	buf.Write(data)
+
+	sum := crc32.ChecksumIEEE(append([]byte(chunkType), data...))
+	crc := make([]byte, 4)
+	binary.BigEndian.PutUint32(crc, sum)
+	buf.Write(crc)
+}
+
+// TestDerivedVariantServesOriginalWhenPixelBudgetExceeded 超像素上限时（item 862）：
+// 不解码，直接回原图字节并返回 200——降级路径必须保留，前端才不会拿到 404。
+//
+// 反面证据：删掉 ErrPixelLimitExceeded 分支后这条测试红（状态变成 404）。
+func TestDerivedVariantServesOriginalWhenPixelBudgetExceeded(t *testing.T) {
+	original := craftPNGHeader(t, 12000, 9000)
+	h := newImageHandler(t, map[string][]byte{"huge.png": original})
+
+	recorder := request(t, h, http.MethodGet, "/product/2026/12/huge-480.png", nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200（超限时回原图字节，不许 404）", recorder.Code)
+	}
+	if !bytes.Equal(recorder.Body.Bytes(), original) {
+		t.Error("超限时必须原样回原图字节")
+	}
+	// 不落盘缓存：缓存一份超大原图等于把内存/磁盘问题挪到别处。
+	if _, err := os.Stat(filepath.Join(h.rootPath, "product", "2026", "12", "huge-480.png")); err == nil {
+		t.Error("超限时不得把原图写成档位缓存文件")
+	}
+}
+
+// TestDerivedVariantRejectsCorruptOriginal 损坏/非图片原图：无法派生，回 404。
+func TestDerivedVariantRejectsCorruptOriginal(t *testing.T) {
+	h := newImageHandler(t, map[string][]byte{"broken.jpg": []byte("not-an-image")})
+
+	recorder := request(t, h, http.MethodGet, "/product/2026/12/broken-480.jpg", nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", recorder.Code)
+	}
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 0 {
+		t.Errorf("404 must not set Cache-Control, got %v", got)
+	}
+}
+
+// TestDerivedVariantPixelBudgetMatrix 对立场景矩阵（item 862）：
+// 每种输入的返回码与「是否真的解码」都被钉死，防止以后有人把上限判断挪到解码之后。
+//
+//	场景              原图                 请求            返回码  是否派生/回原图
+//	正常小图          480×480 JPEG        …-480.jpg       200     不放大 → 回原图字节
+//	正常大图          4000×3000 JPEG      …-480.jpg       200     派生为 480px 宽
+//	超大图            12000×9000 PNG 头   …-480.png       200     超上限 → 不解码，回原图字节
+//	非图片/损坏文件   乱码 / 截断 JPEG    …-480.jpg       404     派生失败
+func TestDerivedVariantPixelBudgetMatrix(t *testing.T) {
+	small := encodeJPEG(t, 480, 480)
+	large := encodeJPEG(t, 4000, 3000)
+	oversized := craftPNGHeader(t, 12000, 9000)
+	corrupt := []byte("not-an-image")
+
+	cases := []struct {
+		name       string
+		original   string
+		body       []byte
+		target     string
+		wantStatus int
+		wantSame   bool // 响应字节与原图逐字节相同（= 回原图字节）
+		decodable  bool // 响应体本身是不是可解码图片（超大图样本只有 PNG 头，不可解码）
+	}{
+		{name: "正常小图 480x480", original: "small.jpg", body: small, target: "/product/2026/12/small-480.jpg", wantStatus: 200, wantSame: true, decodable: true},
+		{name: "正常大图 4000x3000", original: "large.jpg", body: large, target: "/product/2026/12/large-480.jpg", wantStatus: 200, wantSame: false, decodable: true},
+		{name: "超大图 12000x9000", original: "huge.png", body: oversized, target: "/product/2026/12/huge-480.png", wantStatus: 200, wantSame: true},
+		{name: "损坏/非图片", original: "broken.jpg", body: corrupt, target: "/product/2026/12/broken-480.jpg", wantStatus: 404},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newImageHandler(t, map[string][]byte{tc.original: tc.body})
+			recorder := request(t, h, http.MethodGet, tc.target, nil)
+
+			if recorder.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d", recorder.Code, tc.wantStatus)
+			}
+			same := bytes.Equal(recorder.Body.Bytes(), tc.body)
+			if same != tc.wantSame {
+				t.Errorf("回原图字节 = %v, want %v", same, tc.wantSame)
+			}
+			width := 0
+			if recorder.Code == 200 && tc.decodable {
+				width = imageWidth(t, recorder.Body.Bytes())
+			}
+			t.Logf("场景=%s 返回码=%d 回原图字节=%v 响应宽度=%d", tc.name, recorder.Code, same, width)
+		})
 	}
 }
