@@ -1201,7 +1201,8 @@
     "stockRemaining": "該規格剩餘 {count} 件",
     "stockExceeded": "該規格庫存不足，目前購物車最多 {count} 件",
     "maxPurchaseExceeded": "該商品單次下單最多可購買 {count} 件",
-    "minPurchaseNotMet": "該商品單次下單至少需購買 {count} 件"
+    "minPurchaseNotMet": "該商品單次下單至少需購買 {count} 件",
+    "syncFailed": "購物車同步失敗，請稍後重試"
   },
   "checkout": {
     "title": "訂單結算",

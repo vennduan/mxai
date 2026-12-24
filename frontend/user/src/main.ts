@@ -6,6 +6,7 @@ import App from './App.vue'
 import router, { warmupCommonRoutes } from './router'
 import i18n, { detectLocale, setI18nLocale, warmupLocaleMessages } from './i18n'
 import { useTelegramMiniAppStore } from './stores/telegramMiniApp'
+import { useCartStore } from './stores/cart'
 import { initTemplateOverride } from './templates/registry'
 import { toast } from './composables/useToast'
 import { createChunkReloadGuard } from './utils/chunkReloadGuard'
@@ -76,6 +77,8 @@ Promise.all([
   setI18nLocale(detectLocale()),
 ]).then(() => {
   app.mount('#app')
+  // 已登录用户启动时以服务端购物车为准拉取一次（游客为空操作），保证换设备后可见。
+  void useCartStore(pinia).init()
 })
 
 void router.isReady().then(() => {

@@ -783,7 +783,9 @@ const handleAddToCart = () => {
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: 1,
   }, quantity.value)
-  toast.success(t('toast.addedToCart'))
+    .then((added) => {
+      if (added) toast.success(t('toast.addedToCart'))
+    })
   close()
 }
 

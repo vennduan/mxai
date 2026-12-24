@@ -29,8 +29,23 @@ export const useUserAuthStore = defineStore('user-auth', () => {
     const isAuthenticated = computed(() => !!token.value)
 
     const setToken = (newToken: string) => {
+        const wasAuthenticated = !!token.value
         token.value = newToken
         localStorage.setItem('user_token', newToken)
+        // 游客 → 登录：把登录前的本地购物车一次性合并进服务端（失败不阻塞登录、不清本地）。
+        if (newToken && !wasAuthenticated) {
+            void mergeGuestCartAfterLogin()
+        }
+    }
+
+    const mergeGuestCartAfterLogin = async () => {
+        try {
+            // 动态 import 规避 userAuth ↔ cart 的循环依赖。
+            const { useCartStore } = await import('./cart')
+            await useCartStore().mergeGuestCartIntoServer()
+        } catch (error) {
+            console.warn('[auth] merge guest cart into server failed', error)
+        }
     }
 
     const setUser = (newUser: any) => {
@@ -218,6 +233,8 @@ export const useUserAuthStore = defineStore('user-auth', () => {
 
     const logout = (redirect = '/auth/login') => {
         clearAuth()
+        // 退出后清掉本地购物车缓存：商品已持久化在服务端，避免同浏览器换账号时串号。
+        void import('./cart').then(({ useCartStore }) => useCartStore().resetLocalCart()).catch(() => {})
         router.push(redirect)
     }
 

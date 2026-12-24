@@ -1153,7 +1153,8 @@
     "stockRemaining": "该规格剩余 {count} 件",
     "stockExceeded": "该规格库存不足，当前购物车最多 {count} 件",
     "maxPurchaseExceeded": "该商品单次下单最多可购买 {count} 件",
-    "minPurchaseNotMet": "该商品单次下单至少需购买 {count} 件"
+    "minPurchaseNotMet": "该商品单次下单至少需购买 {count} 件",
+    "syncFailed": "购物车同步失败，请稍后重试"
   },
   "checkout": {
     "title": "订单结算",

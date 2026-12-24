@@ -1,5 +1,23 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { toast } from '../composables/useToast.ts'
+import { mapServerCartItem, buildMergePayload, remainingLocalItemsAfterMerge } from '../utils/cartServer.ts'
+
+// 服务端接口 / i18n 走动态 import：这两个模块间接依赖 Vite 构建期能力（裸 JSON、目录导入、
+// import.meta.env），静态引入会让 stores/cart 无法被 Node 测试直接 import。
+type CartAPIModule = typeof import('../api/cart')
+let cartAPIModulePromise: Promise<CartAPIModule> | null = null
+const loadCartAPI = () => (cartAPIModulePromise ??= import('../api/cart.ts'))
+
+const resolveSyncErrorMessage = async (error: any): Promise<string> => {
+    if (error && typeof error.message === 'string' && error.message) return error.message
+    try {
+        const { t } = await import('../api/client.ts')
+        return t('cart.syncFailed')
+    } catch {
+        return 'cart sync failed'
+    }
+}
 
 export interface CartItem {
     productId: number
@@ -122,85 +140,170 @@ const loadCartItems = (): CartItem[] => {
     }
 }
 
+const normalizeCartItem = (item: CartItem): CartItem => ({
+    ...item,
+    productId: Math.trunc(Number(item.productId)),
+    skuId: normalizeSkuId(item.skuId),
+    skuManualStockTotal: normalizeOptionalStockNumber(item.skuManualStockTotal, true),
+    skuManualStockLocked: normalizeOptionalStockNumber(item.skuManualStockLocked),
+    skuManualStockSold: normalizeOptionalStockNumber(item.skuManualStockSold),
+    skuAutoStockAvailable: normalizeOptionalStockNumber(item.skuAutoStockAvailable, true),
+    skuUpstreamStock: normalizeOptionalStockNumber(item.skuUpstreamStock, true),
+    skuStockStatus: normalizeOptionalString(item.skuStockStatus),
+    skuStockDisplayMode: normalizeOptionalString(item.skuStockDisplayMode),
+    skuStockDisplay: normalizeOptionalString(item.skuStockDisplay),
+    skuStockRangeMin: normalizeOptionalStockNumber(item.skuStockRangeMin),
+    skuStockRangeMax: normalizeOptionalStockNumber(item.skuStockRangeMax),
+    skuStockQuantityHidden: normalizeOptionalBoolean(item.skuStockQuantityHidden),
+    skuStockEnforced: normalizeOptionalBoolean(item.skuStockEnforced),
+    skuStockSnapshotAt: normalizeOptionalString(item.skuStockSnapshotAt) || new Date().toISOString(),
+    minPurchaseQuantity: normalizeOptionalLimitNumber(item.minPurchaseQuantity),
+    maxPurchaseQuantity: normalizeOptionalLimitNumber(item.maxPurchaseQuantity),
+})
+
+// 把新条目的商品/规格/库存快照写进已有条目，数量由调用方决定。
+const copyCartItemFields = (target: CartItem, source: CartItem) => {
+    target.slug = source.slug
+    target.title = source.title
+    target.priceAmount = source.priceAmount
+    target.wholesalePrices = source.wholesalePrices
+    target.image = source.image
+    target.minPurchaseQuantity = source.minPurchaseQuantity
+    target.maxPurchaseQuantity = source.maxPurchaseQuantity
+    target.purchaseType = source.purchaseType
+    target.fulfillmentType = source.fulfillmentType
+    target.manualFormSchema = source.manualFormSchema
+    target.skuId = source.skuId
+    target.skuCode = source.skuCode
+    target.skuSpecValues = source.skuSpecValues
+    target.skuManualStockTotal = source.skuManualStockTotal
+    target.skuManualStockLocked = source.skuManualStockLocked
+    target.skuManualStockSold = source.skuManualStockSold
+    target.skuAutoStockAvailable = source.skuAutoStockAvailable
+    target.skuUpstreamStock = source.skuUpstreamStock
+    target.skuStockStatus = source.skuStockStatus
+    target.skuStockDisplayMode = source.skuStockDisplayMode
+    target.skuStockDisplay = source.skuStockDisplay
+    target.skuStockRangeMin = source.skuStockRangeMin
+    target.skuStockRangeMax = source.skuStockRangeMax
+    target.skuStockQuantityHidden = source.skuStockQuantityHidden
+    target.skuStockEnforced = source.skuStockEnforced
+    target.skuStockSnapshotAt = source.skuStockSnapshotAt
+}
+
 export const useCartStore = defineStore('cart', () => {
     const items = ref<CartItem[]>(loadCartItems())
 
     const totalItems = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
 
+    // 是否已从服务端拉过一次；首次加购前先同步，避免用空内存覆盖服务端既有数量。
+    let serverHydrated = false
+
+    // 登录用户购物车以服务端为准（按用户维度持久化）；游客仍走 localStorage。
+    // 这里直接读 token，避免 cart store 反向依赖 userAuth store 造成循环 import。
+    const isServerMode = () => {
+        try {
+            return !!localStorage.getItem('user_token')
+        } catch {
+            return false
+        }
+    }
+
+    // localStorage 仅作为游客购物车的数据源；登录用户以服务端为准，不写本地镜像，
+    // 避免 token 失效退回游客态时把服务端购物车当游客车重复合并。
     const persist = () => {
+        if (isServerMode()) return
         localStorage.setItem('cart_items', JSON.stringify(items.value))
     }
 
-    const addItem = (item: CartItem, quantity = 1) => {
-        const normalizedItem: CartItem = {
-            ...item,
-            productId: Math.trunc(Number(item.productId)),
-            skuId: normalizeSkuId(item.skuId),
-            skuManualStockTotal: normalizeOptionalStockNumber(item.skuManualStockTotal, true),
-            skuManualStockLocked: normalizeOptionalStockNumber(item.skuManualStockLocked),
-            skuManualStockSold: normalizeOptionalStockNumber(item.skuManualStockSold),
-            skuAutoStockAvailable: normalizeOptionalStockNumber(item.skuAutoStockAvailable, true),
-            skuUpstreamStock: normalizeOptionalStockNumber(item.skuUpstreamStock, true),
-            skuStockStatus: normalizeOptionalString(item.skuStockStatus),
-            skuStockDisplayMode: normalizeOptionalString(item.skuStockDisplayMode),
-            skuStockDisplay: normalizeOptionalString(item.skuStockDisplay),
-            skuStockRangeMin: normalizeOptionalStockNumber(item.skuStockRangeMin),
-            skuStockRangeMax: normalizeOptionalStockNumber(item.skuStockRangeMax),
-            skuStockQuantityHidden: normalizeOptionalBoolean(item.skuStockQuantityHidden),
-            skuStockEnforced: normalizeOptionalBoolean(item.skuStockEnforced),
-            skuStockSnapshotAt: normalizeOptionalString(item.skuStockSnapshotAt) || new Date().toISOString(),
-            minPurchaseQuantity: normalizeOptionalLimitNumber(item.minPurchaseQuantity),
-            maxPurchaseQuantity: normalizeOptionalLimitNumber(item.maxPurchaseQuantity),
+    // 合并流程里需要把「合并被跳过、仍留在本地」的条目写回 localStorage（游客遗留），
+    // 这一步与登录态无关，单独直写。
+    const writeRemainingLocal = (remaining: CartItem[]) => {
+        if (remaining.length === 0) {
+            localStorage.removeItem('cart_items')
+        } else {
+            localStorage.setItem('cart_items', JSON.stringify(remaining))
         }
-        const qty = clampCartQuantity(quantity, normalizedItem.maxPurchaseQuantity, normalizedItem.minPurchaseQuantity)
-        const identity = cartIdentity(normalizedItem)
+    }
+
+    const upsertLocal = (normalized: CartItem, quantity: number) => {
+        const identity = cartIdentity(normalized)
         const existing = items.value.find((entry) => cartIdentity(entry) === identity)
         if (existing) {
-            existing.quantity = clampCartQuantity(existing.quantity + qty, normalizedItem.maxPurchaseQuantity, normalizedItem.minPurchaseQuantity)
-            existing.slug = normalizedItem.slug
-            existing.title = normalizedItem.title
-            existing.priceAmount = normalizedItem.priceAmount
-            existing.wholesalePrices = normalizedItem.wholesalePrices
-            existing.image = normalizedItem.image
-            existing.minPurchaseQuantity = normalizedItem.minPurchaseQuantity
-            existing.maxPurchaseQuantity = normalizedItem.maxPurchaseQuantity
-            existing.purchaseType = normalizedItem.purchaseType
-            existing.fulfillmentType = normalizedItem.fulfillmentType
-            existing.manualFormSchema = normalizedItem.manualFormSchema
-            existing.skuId = normalizedItem.skuId
-            existing.skuCode = normalizedItem.skuCode
-            existing.skuSpecValues = normalizedItem.skuSpecValues
-            existing.skuManualStockTotal = normalizedItem.skuManualStockTotal
-            existing.skuManualStockLocked = normalizedItem.skuManualStockLocked
-            existing.skuManualStockSold = normalizedItem.skuManualStockSold
-            existing.skuAutoStockAvailable = normalizedItem.skuAutoStockAvailable
-            existing.skuUpstreamStock = normalizedItem.skuUpstreamStock
-            existing.skuStockStatus = normalizedItem.skuStockStatus
-            existing.skuStockDisplayMode = normalizedItem.skuStockDisplayMode
-            existing.skuStockDisplay = normalizedItem.skuStockDisplay
-            existing.skuStockRangeMin = normalizedItem.skuStockRangeMin
-            existing.skuStockRangeMax = normalizedItem.skuStockRangeMax
-            existing.skuStockQuantityHidden = normalizedItem.skuStockQuantityHidden
-            existing.skuStockEnforced = normalizedItem.skuStockEnforced
-            existing.skuStockSnapshotAt = normalizedItem.skuStockSnapshotAt
+            copyCartItemFields(existing, normalized)
+            existing.quantity = quantity
         } else {
-            items.value.push({
-                ...normalizedItem,
-                quantity: qty,
-            })
+            items.value.push({ ...normalized, quantity })
         }
         persist()
     }
 
-    const updateQuantity = (productId: number, quantity: number, skuId?: number) => {
+    // 加购：登录用户先落服务端（服务端做库存校验），通过后再落本地；游客直接落本地。
+    const addItem = async (item: CartItem, quantity = 1): Promise<boolean> => {
+        const normalizedItem = normalizeCartItem(item)
+        const identity = cartIdentity(normalizedItem)
+        const existing = items.value.find((entry) => cartIdentity(entry) === identity)
+        const delta = Math.trunc(Number(quantity) || 1)
+
+        if (isServerMode()) {
+            if (!serverHydrated) await syncFromServer()
+            const targetQty = clampCartQuantity(
+                (existing?.quantity || 0) + delta,
+                normalizedItem.maxPurchaseQuantity,
+                normalizedItem.minPurchaseQuantity,
+            )
+            try {
+                const { cartAPI } = await loadCartAPI()
+                await cartAPI.upsertItem({
+                    product_id: normalizedItem.productId,
+                    sku_id: normalizeSkuId(normalizedItem.skuId) || undefined,
+                    quantity: targetQty,
+                    fulfillment_type: normalizedItem.fulfillmentType || undefined,
+                })
+            } catch (error: any) {
+                toast.error(await resolveSyncErrorMessage(error))
+                return false
+            }
+            upsertLocal(normalizedItem, targetQty)
+            return true
+        }
+
+        const qty = clampCartQuantity(delta, normalizedItem.maxPurchaseQuantity, normalizedItem.minPurchaseQuantity)
+        const nextQty = clampCartQuantity(
+            (existing?.quantity || 0) + qty,
+            normalizedItem.maxPurchaseQuantity,
+            normalizedItem.minPurchaseQuantity,
+        )
+        upsertLocal(normalizedItem, nextQty)
+        return true
+    }
+
+    const updateQuantity = async (productId: number, quantity: number, skuId?: number) => {
         const identity = `${Math.trunc(Number(productId))}:${normalizeSkuId(skuId)}`
         const target = items.value.find((entry) => cartIdentity(entry) === identity)
         if (!target) return
         const qty = clampCartQuantity(quantity, target.maxPurchaseQuantity, target.minPurchaseQuantity)
+
+        if (isServerMode()) {
+            try {
+                const { cartAPI } = await loadCartAPI()
+                await cartAPI.upsertItem({
+                    product_id: target.productId,
+                    sku_id: normalizeSkuId(target.skuId) || undefined,
+                    quantity: qty,
+                    fulfillment_type: target.fulfillmentType || undefined,
+                })
+            } catch (error: any) {
+                toast.error(await resolveSyncErrorMessage(error))
+                void syncFromServer()
+                return
+            }
+        }
         target.quantity = qty
         persist()
     }
 
+    // patchItem 只做本地快照补齐（价格/库存/表单 schema），不写服务端。
     const patchItem = (productId: number, skuId: number | undefined, patch: Partial<CartItem>) => {
         const identity = `${Math.trunc(Number(productId))}:${normalizeSkuId(skuId)}`
         const target = items.value.find((entry) => cartIdentity(entry) === identity)
@@ -226,15 +329,113 @@ export const useCartStore = defineStore('cart', () => {
         persist()
     }
 
-    const removeItem = (productId: number, skuId?: number) => {
+    const removeItem = async (productId: number, skuId?: number) => {
         const identity = `${Math.trunc(Number(productId))}:${normalizeSkuId(skuId)}`
+        if (isServerMode()) {
+            try {
+                const { cartAPI } = await loadCartAPI()
+                await cartAPI.deleteItem(Math.trunc(Number(productId)), normalizeSkuId(skuId) || undefined)
+            } catch (error: any) {
+                toast.error(await resolveSyncErrorMessage(error))
+                void syncFromServer()
+                return
+            }
+        }
         items.value = items.value.filter((entry) => cartIdentity(entry) !== identity)
         persist()
     }
 
-    const clear = () => {
+    const clear = async () => {
         items.value = []
         persist()
+        if (isServerMode()) {
+            try {
+                const { cartAPI } = await loadCartAPI()
+                await cartAPI.clear()
+            } catch (error: any) {
+                toast.error(await resolveSyncErrorMessage(error))
+                void syncFromServer()
+            }
+        }
+    }
+
+    // 以服务端购物车为准重建本地缓存；拉取失败时保留本地，避免阻塞页面。
+    const syncFromServer = async () => {
+        if (!isServerMode()) return
+        try {
+            const { cartAPI } = await loadCartAPI()
+            const response = await cartAPI.getCart()
+            const remoteRaw = response?.data?.data?.items
+            const remote = Array.isArray(remoteRaw) ? remoteRaw : []
+            const mapped: CartItem[] = []
+            for (const raw of remote) {
+                const item = mapServerCartItem(raw)
+                if (!item) continue
+                const localExisting = items.value.find((entry) => cartIdentity(entry) === cartIdentity(item))
+                if (localExisting) {
+                    mapped.push({
+                        ...localExisting,
+                        quantity: item.quantity,
+                        priceAmount: item.priceAmount || localExisting.priceAmount,
+                        slug: item.slug || localExisting.slug,
+                        image: localExisting.image || item.image,
+                        title: localExisting.title ?? item.title,
+                    })
+                } else {
+                    mapped.push(item)
+                }
+            }
+            items.value = mapped
+            serverHydrated = true
+            persist()
+        } catch {
+            // 保留本地缓存
+        }
+    }
+
+    // 登录成功后把登录前游客 localStorage 购物车一次性合并进服务端。
+    // 合并成功才清掉已并入的本地条目；合并失败不阻塞登录、不清本地。
+    const mergeGuestCartIntoServer = async () => {
+        if (!isServerMode()) return
+        const localItems = loadCartItems()
+        if (localItems.length === 0) {
+            await syncFromServer()
+            return
+        }
+        try {
+            const payload = buildMergePayload(localItems)
+            const cartAPI = payload.length > 0 ? (await loadCartAPI()).cartAPI : null
+            const response = payload.length > 0 && cartAPI ? await cartAPI.merge(payload) : null
+            const resultsRaw = response?.data?.data?.results
+            const remaining = remainingLocalItemsAfterMerge(localItems, Array.isArray(resultsRaw) ? resultsRaw : [])
+
+            items.value = remaining
+            writeRemainingLocal(remaining)
+            await syncFromServer()
+            // 服务端没有、但合并被跳过（下架 / 库存不足）的条目继续留在本地，避免静默丢失。
+            const presentKeys = new Set(items.value.map((entry) => cartIdentity(entry)))
+            let appended = false
+            for (const rem of remaining) {
+                if (!presentKeys.has(cartIdentity(rem))) {
+                    items.value.push(rem)
+                    presentKeys.add(cartIdentity(rem))
+                    appended = true
+                }
+            }
+            if (appended) writeRemainingLocal(remaining)
+        } catch (error) {
+            console.warn('[cart] merge local cart into server failed', error)
+        }
+    }
+
+    // 退出登录时清掉本地缓存：商品已存在服务端，避免同一浏览器换账号时把上一个账号的购物车带过去。
+    const resetLocalCart = () => {
+        items.value = []
+        localStorage.removeItem('cart_items')
+    }
+
+    const init = async () => {
+        await syncFromServer()
     }
 
     return {
@@ -245,5 +446,9 @@ export const useCartStore = defineStore('cart', () => {
         patchItem,
         removeItem,
         clear,
+        syncFromServer,
+        mergeGuestCartIntoServer,
+        resetLocalCart,
+        init,
     }
 })
