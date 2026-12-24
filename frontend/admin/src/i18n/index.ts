@@ -1019,6 +1019,7 @@ const messages = {
         filterOrderId: '订单ID',
         filterChannelId: '渠道ID',
         filterProviderAll: '全部提供方',
+        filterChannelTypeAll: '全部支付方式',
         filterCreatedRange: '创建时间',
         filterCreatedFrom: '开始时间',
         filterCreatedTo: '结束时间',
@@ -1936,6 +1937,15 @@ const messages = {
           uploadPartialFailed: '上传部分失败（{fail}/{total}）',
           fileTooLarge: '已跳过 {count} 个超过 {max} 的文件',
         },
+      },
+      fileInput: {
+        selectFile: '选择文件',
+        selectedFiles: '已选 {count} 个文件',
+      },
+      imageCaptcha: {
+        refreshing: '刷新中...',
+        change: '换一张',
+        placeholder: '请输入图片验证码',
       },
       mediaPicker: {
         title: '选择素材',
@@ -5622,6 +5632,7 @@ const messages = {
         filterOrderId: '訂單ID',
         filterChannelId: '渠道ID',
         filterProviderAll: '全部提供方',
+        filterChannelTypeAll: '全部支付方式',
         filterCreatedRange: '建立時間',
         filterCreatedFrom: '開始時間',
         filterCreatedTo: '結束時間',
@@ -6539,6 +6550,15 @@ const messages = {
           uploadPartialFailed: '上傳部分失敗（{fail}/{total}）',
           fileTooLarge: '已略過 {count} 個超過 {max} 的檔案',
         },
+      },
+      fileInput: {
+        selectFile: '選擇檔案',
+        selectedFiles: '已選 {count} 個檔案',
+      },
+      imageCaptcha: {
+        refreshing: '刷新中...',
+        change: '換一張',
+        placeholder: '請輸入圖片驗證碼',
       },
       mediaPicker: {
         title: '選擇素材',
@@ -10225,6 +10245,7 @@ const messages = {
         filterOrderId: 'Order ID',
         filterChannelId: 'Channel ID',
         filterProviderAll: 'All Providers',
+        filterChannelTypeAll: 'All Payment Methods',
         filterCreatedRange: 'Created Range',
         filterCreatedFrom: 'From',
         filterCreatedTo: 'To',
@@ -11142,6 +11163,15 @@ const messages = {
           uploadPartialFailed: 'Upload partially failed ({fail}/{total})',
           fileTooLarge: 'Skipped {count} file(s) larger than {max}',
         },
+      },
+      fileInput: {
+        selectFile: 'Choose file',
+        selectedFiles: '{count} files selected',
+      },
+      imageCaptcha: {
+        refreshing: 'Refreshing...',
+        change: 'Try another',
+        placeholder: 'Enter the image captcha',
       },
       mediaPicker: {
         title: 'Select Media',

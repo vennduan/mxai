@@ -405,10 +405,10 @@ watch(
         <div class="w-full md:w-40">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
-              <SelectValue placeholder="全部支付方式" />
+              <SelectValue :placeholder="t('admin.payments.filterChannelTypeAll')" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">全部支付方式</SelectItem>
+              <SelectItem value="__all__">{{ t('admin.payments.filterChannelTypeAll') }}</SelectItem>
               <SelectItem v-for="opt in availableChannelTypes" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </SelectItem>

@@ -1792,5 +1792,20 @@
     "label": "购买身份",
     "member": "会员购买",
     "guest": "游客可购"
+  },
+  "userProfile": {
+    "errors": {
+      "loadFailed": "加载个人资料失败",
+      "saveFailed": "保存个人资料失败",
+      "sendCodeFailed": "发送验证码失败",
+      "changeEmailFailed": "更换邮箱失败",
+      "changePasswordFailed": "修改密码失败",
+      "loadTelegramBindingFailed": "加载 Telegram 绑定信息失败",
+      "bindTelegramFailed": "绑定 Telegram 失败",
+      "unbindTelegramFailed": "解绑 Telegram 失败",
+      "loadGoogleBindingFailed": "加载 Google 绑定信息失败",
+      "bindGoogleFailed": "绑定 Google 失败",
+      "unbindGoogleFailed": "解绑 Google 失败"
+    }
   }
 }
