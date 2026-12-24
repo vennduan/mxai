@@ -163,3 +163,178 @@ func TestCartRepositoryUpsertUsesProductAndSKUDimension(t *testing.T) {
 		t.Fatalf("second sku quantity should keep 2 got %d", gotSecond.Quantity)
 	}
 }
+
+// cart_items 上有一条 (user_id, product_id, sku_id) 唯一索引（不含 deleted_at），
+// 而删除是软删（物理行仍在）。于是「删掉后再加购同一商品」会：
+//
+//	Upsert 只查 deleted_at IS NULL → 查不到 → Create → 撞上那条软删行占着的唯一键
+//	⇒ 加购报 500，且该用户在该商品上后续任何加购都持续失败。
+//
+// 修复方式：Create 失败且确认是这条唯一索引的冲突时，复活那条软删行。
+func TestStoreUpsertRevivesSoftDeletedRowAfterDelete(t *testing.T) {
+	repo, db := setupCartRepositoryTest(t)
+	now := time.Now()
+
+	first := &domain.Item{
+		UserID:          40001,
+		ProductID:       900,
+		SKUID:           1,
+		Quantity:        2,
+		FulfillmentType: "manual",
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if err := repo.Upsert(first); err != nil {
+		t.Fatalf("first upsert failed: %v", err)
+	}
+	if err := repo.DeleteByUserProductSKU(first.UserID, first.ProductID, first.SKUID); err != nil {
+		t.Fatalf("delete cart item failed: %v", err)
+	}
+
+	// 软删后物理行仍在，唯一键仍被占着。
+	var physical int64
+	if err := db.Model(&domain.Item{}).Unscoped().
+		Where("user_id = ? AND product_id = ? AND sku_id = ?", first.UserID, first.ProductID, first.SKUID).
+		Count(&physical).Error; err != nil {
+		t.Fatalf("count physical rows failed: %v", err)
+	}
+	if physical != 1 {
+		t.Fatalf("expected 1 physical row kept after soft delete, got %d", physical)
+	}
+
+	again := &domain.Item{
+		UserID:          40001,
+		ProductID:       900,
+		SKUID:           1,
+		Quantity:        3,
+		FulfillmentType: "manual",
+		CreatedAt:       now,
+		UpdatedAt:       now.Add(time.Minute),
+	}
+	if err := repo.Upsert(again); err != nil {
+		t.Fatalf("re-add same product after delete should succeed, got %v", err)
+	}
+
+	// 复活后的行：deleted_at IS NULL、数量为本次请求的值。
+	items, err := repo.ListByUser(again.UserID)
+	if err != nil {
+		t.Fatalf("list cart items failed: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("cart items want 1 got %d", len(items))
+	}
+	if items[0].Quantity != 3 {
+		t.Fatalf("quantity want 3 got %d", items[0].Quantity)
+	}
+
+	var row domain.Item
+	if err := db.Unscoped().Where("id = ?", items[0].ID).First(&row).Error; err != nil {
+		t.Fatalf("load revived row failed: %v", err)
+	}
+	if row.DeletedAt != nil {
+		t.Fatalf("revived row must have deleted_at IS NULL, got %v", row.DeletedAt)
+	}
+	if row.Quantity != 3 {
+		t.Fatalf("revived row quantity want 3 got %d", row.Quantity)
+	}
+
+	// 复活而不是新建：物理行仍然只有一条。
+	var after int64
+	if err := db.Model(&domain.Item{}).Unscoped().
+		Where("user_id = ? AND product_id = ? AND sku_id = ?", again.UserID, again.ProductID, again.SKUID).
+		Count(&after).Error; err != nil {
+		t.Fatalf("count physical rows after revive failed: %v", err)
+	}
+	if after != 1 {
+		t.Fatalf("revive must reuse the soft-deleted row, want 1 physical row got %d", after)
+	}
+}
+
+// TestStoreUpsertRevivesSoftDeletedRowAfterClear 清空购物车后再把同一商品加回，
+// 与「删除后再加购」是同一条 UNIQUE 冲突路径（ClearByUser 同样是软删）。
+func TestStoreUpsertRevivesSoftDeletedRowAfterClear(t *testing.T) {
+	repo, db := setupCartRepositoryTest(t)
+	now := time.Now()
+
+	first := &domain.Item{
+		UserID:          40002,
+		ProductID:       901,
+		SKUID:           0,
+		Quantity:        1,
+		FulfillmentType: "manual",
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if err := repo.Upsert(first); err != nil {
+		t.Fatalf("first upsert failed: %v", err)
+	}
+	if err := repo.ClearByUser(first.UserID); err != nil {
+		t.Fatalf("clear cart failed: %v", err)
+	}
+
+	again := &domain.Item{
+		UserID:          40002,
+		ProductID:       901,
+		SKUID:           0,
+		Quantity:        4,
+		FulfillmentType: "manual",
+		CreatedAt:       now,
+		UpdatedAt:       now.Add(time.Minute),
+	}
+	if err := repo.Upsert(again); err != nil {
+		t.Fatalf("re-add same product after clear should succeed, got %v", err)
+	}
+
+	items, err := repo.ListByUser(again.UserID)
+	if err != nil {
+		t.Fatalf("list cart items failed: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("cart items want 1 got %d", len(items))
+	}
+	if items[0].Quantity != 4 {
+		t.Fatalf("quantity want 4 got %d", items[0].Quantity)
+	}
+	var row domain.Item
+	if err := db.Unscoped().Where("id = ?", items[0].ID).First(&row).Error; err != nil {
+		t.Fatalf("load revived row failed: %v", err)
+	}
+	if row.DeletedAt != nil {
+		t.Fatalf("revived row must have deleted_at IS NULL, got %v", row.DeletedAt)
+	}
+}
+
+// TestStoreUpsertDoesNotTouchOtherUsersSoftDeletedRows 复活分支只影响
+// 该用户 + 该商品 + 该 SKU 那一行，别的用户的行不能被误伤。
+func TestStoreUpsertDoesNotTouchOtherUsersSoftDeletedRows(t *testing.T) {
+	repo, db := setupCartRepositoryTest(t)
+	now := time.Now()
+
+	mine := &domain.Item{UserID: 40003, ProductID: 902, SKUID: 1, Quantity: 1, FulfillmentType: "manual", CreatedAt: now, UpdatedAt: now}
+	other := &domain.Item{UserID: 40004, ProductID: 902, SKUID: 1, Quantity: 1, FulfillmentType: "manual", CreatedAt: now, UpdatedAt: now}
+	if err := repo.Upsert(mine); err != nil {
+		t.Fatalf("upsert mine failed: %v", err)
+	}
+	if err := repo.Upsert(other); err != nil {
+		t.Fatalf("upsert other failed: %v", err)
+	}
+	if err := repo.DeleteByUserProductSKU(mine.UserID, mine.ProductID, mine.SKUID); err != nil {
+		t.Fatalf("delete mine failed: %v", err)
+	}
+
+	again := &domain.Item{UserID: 40003, ProductID: 902, SKUID: 1, Quantity: 2, FulfillmentType: "manual", CreatedAt: now, UpdatedAt: now}
+	if err := repo.Upsert(again); err != nil {
+		t.Fatalf("re-add should succeed, got %v", err)
+	}
+
+	var otherRow domain.Item
+	if err := db.Unscoped().Where("id = ?", other.ID).First(&otherRow).Error; err != nil {
+		t.Fatalf("load other row failed: %v", err)
+	}
+	if otherRow.DeletedAt != nil {
+		t.Fatalf("other user's row must stay untouched, deleted_at = %v", otherRow.DeletedAt)
+	}
+	if otherRow.Quantity != 1 {
+		t.Fatalf("other user's row quantity must stay 1, got %d", otherRow.Quantity)
+	}
+}

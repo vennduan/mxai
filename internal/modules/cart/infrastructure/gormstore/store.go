@@ -2,6 +2,7 @@ package gormstore
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/dujiao-next/internal/modules/cart/contract"
 	"github.com/dujiao-next/internal/modules/cart/domain"
@@ -61,7 +62,38 @@ func (r *Store) ListByUser(userID uint) ([]contract.StoredItem, error) {
 	return items, nil
 }
 
+// cartItemsUniqueIndexName 是 cart_items 上 (user_id, product_id, sku_id) 唯一索引的名字。
+// 该索引不含 deleted_at，软删行仍占着唯一键。
+const cartItemsUniqueIndexName = "idx_cart_user_product_sku"
+
+// isCartItemsUniqueViolation 判断 err 是否为 cart_items 上那条
+// (user_id, product_id, sku_id) 唯一索引的冲突。
+//
+// 判据按数据库各自的错误形态取：
+//   - SQLite: `UNIQUE constraint failed: cart_items.user_id, cart_items.product_id, cart_items.sku_id`
+//   - PostgreSQL: `duplicate key value violates unique constraint "idx_cart_user_product_sku" (SQLSTATE 23505)`
+//
+// 只有命中这条索引才允许走「复活软删行」分支；其它唯一键或其它错误照旧上抛，
+// 不能把真实错误吞掉。
+func isCartItemsUniqueViolation(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "UNIQUE constraint failed") &&
+		strings.Contains(msg, "cart_items.user_id") &&
+		strings.Contains(msg, "cart_items.product_id") &&
+		strings.Contains(msg, "cart_items.sku_id") {
+		return true
+	}
+	return strings.Contains(msg, "23505") && strings.Contains(msg, cartItemsUniqueIndexName)
+}
+
 // Upsert 添加或更新购物车项
+//
+// 软删 + 不含 deleted_at 的唯一索引 = 「删掉后再加购同一商品」会撞唯一键。
+// 因此这里在 Create 失败且确认是这条唯一索引的冲突时，复活那条软删行，
+// 而不是把错误抛给上层（表现为加购 500 且持续失败）。
 func (r *Store) Upsert(item *domain.Item) error {
 	if item == nil {
 		return nil
@@ -69,7 +101,23 @@ func (r *Store) Upsert(item *domain.Item) error {
 	var existing domain.Item
 	err := r.db.Where("user_id = ? AND product_id = ? AND sku_id = ? AND deleted_at IS NULL", item.UserID, item.ProductID, item.SKUID).First(&existing).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return r.db.Create(item).Error
+		createErr := r.db.Create(item).Error
+		if createErr == nil {
+			return nil
+		}
+		if !isCartItemsUniqueViolation(createErr) {
+			return createErr
+		}
+		// 该 (user_id, product_id, sku_id) 已存在软删行：复活它而不是新建。
+		revived, reviveErr := r.reviveSoftDeleted(item)
+		if reviveErr != nil {
+			return reviveErr
+		}
+		if !revived {
+			// 找不到对应的软删行（例如并发下冲突行其实是活动行）：把原始唯一冲突错误上抛。
+			return createErr
+		}
+		return nil
 	}
 	if err != nil {
 		return err
@@ -81,6 +129,33 @@ func (r *Store) Upsert(item *domain.Item) error {
 		"updated_at":       item.UpdatedAt,
 	}
 	return r.db.Model(&existing).Updates(updates).Error
+}
+
+// reviveSoftDeleted 复活该用户该商品该 SKU 的那条软删行：deleted_at 置 NULL，
+// 数量/交付类型更新为本次请求的值。只按 (user_id, product_id, sku_id) 定位，
+// 不会误伤别的行。找不到软删行时返回 (false, nil)，由调用方上抛原始冲突错误。
+func (r *Store) reviveSoftDeleted(item *domain.Item) (bool, error) {
+	var deleted domain.Item
+	err := r.db.Unscoped().
+		Where("user_id = ? AND product_id = ? AND sku_id = ? AND deleted_at IS NOT NULL", item.UserID, item.ProductID, item.SKUID).
+		First(&deleted).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	updates := map[string]interface{}{
+		"deleted_at":       nil,
+		"quantity":         item.Quantity,
+		"fulfillment_type": item.FulfillmentType,
+		"updated_at":       item.UpdatedAt,
+	}
+	if err := r.db.Unscoped().Model(&domain.Item{}).Where("id = ?", deleted.ID).Updates(updates).Error; err != nil {
+		return false, err
+	}
+	item.ID = deleted.ID
+	return true, nil
 }
 
 // DeleteByProduct 删除指定商品的所有购物车项

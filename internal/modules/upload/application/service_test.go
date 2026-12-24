@@ -637,3 +637,40 @@ func TestUploadSkipsVariantsWhenPixelBudgetExceeded(t *testing.T) {
 		t.Fatalf("expected only the original file, got %v", remaining)
 	}
 }
+
+// wavPayload 构造一个最小的 RIFF/WAVE 头，http.DetectContentType 对它返回 "audio/wave"。
+func wavPayload() []byte {
+	data := make([]byte, 44)
+	copy(data[0:4], "RIFF")
+	binary.LittleEndian.PutUint32(data[4:8], uint32(len(data)-8))
+	copy(data[8:12], "WAVE")
+	copy(data[12:16], "fmt ")
+	binary.LittleEndian.PutUint32(data[16:20], 16) // fmt chunk size
+	copy(data[20:22], "pcm")
+	copy(data[22:24], "WAVE")
+	return data
+}
+
+// TestUploadServiceTelegramSceneAcceptsWav telegram 场景的 .wav 扩展名在白名单内，
+// 但 http.DetectContentType 对 RIFF/WAVE 返回的是 "audio/wave"（不是 audio/wav / audio/x-wav），
+// 改动前会被 MIME 白名单误拒。
+func TestUploadServiceTelegramSceneAcceptsWav(t *testing.T) {
+	policy := Policy{MaxSize: 10 * 1024 * 1024}
+	store := newRecordingStore()
+	svc := NewService(policy, store)
+
+	fh := createMultipartFile(t, "voice.wav", wavPayload())
+	result, err := svc.SaveFileWithMeta(fh, "telegram")
+	if err != nil {
+		t.Fatalf("telegram .wav upload should be accepted, got %v", err)
+	}
+	if result.MimeType != "audio/wave" {
+		t.Fatalf("expected detected mime audio/wave, got %q", result.MimeType)
+	}
+	if !strings.HasSuffix(result.URL, ".wav") {
+		t.Fatalf("expected .wav stored path, got %s", result.URL)
+	}
+	if len(store.remaining()) == 0 {
+		t.Fatal("expected file written to store")
+	}
+}
