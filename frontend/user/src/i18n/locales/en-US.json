@@ -1201,7 +1201,8 @@
     "stockRemaining": "{count} left for this SKU",
     "stockExceeded": "Insufficient stock for this SKU. Cart quantity can be up to {count}",
     "maxPurchaseExceeded": "This product can be purchased up to {count} per order",
-    "minPurchaseNotMet": "This product requires at least {count} per order"
+    "minPurchaseNotMet": "This product requires at least {count} per order",
+    "syncFailed": "Failed to sync cart, please try again later"
   },
   "checkout": {
     "title": "Checkout",

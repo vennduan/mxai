@@ -10,4 +10,6 @@ func RegisterUserRoutes(user gin.IRoutes, handler *UserHandler) {
 	user.GET("/cart", handler.GetCart)
 	user.POST("/cart/items", handler.UpsertCartItem)
 	user.DELETE("/cart/items/:product_id", handler.DeleteCartItem)
+	user.POST("/cart/merge", handler.MergeCartItems)
+	user.DELETE("/cart", handler.ClearCart)
 }

@@ -31,3 +31,12 @@ type CartItemResp struct {
 	Currency        string          `json:"currency"`
 	Product         CartProductResp `json:"product"`
 }
+
+// MergeItemResultResp 单条合并结果响应
+type MergeItemResultResp struct {
+	ProductID uint   `json:"product_id"`
+	SKUID     uint   `json:"sku_id"`
+	Status    string `json:"status"`
+	Reason    string `json:"reason,omitempty"`
+	Quantity  int    `json:"quantity"`
+}

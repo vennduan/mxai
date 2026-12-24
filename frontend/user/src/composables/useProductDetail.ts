@@ -442,7 +442,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     quantity: quantity.value,
   })
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!product.value) return
     if (!canPurchase.value) return
     purchaseWarning.value = ''
@@ -473,8 +473,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
         : t('productDetail.addCartLimitExceeded', { count: effectiveLimit })
       return
     }
-    cartStore.addItem(buildItemPayload(sku), quantity.value)
-    toast.success(t('toast.addedToCart'))
+    const added = await cartStore.addItem(buildItemPayload(sku), quantity.value)
+    if (added) toast.success(t('toast.addedToCart'))
   }
 
   const buyNow = () => {

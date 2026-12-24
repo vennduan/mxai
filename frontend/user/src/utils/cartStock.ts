@@ -164,6 +164,10 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
       maxPurchaseQuantity: normalizeOptionalLimitNumber(product?.max_purchase_quantity),
       fulfillmentType: String(product?.fulfillment_type || item.fulfillmentType || ''),
       manualFormSchema: product?.manual_form_schema || {},
+      // 登录用户购物车来自服务端摘要，支付渠道限制需回填，否则结算页无法按商品过滤渠道。
+      paymentChannelIds: Array.isArray(product?.payment_channel_ids) && product.payment_channel_ids.length > 0
+        ? product.payment_channel_ids
+        : item.paymentChannelIds,
     })
   }
 }

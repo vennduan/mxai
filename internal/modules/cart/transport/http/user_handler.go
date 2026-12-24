@@ -20,6 +20,8 @@ type Service interface {
 	ListByUser(userID uint) ([]cartapp.ItemDetail, error)
 	UpsertItem(input cartapp.UpsertItemInput) error
 	RemoveItem(userID, productID, skuID uint) error
+	MergeItems(input cartapp.MergeItemsInput) ([]cartapp.MergeItemResult, error)
+	Clear(userID uint) error
 }
 
 // UserHandler 处理用户购物车 HTTP 请求。
@@ -164,6 +166,73 @@ func (h *UserHandler) DeleteCartItem(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"deleted": true})
+}
+
+// MergeCartItemRequest 合并条目请求（宽松绑定，单条非法由服务层跳过而非整单拒绝）。
+type MergeCartItemRequest struct {
+	ProductID uint `json:"product_id"`
+	SKUID     uint `json:"sku_id"`
+	Quantity  int  `json:"quantity"`
+}
+
+// MergeCartRequest 合并请求。
+type MergeCartRequest struct {
+	Items []MergeCartItemRequest `json:"items"`
+}
+
+// MergeCartItems 把登录前本地购物车合并进服务端购物车。
+func (h *UserHandler) MergeCartItems(c *gin.Context) {
+	uid, ok := ginutil.GetUserID(c)
+	if !ok {
+		return
+	}
+	var req MergeCartRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ginutil.RespondBindError(c, err)
+		return
+	}
+	inputs := make([]cartapp.MergeItemInput, 0, len(req.Items))
+	for _, item := range req.Items {
+		inputs = append(inputs, cartapp.MergeItemInput{
+			ProductID: item.ProductID,
+			SKUID:     item.SKUID,
+			Quantity:  item.Quantity,
+		})
+	}
+	results, err := h.carts.MergeItems(cartapp.MergeItemsInput{UserID: uid, Items: inputs})
+	if err != nil {
+		respondCartItemUpdateError(c, err)
+		return
+	}
+	respResults := make([]cartpresenter.MergeItemResultResp, 0, len(results))
+	for _, result := range results {
+		respResults = append(respResults, cartpresenter.MergeItemResultResp{
+			ProductID: result.ProductID,
+			SKUID:     result.SKUID,
+			Status:    result.Status,
+			Reason:    result.Reason,
+			Quantity:  result.Quantity,
+		})
+	}
+	response.Success(c, gin.H{"results": respResults})
+}
+
+// ClearCart 清空购物车。
+func (h *UserHandler) ClearCart(c *gin.Context) {
+	uid, ok := ginutil.GetUserID(c)
+	if !ok {
+		return
+	}
+	if err := h.carts.Clear(uid); err != nil {
+		switch {
+		case errors.Is(err, cartcontract.ErrInvalidItem):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
+		default:
+			ginutil.RespondError(c, response.CodeInternal, "error.order_update_failed", err)
+		}
+		return
+	}
+	response.Success(c, gin.H{"cleared": true})
 }
 
 func respondCartItemUpdateError(c *gin.Context, err error) {

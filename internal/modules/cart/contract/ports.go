@@ -17,6 +17,7 @@ type Repository interface {
 	ListByUser(userID uint) ([]StoredItem, error)
 	Upsert(item *domain.Item) error
 	DeleteByUserProductSKU(userID, productID, skuID uint) error
+	ClearByUser(userID uint) error
 }
 
 // ProductReader 是购物车服务所需的商品读取端口。

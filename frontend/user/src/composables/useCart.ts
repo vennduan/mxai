@@ -48,7 +48,7 @@ export function useCart() {
       action: {
         label: t('cart.undo'),
         onClick: () => {
-          cartStore.addItem(removedItem, removedItem.quantity)
+          void cartStore.addItem(removedItem, removedItem.quantity)
         },
       },
     })
@@ -180,8 +180,10 @@ export function useCart() {
 
   const quantityWarning = (item: CartItem) => quantityWarnings.value[cartItemKey(item)] || ''
 
-  onMounted(() => {
-    void refreshCartStockSnapshots(cartStore)
+  onMounted(async () => {
+    // 登录用户先以服务端购物车为准重建本地缓存，游客此调用为空操作。
+    await cartStore.syncFromServer()
+    await refreshCartStockSnapshots(cartStore)
   })
 
   return {

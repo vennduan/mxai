@@ -1,6 +1,7 @@
 package application
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -163,6 +164,146 @@ func (s *Service) RemoveItem(userID, productID, skuID uint) error {
 		return contract.ErrInvalidItem
 	}
 	return s.cartRepo.DeleteByUserProductSKU(userID, productID, skuID)
+}
+
+// Clear 清空用户购物车（下单成功后由前端触发）。
+func (s *Service) Clear(userID uint) error {
+	if userID == 0 {
+		return contract.ErrInvalidItem
+	}
+	return s.cartRepo.ClearByUser(userID)
+}
+
+// MergeItems 把登录前游客 localStorage 购物车一次性合并进服务端购物车：
+// 按 sku 数量相加，商品下架 / SKU 失效 / 库存不足等条目会被跳过（下次登录不再重复合并），
+// 并在结果里返回每条的处理结果，前端据此决定清哪些本地条目。
+func (s *Service) MergeItems(input MergeItemsInput) ([]MergeItemResult, error) {
+	if input.UserID == 0 {
+		return nil, contract.ErrInvalidItem
+	}
+	existing, err := s.cartRepo.ListByUser(input.UserID)
+	if err != nil {
+		return nil, err
+	}
+	currentQty := make(map[string]int, len(existing))
+	for _, item := range existing {
+		currentQty[cartItemKey(item.ProductID, item.SKUID)] = item.Quantity
+	}
+
+	results := make([]MergeItemResult, 0, len(input.Items))
+	for _, raw := range input.Items {
+		result := MergeItemResult{ProductID: raw.ProductID, SKUID: raw.SKUID}
+		if raw.ProductID == 0 || raw.Quantity <= 0 {
+			result.Status = MergeStatusSkipped
+			result.Reason = MergeReasonInvalidItem
+			results = append(results, result)
+			continue
+		}
+		product, err := s.productRepo.GetByID(strconv.FormatUint(uint64(raw.ProductID), 10))
+		if err != nil {
+			return nil, err
+		}
+		if product == nil || !product.IsActive {
+			result.Status = MergeStatusSkipped
+			result.Reason = MergeReasonProductUnavailable
+			results = append(results, result)
+			continue
+		}
+		sku, err := resolveProductSKU(s.productSKURepo, product, raw.SKUID)
+		if err != nil {
+			if errors.Is(err, contract.ErrSKURequired) || errors.Is(err, contract.ErrSKUInvalid) {
+				result.Status = MergeStatusSkipped
+				if errors.Is(err, contract.ErrSKURequired) {
+					result.Reason = MergeReasonSKURequired
+				} else {
+					result.Reason = MergeReasonSKUInvalid
+				}
+				results = append(results, result)
+				continue
+			}
+			return nil, err
+		}
+		fulfillmentType := strings.TrimSpace(product.FulfillmentType)
+		if fulfillmentType == "" {
+			fulfillmentType = constants.FulfillmentTypeManual
+		}
+		if fulfillmentType != constants.FulfillmentTypeManual && fulfillmentType != constants.FulfillmentTypeAuto {
+			result.Status = MergeStatusSkipped
+			result.Reason = MergeReasonFulfillmentInvalid
+			results = append(results, result)
+			continue
+		}
+
+		key := cartItemKey(raw.ProductID, sku.ID)
+		current := currentQty[key]
+		target := current + raw.Quantity
+		if fulfillmentType == constants.FulfillmentTypeManual &&
+			productdomain.ShouldEnforceManualSKUStock(product, sku) {
+			available := productdomain.ManualSKUAvailable(sku)
+			if target > available {
+				if available <= current {
+					result.Status = MergeStatusSkipped
+					result.Reason = MergeReasonStockInsufficient
+					result.Quantity = current
+					results = append(results, result)
+					continue
+				}
+				// 库存不足以承载合并后的总量时，收敛到可用库存而不是整条丢弃。
+				target = available
+			}
+		}
+		// 合并后的总量仍需满足单次购买上下限：超过上限收敛到上限，低于下限则跳过。
+		if err := productdomain.ValidatePurchaseQuantity(product, target); err != nil {
+			switch {
+			case errors.Is(err, productdomain.ErrMaxPurchaseExceeded):
+				maxLimit := product.MaxPurchaseQuantity
+				if maxLimit > 0 && maxLimit > current {
+					target = maxLimit
+				} else {
+					result.Status = MergeStatusSkipped
+					result.Reason = MergeReasonMaxPurchaseExceeded
+					result.Quantity = current
+					results = append(results, result)
+					continue
+				}
+			case errors.Is(err, productdomain.ErrMinPurchaseNotMet):
+				result.Status = MergeStatusSkipped
+				result.Reason = MergeReasonMinPurchaseNotMet
+				result.Quantity = current
+				results = append(results, result)
+				continue
+			default:
+				result.Status = MergeStatusSkipped
+				result.Reason = MergeReasonInvalidItem
+				result.Quantity = current
+				results = append(results, result)
+				continue
+			}
+		}
+
+		now := time.Now()
+		item := &domain.Item{
+			UserID:          input.UserID,
+			ProductID:       raw.ProductID,
+			SKUID:           sku.ID,
+			Quantity:        target,
+			FulfillmentType: fulfillmentType,
+			CreatedAt:       now,
+			UpdatedAt:       now,
+		}
+		if err := s.cartRepo.Upsert(item); err != nil {
+			return nil, err
+		}
+		currentQty[key] = target
+		result.Status = MergeStatusMerged
+		result.Quantity = target
+		results = append(results, result)
+	}
+	return results, nil
+}
+
+func cartItemKey(productID, skuID uint) string {
+	return strconv.FormatUint(uint64(productID), 10) + ":" + strconv.FormatUint(uint64(skuID), 10)
 }
 
 func (s *Service) siteCurrency() string {
