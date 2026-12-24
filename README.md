@@ -129,6 +129,30 @@ feature that depends on the queue silently does nothing. Use it only for debuggi
 `queue.enabled=false` has the same effect and additionally makes `-mode all`/`-mode worker` fail at startup
 with an error naming `queue.enabled`; order creation returns a readable `503` instead of a generic failure.
 
+### Queue priority (critical / default)
+
+The worker consumes two queues. Asynq weights are relative processing shares (non-strict priority), so a
+higher weight gets a larger slice of the shared `queue.concurrency` workers:
+
+- `critical` — order auto-fulfillment and downstream callbacks. Money-path and customer-facing, must jump
+  the line during a backlog.
+- `default` — status emails, notifications, procurement, timeout cancels, reconciliation, bot/Telegram
+  messages, and all periodic scheduler jobs.
+
+Recommended weights `critical: 6`, `default: 3` (roughly 2:1). Both queues are always declared by the server
+even if `queue.queues` is omitted or names only `default`, so critical tasks are never left unconsumed.
+Keep `queue.concurrency` as the total worker count and let the weights split it; raise it if `critical`
+backs up, and avoid draining `default` to zero weight. Example:
+
+```yaml
+queue:
+  concurrency: 10
+  queues:
+    critical: 6
+    default: 3
+```
+
+
 Operator subcommands ship in the same binary, so a container needs no extra tooling:
 
 ```bash

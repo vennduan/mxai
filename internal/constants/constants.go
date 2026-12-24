@@ -382,6 +382,7 @@ const (
 // 队列常量
 const (
 	QueueDefault                    = "default"
+	QueueCritical                   = "critical"
 	TaskOrderStatusEmail            = "order:status_email"
 	TaskWalletRechargeRefundEmail   = "wallet:recharge_refund_email"
 	TaskOrderAutoFulfill            = "order:auto_fulfill"
