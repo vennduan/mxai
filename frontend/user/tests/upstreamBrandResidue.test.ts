@@ -4,14 +4,14 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative, sep } from 'node:path'
 
-// item 920：前台（frontend/user）不得再出现上游出厂品牌 Dujiao-Next / D&N 与上游仓库地址。
+// item 920：前台（frontend/user）不得再出现上游出厂品牌 Dujiao-Next / D&J 与上游仓库地址。
 //
 // 允许存在的例外：本地存储键名 __dujiao*（纯内部键，早于本条就已存在，不对外展示）。
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 
-const BRAND_PATTERN = /Dujiao-Next|dujiao-next|D&N/g
+const BRAND_PATTERN = /Dujiao-Next|dujiao-next|D&J/g
 
 // 内部键名：与上游同名前缀但不是品牌展示，剔除后再检查
 const ALLOWED_TOKENS = [

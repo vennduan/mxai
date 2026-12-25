@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// 后台（admin）不得再出现上游出厂品牌 Dujiao-Next / D&N、上游站点与上游仓库地址。
+// 后台（admin）不得再出现上游出厂品牌 Dujiao-Next / D&J、上游站点与上游仓库地址。
 //
 // 与前台守卫 frontend/user/tests/upstreamBrandResidue.test.ts 是两套独立守卫：
 // 那套只扫 frontend/user/src，覆盖不到后台；本套只扫 frontend/admin。
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const adminRoot = join(here, '..', '..')
 
-const BRAND_PATTERN = /Dujiao-Next|D&N|dujiao-next\.com|github\.com\/dujiao-next/g
+const BRAND_PATTERN = /Dujiao-Next|D&J|dujiao-next\.com|github\.com\/dujiao-next/g
 
 const ALLOWED_FILES = new Set([
   'src/views/admin/TelegramBot.vue',
