@@ -1,0 +1,5 @@
+# 统一行尾：shell 脚本一律 LF。
+# Windows 检出（core.autocrlf=true）会把文件转成 CRLF，导致 bash 报 `syntax error near unexpected token`；
+# 显式锁定 LF 可避免（item 954 / D4）。
+*.sh text eol=lf
+.gitattributes text eol=lf

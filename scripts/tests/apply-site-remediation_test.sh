@@ -37,6 +37,49 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATE = os.environ["MOCK_STATE"]
 LOG = os.environ["MOCK_LOG"]
+TWOFA_FLAG = os.environ.get("MOCK_2FA_FLAG", "")
+
+# 模拟后端 site_config 归一化：PUT 后补齐默认骨架（brand 会多出 site_icon/site_logo/site_url/site_description）。
+DEFAULT = {
+    "brand": {
+        "site_name": "", "site_icon": "", "site_logo": "", "site_url": "",
+        "site_description": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+    },
+    "contact": {"telegram": "", "whatsapp": ""},
+    "legal": {
+        "terms": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+        "privacy": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+    },
+    "footer_links": [],
+    "about": {
+        "hero": {"title": {"zh-CN": "", "zh-TW": "", "en-US": ""}, "subtitle": {"zh-CN": "", "zh-TW": "", "en-US": ""}},
+        "introduction": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+        "services": {"title": {"zh-CN": "", "zh-TW": "", "en-US": ""}, "items": []},
+        "contact": {"title": {"zh-CN": "", "zh-TW": "", "en-US": ""}, "text": {"zh-CN": "", "zh-TW": "", "en-US": ""}},
+    },
+    "seo": {
+        "title": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+        "keywords": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+        "description": {"zh-CN": "", "zh-TW": "", "en-US": ""},
+    },
+    "scripts": [], "currency": "CNY", "template_mode": "card", "storefront_template": "classic",
+}
+
+TWOFA = {"status_code": 403, "msg": "安全策略要求超级管理员先绑定两步验证，请完成绑定后继续",
+         "data": {"code": "admin_2fa_binding_required", "request_id": "test-req"}}
+
+
+def deep_merge(dst, src):
+    if not isinstance(dst, dict) or not isinstance(src, dict):
+        return src
+    out = dict(dst)
+    for k, v in src.items():
+        out[k] = deep_merge(out.get(k), v)
+    return out
+
+
+def twofa_active():
+    return bool(TWOFA_FLAG) and os.path.exists(TWOFA_FLAG)
 
 def load():
     if not os.path.exists(STATE):
@@ -64,7 +107,10 @@ class Handler(BaseHTTPRequestHandler):
         with open(LOG, "a", encoding="utf-8") as fh:
             fh.write("GET %s\n" % self.path)
         if self.path.startswith("/api/v1/admin/settings"):
-            self._send({"status_code": 0, "msg": "success", "data": load()})
+            if twofa_active():
+                self._send(TWOFA)
+            else:
+                self._send({"status_code": 0, "msg": "success", "data": load()})
         else:
             self._send({"status_code": 404, "msg": "not found"})
 
@@ -73,12 +119,16 @@ class Handler(BaseHTTPRequestHandler):
             fh.write("PUT %s\n" % self.path)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+        if twofa_active():
+            self._send(TWOFA)
+            return
         payload = json.loads(raw)
         if payload.get("key") != "site_config":
             self._send({"status_code": 400, "msg": "bad key"})
             return
-        save(payload.get("value") or {})
-        self._send({"status_code": 0, "msg": "success", "data": payload.get("value") or {}})
+        normalized = deep_merge(DEFAULT, payload.get("value") or {})
+        save(normalized)
+        self._send({"status_code": 0, "msg": "success", "data": normalized})
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 with open(os.environ["MOCK_PORT"], "w", encoding="utf-8") as fh:
@@ -89,6 +139,7 @@ PY
 export MOCK_STATE="$TMP/state.json"
 export MOCK_LOG="$TMP/requests.log"
 export MOCK_PORT="$TMP/port"
+export MOCK_2FA_FLAG="$TMP/force_2fa"
 : > "$MOCK_LOG"
 echo '{"brand":{"site_name":"MxAI"},"contact":{"telegram":"","whatsapp":""},"legal":{"terms":{"zh-CN":"","zh-TW":"","en-US":""},"privacy":{"zh-CN":"","zh-TW":"","en-US":""}},"footer_links":[]}' > "$MOCK_STATE"
 
@@ -197,6 +248,39 @@ rc=$?
 [ "$rc" -eq 0 ] && ok "幂等重跑退出 0" || bad "幂等重跑退出码=$rc（期望 0）"
 grep -q "无变化" "$TMP/idem.txt" && ok "幂等重跑提示无变化" || bad "幂等重跑没提示无变化"
 grep -q "PUT /api/v1/admin/settings" "$MOCK_LOG" && bad "幂等重跑不该发写请求" || ok "幂等重跑未发写请求"
+
+# 9) D1：后端返回「超管未绑 2FA」机器码信封 ⇒ 退出码 5，文案点名两步验证，且不写
+: > "$MOCK_2FA_FLAG"
+: > "$MOCK_LOG"
+"$SCRIPT" --base-url "$BASE" --token t --values "$TMP/v_ok.json" >"$TMP/twofa.txt" 2>&1
+rc=$?
+[ "$rc" -eq 5 ] && ok "2FA 闸门返回退出码 5（非 4）" || bad "2FA 闸门退出码=$rc（期望 5）"
+grep -q "两步验证" "$TMP/twofa.txt" && ok "2FA 提示点名「两步验证」" || bad "2FA 提示未点名两步验证"
+grep -q "2FA" "$TMP/twofa.txt" && ok "2FA 提示含「2FA」字样" || bad "2FA 提示缺 2FA 字样"
+grep -q "/admin/2fa/setup" "$TMP/twofa.txt" && ok "2FA 提示给出绑定端点" || bad "2FA 提示缺绑定端点"
+grep -q "PUT /api/v1/admin/settings" "$MOCK_LOG" && bad "2FA 闸门下不该发写请求" || ok "2FA 闸门下未发写请求"
+rm -f "$MOCK_2FA_FLAG"
+
+# 10) D2：后端归一化补齐 brand 子键时，写入后叶子级核对仍判一致（不再误报 ✗ brand）
+echo '{}' > "$MOCK_STATE"
+"$SCRIPT" --base-url "$BASE" --token t --values "$TMP/v_ok.json" --apply --yes --backup-dir "$TMP/bk_d2" >"$TMP/d2.txt" 2>&1
+rc=$?
+[ "$rc" -eq 0 ] && ok "D2 归一化场景 apply 退出 0" || bad "D2 apply 退出码=$rc（期望 0）"
+grep -q '"site_icon"' "$MOCK_STATE" && ok "D2 场景成立：mock 已补齐 brand 子键" || bad "D2 mock 未补齐 brand 子键，场景不成立"
+grep -q "写入后核对：全部变更项与目标值一致" "$TMP/d2.txt" && ok "D2 叶子级核对判全部一致（不误报）" || bad "D2 核对未判全部一致"
+grep -q "✗" "$TMP/d2.txt" && bad "D2 仍出现 ✗ 误报" || ok "D2 无 ✗ 误报"
+
+# 11) D3：原状态无行时，备份记录「无行」、回退提示含「不删行」，并落 meta
+echo '{}' > "$MOCK_STATE"
+mkdir -p "$TMP/bk_d3"
+"$SCRIPT" --base-url "$BASE" --token t --values "$TMP/v_ok.json" --apply --yes --backup-dir "$TMP/bk_d3" >"$TMP/d3.txt" 2>&1
+rc=$?
+[ "$rc" -eq 0 ] && ok "D3 无行场景 apply 退出 0" || bad "D3 apply 退出码=$rc（期望 0）"
+grep -q "无行" "$TMP/d3.txt" && ok "D3 备份提示记录原状态=无行" || bad "D3 未记录原状态无行"
+grep -q "不删行" "$TMP/d3.txt" && ok "D3 回退提示含「不删行」" || bad "D3 回退提示缺「不删行」"
+ls "$TMP"/bk_d3/*.meta.json >/dev/null 2>&1 && ok "D3 生成 meta 记录文件" || bad "D3 未生成 meta 记录文件"
+meta_state="$(jq -r '.original_state' "$TMP"/bk_d3/*.meta.json 2>/dev/null)"
+[ "$meta_state" = "empty" ] && ok "D3 meta 记录 original_state=empty" || bad "D3 meta original_state=$meta_state（期望 empty）"
 
 echo ""
 if [ "$fails" -eq 0 ]; then
