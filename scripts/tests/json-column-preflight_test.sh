@@ -206,6 +206,37 @@ rc=$?
 [ "$rc" -eq 2 ] && ok "PostgreSQL dsn 被拒绝（退出码 2）" \
   || { bad "PostgreSQL dsn 应退出 2，实际 $rc"; sed 's/^/      /' "$TMP/out9.txt"; }
 
+# ---- 10) stdin 模式（bash -s）：不得报 unbound variable，行为确定 -----------
+# 用管道喂给 bash 时 BASH_SOURCE 未定义，set -u 会撞车 —— 必须明确降级而不是报错。
+STDIN_OUT="$TMP/out10.txt"
+bash -s -- --db "$CLEAN" < "$SCRIPT" > "$STDIN_OUT" 2>&1
+rc=$?
+[ "$rc" -eq 0 ] && ok "stdin 模式（bash -s）退出码为 0" \
+  || { bad "stdin 模式退出码应为 0，实际 $rc"; sed 's/^/      /' "$STDIN_OUT"; }
+if grep -q 'unbound variable' "$STDIN_OUT"; then
+  bad "stdin 模式报了 unbound variable："
+  grep 'unbound variable' "$STDIN_OUT" | sed 's/^/      /'
+else
+  ok "stdin 模式没有 unbound variable 报错"
+fi
+grep -q '源码列数对照跳过' "$STDIN_OUT" && ok "stdin 模式打印了「源码列数对照跳过」的降级说明" \
+  || { bad "stdin 模式没打印降级说明"; sed 's/^/      /' "$STDIN_OUT"; }
+grep -q '源码声明的 json 列数 *: 跳过' "$STDIN_OUT" && ok "stdin 模式的汇总里源码列数显示为「跳过」" \
+  || bad "stdin 模式的汇总里源码列数没显示为「跳过」"
+grep -q '结论: 通过' "$STDIN_OUT" && ok "stdin 模式结论仍是「通过」" || bad "stdin 模式结论不是「通过」"
+
+# stdin 模式下判定口径不变：异常库仍应阻断
+bash -s -- --db "$DB" < "$SCRIPT" > "$TMP/out10b.txt" 2>&1
+rc=$?
+[ "$rc" -eq 1 ] && ok "stdin 模式下含异常行的样本库仍退出 1" || bad "stdin 模式下异常库退出码应为 1，实际 $rc"
+
+# stdin 模式下 --help 也要能打出用法
+bash -s -- --help < "$SCRIPT" > "$TMP/out10c.txt" 2>&1
+rc=$?
+[ "$rc" -eq 2 ] && ok "stdin 模式下 --help 退出码为 2" || bad "stdin 模式下 --help 退出码应为 2，实际 $rc"
+grep -q '退出码' "$TMP/out10c.txt" && ok "stdin 模式下 --help 仍打印出用法" \
+  || { bad "stdin 模式下 --help 没打印用法"; sed 's/^/      /' "$TMP/out10c.txt"; }
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then
   printf '全部通过\n'

@@ -46,6 +46,10 @@ set -uo pipefail
 
 VERSION="0.1.0"
 
+# 脚本自身的路径：被当文件执行时用 BASH_SOURCE；用 `bash -s`（stdin 管道）执行时它未定义，
+# 取不到就留空 —— 下面所有依赖它（用法文本、仓库根目录）的地方都要能明确降级。
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+
 DB=""
 CONTAINER="mxai-app"
 CONFIG=""
@@ -54,7 +58,36 @@ MAX_OFFENDERS=20
 SOURCE_CHECK=1
 
 usage() {
-  sed -n '2,45p' "$0" | sed -e 's/^# \{0,1\}//'
+  # 脚本被当文件执行时直接从文件头打印用法；用 `bash -s`（stdin 管道）执行时 $0 不是这个文件，
+  # 退回到内置的同一份用法文本 —— 不依赖未定义变量，两种调用方式行为一致。
+  if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+    sed -n '2,45p' "$SCRIPT_PATH" | sed -e 's/^# \{0,1\}//'
+  else
+    cat <<'USAGEEOF'
+mxai JSON 列类型一致性预检（只读、只打印）
+
+用法：
+  scripts/json-column-preflight.sh --db /host/docker/volumes/<vol>/_data/dujiao.db
+  scripts/json-column-preflight.sh --container mxai-app --config ./config.yml
+
+参数：
+  --db PATH            直接指定 SQLite 数据库文件（优先于自动推导）
+  --container NAME     用来推导库路径的容器名（默认 mxai-app）
+  --config FILE        推导 dsn 用的 config.yml（默认 ./config.yml，可选）
+  --include-column T.C 额外纳入扫描的列，形如 表.列（可重复）
+  --max-offenders N    每列最多打印多少个异常行号（默认 20；0 = 不打印）
+  --no-source-check    不做「源码声明的 json 列数」对照
+  -h|--help            打印用法
+
+退出码：
+  0  通过（所有 json 列：TEXT 行 0、非法 JSON 行 0）
+  1  阻断（存在 TEXT 行 / 非法 JSON 行 / 其他存储类型 / 清单与枚举不一致）
+  2  用法错误（参数缺失、缺 sqlite3 或 python3）
+  3  打不开数据库（路径推导失败、文件不存在或不可读）
+
+依赖：bash + sqlite3 CLI（首选）；没有 sqlite3 时退回 python3 的 sqlite3 模块。
+USAGEEOF
+  fi
   exit 2
 }
 
@@ -81,7 +114,11 @@ case "$MAX_OFFENDERS" in
   ''|*[!0-9]*) echo "--max-offenders 必须是非负整数" >&2; exit 2 ;;
 esac
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd || true)"
+# 仓库根目录：取不到 SCRIPT_PATH（stdin 方式执行）就留空，源码列数对照改为明确跳过。
+REPO_ROOT=""
+if [ -n "$SCRIPT_PATH" ]; then
+  REPO_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." 2>/dev/null && pwd || true)"
+fi
 [ -n "$CONFIG" ] || { [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/config.yml" ] && CONFIG="$REPO_ROOT/config.yml"; }
 [ -n "$CONFIG" ] || CONFIG="./config.yml"
 
@@ -503,9 +540,25 @@ printf '清单里的 json 列数      : %s%s\n' "$LIST_COLS" \
 printf '已扫描的 json 列数      : %s\n' "$SCANNED"
 
 SRC_COUNT=""
-if [ "$SOURCE_CHECK" -eq 1 ] && [ -n "$REPO_ROOT" ] && [ -d "$REPO_ROOT/internal" ]; then
-  SRC_COUNT="$(find "$REPO_ROOT/internal" -name '*.go' ! -name '*_test.go' -exec grep -ho 'type:json' {} + 2>/dev/null | wc -l | tr -d ' ')"
+SRC_OK=0
+SRC_NOTE="跳过（--no-source-check）"
+if [ "$SOURCE_CHECK" -eq 1 ]; then
+  if [ -z "$REPO_ROOT" ]; then
+    SRC_NOTE="跳过（非文件方式执行，无法定位仓库根目录）"
+    echo "提示：源码列数对照跳过：非文件方式执行（stdin 管道），无法定位仓库根目录" >&2
+  elif [ ! -d "$REPO_ROOT/internal" ]; then
+    SRC_NOTE="跳过（$REPO_ROOT 下没有 internal 目录）"
+    echo "提示：源码列数对照跳过：$REPO_ROOT 下没有 internal 目录" >&2
+  else
+    SRC_COUNT="$(find "$REPO_ROOT/internal" -name '*.go' ! -name '*_test.go' -exec grep -ho 'type:json' {} + 2>/dev/null | wc -l | tr -d ' ')"
+    SRC_OK=1
+    SRC_NOTE=""
+  fi
+fi
+if [ "$SRC_OK" -eq 1 ]; then
   printf '源码声明的 json 列数     : %s（internal/** 非测试文件里的 type:json 标签数）\n' "$SRC_COUNT"
+else
+  printf '源码声明的 json 列数     : %s\n' "$SRC_NOTE"
 fi
 
 printf 'TEXT 行合计              : %s\n' "$TOTAL_TEXT"
@@ -535,7 +588,7 @@ elif [ "$JSON_VALID_OK" -eq 0 ]; then
   REASON="当前 sqlite 缺 json_valid()，非法 JSON 未能判定 —— 不能据此判定通过"
 fi
 
-if [ -n "$SRC_COUNT" ] && [ "$SRC_COUNT" != "$DB_JSON_COLS" ] && [ "$EXIT_CODE" -eq 0 ]; then
+if [ "$SRC_OK" -eq 1 ] && [ "$SRC_COUNT" != "$DB_JSON_COLS" ] && [ "$EXIT_CODE" -eq 0 ]; then
   printf '提示：源码声明的 json 列数（%s）与库内枚举到的（%s）不同 —— 多半是某模块尚未 AutoMigrate 到这份库，请人工核对（不阻断）\n' \
     "$SRC_COUNT" "$DB_JSON_COLS"
 fi
