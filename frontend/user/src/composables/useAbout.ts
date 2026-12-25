@@ -59,6 +59,9 @@ export function useAbout() {
   const hasServices = computed(() => servicesTitle.value !== '' || serviceItems.value.length > 0)
   const hasContactLinks = computed(() => !!(contactConfig.value?.telegram || contactConfig.value?.whatsapp || contactConfig.value?.email || contactConfig.value?.support_url))
   const hasContact = computed(() => contactTitle.value !== '' || contactText.value !== '' || hasContactLinks.value)
+  // 站内容未配置时整页没有可展示的正文（关于页内容来自后台站点配置，不是 i18n）。
+  // 这种情况走与 /privacy、/terms 一样的「暂无内容」空态，避免渲染出一个空壳面板。
+  const hasContent = computed(() => hasIntroduction.value || hasServices.value || hasContact.value)
 
   onMounted(async () => {
     if (!appStore.config) {
@@ -79,5 +82,6 @@ export function useAbout() {
     hasServices,
     hasContactLinks,
     hasContact,
+    hasContent,
   }
 }

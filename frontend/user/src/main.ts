@@ -17,13 +17,13 @@ document.documentElement.classList.add('dark')
 // 预览用：?template=vault 持久化激活模板（站长正式切换走站点配置）
 initTemplateOverride()
 
+// 控制台横幅走中性站点品牌兜底（i18n common.siteName），不再打上游出厂品牌与上游仓库地址。
 const brandLog = (globalThis as any).console?.log?.bind(console)
 brandLog?.(
-  '%c Dujiao-Next %c Digital Commerce Platform ',
+  `%c ${i18n.global.t('common.siteName')} %c Digital Commerce Platform `,
   'background:#0071e3;color:#fff;padding:4px 8px;border-radius:4px 0 0 4px;font-weight:bold;',
   'background:#1d1d1f;color:#f5f5f7;padding:4px 8px;border-radius:0 4px 4px 0;',
 )
-brandLog?.('%cGitHub → https://github.com/dujiao-next', 'color:#6e6e73;')
 
 const app = createApp(App)
 const head = createHead()

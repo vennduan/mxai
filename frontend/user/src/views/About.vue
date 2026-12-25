@@ -5,7 +5,7 @@
       <header class="mb-10 mt-12">
         <p class="mx-label">{{ t('nav.about') }}</p>
         <h1 class="mt-3 text-4xl md:text-6xl font-black tracking-tight text-foreground">
-          {{ heroTitle }}
+          {{ heroTitle || t('nav.about') }}
         </h1>
         <p v-if="heroSubtitle" class="mt-4 max-w-2xl text-base md:text-lg text-muted-foreground leading-relaxed">
           {{ heroSubtitle }}
@@ -76,6 +76,12 @@
             </a>
           </div>
         </div>
+
+        <!-- 未配置站内容时的空态：与 /privacy、/terms 用同一套「暂无内容」呈现 -->
+        <div v-if="!hasContent" class="py-20 flex flex-col items-center text-center">
+          <FileText class="w-10 h-10 mb-4 text-muted-foreground" :stroke-width="1.5" />
+          <p class="text-base font-medium text-muted-foreground">{{ t('common.noContent') }}</p>
+        </div>
       </div>
     </div>
   </div>
@@ -83,13 +89,13 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Check, Mail, Headphones } from 'lucide-vue-next'
+import { Check, Mail, Headphones, FileText } from 'lucide-vue-next'
 import { useAbout } from '../composables/useAbout'
 
 const { t } = useI18n()
 
 const {
   contactConfig, heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
-  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact,
+  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact, hasContent,
 } = useAbout()
 </script>

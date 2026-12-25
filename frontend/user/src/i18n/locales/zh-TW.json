@@ -123,7 +123,7 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next · D&N",
+      "title": "MxAI",
       "subtitle": "專業的產品與服務提供商",
       "cta": "瀏覽商品",
       "badge": "新一代數位商店"
@@ -281,18 +281,6 @@
     "close": "關閉",
     "dismissToday": "今日不再提示",
     "dismissForever": "不再提示"
-  },
-  "about": {
-    "title": "關於我們",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
-    "ourServices": "我們的服務",
-    "service1": "優質商品推薦與銷售",
-    "service2": "專業的售前諮詢服務",
-    "service3": "快速回應的客戶支援",
-    "service4": "定期更新的產品資訊",
-    "contactUs": "聯絡我們",
-    "contactText": "如果您對我們的產品或服務有任何疑問，歡迎透過以下方式聯絡我們："
   },
   "navbar": {
     "cart": "購物車",
