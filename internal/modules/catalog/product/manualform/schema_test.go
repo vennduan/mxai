@@ -174,7 +174,7 @@ func TestValidateAndNormalizeManualFormEmailPhoneAndCheckbox(t *testing.T) {
 	}
 }
 
-func TestValidateAndNormalizeManualFormSanitizeText(t *testing.T) {
+func TestValidateAndNormalizeManualFormKeepsRawText(t *testing.T) {
 	schema := jsonmap.JSON{
 		"fields": []interface{}{
 			map[string]interface{}{
@@ -184,16 +184,38 @@ func TestValidateAndNormalizeManualFormSanitizeText(t *testing.T) {
 			},
 		},
 	}
+	const raw = `姓名=A&B <tag> "quote"`
 	submission := jsonmap.JSON{
-		"memo": "<script>alert(1)</script>",
+		"memo": raw,
 	}
 
 	_, normalizedSubmission, err := ValidateAndNormalize(schema, submission)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if normalizedSubmission["memo"] != "&lt;script&gt;alert(1)&lt;/script&gt;" {
-		t.Fatalf("unexpected sanitized memo: %v", normalizedSubmission["memo"])
+	if normalizedSubmission["memo"] != raw {
+		t.Fatalf("expected raw memo to be stored unescaped, got: %v", normalizedSubmission["memo"])
+	}
+}
+
+func TestValidateAndNormalizeManualFormKeepsEmpty(t *testing.T) {
+	schema := jsonmap.JSON{
+		"fields": []interface{}{
+			map[string]interface{}{
+				"key":      "memo",
+				"type":     "textarea",
+				"required": false,
+			},
+		},
+	}
+	for _, raw := range []string{"", "   \t\n "} {
+		_, normalizedSubmission, err := ValidateAndNormalize(schema, jsonmap.JSON{"memo": raw})
+		if err != nil {
+			t.Fatalf("input %q: expected no error, got %v", raw, err)
+		}
+		if _, ok := normalizedSubmission["memo"]; ok {
+			t.Fatalf("input %q: expected memo to be empty/absent, got %v", raw, normalizedSubmission["memo"])
+		}
 	}
 }
 
