@@ -1,4 +1,4 @@
-# Dujiao-Next 配置文件
+# MxAI 配置文件
 #
 # 首次启动前必须把下面三个占位密钥替换为彼此不同的强随机值，否则服务会拒绝启动。
 # 可分别执行三次：openssl rand -hex 32
@@ -172,7 +172,7 @@ email:
   username: ""
   password: ""
   from: ""            # 发件邮箱，需与 SMTP 账号匹配
-  from_name: "Dujiao-Next"
+  from_name: "MxAI"
   use_tls: false
   use_ssl: true
   verify_code:
