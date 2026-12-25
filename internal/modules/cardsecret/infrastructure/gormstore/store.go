@@ -247,6 +247,7 @@ func (r *Store) BatchUpdateStatus(ids []uint, status string, updatedAt time.Time
 	if updatedAt.IsZero() {
 		updatedAt = time.Now().UTC()
 	}
+	updatedAt = updatedAt.UTC()
 	result := r.db.Model(&cardsecretdomain.Secret{}).
 		Where("id IN ? AND deleted_at IS NULL", ids).
 		Updates(map[string]interface{}{
@@ -399,6 +400,7 @@ func (r *Store) Reserve(ids []uint, orderID uint, reservedAt time.Time) (int64, 
 	if len(ids) == 0 || orderID == 0 {
 		return 0, nil
 	}
+	reservedAt = reservedAt.UTC()
 	result := r.db.Model(&cardsecretdomain.Secret{}).
 		Where("id IN ? AND status = ? AND deleted_at IS NULL", ids, cardsecretdomain.StatusAvailable).
 		Updates(map[string]interface{}{
@@ -432,6 +434,7 @@ func (r *Store) MarkUsed(ids []uint, orderID uint, usedAt time.Time) (int64, err
 	if len(ids) == 0 || orderID == 0 {
 		return 0, nil
 	}
+	usedAt = usedAt.UTC()
 	result := r.db.Model(&cardsecretdomain.Secret{}).
 		Where("id IN ? AND status IN ? AND (order_id IS NULL OR order_id = ?) AND deleted_at IS NULL", ids, []string{cardsecretdomain.StatusAvailable, cardsecretdomain.StatusReserved}, orderID).
 		Updates(map[string]interface{}{
