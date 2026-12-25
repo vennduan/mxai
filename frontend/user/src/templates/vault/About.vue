@@ -2,7 +2,7 @@
   <div class="mx-auto w-full max-w-[840px] px-6 pb-10 pt-2">
     <header class="my-8">
       <p class="mx-label">{{ t('nav.about') }}</p>
-      <h1 class="mb-2.5 mt-2.5 text-4xl font-extrabold">{{ heroTitle }}</h1>
+      <h1 class="mb-2.5 mt-2.5 text-4xl font-extrabold">{{ heroTitle || t('nav.about') }}</h1>
       <p class="text-muted-foreground leading-relaxed">{{ heroSubtitle }}</p>
       <hr class="mx-divider mt-6" />
     </header>
@@ -48,6 +48,12 @@
             <span class="font-mono text-sm uppercase tracking-wider">{{ t('footer.supportUrl') }}</span>
           </a>
         </div>
+
+        <!-- 未配置站内容时的空态：与 /privacy、/terms 用同一套「暂无内容」呈现 -->
+        <div v-if="!hasContent" class="py-20 flex flex-col items-center text-center">
+          <FileText class="w-10 h-10 mb-4 text-muted-foreground" :stroke-width="1.5" />
+          <p class="text-base font-medium text-muted-foreground">{{ t('common.noContent') }}</p>
+        </div>
       </div>
     </div>
   </div>
@@ -55,13 +61,13 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Check, Mail, Headphones } from 'lucide-vue-next'
+import { Check, Mail, Headphones, FileText } from 'lucide-vue-next'
 import { useAbout } from '../../composables/useAbout'
 
 const { t } = useI18n()
 
 const {
   contactConfig, heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
-  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact,
+  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact, hasContent,
 } = useAbout()
 </script>

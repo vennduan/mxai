@@ -53,13 +53,12 @@ test('品牌位与登录/注册/找回/404/条款页不再硬编码上游出厂�
   }
 })
 
-test('页脚页脚品牌位走中性兜底；上游出处链接原样保留', () => {
+test('页脚品牌位走中性兜底；上游出厂名与上游出处链接已移除', () => {
   const footer = read('src/components/Footer.vue')
   assert.equal(footer.includes("resolveSiteName(config.value?.brand?.site_name, t('common.siteName'))"), true)
-  // 页脚里剩下的 Dujiao-Next 只允许出现在指向 github.com/dujiao-next 的上游出处链接上。
-  const occurrences = footer.split('Dujiao-Next').length - 1
-  assert.equal(occurrences, 2, `页脚里出现了预期外的上游出厂名（${occurrences} 处）`)
-  assert.equal(footer.includes('href="https://github.com/dujiao-next"'), true)
+  // item 920：页脚不再向上游仓库导流，也不再出现上游出厂名。
+  assert.equal(footer.includes('Dujiao-Next'), false, '页脚仍出现上游出厂名')
+  assert.equal(footer.includes('dujiao-next'), false, '页脚仍指向上游仓库')
 })
 
 test('未配置 contact 时前台不渲染 Telegram / WhatsApp 入口', () => {
