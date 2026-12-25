@@ -524,11 +524,11 @@ if [ "$MAX_OFFENDERS" -gt 0 ] && [ -s "$TMP_DIR/offenders.sql" ] \
    && { [ "$TOTAL_TEXT" -gt 0 ] || [ "$TOTAL_INVALID" -gt 0 ]; }; then
   printf '\n-- 异常行号（不打印列内容，避免泄密钥）--\n'
   if [ -n "$SQLITE_CLI" ]; then
-    "$SQLITE_CLI" -readonly -noheader -separator ' ' "$DB" < "$TMP_DIR/offenders.sql" 2>/dev/null | tr -d '\r' \
-      | awk '{print "  " $1 "." $2 "  [" $3 "] ref=" $4}' | sort -u
+    "$SQLITE_CLI" -readonly -noheader -separator '|' "$DB" < "$TMP_DIR/offenders.sql" 2>/dev/null | tr -d '\r' \
+      | awk -F'|' '{print "  " $1 "." $2 "  [" $3 "] ref=" $4}' | sort -u
   else
     "$PYTHON_BIN" "$TMP_DIR/runner.py" "$DB" "$TMP_DIR/offenders.sql" 2>/dev/null | tr -d '\r' \
-      | awk '{print "  " $1 "." $2 "  [" $3 "] ref=" $4}' | sort -u
+      | awk -F'|' '{print "  " $1 "." $2 "  [" $3 "] ref=" $4}' | sort -u
   fi
 fi
 

@@ -89,13 +89,16 @@ sc="$(sed -n 's/^已扫描的 json 列数 *: *//p' "$OUT" | tr -d ' ')"
 [ -n "$en" ] && [ "$en" = "$sc" ] && ok "枚举到的 json 列数与已扫描列数一致（$en）" \
   || bad "枚举到的 json 列数（$en）与已扫描列数（$sc）不一致"
 
-# ---- 2) 只读性：跑完样本库字节不变，且没有 -wal / -journal 残留 -------------
+# ---- 2) 只读性：跑完样本库主库 sha256 不变 ---------------------------------
+# 判「没写库」只看主库（.db）的 sha256 —— 这条对 WAL 库与非 WAL 库都成立。
 AFTER_SUM="$(sha256sum "$DB" | awk '{print $1}')"
-[ "$BEFORE_SUM" = "$AFTER_SUM" ] && ok "样本库字节未变化（只读）" || bad "样本库被改动了 —— 不是只读"
-if ls "$TMP"/sample.db-wal "$TMP"/sample.db-journal >/dev/null 2>&1; then
-  bad "跑完出现了 -wal / -journal 残留（说明发生过写事务）"
+[ "$BEFORE_SUM" = "$AFTER_SUM" ] && ok "样本库主库文件 sha256 未变化（只读判据）" || bad "样本库主库文件被改动了 —— 不是只读"
+# 非 WAL 的样本库用的是回滚日志，跑完不应留下 -wal / -journal。
+# 注意：WAL 库上 sqlite 打开就会触碰 -shm（属 WAL 正常行为，不是数据写入），见下面第 5b 项。
+if ls "$TMP"/sample.db-journal >/dev/null 2>&1; then
+  bad "非 WAL 样本库跑完留下了 -journal 残留（说明发生过回滚日志写入）"
 else
-  ok "没有 -wal / -journal 残留"
+  ok "非 WAL 样本库跑完没有 -journal 残留"
 fi
 
 # ---- 3) 脚本源码里不得出现写入路径 ------------------------------------------
@@ -135,6 +138,18 @@ SQL
 rc=$?
 [ "$rc" -eq 0 ] && ok "干净样本库退出码为 0" || { bad "干净样本库退出码应为 0，实际 $rc"; sed 's/^/      /' "$TMP/out5.txt"; }
 grep -q '结论: 通过' "$TMP/out5.txt" && ok "干净样本库结论为「通过」" || bad "干净样本库结论不是「通过」"
+
+# ---- 5b) WAL 模式的库：主库 sha256 不变（-wal/-shm 会被触碰，属 WAL 正常行为）----
+# 生产库是 WAL 模式：打开就会生成/更新 -shm（共享内存索引），这不是数据写入。
+# 所以「只读」的判据是主库 .db 的 sha256 不变，而不是「没有 -wal/-shm 文件」。
+WALDB="$TMP/wal.db"
+sqlite3 "$WALDB" "PRAGMA journal_mode=WAL; CREATE TABLE w(id INTEGER PRIMARY KEY, p json); INSERT INTO w VALUES (1, x'7b7d');" >/dev/null
+WBEFORE="$(sha256sum "$WALDB" | awk '{print $1}')"
+"$SCRIPT" --db "$WALDB" > "$TMP/out5b.txt" 2>&1
+rc=$?
+WAFTER="$(sha256sum "$WALDB" | awk '{print $1}')"
+[ "$WBEFORE" = "$WAFTER" ] && ok "WAL 模式下主库 sha256 不变（只读判据对 WAL 库成立）" || bad "WAL 模式下主库被改动了"
+[ "$rc" -eq 0 ] && ok "WAL 模式样本库退出码为 0" || { bad "WAL 模式退出码应为 0，实际 $rc"; sed 's/^/      /' "$TMP/out5b.txt"; }
 
 # ---- 6) 幂等：连跑两次，输出一致 --------------------------------------------
 "$SCRIPT" --db "$DB" > "$TMP/out6a.txt" 2>&1
@@ -236,6 +251,32 @@ rc=$?
 [ "$rc" -eq 2 ] && ok "stdin 模式下 --help 退出码为 2" || bad "stdin 模式下 --help 退出码应为 2，实际 $rc"
 grep -q '退出码' "$TMP/out10c.txt" && ok "stdin 模式下 --help 仍打印出用法" \
   || { bad "stdin 模式下 --help 没打印用法"; sed 's/^/      /' "$TMP/out10c.txt"; }
+
+# ---- 11) python 兜底路径：PATH 里没有 sqlite3 CLI 时走 python 的 sqlite3 模块 ----
+# 生产机上没有 sqlite3 CLI（实测），只靠 python3 兜底 —— 这条路径必须在本地也有覆盖。
+PYBIN=""
+for c in python3 python; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sqlite3' >/dev/null 2>&1; then PYBIN="$c"; break; fi
+done
+if [ -z "$PYBIN" ]; then
+  ok "本机没有可用的 python（含 sqlite3 模块），python 兜底用例跳过"
+else
+  PYBIN_DIR="$(dirname "$(command -v "$PYBIN")")"
+  PYPATH="/usr/bin:/bin:$PYBIN_DIR"
+  if PATH="$PYPATH" command -v sqlite3 >/dev/null 2>&1; then
+    ok "构造不出「无 sqlite3」的 PATH，python 兜底用例跳过"
+  else
+    PATH="$PYPATH" "$SCRIPT" --db "$DB" > "$TMP/out11.txt" 2>&1
+    rc=$?
+    grep -q 'python sqlite3 mode=ro' "$TMP/out11.txt" && ok "无 sqlite3 CLI 时启用了 python 兜底路径" \
+      || { bad "python 兜底路径没被启用"; head -6 "$TMP/out11.txt" | sed 's/^/      /'; }
+    [ "$rc" -eq 1 ] && ok "python 兜底下含异常行的样本库仍退出 1" || bad "python 兜底下退出码应为 1，实际 $rc"
+    grep -q 'TEXT 行合计              : 6' "$TMP/out11.txt" && ok "python 兜底下 TEXT 行合计仍为 6" \
+      || { bad "python 兜底下 TEXT 合计不对"; grep 'TEXT 行合计' "$TMP/out11.txt" | sed 's/^/      /'; }
+    grep -q 'catalog_products.seo_meta  \[invalid\] ref=2' "$TMP/out11.txt" && ok "python 兜底下异常行号格式正确" \
+      || { bad "python 兜底异常行号格式不对"; sed -n '/异常行号/,+9p' "$TMP/out11.txt" | sed 's/^/      /'; }
+  fi
+fi
 
 printf '\n'
 if [ "$fails" -eq 0 ]; then
