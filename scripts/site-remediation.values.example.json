@@ -1,0 +1,27 @@
+{
+  "brand": {
+    "site_name": "REPLACE_ME_站名"
+  },
+  "contact": {
+    "telegram": "https://t.me/REPLACE_ME",
+    "whatsapp": "https://wa.me/REPLACE_ME"
+  },
+  "legal": {
+    "terms": {
+      "zh-CN": "REPLACE_ME_服务条款正文_简体中文",
+      "zh-TW": "REPLACE_ME_服务条款正文_繁体中文",
+      "en-US": "REPLACE_ME_服务条款正文_英文"
+    },
+    "privacy": {
+      "zh-CN": "REPLACE_ME_隐私政策正文_简体中文",
+      "zh-TW": "REPLACE_ME_隐私政策正文_繁体中文",
+      "en-US": "REPLACE_ME_隐私政策正文_英文"
+    }
+  },
+  "footer_links": [
+    {
+      "name": "REPLACE_ME_京ICP备00000000号",
+      "url": "https://beian.miit.gov.cn/"
+    }
+  ]
+}
