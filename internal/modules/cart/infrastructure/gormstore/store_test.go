@@ -1,7 +1,10 @@
 package gormstore
 
 import (
+	"errors"
 	"fmt"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -336,5 +339,242 @@ func TestStoreUpsertDoesNotTouchOtherUsersSoftDeletedRows(t *testing.T) {
 	}
 	if otherRow.Quantity != 1 {
 		t.Fatalf("other user's row quantity must stay 1, got %d", otherRow.Quantity)
+	}
+}
+
+// isCartItemsUniqueViolation 只认 cart_items 上那条 (user_id, product_id, sku_id)
+// 唯一索引。这张表钉住判定语义本身：命中 ⇒ true，其它一律 false。
+//
+// 负分支（不是这条索引的冲突）必须返回 false —— 调用方据此「原样上抛」，
+// 不能吞错、也不能误走「复活软删行」分支。
+func TestIsCartItemsUniqueViolation(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{
+			name: "nil 错误",
+			err:  nil,
+			want: false,
+		},
+		{
+			name: "sqlite 三列齐全",
+			err:  errors.New("UNIQUE constraint failed: cart_items.user_id, cart_items.product_id, cart_items.sku_id"),
+			want: true,
+		},
+		{
+			name: "sqlite 缺三列之一（只有 user_id / product_id）",
+			err:  errors.New("UNIQUE constraint failed: cart_items.user_id, cart_items.product_id"),
+			want: false,
+		},
+		{
+			name: "sqlite 三列齐全但没有 UNIQUE 关键字",
+			err:  errors.New("constraint failed: cart_items.user_id, cart_items.product_id, cart_items.sku_id"),
+			want: false,
+		},
+		{
+			name: "sqlite 撞的是别的表",
+			err:  errors.New("UNIQUE constraint failed: cart_items_logs.user_id, cart_items_logs.product_id, cart_items_logs.sku_id"),
+			want: false,
+		},
+		{
+			name: "postgres 23505 且带本索引名",
+			err:  errors.New(`ERROR: duplicate key value violates unique constraint "idx_cart_user_product_sku" (SQLSTATE 23505)`),
+			want: true,
+		},
+		{
+			name: "postgres 23505 但索引名不是本索引",
+			err:  errors.New(`ERROR: duplicate key value violates unique constraint "idx_cart_user_email" (SQLSTATE 23505)`),
+			want: false,
+		},
+		{
+			name: "postgres 非 23505（外键冲突）",
+			err:  errors.New(`ERROR: insert or update on table "cart_items" violates foreign key constraint (SQLSTATE 23503)`),
+			want: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isCartItemsUniqueViolation(tc.err); got != tc.want {
+				t.Fatalf("isCartItemsUniqueViolation(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
+// cartRowSnapshot 是 cart_items 一行的快照（只留与「复活写入」相关的字段）。
+type cartRowSnapshot struct {
+	ID              uint
+	UserID          uint
+	ProductID       uint
+	SKUID           uint
+	Quantity        int
+	FulfillmentType string
+	DeletedAt       *time.Time
+	UpdatedAt       time.Time
+}
+
+// snapshotCartRows 取 cart_items 全量物理行（含软删行）的快照。
+func snapshotCartRows(t *testing.T, db *gorm.DB) []cartRowSnapshot {
+	t.Helper()
+	var rows []domain.Item
+	if err := db.Unscoped().Order("id asc").Find(&rows).Error; err != nil {
+		t.Fatalf("snapshot cart rows failed: %v", err)
+	}
+	out := make([]cartRowSnapshot, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, cartRowSnapshot{
+			ID:              r.ID,
+			UserID:          r.UserID,
+			ProductID:       r.ProductID,
+			SKUID:           r.SKUID,
+			Quantity:        r.Quantity,
+			FulfillmentType: r.FulfillmentType,
+			DeletedAt:       r.DeletedAt,
+			UpdatedAt:       r.UpdatedAt,
+		})
+	}
+	return out
+}
+
+// TestStoreUpsertRethrowsNonUniqueErrors 钉住 Upsert 的负分支：
+// Create 失败且错误**不是** cart_items 上那条 (user_id, product_id, sku_id)
+// 唯一索引时，Upsert 必须
+//  1. 原样上抛原始错误（不是包装后的别的错，也不是 nil）；
+//  2. 不发生任何复活写入（表内容与调用前逐字段一致）。
+//
+// 两种错误各造一个：
+//   - 撞到**另一条**唯一索引（cart_items.quantity）⇒ 错误文本里没有那三列；
+//   - 触发器主动报错（非唯一约束）⇒ 错误文本里连 UNIQUE 都没有。
+func TestStoreUpsertRethrowsNonUniqueErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		// prepare 在被测行写入前制造出「非本索引」的失败原因。
+		prepare func(t *testing.T, db *gorm.DB)
+		// seed 落前置数据（走 db.Create，不经过被测路径）。
+		seed func(t *testing.T, db *gorm.DB, now time.Time)
+		// offending 构造出必然触发该失败的商品项。
+		offending func(now time.Time) *domain.Item
+		// wantErrIn 期望错误文本里出现的片段（用来确认造出来的确实是那种错）。
+		wantErrIn string
+	}{
+		{
+			name: "撞到另一条唯一索引（quantity）",
+			prepare: func(t *testing.T, db *gorm.DB) {
+				t.Helper()
+				if err := db.Exec("CREATE UNIQUE INDEX idx_cart_quantity_unique ON cart_items(quantity)").Error; err != nil {
+					t.Fatalf("create extra unique index failed: %v", err)
+				}
+			},
+			seed: func(t *testing.T, db *gorm.DB, now time.Time) {
+				t.Helper()
+				// 占位行：quantity=5，好让下面那次插入撞到 quantity 这条唯一索引。
+				seed := &domain.Item{
+					UserID:          50001,
+					ProductID:       901,
+					SKUID:           1,
+					Quantity:        5,
+					FulfillmentType: "manual",
+					CreatedAt:       now,
+					UpdatedAt:       now,
+				}
+				if err := db.Create(seed).Error; err != nil {
+					t.Fatalf("seed cart row failed: %v", err)
+				}
+			},
+			offending: func(now time.Time) *domain.Item {
+				return &domain.Item{
+					UserID:          50001,
+					ProductID:       902,
+					SKUID:           1,
+					Quantity:        5,
+					FulfillmentType: "manual",
+					CreatedAt:       now,
+					UpdatedAt:       now,
+				}
+			},
+			wantErrIn: "cart_items.quantity",
+		},
+		{
+			name: "触发器报错（非唯一约束）",
+			prepare: func(t *testing.T, db *gorm.DB) {
+				t.Helper()
+				if err := db.Exec("CREATE TRIGGER trg_cart_item_qty_guard BEFORE INSERT ON cart_items WHEN NEW.quantity < 0 BEGIN SELECT RAISE(ABORT, 'cart_items: quantity must not be negative'); END").Error; err != nil {
+					t.Fatalf("create trigger failed: %v", err)
+				}
+			},
+			seed: func(t *testing.T, db *gorm.DB, now time.Time) {
+				t.Helper()
+				// 前置软删行：与被测项同一 (user_id, product_id, sku_id)。
+				// 一旦实现错误地在这条路径上「复活软删行」，这一行会被改写 → 快照比对能抓到。
+				deletedAt := now
+				seed := &domain.Item{
+					UserID:          50002,
+					ProductID:       903,
+					SKUID:           1,
+					Quantity:        5,
+					FulfillmentType: "manual",
+					CreatedAt:       now,
+					UpdatedAt:       now,
+					DeletedAt:       &deletedAt,
+				}
+				if err := db.Create(seed).Error; err != nil {
+					t.Fatalf("seed soft-deleted cart row failed: %v", err)
+				}
+			},
+			offending: func(now time.Time) *domain.Item {
+				return &domain.Item{
+					UserID:          50002,
+					ProductID:       903,
+					SKUID:           1,
+					Quantity:        -1,
+					FulfillmentType: "manual",
+					CreatedAt:       now,
+					UpdatedAt:       now,
+				}
+			},
+			wantErrIn: "quantity must not be negative",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, db := setupCartRepositoryTest(t)
+			now := time.Now()
+			tc.prepare(t, db)
+			tc.seed(t, db, now)
+
+			before := snapshotCartRows(t, db)
+
+			item := tc.offending(now)
+			err := repo.Upsert(item)
+			if err == nil {
+				t.Fatalf("Upsert must rethrow the original error, got nil")
+			}
+			if !strings.Contains(err.Error(), tc.wantErrIn) {
+				t.Fatalf("error should be the original one (contains %q), got %q", tc.wantErrIn, err.Error())
+			}
+			// 该错误确实不属于 cart_items 上那条唯一索引 ⇒ 判定必须为负。
+			if isCartItemsUniqueViolation(err) {
+				t.Fatalf("error %q must not be recognized as the cart_items unique index violation", err.Error())
+			}
+			// 原样上抛：错误文本必须与底层 Create 的原始错误文本逐字一致（没被包装）。
+			probe := *item
+			probe.ID = 0
+			rawErr := db.Create(&probe).Error
+			if rawErr == nil {
+				t.Fatalf("probe create should fail the same way, got nil")
+			}
+			if err.Error() != rawErr.Error() {
+				t.Fatalf("Upsert must rethrow the original error verbatim\n got: %q\nwant: %q", err.Error(), rawErr.Error())
+			}
+			// 不发生任何复活写入：表内容（含软删行、updated_at）与调用前完全一致。
+			after := snapshotCartRows(t, db)
+			if !reflect.DeepEqual(before, after) {
+				t.Fatalf("no write must happen on the negative branch\nbefore: %+v\nafter:  %+v", before, after)
+			}
+		})
 	}
 }

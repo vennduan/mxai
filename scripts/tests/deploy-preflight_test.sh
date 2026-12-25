@@ -112,5 +112,32 @@ else
   bad "未知顶层键不应阻断"
 fi
 
+# 7) CRLF 版 config.yml ⇒ 行尾 \r 不得带进数值（不得产生「非整数」假 FAIL）
+#    注意：Git Bash(MSYS) 的 awk 读文件时会把 \r 当行尾吃掉，所以这条用例在
+#    Windows 上恒绿；真正卡住回归的是 Linux（gawk 保留 \r）。
+mkcopy "$TMP/crlf.yml"
+python - "$TMP/crlf.yml" <<'PY'
+import sys
+p=sys.argv[1]
+s=open(p,encoding='utf-8',newline=None).read()
+open(p,'w',encoding='utf-8',newline='\r\n').write(s)
+PY
+if "$SCRIPT" --config "$TMP/crlf.yml" --offline >"$TMP/crlf.out" 2>&1; then
+  ok "CRLF 配置通过（退出 0）"
+else
+  bad "CRLF 配置应通过；实际退出 $?"
+fi
+if grep -q '非整数' "$TMP/crlf.out"; then
+  bad "CRLF 配置出现「非整数」误判（行尾 \\r 带进了数值）"
+  grep '非整数' "$TMP/crlf.out" | sed 's/^/      /'
+else
+  ok "CRLF 配置没有「非整数」误判"
+fi
+if grep -q '为空列表' "$TMP/crlf.out"; then
+  bad "CRLF 配置出现白名单「为空列表」误判"
+else
+  ok "CRLF 配置没有白名单「为空列表」误判"
+fi
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi

@@ -83,9 +83,12 @@ section() { printf '\n== %s ==\n' "$*"; }
 # 说明：先剔除行尾注释（` ` + `#` 之后的内容），只认「键: 值」与「- 项」两种行；
 # 不处理多行字符串 / 锚点 / flow 映射 —— 本仓 config.yml 用不到，用到时本脚本会读错，
 # 那种情况请在 config.yml 里用标准块结构。
+# 行尾 \r（CRLF 版 config.yml）一律先去掉：数字键（连接池上限等）带上 \r 会被
+# 「非整数」判据误判成 FAIL —— 那是假阻断。
 yaml_query() {
   local file="$1" want="$2"
-  sed -E 's/[[:space:]]+#.*$//' "$file" | awk -v want="$want" '
+  # tr 放在 awk 之前：一处覆盖所有取值（yaml_scalar）与取列表（yaml_list）路径。
+  tr -d '\r' < "$file" | sed -E 's/[[:space:]]+#.*$//' | awk -v want="$want" '
     BEGIN { n=0; present=0; val=""; inlist=0; parentind=-1 }
     function trim(s){ gsub(/^[ \t]+/,"",s); gsub(/[ \t]+$/,"",s); return s }
     {
