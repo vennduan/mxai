@@ -38,6 +38,9 @@ export function renderReleaseNotes(raw: string): string {
     ...RELEASE_NOTES_SANITIZE_CONFIG,
     RETURN_DOM_FRAGMENT: true,
   })
+  // DOMPurify 3.5.x 起 RETURN_DOM_FRAGMENT 的返回类型是 DocumentFragment | null
+  // （3.4.x 为 DocumentFragment）。极端情况下返回 null 时安全兜底为空串。
+  if (!fragment) return ''
   fragment.querySelectorAll('a[href]').forEach((anchor) => {
     anchor.setAttribute('target', '_blank')
     anchor.setAttribute('rel', 'noopener noreferrer')

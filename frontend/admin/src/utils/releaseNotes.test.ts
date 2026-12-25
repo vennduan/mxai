@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import DOMPurify from 'dompurify'
+import { describe, expect, it, vi } from 'vitest'
 import { renderReleaseNotes } from './releaseNotes'
 
 // GitHub Release 的正文是远端可变内容，渲染结果直接进 v-html。发布账号、Actions
@@ -93,5 +94,17 @@ describe('renderReleaseNotes', () => {
 
   it('空输入返回空串', () => {
     expect(renderReleaseNotes('')).toBe('')
+  })
+
+  // DOMPurify 3.5.x 起 RETURN_DOM_FRAGMENT 的返回类型是 DocumentFragment | null，
+  // 极端情况下可能返回 null。这里 mock 出该分支，确认 renderReleaseNotes 安全兜底为空串，
+  // 不会对 null 调 querySelectorAll / appendChild 而抛错。
+  it('sanitize 返回 null 时安全兜底为空串', () => {
+    const spy = vi.spyOn(DOMPurify, 'sanitize').mockReturnValueOnce(null as unknown as string)
+    try {
+      expect(renderReleaseNotes('**x**')).toBe('')
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
