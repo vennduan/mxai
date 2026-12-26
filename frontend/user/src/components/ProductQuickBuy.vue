@@ -77,6 +77,7 @@
                   sizes="(min-width: 768px) 100px, 90px"
                   :alt="productTitle"
                   class="w-full h-full object-cover"
+                  @error="handleImageError"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center bg-muted">
                   <ImageIcon class="w-7 h-7 text-muted-foreground" :stroke-width="1.5" />
@@ -338,7 +339,8 @@ import { useCartStore } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
-import { getFirstImageUrl, getImageSrcSet, getImageUrl } from '../utils/image'
+import { getFirstImageUrl, getImageUrl } from '../utils/image'
+import { useImageSrcSet } from '../composables/useImageSrcSet'
 import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
@@ -417,7 +419,10 @@ const productImage = computed(() => {
 })
 
 // 弹窗里的图只有 90/100px：按 DPR 选档位。
-const productSrcSet = computed(() => getImageSrcSet(productImage.value))
+const { srcSetFor, markFailed } = useImageSrcSet()
+const productSrcSet = computed(() => srcSetFor(productImage.value))
+// 档位不可用时去掉 srcset，回落原图。
+const handleImageError = () => markFailed(productImage.value)
 
 const activeSkus = computed(() => {
   const rows = Array.isArray(props.product?.skus) ? props.product.skus : []

@@ -9,7 +9,7 @@
       class="relative grid h-14 w-14 flex-none place-items-center overflow-hidden rounded-sm border border-border sm:h-16 sm:w-16"
       :class="coverClass"
     >
-      <img v-if="coverImage" :src="coverImage" :srcset="coverSrcSet || undefined" sizes="(min-width: 640px) 64px, 56px" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="imageErrored = true" />
+      <img v-if="coverImage" :src="coverImage" :srcset="coverSrcSet || undefined" sizes="(min-width: 640px) 64px, 56px" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
       <Package v-else class="relative z-[1] h-6 w-6 text-white" />
       <span v-if="soldOut" class="absolute inset-0 grid place-items-center bg-black/65 font-mono text-[10px] uppercase tracking-[0.08em] text-white">{{ t('products.stockStatus.outOfStock') }}</span>
     </span>
@@ -73,7 +73,8 @@ import { computed, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlarmClock, ChevronRight, Lock, Package, Pencil, ShoppingCart, UserPlus, XCircle, Zap } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
-import { getFirstImageUrl, getImageSrcSet, getImageUrl } from '../../../utils/image'
+import { getFirstImageUrl, getImageUrl } from '../../../utils/image'
+import { useImageSrcSet } from '../../../composables/useImageSrcSet'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 
 const props = withDefaults(defineProps<{ product: any; index?: number }>(), { index: 0 })
@@ -113,7 +114,16 @@ const coverImage = computed(() => {
 })
 
 // 缩略图只有 56/64px：按 DPR 选档位，别让整张原图进列表页。
-const coverSrcSet = computed(() => getImageSrcSet(coverImage.value))
+const { srcSetFor, markFailed } = useImageSrcSet()
+const coverSrcSet = computed(() => srcSetFor(coverImage.value))
+// 第一次失败：档位不可用，去掉 srcset 回落原图；原图也失败才换成占位图标。
+const handleImageError = () => {
+  if (!coverSrcSet.value) {
+    imageErrored.value = true
+    return
+  }
+  markFailed(coverImage.value)
+}
 
 const stockPill = computed<{ variant: 'neutral' | 'warning' | 'success'; icon: Component; label: string }>(() => {
   if (soldOut.value) {

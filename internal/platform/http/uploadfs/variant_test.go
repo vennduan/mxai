@@ -79,10 +79,10 @@ func imageWidth(t *testing.T, body []byte) int {
 //
 // 反面证据：删掉 serveDerivedVariant 后这条测试红（GET /…-480.jpg → 404）。
 func TestDerivedVariantServesMissingTier(t *testing.T) {
-	h := newImageHandler(t, map[string][]byte{"small.jpg": encodeJPEG(t, 400, 300)})
+	h := newImageHandler(t, map[string][]byte{"wide.jpg": encodeJPEG(t, 1200, 900)})
 
-	for _, width := range []int{480, 960, 1600} {
-		target := fmt.Sprintf("/product/2026/12/small-%d.jpg", width)
+	for _, width := range []int{480, 960} {
+		target := fmt.Sprintf("/product/2026/12/wide-%d.jpg", width)
 		recorder := request(t, h, http.MethodGet, target, nil)
 
 		if recorder.Code != http.StatusOK {
@@ -97,10 +97,68 @@ func TestDerivedVariantServesMissingTier(t *testing.T) {
 		if recorder.Header().Get("ETag") == "" {
 			t.Errorf("%s must carry ETag", target)
 		}
-		// 不放大：目标宽度超过原图宽度时用原图本身（400px）。
-		if got := imageWidth(t, recorder.Body.Bytes()); got != 400 {
-			t.Errorf("%s width = %d, want 400 (不得放大)", target, got)
+		if got := imageWidth(t, recorder.Body.Bytes()); got != width {
+			t.Errorf("%s width = %d, want %d", target, got, width)
 		}
+	}
+}
+
+// encodePalettePNG 生成一张调色板 PNG：原图极小，派生档位反而更大。
+func encodePalettePNG(t *testing.T, size int) []byte {
+	t.Helper()
+	palette := image.NewPaletted(image.Rect(0, 0, size, size), color.Palette{
+		color.RGBA{18, 26, 42, 255}, color.RGBA{30, 36, 50, 255},
+		color.RGBA{58, 66, 82, 255}, color.RGBA{222, 226, 232, 255},
+	})
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			index := uint8(0)
+			if x+2*y < size {
+				index = 1
+			}
+			dx, dy := x-size/2, y-size/3
+			if dx*dx+dy*dy <= (size/3)*(size/3) {
+				index = 2
+			}
+			palette.SetColorIndex(x, y, index)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, palette); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// TestDerivedVariantRejectsTierNotSmaller 派生出来不比原图小的档位不提供（item 509 决定一）：
+//
+// 浏览器按宽度挑档时，若为「更窄的尺寸」挑到一个反而更大的文件就是纯浪费。
+// 因此这一档要 404（前端收到失败会去掉 srcset、回落原图），而且不落盘缓存。
+//
+// 反面证据：把 imagevariant.RenderTier 的 tierIsSmaller 判断去掉 ⇒ 本用例红（状态变 200）。
+func TestDerivedVariantRejectsTierNotSmaller(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product", "2026", "12"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	original := encodePalettePNG(t, 900)
+	if err := os.WriteFile(filepath.Join(root, "product", "2026", "12", "poster.png"), original, 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	h := New(root)
+
+	target := "/product/2026/12/poster-640.png"
+	recorder := request(t, h, http.MethodGet, target, nil)
+
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("%s status = %d, want 404（不比原图小的档位不提供）", target, recorder.Code)
+	}
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 0 {
+		t.Errorf("404 must not set Cache-Control, got %v", got)
+	}
+	// 不落盘：这一档不存在，别留一个比原图还大的缓存文件。
+	if _, err := os.Stat(filepath.Join(root, "product", "2026", "12", "poster-640.png")); err == nil {
+		t.Error("dropped tier must not be cached on disk")
 	}
 }
 
@@ -123,7 +181,7 @@ func TestDerivedVariantCachesToDisk(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "product"), 0o755); err != nil {
 		t.Fatalf("create dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "product", "a.jpg"), encodeJPEG(t, 400, 300), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "product", "a.jpg"), encodeJPEG(t, 1200, 900), 0o644); err != nil {
 		t.Fatalf("write original: %v", err)
 	}
 	h := New(root)
@@ -207,15 +265,15 @@ func TestDerivedVariantKeepsPNGFormat(t *testing.T) {
 	}
 	h := New(root)
 
-	recorder := request(t, h, http.MethodGet, "/product/logo-960.png", nil)
+	recorder := request(t, h, http.MethodGet, "/product/logo-480.png", nil)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", recorder.Code)
 	}
 	if got := recorder.Header().Get("Content-Type"); got != "image/png" {
 		t.Errorf("Content-Type = %q, want image/png", got)
 	}
-	if got := imageWidth(t, recorder.Body.Bytes()); got != 960 {
-		t.Errorf("width = %d, want 960", got)
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 480 {
+		t.Errorf("width = %d, want 480", got)
 	}
 }
 
@@ -307,7 +365,7 @@ func TestDerivedVariantPixelBudgetMatrix(t *testing.T) {
 		wantSame   bool // 响应字节与原图逐字节相同（= 回原图字节）
 		decodable  bool // 响应体本身是不是可解码图片（超大图样本只有 PNG 头，不可解码）
 	}{
-		{name: "正常小图 480x480", original: "small.jpg", body: small, target: "/product/2026/12/small-480.jpg", wantStatus: 200, wantSame: true, decodable: true},
+		{name: "正常小图 480x480（档位与原图等大 ⇒ 不提供）", original: "small.jpg", body: small, target: "/product/2026/12/small-480.jpg", wantStatus: 404},
 		{name: "正常大图 4000x3000", original: "large.jpg", body: large, target: "/product/2026/12/large-480.jpg", wantStatus: 200, wantSame: false, decodable: true},
 		{name: "超大图 12000x9000", original: "huge.png", body: oversized, target: "/product/2026/12/huge-480.png", wantStatus: 200, wantSame: true},
 		{name: "损坏/非图片", original: "broken.jpg", body: corrupt, target: "/product/2026/12/broken-480.jpg", wantStatus: 404},
@@ -334,39 +392,24 @@ func TestDerivedVariantPixelBudgetMatrix(t *testing.T) {
 	}
 }
 
-// TestDerivedVariantDoesNotUpscale1200To1600 覆盖 item 528 的核心尺寸段（1200–1599px 原图）：
+// TestDerivedVariantDoesNotUpscale1200To1600 目标宽度超过原图宽度时的行为（item 509 决定一）：
 //
-// 上传期 DeriveTiers 跳过宽于原图的档位（1200px 图只派生 480/960），
-// 详情页固定请求 1600 档 ⇒ 该尺寸段的 1600 档请求原先必然 404。
-// 现在由请求期补派生：必须 200，且**不得放大**——回原图字节本身（宽度仍是 1200）。
+// 上传期 DeriveTiers 跳过宽于原图的档位（1200px 图只派生更窄的档位）；
+// 请求期补派生时，「不比原图小」的档位一律不提供 ⇒ 404。
+// 前端收到 404 会去掉 srcset、回落原图，浏览器不会为「更窄的尺寸」
+// 下载一个反而更大的文件。
 //
-// 反面证据（两条变异都必须让本用例红）：
-// ① 去掉 imagevariant.RenderTier 的「width >= srcWidth 直接回原图」分支（改成放大到 1600）⇒ 响应宽度变 1600、字节不再等于原图 ⇒ 红。
-// ② 删掉 uploadfs.Handler.serveDerivedVariant（不回落到 http.NotFound）⇒ 状态变 404 ⇒ 红。
+// 反面证据：把 RenderTier 的 width >= srcWidth 分支改回「回原图字节」⇒ 本用例红（状态变 200）。
 func TestDerivedVariantDoesNotUpscale1200To1600(t *testing.T) {
-	original := encodeJPEG(t, 1200, 900)
-	h := newImageHandler(t, map[string][]byte{"wide.jpg": original})
+	h := newImageHandler(t, map[string][]byte{"wide.jpg": encodeJPEG(t, 1200, 900)})
 
 	target := "/product/2026/12/wide-1600.jpg"
 	recorder := request(t, h, http.MethodGet, target, nil)
 
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("%s status = %d, want 200（1200px 原图请求 1600 档不得 404）", target, recorder.Code)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("%s status = %d, want 404（不比原图小的档位不提供）", target, recorder.Code)
 	}
-	if got := recorder.Header().Get("Content-Type"); got != "image/jpeg" {
-		t.Errorf("Content-Type = %q, want image/jpeg", got)
-	}
-	if got := recorder.Header().Values("Cache-Control"); len(got) != 1 || got[0] != CacheControl {
-		t.Errorf("Cache-Control = %v, want [%q]", got, CacheControl)
-	}
-	if recorder.Header().Get("ETag") == "" {
-		t.Error("must carry ETag")
-	}
-	// 不放大：1600 > 1200 ⇒ 回原图字节本身，响应宽度仍是 1200。
-	if got := imageWidth(t, recorder.Body.Bytes()); got != 1200 {
-		t.Errorf("width = %d, want 1200（不得放大到 1600）", got)
-	}
-	if !bytes.Equal(recorder.Body.Bytes(), original) {
-		t.Error("响应字节必须与原图逐字节相同（回原图本身，不重新编码）")
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 0 {
+		t.Errorf("404 must not set Cache-Control, got %v", got)
 	}
 }

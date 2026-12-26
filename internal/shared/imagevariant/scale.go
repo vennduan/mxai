@@ -3,7 +3,17 @@ package imagevariant
 import (
 	"image"
 	"image/draw"
+
+	xdraw "golang.org/x/image/draw"
 )
+
+// UseAreaAverageScaler 是档位缩放算法的**单一开关**（item 509 决定二）。
+//
+//	true  = 面积平均（box filter）：不混叠，PNG 编码后更小，代价是画面略柔；
+//	false = CatmullRom：更锐利，大比例降采样会振铃，PNG 编码后更大。
+//
+// 要回退到 CatmullRom：把这里改成 false 即可（其余代码不用动）。
+const UseAreaAverageScaler = true
 
 // toRGBA 把解码后的图片转成左上角为原点的 *image.RGBA（premultiplied alpha）。
 //
@@ -145,6 +155,17 @@ func horizontalAverage(src *image.RGBA, row int, horizontal [][]coverage, out []
 		out[offset+2] = b / total
 		out[offset+3] = a / total
 	}
+}
+
+// scaleImage 把 src 缩放到 dstW×dstH，按 UseAreaAverageScaler 选择算法。
+func scaleImage(src image.Image, dstW, dstH int) *image.RGBA {
+	if !UseAreaAverageScaler {
+		// 回退路径：CatmullRom 核插值。
+		dst := image.NewRGBA(image.Rect(0, 0, dstW, dstH))
+		xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Src, nil)
+		return dst
+	}
+	return scaleAreaAverage(toRGBA(src), dstW, dstH)
 }
 
 // clampToByte 把浮点结果收敛到 8 位无符号整数（四舍五入）。

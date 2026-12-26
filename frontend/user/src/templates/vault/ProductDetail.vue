@@ -35,7 +35,7 @@
               :class="img === currentImage ? 'border-primary' : 'border-border hover:border-primary/50'"
               @click="currentImage = img"
             >
-              <img :src="img" :srcset="thumbSrcSet(img) || undefined" sizes="74px" :alt="`${idx + 1}`" loading="lazy" class="h-full w-full object-cover" />
+              <img :src="img" :srcset="thumbSrcSet(img) || undefined" sizes="74px" :alt="`${idx + 1}`" loading="lazy" class="h-full w-full object-cover" @error="markFailed(img)" />
             </button>
           </div>
         </div>
@@ -259,6 +259,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { processHtmlForDisplay } from '../../utils/content'
 import { getImageSrcSet, getImageVariantUrl } from '../../utils/image'
+import { useImageSrcSet } from '../../composables/useImageSrcSet'
 import { useProductDetail } from '../../composables/useProductDetail'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
 
@@ -341,5 +342,7 @@ const detailSrcSet = computed(() => {
   return getImageSrcSet(currentImage.value)
 })
 // 缩略图实际只有 74px，交给浏览器按 DPR 在档位目录里挑。
-const thumbSrcSet = (image: string) => getImageSrcSet(image)
+// 档位不可用时（服务端对不比原图小的档位回 404）去掉该缩略图的 srcset，回落原图。
+const { srcSetFor, markFailed } = useImageSrcSet()
+const thumbSrcSet = (image: string) => srcSetFor(image)
 </script>

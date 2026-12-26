@@ -18,7 +18,7 @@
       <div v-for="(image, index) in images" :key="index" @click="$emit('update:currentImage', image)"
         class="mx-press cursor-pointer rounded-sm overflow-hidden border transition-all duration-200 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
         :class="currentImage === image ? 'border-primary opacity-100' : 'border-border opacity-60 hover:opacity-100 hover:border-primary/50'">
-        <img :src="image" :srcset="thumbSrcSet(image) || undefined" sizes="(min-width: 1280px) 104px, (min-width: 1024px) 79px, (min-width: 768px) 127px, 64px" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" />
+        <img :src="image" :srcset="thumbSrcSet(image) || undefined" sizes="(min-width: 1280px) 104px, (min-width: 1024px) 79px, (min-width: 768px) 127px, 64px" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" @error="markFailed(image)" />
       </div>
     </div>
   </div>
@@ -29,6 +29,7 @@
 import { computed, ref, watch } from 'vue'
 import { Image as ImageIcon } from 'lucide-vue-next'
 import { getImageSrcSet, getImageVariantUrl } from '../../utils/image'
+import { useImageSrcSet } from '../../composables/useImageSrcSet'
 
 const props = defineProps<{
   images: string[]
@@ -56,7 +57,9 @@ watch(() => props.currentImage, () => {
 })
 
 // 缩略图实际只有 64px（桌面端约 104px），交给浏览器按 DPR 在档位目录里挑。
-const thumbSrcSet = (image: string) => getImageSrcSet(image)
+// 档位不可用时（服务端对不比原图小的档位回 404）去掉该缩略图的 srcset，回落原图。
+const { srcSetFor, markFailed } = useImageSrcSet()
+const thumbSrcSet = (image: string) => srcSetFor(image)
 
 const emit = defineEmits<{
   'update:currentImage': [value: string]
