@@ -5,7 +5,7 @@
         class="relative grid h-[152px] w-full flex-none place-items-center overflow-hidden rounded-sm border border-border will-change-transform after:absolute after:inset-0 after:bg-[radial-gradient(130%_80%_at_78%_14%,var(--sheen),transparent_56%)]"
         :class="coverClass"
       >
-        <img v-if="coverImage" :src="coverImage" :srcset="variantSrcSet || undefined" sizes="(min-width: 1180px) 243px, (min-width: 900px) 20vw, (min-width: 600px) 42vw, 84vw" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
+        <img v-if="coverImage" :src="coverImage" :srcset="variantSrcSet || undefined" sizes="(min-width: 1280px) 247px, (min-width: 768px) 237px, (min-width: 600px) 255px, 78vw" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
         <Package v-else class="relative z-[1] h-[58px] w-[58px] text-white" />
         <!-- 商家标签浮层 -->
         <div v-if="!soldOut && product.tags && product.tags.length" class="absolute right-1.5 top-1.5 z-[3] flex max-w-[80%] flex-wrap justify-end gap-1">

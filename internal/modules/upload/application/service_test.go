@@ -365,7 +365,19 @@ func jpegPolicy() Policy {
 	}
 }
 
-// TestGenerateVariantsWritesAllTiers 正常路径：三档都写出来，且原图保留。
+// widthsBelow 返回档位目录里小于 sourceWidth 的宽度：
+// 上传期只派生比原图窄的档位（派生不放大），其余留给请求期补派生。
+func widthsBelow(sourceWidth int) []int {
+	widths := make([]int, 0, len(imagevariant.Widths))
+	for _, width := range imagevariant.Widths {
+		if width < sourceWidth {
+			widths = append(widths, width)
+		}
+	}
+	return widths
+}
+
+// TestGenerateVariantsWritesAllTiers 正常路径：所有比原图窄的档位都写出来，且原图保留。
 func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 	store := newRecordingStore()
 	svc := NewService(jpegPolicy(), store)
@@ -376,10 +388,11 @@ func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upload failed: %v", err)
 	}
-	if len(result.Variants) != 3 {
-		t.Fatalf("expected 3 variants, got %d: %+v", len(result.Variants), result.Variants)
+	wantWidths := widthsBelow(2400)
+	if len(result.Variants) != len(wantWidths) {
+		t.Fatalf("expected %d variants, got %d: %+v", len(wantWidths), len(result.Variants), result.Variants)
 	}
-	for i, width := range imagevariant.Widths {
+	for i, width := range wantWidths {
 		if result.Variants[i].Width != width {
 			t.Errorf("variant[%d] width = %d, want %d", i, result.Variants[i].Width, width)
 		}
@@ -393,8 +406,8 @@ func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 			t.Errorf("variant[%d] bytes = %d, want > 0", i, result.Variants[i].Bytes)
 		}
 	}
-	if remaining := store.remaining(); len(remaining) != 4 { // 原图 + 3 档
-		t.Fatalf("expected 4 files (original + 3 variants), got %d: %v", len(remaining), remaining)
+	if remaining := store.remaining(); len(remaining) != len(wantWidths)+1 { // 原图 + 各档位
+		t.Fatalf("expected %d files (original + %d variants), got %d: %v", len(wantWidths)+1, len(wantWidths), len(remaining), remaining)
 	}
 }
 
@@ -456,8 +469,8 @@ func TestPNGSourceKeepsPNGFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upload failed: %v", err)
 	}
-	if len(result.Variants) != 2 { // 1200px 原图 → 480、960 两档
-		t.Fatalf("expected 2 variants, got %d", len(result.Variants))
+	if want := len(widthsBelow(1200)); len(result.Variants) != want { // 1200px 原图 → 比它窄的档位
+		t.Fatalf("expected %d variants, got %d", want, len(result.Variants))
 	}
 	for _, variant := range result.Variants {
 		if variant.Format != "png" || !strings.HasSuffix(variant.URL, fmt.Sprintf("-%d.png", variant.Width)) {
@@ -473,34 +486,38 @@ func TestPNGSourceKeepsPNGFormat(t *testing.T) {
 func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
 	type expected struct {
 		sourceExt   string
-		wantCount   int
+		wantCount   int    // 期望档位数；-1 表示按原图宽度推算
 		wantExt     string // 档位后缀（含点）
 		wantOrigExt string // 原图 URL 后缀（含点）
 	}
 
 	cases := []struct {
-		name     string
-		filename string
-		data     []byte
-		want     expected
+		name        string
+		filename    string
+		data        []byte
+		sourceWidth int // 原图宽度：上传期只派生比它窄的档位
+		want        expected
 	}{
 		{
-			name:     "jpg",
-			filename: "photo.jpg",
-			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
-			want:     expected{"jpg", 3, ".jpg", ".jpg"},
+			name:        "jpg",
+			filename:    "photo.jpg",
+			data:        encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			sourceWidth: 2400,
+			want:        expected{"jpg", -1, ".jpg", ".jpg"},
 		},
 		{
-			name:     "jpeg normalized to jpg",
-			filename: "photo.jpeg",
-			data:     encodeJPEG(t, noisyImage(t, 2400, 1800)),
-			want:     expected{"jpeg", 3, ".jpg", ".jpg"},
+			name:        "jpeg normalized to jpg",
+			filename:    "photo.jpeg",
+			data:        encodeJPEG(t, noisyImage(t, 2400, 1800)),
+			sourceWidth: 2400,
+			want:        expected{"jpeg", -1, ".jpg", ".jpg"},
 		},
 		{
-			name:     "png",
-			filename: "logo.png",
-			data:     encodePNG(t, noisyImage(t, 1200, 900)),
-			want:     expected{"png", 2, ".png", ".png"},
+			name:        "png",
+			filename:    "logo.png",
+			data:        encodePNG(t, noisyImage(t, 1200, 900)),
+			sourceWidth: 1200,
+			want:        expected{"png", -1, ".png", ".png"},
 		},
 		{
 			name:     "webp skipped",
@@ -534,8 +551,13 @@ func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
 			if got := filepath.Ext(result.URL); got != tc.want.wantOrigExt {
 				t.Errorf("original URL ext = %q, want %q (url=%s)", got, tc.want.wantOrigExt, result.URL)
 			}
-			if len(result.Variants) != tc.want.wantCount {
-				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), tc.want.wantCount, result.Variants)
+			wantCount := tc.want.wantCount
+			if wantCount < 0 {
+				// 派生档位集合随目录变化：按原图宽度推算，避免把目录写死在用例里。
+				wantCount = len(widthsBelow(tc.sourceWidth))
+			}
+			if len(result.Variants) != wantCount {
+				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), wantCount, result.Variants)
 			}
 			for _, variant := range result.Variants {
 				if ext := filepath.Ext(variant.URL); ext != tc.want.wantExt {

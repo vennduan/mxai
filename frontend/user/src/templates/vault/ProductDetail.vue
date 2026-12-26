@@ -24,7 +24,7 @@
         <!-- 图区 -->
         <div>
           <div class="relative grid h-[380px] place-items-center overflow-hidden rounded-md border border-border" :class="images.length ? '' : 'bg-[linear-gradient(135deg,var(--ui-text-muted),var(--ui-text-secondary))]'">
-            <img v-if="currentImage" :src="detailImageSrc" :alt="getLocalizedText(product.title)" class="absolute inset-0 h-full w-full object-cover" @error="onDetailImageError" />
+            <img v-if="currentImage" :src="detailImageSrc" :srcset="detailSrcSet || undefined" sizes="(min-width: 1280px) 542px, (min-width: 1024px) 47vw, (min-width: 640px) 91vw, 84vw" :alt="getLocalizedText(product.title)" class="absolute inset-0 h-full w-full object-cover" @error="onDetailImageError" />
             <Package v-else class="h-[110px] w-[110px] text-white/95" />
           </div>
           <div v-if="images.length > 1" class="mt-3.5 flex flex-wrap gap-3">
@@ -335,5 +335,11 @@ const onDetailImageError = () => {
 watch(currentImage, () => {
   detailVariantFailed.value = false
 })
-const thumbSrcSet = (image: string) => getImageSrcSet(image, [480])
+// 主图按 DPR 选档位：没有 srcset 时浏览器只会拿 src 里的 1600 档。
+const detailSrcSet = computed(() => {
+  if (detailVariantFailed.value) return ''
+  return getImageSrcSet(currentImage.value)
+})
+// 缩略图实际只有 74px，交给浏览器按 DPR 在档位目录里挑。
+const thumbSrcSet = (image: string) => getImageSrcSet(image)
 </script>

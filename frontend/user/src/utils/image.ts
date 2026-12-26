@@ -37,8 +37,13 @@ export function getFirstImageUrl(images: any): string {
     return getImageUrl(imageUrl)
 }
 
-/** 后端上传时生成的缩略档位宽度，与 internal/modules/upload 保持一致。 */
-export const IMAGE_VARIANT_WIDTHS = [480, 960, 1600] as const
+/**
+ * 后端上传时生成的缩略档位宽度，与 internal/shared/imagevariant 保持一致。
+ *
+ * 档位按「展示宽度 × DPR」铺：相邻两档比值 ≤ 1.5，浏览器按 DPR 落到哪一档，
+ * 实际下载的像素宽度都落在 CSS 像素 × DPR 的 ~1.2 倍以内。
+ */
+export const IMAGE_VARIANT_WIDTHS = [64, 96, 128, 160, 192, 240, 288, 384, 480, 640, 768, 960, 1280, 1600] as const
 
 /**
  * 会生成档位的扩展名白名单。

@@ -37,7 +37,7 @@
               :class="{ 'border-warning/60 bg-warning/10': itemStockExceeded(item) }"
             >
               <div class="relative grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-sm border border-border bg-secondary">
-                <img v-if="checkoutItemImage(item)" :src="checkoutItemImage(item)" :alt="getLocalizedText(item.title)" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+                <img v-if="checkoutItemImage(item)" :src="checkoutItemImage(item)" :srcset="getImageSrcSet(checkoutItemImage(item)) || undefined" sizes="64px" :alt="getLocalizedText(item.title)" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
                 <Package v-else class="h-7 w-7 text-muted-foreground" />
               </div>
               <div class="min-w-0 flex-1">
@@ -246,6 +246,7 @@ import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { useCheckout } from '../../composables/useCheckout'
+import { getImageSrcSet } from '../../utils/image'
 
 const { t } = useI18n()
 

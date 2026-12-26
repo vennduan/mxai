@@ -22,8 +22,6 @@ import (
 	"strconv"
 	"strings"
 
-	xdraw "golang.org/x/image/draw"
-
 	_ "golang.org/x/image/webp"
 )
 
@@ -31,7 +29,16 @@ import (
 //
 // 前端只能请求这里的宽度：不在集合内的宽度不会被补派生（返回 404）。
 // 前端镜像这份列表的约束由 internal/shared/imagevariant 的契约测试守住。
-var Widths = []int{480, 960, 1600}
+//
+// 档位按「展示宽度 × DPR」铺：相邻两档的比值 ≤ 1.5，浏览器按 DPR 落到哪一档，
+// 实际下载的像素宽度都落在 CSS 像素 × DPR 的 ~1.2 倍以内（判据：档位宽度 ≈ CSS 像素 × DPR）。
+//
+//	用途              CSS 宽   DPR1 → 档位   DPR2 → 档位   DPR3 → 档位
+//	列表缩略图          44px    64           96            128
+//	详情页缩略图        64px    64           128           192
+//	商品卡封面         225px    240          480           768
+//	详情页主图         556px    640          1280          1600
+var Widths = []int{64, 96, 128, 160, 192, 240, 288, 384, 480, 640, 768, 960, 1280, 1600}
 
 // JPEGQuality 是派生档位的 JPEG 编码质量。
 const JPEGQuality = 82
@@ -222,7 +229,7 @@ func DeriveTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, er
 		if width >= srcWidth {
 			continue
 		}
-		encoded, err := encodeScaled(src, bounds, srcWidth, srcHeight, width, format)
+		encoded, err := encodeScaled(src, srcWidth, srcHeight, width, format)
 		if err != nil {
 			return tiers, err
 		}
@@ -256,7 +263,7 @@ func RenderTier(data []byte, sourceExt string, width int) (Tier, error) {
 	if width >= srcWidth {
 		return Tier{Width: width, Data: data, Format: format}, nil
 	}
-	encoded, err := encodeScaled(src, bounds, srcWidth, srcHeight, width, format)
+	encoded, err := encodeScaled(src, srcWidth, srcHeight, width, format)
 	if err != nil {
 		return Tier{}, err
 	}
@@ -264,13 +271,12 @@ func RenderTier(data []byte, sourceExt string, width int) (Tier, error) {
 }
 
 // encodeScaled 等比缩放到目标宽度并编码。
-func encodeScaled(src image.Image, bounds image.Rectangle, srcWidth, srcHeight, width int, format string) ([]byte, error) {
+func encodeScaled(src image.Image, srcWidth, srcHeight, width int, format string) ([]byte, error) {
 	height := int(math.Round(float64(srcHeight) * float64(width) / float64(srcWidth)))
 	if height < 1 {
 		height = 1
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, width, height))
-	xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, bounds, xdraw.Src, nil)
+	dst := scaleAreaAverage(toRGBA(src), width, height)
 
 	var buf bytes.Buffer
 	var err error

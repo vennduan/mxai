@@ -99,15 +99,93 @@ func TestRenderTierScalesDown(t *testing.T) {
 
 // TestDeriveTiersSkipsWiderTiers 上传期派生不放大：更宽的档位留给请求期补派生。
 func TestDeriveTiersSkipsWiderTiers(t *testing.T) {
-	tiers, err := DeriveTiers(context.Background(), encodeJPEG(t, 1200, 900), ".jpg")
+	const originalWidth = 1200
+	tiers, err := DeriveTiers(context.Background(), encodeJPEG(t, originalWidth, 900), ".jpg")
 	if err != nil {
 		t.Fatalf("derive tiers: %v", err)
 	}
-	if len(tiers) != 2 {
-		t.Fatalf("expected 2 tiers, got %d: %+v", len(tiers), tiers)
+
+	var want []int
+	for _, width := range Widths {
+		if width < originalWidth {
+			want = append(want, width)
+		}
 	}
-	if tiers[0].Width != 480 || tiers[1].Width != 960 {
-		t.Errorf("tier widths = %d/%d, want 480/960", tiers[0].Width, tiers[1].Width)
+	if len(tiers) != len(want) {
+		t.Fatalf("tiers = %d, want %d (all catalog widths below %d): %+v", len(tiers), len(want), originalWidth, tiers)
+	}
+	for i, tier := range tiers {
+		if tier.Width != want[i] {
+			t.Errorf("tier[%d].Width = %d, want %d", i, tier.Width, want[i])
+		}
+		if tier.Width >= originalWidth {
+			t.Errorf("tier %d must not be derived (no upscaling)", tier.Width)
+		}
+	}
+}
+
+// TestCatalogCoversDisplayWidths 档位目录要覆盖前台真实的展示宽度 × DPR。
+//
+// 判据（item 509）：浏览器挑到的档位宽度 ≈ CSS 像素 × DPR。
+// 这里把前台的展示宽度与 DPR 列出来，断言浏览器按「不小于需求的最小档位」
+// 选出来的宽度不超过需求的 1.5 倍（相邻档位比值 ≤ 1.5 的必然结果）。
+func TestCatalogCoversDisplayWidths(t *testing.T) {
+	cases := []struct {
+		name      string
+		cssWidth  int
+		dpr       int
+		wantWidth int
+	}{
+		{name: "列表缩略图 44px @1x", cssWidth: 44, dpr: 1, wantWidth: 64},
+		{name: "列表缩略图 44px @2x", cssWidth: 44, dpr: 2, wantWidth: 96},
+		{name: "列表缩略图 64px @1x", cssWidth: 64, dpr: 1, wantWidth: 64},
+		{name: "列表缩略图 64px @2x", cssWidth: 64, dpr: 2, wantWidth: 128},
+		{name: "列表缩略图 64px @3x", cssWidth: 64, dpr: 3, wantWidth: 192},
+		{name: "商品卡封面 225px @1x", cssWidth: 225, dpr: 1, wantWidth: 240},
+		{name: "商品卡封面 225px @2x", cssWidth: 225, dpr: 2, wantWidth: 480},
+		{name: "商品卡封面 225px @3x", cssWidth: 225, dpr: 3, wantWidth: 768},
+		{name: "详情页主图 560px @1x", cssWidth: 560, dpr: 1, wantWidth: 640},
+		{name: "详情页主图 560px @2x", cssWidth: 560, dpr: 2, wantWidth: 1280},
+		{name: "详情页主图 560px @3x", cssWidth: 560, dpr: 3, wantWidth: 1600},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			needed := tc.cssWidth * tc.dpr
+			picked := 0
+			for _, width := range Widths {
+				if width >= needed {
+					picked = width
+					break
+				}
+			}
+			overshoot := false
+			if picked == 0 {
+				// 需求超过最大档位：只能取最大档（派生不放大）。
+				picked = Widths[len(Widths)-1]
+				overshoot = true
+			}
+			if picked != tc.wantWidth {
+				t.Errorf("picked tier = %d, want %d", picked, tc.wantWidth)
+			}
+			if !overshoot && float64(picked) > 1.5*float64(needed) {
+				t.Errorf("picked tier %d exceeds 1.5x the needed %dpx", picked, needed)
+			}
+			if !IsCanonicalWidth(picked) {
+				t.Errorf("picked tier %d must be canonical", picked)
+			}
+		})
+	}
+}
+
+// TestCatalogRatiosBounded 档位目录的相邻比值必须够密，
+// 否则浏览器挑到的档位宽度会离「CSS 像素 × DPR」太远。
+func TestCatalogRatiosBounded(t *testing.T) {
+	for index := 1; index < len(Widths); index++ {
+		ratio := float64(Widths[index]) / float64(Widths[index-1])
+		if ratio > 1.5 {
+			t.Errorf("ratio %d/%d = %.2f exceeds 1.5", Widths[index], Widths[index-1], ratio)
+		}
 	}
 }
 

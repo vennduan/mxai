@@ -73,6 +73,8 @@
                 <img
                   v-if="productImage"
                   :src="productImage"
+                  :srcset="productSrcSet || undefined"
+                  sizes="(min-width: 768px) 100px, 90px"
                   :alt="productTitle"
                   class="w-full h-full object-cover"
                 />
@@ -336,7 +338,7 @@ import { useCartStore } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
-import { getFirstImageUrl, getImageUrl } from '../utils/image'
+import { getFirstImageUrl, getImageSrcSet, getImageUrl } from '../utils/image'
 import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
@@ -413,6 +415,9 @@ const productImage = computed(() => {
   if (p.category?.icon) return getImageUrl(p.category.icon)
   return ''
 })
+
+// 弹窗里的图只有 90/100px：按 DPR 选档位。
+const productSrcSet = computed(() => getImageSrcSet(productImage.value))
 
 const activeSkus = computed(() => {
   const rows = Array.isArray(props.product?.skus) ? props.product.skus : []

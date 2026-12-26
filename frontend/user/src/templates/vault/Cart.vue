@@ -27,7 +27,7 @@
       <div class="grid min-w-0 gap-4">
         <article v-for="item in cartItems" :key="cartItemKey(item)" class="mx-panel flex min-w-0 gap-4 rounded-md border border-border bg-card p-4">
           <RouterLink :to="`/products/${item.slug}`" class="relative grid h-[88px] w-[88px] flex-none place-items-center overflow-hidden rounded-sm border border-border bg-secondary">
-            <img v-if="cartItemImage(item)" :src="cartItemImage(item)" :alt="getLocalizedText(item.title)" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+            <img v-if="cartItemImage(item)" :src="cartItemImage(item)" :srcset="getImageSrcSet(cartItemImage(item)) || undefined" sizes="88px" :alt="getLocalizedText(item.title)" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
             <Package v-else class="h-10 w-10 text-muted-foreground" />
           </RouterLink>
 
@@ -101,6 +101,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { useCart } from '../../composables/useCart'
+import { getImageSrcSet } from '../../utils/image'
 
 const { t } = useI18n()
 
