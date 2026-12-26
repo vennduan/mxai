@@ -342,6 +342,12 @@ func DefaultCORSAllowedHeaders() []string {
 type SecurityConfig struct {
 	LoginRateLimit LoginRateLimitConfig `mapstructure:"login_rate_limit"`
 	PasswordPolicy PasswordPolicyConfig `mapstructure:"password_policy"`
+	// FrameAncestors 是在内置允许源之外**追加**的 CSP frame-ancestors 来源，
+	// 用于确实需要被外部站点内嵌的场景（例如自有 PWA 外壳、合作方页面）。
+	// 内置值始终含 'self'；启用了 telegram_auth.mini_app_url 时另含 Telegram 网页版来源。
+	// 每个条目必须是单个 CSP source token（不含空白与控制字符），否则该条被丢弃——
+	// 含空格的值会把「追加一个来源」变成「改写整条指令」，属配置笔误而非意图。
+	FrameAncestors []string `mapstructure:"frame_ancestors"`
 }
 
 // LoginRateLimitConfig 登录限流配置

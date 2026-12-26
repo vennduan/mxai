@@ -247,6 +247,12 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.Use(middleware.RequestIDMiddleware())
 	r.Use(middleware.RecoveryMiddleware())
 	r.Use(middleware.LoggerMiddleware(log))
+	// 安全响应头：先于 CORS / 回调路由 写入，让所有响应（含 OPTIONS 预检与提前中止的
+	// 429/401/500）都带 nosniff / Referrer-Policy / frame-ancestors，再后面路由里自己 Set 的
+	// 同名头（uploadfs 的 CSP sandbox）仍然后写覆盖。
+	r.Use(middleware.SecurityHeadersMiddleware(
+		middleware.BuildFrameAncestors(cfg.Security.FrameAncestors, cfg.TelegramAuth.MiniAppURL != ""),
+	))
 	r.Use(middleware.CORSMiddleware(cfg.CORS))
 	r.Use(middleware.CallbackRouteMiddleware(c.SettingService, paymentCallbackHandler, paymentWebhookHandler, upstreamHandler))
 

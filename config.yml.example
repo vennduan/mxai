@@ -159,6 +159,14 @@ security:
     require_lower: true
     require_number: true
     require_special: false
+  # frame_ancestors 是在 'self' 之外追加的 CSP frame-ancestors 来源，用于必须被外部站点
+  # 内嵌的场景（例如自有 PWA 外壳、合作方页面）。不开则只有本站页面能内嵌本站页面。
+  # frame_ancestors:
+  #   - "http://partner.example.com"
+  # 注意：
+  #   - 只接受单个 CSP source token（不含空白、控制字符），否则该条被丢弃；
+  #   - 设为 'none' 时整条指令收敛为 'none'（含显式 Telegram Mini App 源也同时关掉）；
+  #   - 启用了 telegram_auth.mini_app_url 时 Telegram 网页版来源会自动放开。
 
 # 邮件：出厂默认关闭。没有可用 SMTP 时保持 false，注册/登录不依赖邮件；
 # 需要邮箱验证码（注册验证、找回密码、订单通知）时，先填真实 SMTP 再改成 true，
