@@ -72,7 +72,7 @@ func encodePosterPNG(t *testing.T, size int) []byte {
 		for x := 0; x < size; x++ {
 			pixel := color.RGBA{18, 26, 42, 255}
 			if x+2*y < size {
-			pixel = color.RGBA{30, 36, 50, 255}
+				pixel = color.RGBA{30, 36, 50, 255}
 			}
 			dx, dy := x-size/2, y-size/3
 			if dx*dx+dy*dy <= (size/3)*(size/3) {

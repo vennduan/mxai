@@ -8,6 +8,7 @@
 //   - 200：提供该档（上传期已派生，或这里在请求期补派生并落盘缓存，见 serveDerivedVariant）；
 //   - 404：该档不存在且补派生出来不比原图小（档位没有存在意义，见 imagevariant.ErrTierNotSmaller）；
 //   - 404：该档不存在且原图不可派生。
+//
 // 前端要能处理 404：图片加载失败时去掉 srcset、回落原图。
 package uploadfs
 
