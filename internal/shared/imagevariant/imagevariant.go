@@ -4,9 +4,14 @@
 // 上传期派生（internal/modules/upload）与请求期补派生
 // （internal/platform/http/uploadfs）都调用这里的函数，两边不会各写一份推导逻辑。
 //
-// 关键不变式：**只要原图可派生（jpg/png），请求目录内的任一档位都必须返回 200**。
-// 档位缺失时由请求期补派生（不放大：目标宽度超过原图宽度时用原图本身），
-// 因此前端不需要（也无法）判断某个档位是否存在。
+// 两条不变式：
+//
+//  1. 请求目录内的档位**要么 200（提供该档），要么 404（该档不存在且不派生）**。
+//     缺档由请求期补派生兜底（不放大：目标宽度超过原图宽度时用原图本身）。
+//  2. **不比原图小的档位一律不提供**（落盘不写、请求期派生也不返回，返回 404）：
+//     档位的意义是省流量，派生出来反而更大就没有存在的意义；
+//     否则浏览器会为「更窄的尺寸」挑到反而更大的文件，白白浪费流量。
+//     前端因此必须能处理 404：图片加载失败时去掉 srcset、回落原图。
 package imagevariant
 
 import (
@@ -22,8 +27,6 @@ import (
 	"strconv"
 	"strings"
 
-	xdraw "golang.org/x/image/draw"
-
 	_ "golang.org/x/image/webp"
 )
 
@@ -31,10 +34,30 @@ import (
 //
 // 前端只能请求这里的宽度：不在集合内的宽度不会被补派生（返回 404）。
 // 前端镜像这份列表的约束由 internal/shared/imagevariant 的契约测试守住。
-var Widths = []int{480, 960, 1600}
+//
+// 档位按「展示宽度 × DPR」铺：相邻两档的比值 ≤ 1.5，浏览器按 DPR 落到哪一档，
+// 实际下载的像素宽度都落在 CSS 像素 × DPR 的 ~1.2 倍以内（判据：档位宽度 ≈ CSS 像素 × DPR）。
+//
+//	用途              CSS 宽   DPR1 → 档位   DPR2 → 档位   DPR3 → 档位
+//	列表缩略图          44px    64           96            128
+//	详情页缩略图        64px    64           128           192
+//	商品卡封面         225px    240          480           768
+//	详情页主图         556px    640          1280          1600
+var Widths = []int{64, 96, 128, 160, 192, 240, 288, 384, 480, 640, 768, 960, 1280, 1600}
 
 // JPEGQuality 是派生档位的 JPEG 编码质量。
 const JPEGQuality = 82
+
+// ErrTierNotSmaller 表示「派生档位不比原图小」，该档不提供（调用方回 404）。
+//
+// 档位的价值在于「同一张图、更小一点」。派生结果不比原图小，说明这一档没有意义：
+// 浏览器按宽度挑档时反而会挑到一个更大的文件，比直接用原图还费流量。
+var ErrTierNotSmaller = errors.New("档位不比原图小，不提供该档")
+
+// tierIsSmaller 判断派生档位是否值得提供：必须严格小于原图的字节数。
+func tierIsSmaller(tier []byte, original []byte) bool {
+	return len(tier) < len(original)
+}
 
 // 解码内存上限（唯一事实源）：上传期派生与请求期补派生共用这一套常量。
 //
@@ -222,9 +245,13 @@ func DeriveTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, er
 		if width >= srcWidth {
 			continue
 		}
-		encoded, err := encodeScaled(src, bounds, srcWidth, srcHeight, width, format)
+		encoded, err := encodeScaled(src, srcWidth, srcHeight, width, format)
 		if err != nil {
 			return tiers, err
+		}
+		if !tierIsSmaller(encoded, data) {
+			// 不比原图小就不落盘：浏览器为「更窄的尺寸」挑档时不该挑到更大的文件。
+			continue
 		}
 		tiers = append(tiers, Tier{Width: width, Data: encoded, Format: format})
 	}
@@ -254,23 +281,27 @@ func RenderTier(data []byte, sourceExt string, width int) (Tier, error) {
 	}
 	format := outputFormat(src, sourceExt)
 	if width >= srcWidth {
-		return Tier{Width: width, Data: data, Format: format}, nil
+		// 不放大：目标宽度不小于原图宽度时用原图本身。
+		// 这种档位与原图等大，按「不比原图小就不提供」的规则不提供（ErrTierNotSmaller）。
+		return Tier{}, ErrTierNotSmaller
 	}
-	encoded, err := encodeScaled(src, bounds, srcWidth, srcHeight, width, format)
+	encoded, err := encodeScaled(src, srcWidth, srcHeight, width, format)
 	if err != nil {
 		return Tier{}, err
+	}
+	if !tierIsSmaller(encoded, data) {
+		return Tier{}, ErrTierNotSmaller
 	}
 	return Tier{Width: width, Data: encoded, Format: format}, nil
 }
 
 // encodeScaled 等比缩放到目标宽度并编码。
-func encodeScaled(src image.Image, bounds image.Rectangle, srcWidth, srcHeight, width int, format string) ([]byte, error) {
+func encodeScaled(src image.Image, srcWidth, srcHeight, width int, format string) ([]byte, error) {
 	height := int(math.Round(float64(srcHeight) * float64(width) / float64(srcWidth)))
 	if height < 1 {
 		height = 1
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, width, height))
-	xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, bounds, xdraw.Src, nil)
+	dst := scaleImage(src, width, height)
 
 	var buf bytes.Buffer
 	var err error

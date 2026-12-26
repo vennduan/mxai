@@ -4,9 +4,12 @@
 // 404 也会带上缓存头，客户端和中间缓存会把「暂时不存在的图片」缓存很久。
 // 这里先确认文件存在且是普通文件，命中后才设置缓存头，404 完全不设。
 //
-// 档位请求（形如 xxx-480.jpg）即使文件不存在也会返回 200：
-// 档位由 internal/shared/imagevariant 定义（原图可派生时目录内的档位一定存在），
-// 这里在请求期补派生并落盘缓存，见 serveDerivedVariant。
+// 档位请求（形如 xxx-480.jpg）分三种结果：
+//   - 200：提供该档（上传期已派生，或这里在请求期补派生并落盘缓存，见 serveDerivedVariant）；
+//   - 404：该档不存在且补派生出来不比原图小（档位没有存在意义，见 imagevariant.ErrTierNotSmaller）；
+//   - 404：该档不存在且原图不可派生。
+//
+// 前端要能处理 404：图片加载失败时去掉 srcset、回落原图。
 package uploadfs
 
 import (
@@ -94,6 +97,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		header.Set("Content-Disposition", "attachment")
 	}
 
+	name := path.Base(r.URL.Path)
 	file, err := h.root.Open(r.URL.Path)
 	if err != nil {
 		// 档位文件可能还没生成（老图没有档位、上传时因原图太窄跳过了更宽的档位）：
@@ -112,6 +116,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 档位文件不比原图小就不提供：
+	// 老上传（在本规则之前）写出的档位可能比原图还大，继续提供等于让浏览器
+	// 为「更窄的尺寸」下载一个更大的文件。
+	if h.tierNotSmallerThanOriginal(r.URL.Path, name, info.Size()) {
+		http.NotFound(w, r)
+		return
+	}
 	header.Set("Cache-Control", CacheControl)
 	header.Set("ETag", etag(info))
 	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
@@ -178,6 +189,10 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 
 	tier, err := imagevariant.RenderTier(original, ext, width)
 	if err != nil {
+		if errors.Is(err, imagevariant.ErrTierNotSmaller) {
+			// 派生出来不比原图小：不提供该档（404），前端会回落原图。
+			return false
+		}
 		if errors.Is(err, imagevariant.ErrPixelLimitExceeded) {
 			// 解码内存超限：不解码，直接回原图字节。
 			// 宁可多传字节，也不让一张超大图把容器内存打爆（降级路径必须保留）。
@@ -190,6 +205,31 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 	h.cacheVariant(path.Dir(r.URL.Path), name, tier.Data)
 	h.serveBytes(w, r, name, tier.Data, info.ModTime())
 	return true
+}
+
+// tierNotSmallerThanOriginal 判断「请求的档位文件」是否不比原图小。
+//
+// 只对档位文件生效（原图本身永远返回 false）。比较用文件大小即可，
+// 不必解码：档位与原图都是同一张图的编码产物，字节数即体积。
+func (h *Handler) tierNotSmallerThanOriginal(urlPath, name string, tierSize int64) bool {
+	base, _, ext, ok := imagevariant.ParseTierName(name)
+	if !ok {
+		return false
+	}
+	// 只允许从原图派生，不允许从档位派生档位。
+	if _, _, isTier := imagevariant.ParseTierStem(base); isTier {
+		return false
+	}
+	original, err := h.root.Open(path.Join(path.Dir(urlPath), base+ext))
+	if err != nil {
+		return false
+	}
+	defer original.Close()
+	info, err := original.Stat()
+	if err != nil || info.IsDir() || info.Size() <= 0 {
+		return false
+	}
+	return tierSize >= info.Size()
 }
 
 // serveBytes 以字节形式应答（补派生结果）。

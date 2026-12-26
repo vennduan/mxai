@@ -10,7 +10,8 @@
     <!-- Thumbnail -->
     <div class="w-11 h-11 sm:w-16 sm:h-16 flex-shrink-0 overflow-hidden relative rounded-sm border border-border m-1.5 sm:m-2.5">
       <img v-if="product.images && getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)"
-        :alt="getLocalizedText(product.title)" loading="lazy"
+        :srcset="imageSrcSet || undefined" sizes="(min-width: 640px) 64px, 44px"
+        :alt="getLocalizedText(product.title)" loading="lazy" @error="handleImageError"
         class="w-full h-full object-cover transition-transform duration-500"
         :class="isSoldOut(product) ? 'grayscale brightness-75' : 'group-hover:scale-110'" />
       <img v-else-if="product.category?.icon" :src="getImageUrl(product.category.icon)"
@@ -126,6 +127,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Image as ImageIcon, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl } from '../utils/image'
+import { useImageSrcSet } from '../composables/useImageSrcSet'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -149,4 +151,9 @@ const { t } = useI18n()
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
 const { getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel, isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasPromotionRules, hasWholesalePrices, getCardExclusivePrice } = useProductLabels()
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
+// 缩略图只有 44/64px：按 DPR 选档位，别让整张原图进列表页。
+const { srcSetFor, markFailed } = useImageSrcSet()
+const imageSrcSet = computed(() => srcSetFor(getFirstImageUrl(props.product?.images)))
+// 档位不可用（服务端对不比原图小的档位回 404）时去掉 srcset，回落原图。
+const handleImageError = () => markFailed(getFirstImageUrl(props.product?.images))
 </script>

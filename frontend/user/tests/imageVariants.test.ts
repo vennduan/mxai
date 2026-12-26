@@ -16,7 +16,7 @@ const {
 // 前端白名单必须与后端 isDerivableImage 的派生集合一致：
 // 后端只派生 jpeg/png；`.jpeg` 上传时已归一成 `.jpg`，所以前端只认 `.jpg`/`.png`，
 // 其余后缀直接返回空串，否则每次加载都会先请求一个不存在的档位、吃一次 404。
-test('jpg/png 推导出三档 srcset', () => {
+test('jpg/png 推导出完整档位 srcset', () => {
   for (const ext of ['jpg', 'png']) {
     const url = `/uploads/product/2026/12/uuid.${ext}`
     assert.equal(getImageVariantUrl(url, 480), `/uploads/product/2026/12/uuid-480.${ext}`)
@@ -24,6 +24,38 @@ test('jpg/png 推导出三档 srcset', () => {
       getImageSrcSet(url),
       IMAGE_VARIANT_WIDTHS.map((w) => `/uploads/product/2026/12/uuid-${w}.${ext} ${w}w`).join(', '),
     )
+  }
+})
+
+// 档位目录的形状决定「浏览器挑到的档位宽度 ≈ CSS 像素 × DPR」：
+// 相邻两档比值过大时，需求刚好落在两档之间就会挑到明显偏大的档位。
+test('档位目录升序且相邻比值 ≤ 1.5', () => {
+  assert.ok(IMAGE_VARIANT_WIDTHS.length > 0)
+  for (let i = 1; i < IMAGE_VARIANT_WIDTHS.length; i++) {
+    const ratio = IMAGE_VARIANT_WIDTHS[i] / IMAGE_VARIANT_WIDTHS[i - 1]
+    assert.ok(ratio <= 1.5, `ratio ${IMAGE_VARIANT_WIDTHS[i]}/${IMAGE_VARIANT_WIDTHS[i - 1]} = ${ratio} > 1.5`)
+  }
+})
+
+// 前台真实的展示宽度 × DPR 都要能被档位目录覆盖（判据：item 509）。
+test('档位目录覆盖前台展示宽度 × DPR', () => {
+  const cases: Array<{ name: string; cssWidth: number; dpr: number; want: number }> = [
+    { name: '列表缩略图 44px @1x', cssWidth: 44, dpr: 1, want: 64 },
+    { name: '列表缩略图 44px @2x', cssWidth: 44, dpr: 2, want: 96 },
+    { name: '详情页缩略图 64px @1x', cssWidth: 64, dpr: 1, want: 64 },
+    { name: '详情页缩略图 64px @2x', cssWidth: 64, dpr: 2, want: 128 },
+    { name: '详情页缩略图 64px @3x', cssWidth: 64, dpr: 3, want: 192 },
+    { name: '商品卡封面 225px @1x', cssWidth: 225, dpr: 1, want: 240 },
+    { name: '商品卡封面 225px @2x', cssWidth: 225, dpr: 2, want: 480 },
+    { name: '商品卡封面 225px @3x', cssWidth: 225, dpr: 3, want: 768 },
+    { name: '详情页主图 560px @1x', cssWidth: 560, dpr: 1, want: 640 },
+    { name: '详情页主图 560px @2x', cssWidth: 560, dpr: 2, want: 1280 },
+  ]
+  for (const tc of cases) {
+    const needed = tc.cssWidth * tc.dpr
+    const picked = IMAGE_VARIANT_WIDTHS.find((w) => w >= needed) ?? IMAGE_VARIANT_WIDTHS[IMAGE_VARIANT_WIDTHS.length - 1]
+    assert.equal(picked, tc.want, `${tc.name}: 需求 ${needed}px，应落到 ${tc.want} 档`)
+    assert.ok(picked <= needed * 1.5, `${tc.name}: 档位 ${picked} 超过需求的 1.5 倍`)
   }
 })
 

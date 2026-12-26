@@ -3,9 +3,11 @@ package imagevariant
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -25,6 +27,68 @@ func encodeJPEG(t *testing.T, width, height int) []byte {
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 90}); err != nil {
 		t.Fatalf("encode jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// encodePalettePNG 生成一张**调色板**PNG（4 色硬边）。
+//
+// 调色板 PNG 极小（每像素 1 字节 + 4 色表），而档位派生会重新编码成真彩色，
+// 于是「派生后的档位比原图还大」——正是「不比原图小就不提供」要覆盖的场景。
+func encodePalettePNG(t *testing.T, size int) []byte {
+	t.Helper()
+	palette := image.NewPaletted(image.Rect(0, 0, size, size), color.Palette{
+		color.RGBA{18, 26, 42, 255}, color.RGBA{30, 36, 50, 255},
+		color.RGBA{58, 66, 82, 255}, color.RGBA{222, 226, 232, 255},
+	})
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			index := uint8(0)
+			if x+2*y < size {
+				index = 1
+			}
+			dx, dy := x-size/2, y-size/3
+			if dx*dx+dy*dy <= (size/3)*(size/3) {
+				index = 2
+			}
+			palette.SetColorIndex(x, y, index)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, palette); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// encodePosterPNG 生成一张「海报状」真彩色 PNG：纯色底 + 硬边圆 + 硬边色块。
+//
+// 这种图派生后常常**不比原图小**：降采样的抗锯齿边缘带来更多颜色，
+// PNG 编码后的体积反而变大——正是「不比原图小就不提供」要覆盖的场景。
+func encodePosterPNG(t *testing.T, size int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, size, size))
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			pixel := color.RGBA{18, 26, 42, 255}
+			if x+2*y < size {
+				pixel = color.RGBA{30, 36, 50, 255}
+			}
+			dx, dy := x-size/2, y-size/3
+			if dx*dx+dy*dy <= (size/3)*(size/3) {
+				pixel = color.RGBA{58, 66, 82, 255}
+			}
+			// 模拟文字：几段硬边横条。
+			block := (y / (size / 12)) % 3
+			if block == 1 && x > size/8 && x < size*7/8 {
+				pixel = color.RGBA{222, 226, 232, 255}
+			}
+			img.SetRGBA(x, y, pixel)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode png: %v", err)
 	}
 	return buf.Bytes()
 }
@@ -67,22 +131,84 @@ func TestTierFilenameRoundTrip(t *testing.T) {
 	}
 }
 
-// TestRenderTierNeverUpscales 目标宽度超过原图宽度时用原图本身，不放大。
+// TestRenderTierNeverUpscales 目标宽度超过原图宽度时不放大，也不提供该档
+// （item 509 决定一）：这种档位与原图等大，按「不比原图小就不提供」回 404。
 func TestRenderTierNeverUpscales(t *testing.T) {
 	original := encodeJPEG(t, 400, 300)
 
-	tier, err := RenderTier(original, ".jpg", 1600)
+	_, err := RenderTier(original, ".jpg", 1600)
+	if !errors.Is(err, ErrTierNotSmaller) {
+		t.Fatalf("render tier err = %v, want ErrTierNotSmaller", err)
+	}
+}
+
+// TestRenderTierRejectsTierNotSmaller 派生结果不比原图小的档位不提供（item 509 决定一）。
+//
+// 反面证据：把 RenderTier 里的 tierIsSmaller 判断去掉 ⇒ 本用例红。
+func TestRenderTierRejectsTierNotSmaller(t *testing.T) {
+	original := encodePalettePNG(t, 900)
+
+	_, err := RenderTier(original, ".png", 640)
+	if !errors.Is(err, ErrTierNotSmaller) {
+		t.Fatalf("render tier err = %v, want ErrTierNotSmaller", err)
+	}
+}
+
+// TestDeriveTiersDropsNotSmallerTiers 上传期派生：不比原图小的档位不落盘。
+//
+// 反面证据：把 DeriveTiers 里的 tierIsSmaller 判断去掉 ⇒ 本用例红。
+func TestDeriveTiersDropsNotSmallerTiers(t *testing.T) {
+	// 调色板 PNG：原图极小，宽档派生后反而更大 ⇒ 宽档一律不落盘。
+	original := encodePalettePNG(t, 900)
+
+	tiers, err := DeriveTiers(context.Background(), original, ".png")
 	if err != nil {
-		t.Fatalf("render tier: %v", err)
+		t.Fatalf("derive tiers: %v", err)
 	}
-	if !bytes.Equal(tier.Data, original) {
-		t.Error("tier wider than original must reuse the original bytes")
+
+	kept := map[int]bool{}
+	for _, tier := range tiers {
+		kept[tier.Width] = true
+		if len(tier.Data) >= len(original) {
+			t.Errorf("tier %d bytes = %d, must be smaller than original %d", tier.Width, len(tier.Data), len(original))
+		}
 	}
-	if tier.Width != 1600 {
-		t.Errorf("tier width = %d, want 1600", tier.Width)
+
+	// 判定口径与请求期一致：RenderTier 说不提供的档位，DeriveTiers 也不该落盘。
+	dropped := 0
+	for _, width := range Widths {
+		_, err := RenderTier(original, ".png", width)
+		if !errors.Is(err, ErrTierNotSmaller) {
+			continue
+		}
+		dropped++
+		if kept[width] {
+			t.Errorf("tier %d must be dropped (not smaller than original)", width)
+		}
 	}
-	if tier.Format != FormatJPEG {
-		t.Errorf("tier format = %q, want jpeg", tier.Format)
+	if dropped == 0 {
+		t.Fatal("expected at least one tier to be dropped for a palette png")
+	}
+	if len(tiers) == 0 {
+		t.Fatal("expected the narrow tiers to be kept")
+	}
+}
+
+// TestDeriveTiersKeepsSmallerTiers 反面：比原图小的档位照常派生。
+func TestDeriveTiersKeepsSmallerTiers(t *testing.T) {
+	original := encodePosterPNG(t, 900)
+
+	tiers, err := DeriveTiers(context.Background(), original, ".png")
+	if err != nil {
+		t.Fatalf("derive tiers: %v", err)
+	}
+	if len(tiers) == 0 {
+		t.Fatal("expected some tiers for a poster png")
+	}
+	for _, tier := range tiers {
+		if len(tier.Data) >= len(original) {
+			t.Errorf("tier %d bytes = %d, must be smaller than original %d", tier.Width, len(tier.Data), len(original))
+		}
 	}
 }
 
@@ -99,15 +225,93 @@ func TestRenderTierScalesDown(t *testing.T) {
 
 // TestDeriveTiersSkipsWiderTiers 上传期派生不放大：更宽的档位留给请求期补派生。
 func TestDeriveTiersSkipsWiderTiers(t *testing.T) {
-	tiers, err := DeriveTiers(context.Background(), encodeJPEG(t, 1200, 900), ".jpg")
+	const originalWidth = 1200
+	tiers, err := DeriveTiers(context.Background(), encodeJPEG(t, originalWidth, 900), ".jpg")
 	if err != nil {
 		t.Fatalf("derive tiers: %v", err)
 	}
-	if len(tiers) != 2 {
-		t.Fatalf("expected 2 tiers, got %d: %+v", len(tiers), tiers)
+
+	var want []int
+	for _, width := range Widths {
+		if width < originalWidth {
+			want = append(want, width)
+		}
 	}
-	if tiers[0].Width != 480 || tiers[1].Width != 960 {
-		t.Errorf("tier widths = %d/%d, want 480/960", tiers[0].Width, tiers[1].Width)
+	if len(tiers) != len(want) {
+		t.Fatalf("tiers = %d, want %d (all catalog widths below %d): %+v", len(tiers), len(want), originalWidth, tiers)
+	}
+	for i, tier := range tiers {
+		if tier.Width != want[i] {
+			t.Errorf("tier[%d].Width = %d, want %d", i, tier.Width, want[i])
+		}
+		if tier.Width >= originalWidth {
+			t.Errorf("tier %d must not be derived (no upscaling)", tier.Width)
+		}
+	}
+}
+
+// TestCatalogCoversDisplayWidths 档位目录要覆盖前台真实的展示宽度 × DPR。
+//
+// 判据（item 509）：浏览器挑到的档位宽度 ≈ CSS 像素 × DPR。
+// 这里把前台的展示宽度与 DPR 列出来，断言浏览器按「不小于需求的最小档位」
+// 选出来的宽度不超过需求的 1.5 倍（相邻档位比值 ≤ 1.5 的必然结果）。
+func TestCatalogCoversDisplayWidths(t *testing.T) {
+	cases := []struct {
+		name      string
+		cssWidth  int
+		dpr       int
+		wantWidth int
+	}{
+		{name: "列表缩略图 44px @1x", cssWidth: 44, dpr: 1, wantWidth: 64},
+		{name: "列表缩略图 44px @2x", cssWidth: 44, dpr: 2, wantWidth: 96},
+		{name: "列表缩略图 64px @1x", cssWidth: 64, dpr: 1, wantWidth: 64},
+		{name: "列表缩略图 64px @2x", cssWidth: 64, dpr: 2, wantWidth: 128},
+		{name: "列表缩略图 64px @3x", cssWidth: 64, dpr: 3, wantWidth: 192},
+		{name: "商品卡封面 225px @1x", cssWidth: 225, dpr: 1, wantWidth: 240},
+		{name: "商品卡封面 225px @2x", cssWidth: 225, dpr: 2, wantWidth: 480},
+		{name: "商品卡封面 225px @3x", cssWidth: 225, dpr: 3, wantWidth: 768},
+		{name: "详情页主图 560px @1x", cssWidth: 560, dpr: 1, wantWidth: 640},
+		{name: "详情页主图 560px @2x", cssWidth: 560, dpr: 2, wantWidth: 1280},
+		{name: "详情页主图 560px @3x", cssWidth: 560, dpr: 3, wantWidth: 1600},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			needed := tc.cssWidth * tc.dpr
+			picked := 0
+			for _, width := range Widths {
+				if width >= needed {
+					picked = width
+					break
+				}
+			}
+			overshoot := false
+			if picked == 0 {
+				// 需求超过最大档位：只能取最大档（派生不放大）。
+				picked = Widths[len(Widths)-1]
+				overshoot = true
+			}
+			if picked != tc.wantWidth {
+				t.Errorf("picked tier = %d, want %d", picked, tc.wantWidth)
+			}
+			if !overshoot && float64(picked) > 1.5*float64(needed) {
+				t.Errorf("picked tier %d exceeds 1.5x the needed %dpx", picked, needed)
+			}
+			if !IsCanonicalWidth(picked) {
+				t.Errorf("picked tier %d must be canonical", picked)
+			}
+		})
+	}
+}
+
+// TestCatalogRatiosBounded 档位目录的相邻比值必须够密，
+// 否则浏览器挑到的档位宽度会离「CSS 像素 × DPR」太远。
+func TestCatalogRatiosBounded(t *testing.T) {
+	for index := 1; index < len(Widths); index++ {
+		ratio := float64(Widths[index]) / float64(Widths[index-1])
+		if ratio > 1.5 {
+			t.Errorf("ratio %d/%d = %.2f exceeds 1.5", Widths[index], Widths[index-1], ratio)
+		}
 	}
 }
 

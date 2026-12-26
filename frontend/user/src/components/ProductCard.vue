@@ -13,7 +13,7 @@
         :class="isSoldOut(product) ? 'bg-black/15' : 'bg-black/15 group-hover:bg-black/5'"
       ></div>
       <img v-if="displayImageSrc && !imageErrored" :src="displayImageSrc"
-        :srcset="variantSrcSet || undefined" sizes="(min-width: 768px) 235px, 43vw"
+        :srcset="variantSrcSet || undefined" sizes="(min-width: 1536px) 290px, (min-width: 1280px) 225px, (min-width: 1024px) 192px, (min-width: 768px) 233px, (min-width: 640px) 296px, (min-width: 480px) 45vw, 40vw"
         :alt="getLocalizedText(product.title)" loading="lazy" decoding="async"
         class="w-full h-full object-cover transform transition-transform duration-700 ease-out"
         :class="[

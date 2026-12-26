@@ -3,7 +3,9 @@
     <div class="mb-4 md:mb-6 relative group"
       @touchstart="onImageTouchStart"
       @touchend="onImageTouchEnd">
-      <img v-if="currentImage" :src="detailImageSrc" :alt="productTitle"
+      <img v-if="currentImage" :src="detailImageSrc" :srcset="detailSrcSet || undefined"
+        sizes="(min-width: 1536px) 684px, (min-width: 1280px) 555px, (min-width: 1024px) 426px, (min-width: 768px) 665px, (min-width: 480px) 88vw, 80vw"
+        :alt="productTitle"
         class="w-full aspect-[4/3] object-cover rounded-sm border border-border relative z-10" @error="onDetailImageError" />
       <div v-else
         class="w-full aspect-[4/3] bg-secondary rounded-sm border border-border flex items-center justify-center relative z-10">
@@ -16,7 +18,7 @@
       <div v-for="(image, index) in images" :key="index" @click="$emit('update:currentImage', image)"
         class="mx-press cursor-pointer rounded-sm overflow-hidden border transition-all duration-200 shrink-0 w-16 h-16 md:w-auto md:h-auto md:aspect-square snap-start"
         :class="currentImage === image ? 'border-primary opacity-100' : 'border-border opacity-60 hover:opacity-100 hover:border-primary/50'">
-        <img :src="image" :srcset="thumbSrcSet(image) || undefined" sizes="64px" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" />
+        <img :src="image" :srcset="thumbSrcSet(image) || undefined" sizes="(min-width: 1280px) 104px, (min-width: 1024px) 79px, (min-width: 768px) 127px, 64px" :alt="`Image ${index + 1}`" loading="lazy" class="w-full h-full object-cover" @error="markFailed(image)" />
       </div>
     </div>
   </div>
@@ -27,6 +29,7 @@
 import { computed, ref, watch } from 'vue'
 import { Image as ImageIcon } from 'lucide-vue-next'
 import { getImageSrcSet, getImageVariantUrl } from '../../utils/image'
+import { useImageSrcSet } from '../../composables/useImageSrcSet'
 
 const props = defineProps<{
   images: string[]
@@ -40,6 +43,12 @@ const detailImageSrc = computed(() => {
   if (detailVariantFailed.value) return props.currentImage
   return getImageVariantUrl(props.currentImage, 1600) || props.currentImage
 })
+// 主图按 DPR 选档位：没有 srcset 时浏览器只会拿 src 里的 1600 档，
+// DPR=1 的桌面端会白下载一整张大图。
+const detailSrcSet = computed(() => {
+  if (detailVariantFailed.value) return ''
+  return getImageSrcSet(props.currentImage)
+})
 const onDetailImageError = () => {
   detailVariantFailed.value = true
 }
@@ -47,8 +56,10 @@ watch(() => props.currentImage, () => {
   detailVariantFailed.value = false
 })
 
-// 缩略图实际只有 64px，按 480 档取；无档位时返回空串，浏览器退回 src 原图。
-const thumbSrcSet = (image: string) => getImageSrcSet(image, [480])
+// 缩略图实际只有 64px（桌面端约 104px），交给浏览器按 DPR 在档位目录里挑。
+// 档位不可用时（服务端对不比原图小的档位回 404）去掉该缩略图的 srcset，回落原图。
+const { srcSetFor, markFailed } = useImageSrcSet()
+const thumbSrcSet = (image: string) => srcSetFor(image)
 
 const emit = defineEmits<{
   'update:currentImage': [value: string]
