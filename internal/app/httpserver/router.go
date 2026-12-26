@@ -280,6 +280,9 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
+	// 就绪探测：与 /health（liveness）分开，会实际探活 DB / Redis，
+	// 依赖不可用时返回 503，供负载均衡或容器编排摘流量使用。
+	r.GET("/readyz", newReadinessHandler(readinessDBPinger(), readinessRedisPinger()))
 
 	// 嵌入式前端资源（仅在 -tags fullstack 构建时生效）
 	if web.Enabled() {
