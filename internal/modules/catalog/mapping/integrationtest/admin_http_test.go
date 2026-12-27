@@ -105,7 +105,7 @@ func setupAdminHandlerTest(t *testing.T, upstreamHandler http.HandlerFunc) (*map
 		BaseURL:   server.URL,
 		ApiKey:    "test-key",
 		ApiSecret: "test-secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 		Status:    constants.ConnectionStatusActive,
 	}
 	if err := db.Create(&conn).Error; err != nil {

@@ -58,7 +58,7 @@ func TestSubmitToUpstream_Success(t *testing.T) {
 		BaseURL:   server.URL,
 		ApiKey:    "key",
 		ApiSecret: "secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)
@@ -112,7 +112,7 @@ func TestSubmitToUpstream_NonRetryableError_Rejects(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 	})
 
 	proc := createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "pending")
@@ -158,7 +158,7 @@ func TestSubmitToUpstream_RetryableError_Retries(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 		RetryMax: 3,
 	})
 
@@ -207,7 +207,7 @@ func TestHandleSubmitFailure_MaxRetriesExhausted(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, err := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 		RetryMax: 2, RetryIntervals: "[30,60]",
 	})
 	if err != nil {
@@ -253,7 +253,7 @@ func TestCancelManual_AcceptedKeepsStatusWhenUpstreamRefuses(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, err := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL, ApiKey: "key", ApiSecret: "secret",
-		Protocol: constants.ConnectionProtocolDujiaoNext,
+		Protocol: constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)
@@ -290,7 +290,7 @@ func TestSubmitToUpstream_HTTPErrorWithNonRetryableCode_Rejects(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 	})
 	proc := createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "pending")
 	_ = newTestProcurementService(db, connSvc).SubmitToUpstream(proc.ID)
@@ -321,7 +321,7 @@ func TestSubmitToUpstream_LocalOrderRefunded_RejectsWithoutCallingUpstream(t *te
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 	})
 	proc := createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "failed")
 	if err := newTestProcurementService(db, connSvc).SubmitToUpstream(proc.ID); err != nil {
@@ -356,7 +356,7 @@ func TestSubmitToUpstream_StatusChangedDuringRequest_KeepsStatusAndRecordsUpstre
 			connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 			conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 				Name: "test-upstream", BaseURL: server.URL,
-				ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+				ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 			})
 			procID = createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "pending").ID
 			if err := newTestProcurementService(db, connSvc).SubmitToUpstream(procID); err != nil {

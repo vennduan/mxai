@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
 	apicredentialcontract "github.com/dujiao-next/internal/modules/apicredential/contract"
 	apicredentialdomain "github.com/dujiao-next/internal/modules/apicredential/domain"
 	apicredentialstore "github.com/dujiao-next/internal/modules/apicredential/infrastructure/gormstore"
@@ -399,7 +400,7 @@ func seedSiteConnectionList(t *testing.T) tiebreakerCase {
 			BaseURL:   fmt.Sprintf("https://upstream-%d.example.test", i+1),
 			ApiKey:    fmt.Sprintf("key-%d", i+1),
 			ApiSecret: "secret",
-			Protocol:  "dujiao-next",
+			Protocol:  constants.ConnectionProtocolMxai,
 			Status:    "active",
 		}
 		connection.CreatedAt = createdAt
@@ -674,7 +675,7 @@ func seedConnection(t *testing.T, db *gorm.DB, name string) *siteconnectiondomai
 		BaseURL:   fmt.Sprintf("https://%s.example.test", name),
 		ApiKey:    name + "-key",
 		ApiSecret: "secret",
-		Protocol:  "dujiao-next",
+		Protocol:  constants.ConnectionProtocolMxai,
 		Status:    "active",
 	}
 	if err := db.Create(connection).Error; err != nil {

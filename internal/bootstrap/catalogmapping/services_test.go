@@ -162,7 +162,7 @@ func TestImportUpstreamProductRollbackWhenSKUMappingCreateFails(t *testing.T) {
 		BaseURL:   server.URL,
 		ApiKey:    "test-key",
 		ApiSecret: "test-secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection failed: %v", err)
@@ -260,7 +260,7 @@ func setupMappingWithUpstreamHandler(t *testing.T, dsn string, handler http.Hand
 		BaseURL:   server.URL,
 		ApiKey:    "k",
 		ApiSecret: "s",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection failed: %v", err)
@@ -814,7 +814,7 @@ func TestImportUpstreamProductRejectsInactive(t *testing.T) {
 	connService := siteconnectionapp.NewService(siteconnectiongormstore.New(db), "test-secret-key", t.TempDir())
 	conn, err := connService.Create(siteconnectionapp.CreateInput{
 		Name: "u", BaseURL: server.URL, ApiKey: "k", ApiSecret: "s",
-		Protocol: constants.ConnectionProtocolDujiaoNext,
+		Protocol: constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection failed: %v", err)
@@ -896,7 +896,7 @@ func TestImportUpstreamProductPrefersUpstreamSlug(t *testing.T) {
 	connService := siteconnectionapp.NewService(siteconnectiongormstore.New(db), "test-secret-key", t.TempDir())
 	conn, err := connService.Create(siteconnectionapp.CreateInput{
 		Name: "u", BaseURL: server.URL, ApiKey: "k", ApiSecret: "s",
-		Protocol: constants.ConnectionProtocolDujiaoNext,
+		Protocol: constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection failed: %v", err)

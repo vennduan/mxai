@@ -17,7 +17,9 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const adminRoot = join(here, '..', '..')
 
-const BRAND_PATTERN = /Dujiao-Next|D&J|dujiao-next\.com|github\.com\/dujiao-next/g
+// 小写裸词（`dujiao-next`）上次就是从 site-connections 的协议标签漏进来的（2026-12-27
+// 已改为当前部署体名 `mxai`）：大误、URL、仓库地址和同形词都照扫，漏掉一头就是下次漏洞。
+const BRAND_PATTERN = /Dujiao-Next|D&J|dujiao-next|dujiao-next\.com|github\.com\/dujiao-next/g
 
 const ALLOWED_FILES = new Set([
   'src/views/admin/TelegramBot.vue',

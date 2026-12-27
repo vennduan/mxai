@@ -34,7 +34,7 @@ func TestStoreDeleteHidesConnectionFromEveryReadPath(t *testing.T) {
 		BaseURL:            "https://upstream.example.com",
 		ApiKey:             "upstream-key",
 		ApiSecret:          "encrypted-secret",
-		Protocol:           constants.ConnectionProtocolDujiaoNext,
+		Protocol:           constants.ConnectionProtocolMxai,
 		Status:             constants.ConnectionStatusActive,
 		RetryMax:           5,
 		RetryIntervals:     "[30,60,300]",
