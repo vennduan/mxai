@@ -317,4 +317,4 @@ gateways and the like) outside it.
 
 ## Online Documentation
 
-- https://dujiao-next.com
+- https://mxai.site
