@@ -1,6 +1,7 @@
 package producthttp
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,8 @@ import (
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+	"github.com/dujiao-next/internal/shared/imagevariant"
+	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
 	"github.com/shopspring/decimal"
 )
@@ -210,7 +213,7 @@ func serveProducts(t *testing.T, target string) (*recordingPublicQueries, *httpt
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	queries := &recordingPublicQueries{}
-	handler := NewPublicHandler(queries, nil, nil, nil, nil, nil, &relatedPostReaderStub{})
+	handler := NewPublicHandler(queries, nil, nil, nil, nil, nil, &relatedPostReaderStub{}, nil)
 	router := gin.New()
 	RegisterPublicRoutes(router, handler)
 	recorder := httptest.NewRecorder()
@@ -262,5 +265,146 @@ func TestGetProductsPassesInjectionAttemptsThroughAsPlainValues(t *testing.T) {
 	}
 	if queries.query.Tag != "' OR 1=1--" {
 		t.Fatalf("tag must be forwarded verbatim as a bound value, got %q", queries.query.Tag)
+	}
+}
+
+type staticImageProductQueries struct {
+	product productdomain.Product
+}
+
+func (s staticImageProductQueries) ListPublicForTenantWithQuery(reseller.TenantContext, productcontract.PublicListQuery) ([]productdomain.Product, int64, error) {
+	return []productdomain.Product{s.product}, 1, nil
+}
+
+func (s staticImageProductQueries) GetPublicBySlugForTenant(reseller.TenantContext, string) (*productdomain.Product, error) {
+	product := s.product
+	return &product, nil
+}
+
+func (staticImageProductQueries) ApplyAutoStockCounts([]productdomain.Product) error { return nil }
+
+type imageVariantProviderStub struct {
+	table map[string][]imagevariant.VariantRef
+	calls int
+}
+
+func (s *imageVariantProviderStub) ImageVariants(images []string) map[string][]imagevariant.VariantRef {
+	s.calls++
+	result := map[string][]imagevariant.VariantRef{}
+	for _, image := range images {
+		if refs, ok := s.table[image]; ok {
+			result[image] = refs
+		}
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+func requestPublicProductWithImageVariants(t *testing.T, path string, provider ImageVariantProvider) map[string]any {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	product := productdomain.Product{
+		ID:        1,
+		Slug:      "demo",
+		TitleJSON: map[string]any{"zh-CN": "演示"},
+		Images:    jsonslice.Strings{"/uploads/product/2026/12/demo.png"},
+	}
+	handler := NewPublicHandler(staticImageProductQueries{product: product}, nil, nil, nil, nil, nil, &relatedPostReaderStub{}, provider)
+	router := gin.New()
+	RegisterPublicRoutes(router, handler)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("GET %s status = %d body=%s", path, recorder.Code, recorder.Body.String())
+	}
+	var body map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	return body
+}
+
+func extractPublicImageVariants(t *testing.T, body map[string]any, list bool) any {
+	t.Helper()
+	data, ok := body["data"]
+	if !ok {
+		t.Fatalf("response has no data: %#v", body)
+	}
+	if list {
+		items, ok := data.([]any)
+		if !ok || len(items) != 1 {
+			t.Fatalf("unexpected list data: %#v", data)
+		}
+		item, _ := items[0].(map[string]any)
+		return item["image_variants"]
+	}
+	item, _ := data.(map[string]any)
+	return item["image_variants"]
+}
+
+// TestPublicProductExposesExplicitImageVariants 公开商品列表/详情响应带 image_variants：
+// 以原图 URL 为键，列出 {width, url, format}（含 png/webp 格式标记），不动 images。
+func TestPublicProductExposesExplicitImageVariants(t *testing.T) {
+	const imageURL = "/uploads/product/2026/12/demo.png"
+	provider := &imageVariantProviderStub{table: map[string][]imagevariant.VariantRef{
+		imageURL: {
+			{Width: 64, URL: "/uploads/product/2026/12/demo-64.webp", Format: imagevariant.FormatWEBP},
+			{Width: 480, URL: "/uploads/product/2026/12/demo-480.webp", Format: imagevariant.FormatWEBP},
+			{Width: 240, URL: "/uploads/product/2026/12/demo-240.png", Format: imagevariant.FormatPNG},
+		},
+	}}
+
+	for _, tc := range []struct {
+		path string
+		list bool
+	}{
+		{path: "/products", list: true},
+		{path: "/products/demo", list: false},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			body := requestPublicProductWithImageVariants(t, tc.path, provider)
+			raw := extractPublicImageVariants(t, body, tc.list)
+			table, ok := raw.(map[string]any)
+			if !ok {
+				t.Fatalf("image_variants = %#v, want map", raw)
+			}
+			entries, ok := table[imageURL].([]any)
+			if !ok || len(entries) != 3 {
+				t.Fatalf("image_variants[%s] = %#v, want 3 entries", imageURL, table[imageURL])
+			}
+			first, _ := entries[0].(map[string]any)
+			if first["width"] != float64(64) || first["url"] != "/uploads/product/2026/12/demo-64.webp" || first["format"] != "webp" {
+				t.Errorf("first variant = %#v", first)
+			}
+			third, _ := entries[2].(map[string]any)
+			if third["format"] != "png" {
+				t.Errorf("png variant format = %#v, want png", third["format"])
+			}
+			// images 字段保持原样（不改成对象/不改写后缀）。
+			var data map[string]any
+			if tc.list {
+				data = body["data"].([]any)[0].(map[string]any)
+			} else {
+				data = body["data"].(map[string]any)
+			}
+			images, _ := data["images"].([]any)
+			if len(images) != 1 || images[0] != imageURL {
+				t.Errorf("images = %#v, want [%q]", data["images"], imageURL)
+			}
+		})
+	}
+	if provider.calls != 2 {
+		t.Errorf("provider calls = %d, want 2", provider.calls)
+	}
+}
+
+// TestPublicProductOmitsImageVariantsWithoutProvider provider 为 nil（或没有可用档位）时
+// 不输出 image_variants 字段，老客户端/老前端回落旧行为。
+func TestPublicProductOmitsImageVariantsWithoutProvider(t *testing.T) {
+	body := requestPublicProductWithImageVariants(t, "/products/demo", nil)
+	if raw := extractPublicImageVariants(t, body, false); raw != nil {
+		t.Fatalf("image_variants = %#v, want absent (nil) when provider is nil", raw)
 	}
 }

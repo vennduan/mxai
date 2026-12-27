@@ -377,7 +377,7 @@ func widthsBelow(sourceWidth int) []int {
 	return widths
 }
 
-// TestGenerateVariantsWritesAllTiers 正常路径：所有比原图窄的档位都写出来，且原图保留。
+// TestGenerateVariantsWritesAllTiers 正常路径：既有 JPEG 档与 WebP 档都写出来，且原图保留。
 func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 	store := newRecordingStore()
 	svc := NewService(jpegPolicy(), store)
@@ -389,25 +389,40 @@ func TestGenerateVariantsWritesAllTiers(t *testing.T) {
 		t.Fatalf("upload failed: %v", err)
 	}
 	wantWidths := widthsBelow(2400)
-	if len(result.Variants) != len(wantWidths) {
-		t.Fatalf("expected %d variants, got %d: %+v", len(wantWidths), len(result.Variants), result.Variants)
+	if len(result.Variants) != len(wantWidths)*2 {
+		t.Fatalf("expected %d variants (JPEG + WebP), got %d: %+v", len(wantWidths)*2, len(result.Variants), result.Variants)
 	}
 	for i, width := range wantWidths {
-		if result.Variants[i].Width != width {
-			t.Errorf("variant[%d] width = %d, want %d", i, result.Variants[i].Width, width)
+		legacy := result.Variants[i]
+		if legacy.Width != width {
+			t.Errorf("variant[%d] width = %d, want %d", i, legacy.Width, width)
 		}
-		if result.Variants[i].Format != "jpeg" {
-			t.Errorf("variant[%d] format = %q, want jpeg", i, result.Variants[i].Format)
+		if legacy.Format != "jpeg" {
+			t.Errorf("variant[%d] format = %q, want jpeg", i, legacy.Format)
 		}
-		if !strings.HasSuffix(result.Variants[i].URL, fmt.Sprintf("-%d.jpg", width)) {
-			t.Errorf("variant[%d] url = %q, want -%d.jpg suffix", i, result.Variants[i].URL, width)
+		if !strings.HasSuffix(legacy.URL, fmt.Sprintf("-%d.jpg", width)) {
+			t.Errorf("variant[%d] url = %q, want -%d.jpg suffix", i, legacy.URL, width)
 		}
-		if result.Variants[i].Bytes <= 0 {
-			t.Errorf("variant[%d] bytes = %d, want > 0", i, result.Variants[i].Bytes)
+		if legacy.Bytes <= 0 {
+			t.Errorf("variant[%d] bytes = %d, want > 0", i, legacy.Bytes)
+		}
+
+		webp := result.Variants[len(wantWidths)+i]
+		if webp.Width != width {
+			t.Errorf("webp variant[%d] width = %d, want %d", i, webp.Width, width)
+		}
+		if webp.Format != "webp" {
+			t.Errorf("webp variant[%d] format = %q, want webp", i, webp.Format)
+		}
+		if !strings.HasSuffix(webp.URL, fmt.Sprintf("-%d.webp", width)) {
+			t.Errorf("webp variant[%d] url = %q, want -%d.webp suffix", i, webp.URL, width)
+		}
+		if webp.Bytes <= 0 {
+			t.Errorf("webp variant[%d] bytes = %d, want > 0", i, webp.Bytes)
 		}
 	}
-	if remaining := store.remaining(); len(remaining) != len(wantWidths)+1 { // 原图 + 各档位
-		t.Fatalf("expected %d files (original + %d variants), got %d: %v", len(wantWidths)+1, len(wantWidths), len(remaining), remaining)
+	if remaining := store.remaining(); len(remaining) != len(wantWidths)*2+1 { // 原图 + 两套档位
+		t.Fatalf("expected %d files (original + %d variants), got %d: %v", len(wantWidths)*2+1, len(wantWidths)*2, len(remaining), remaining)
 	}
 }
 
@@ -458,7 +473,7 @@ func TestVariantProcessingTimeoutLeavesNoFiles(t *testing.T) {
 	t.Fatalf("timeout must leave no files, got %v", store.remaining())
 }
 
-// TestPNGSourceKeepsPNGFormat 带透明或 .png 源输出 PNG，前端可预测后缀。
+// TestPNGSourceKeepsPNGFormat 不透明 .png 源保留既有 PNG 档（后缀不变），并额外产出 WebP 档。
 func TestPNGSourceKeepsPNGFormat(t *testing.T) {
 	store := newRecordingStore()
 	svc := NewService(jpegPolicy(), store)
@@ -469,26 +484,66 @@ func TestPNGSourceKeepsPNGFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upload failed: %v", err)
 	}
-	if want := len(widthsBelow(1200)); len(result.Variants) != want { // 1200px 原图 → 比它窄的档位
-		t.Fatalf("expected %d variants, got %d", want, len(result.Variants))
+	wantWidths := widthsBelow(1200)
+	if len(result.Variants) != len(wantWidths)*2 {
+		t.Fatalf("expected %d variants (PNG + WebP), got %d", len(wantWidths)*2, len(result.Variants))
+	}
+	for i, variant := range result.Variants {
+		if i < len(wantWidths) {
+			if variant.Format != "png" || !strings.HasSuffix(variant.URL, fmt.Sprintf("-%d.png", variant.Width)) {
+				t.Errorf("png source legacy variant = %+v, want png with -{width}.png", variant)
+			}
+			continue
+		}
+		if variant.Format != "webp" || !strings.HasSuffix(variant.URL, fmt.Sprintf("-%d.webp", variant.Width)) {
+			t.Errorf("png source webp variant = %+v, want webp with -{width}.webp", variant)
+		}
+	}
+}
+
+// TestPNGSourceWithAlphaSkipsWebPTiers 带透明通道的 PNG 只保留既有 PNG 档，不额外产出 WebP 档。
+func TestPNGSourceWithAlphaSkipsWebPTiers(t *testing.T) {
+	store := newRecordingStore()
+	svc := NewService(jpegPolicy(), store)
+	img := image.NewRGBA(image.Rect(0, 0, 1200, 900))
+	for y := 0; y < 900; y++ {
+		for x := 0; x < 1200; x++ {
+			img.SetRGBA(x, y, color.RGBA{uint8(x % 255), uint8(y % 255), uint8((x * y) % 255), 128})
+		}
+	}
+	data := encodePNG(t, img)
+	fh := createMultipartFile(t, "alpha.png", data)
+
+	result, err := svc.SaveFileWithMeta(fh, "common")
+	if err != nil {
+		t.Fatalf("upload failed: %v", err)
+	}
+	if len(result.Variants) == 0 {
+		t.Fatal("alpha png: expected legacy PNG variants")
 	}
 	for _, variant := range result.Variants {
-		if variant.Format != "png" || !strings.HasSuffix(variant.URL, fmt.Sprintf("-%d.png", variant.Width)) {
-			t.Errorf("png source variant = %+v, want png with -{width}.png", variant)
+		if variant.Format != "png" {
+			t.Errorf("alpha png variant format = %q, want png", variant.Format)
+		}
+		if filepath.Ext(variant.URL) != ".png" {
+			t.Errorf("alpha png variant url = %q, want .png", variant.URL)
 		}
 	}
 }
 
 // TestVariantInvariantAcrossSourceFormats 钉住不变量：
-// 「上传成功且生成了档位的图，原图扩展名 == 档位扩展名」。
-// 表驱动覆盖 jpg/jpeg/png/webp/gif，断言每行的档位数与后缀，
-// 而不是钉某一个格式的具体实现细节。
+//   - 既有 PNG/JPEG 档：档位扩展名 == 原图扩展名；
+//   - WebP 档（不透明源）：固定 <base>-<width>.webp，数量与既有档位一致；
+//   - 不可派生格式（webp/gif）：不产出任何档位。
+//
+// 表驱动覆盖 jpg/jpeg/png/webp/gif，断言每行的档位数与后缀。
 func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
 	type expected struct {
 		sourceExt   string
-		wantCount   int    // 期望档位数；-1 表示按原图宽度推算
-		wantExt     string // 档位后缀（含点）
+		wantCount   int    // 既有档位数；-1 表示按原图宽度推算
+		wantExt     string // 既有档位后缀（含点）
 		wantOrigExt string // 原图 URL 后缀（含点）
+		wantWebP    bool   // 是否有 WebP 档（不透明可派生源为 true）
 	}
 
 	cases := []struct {
@@ -503,33 +558,33 @@ func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
 			filename:    "photo.jpg",
 			data:        encodeJPEG(t, noisyImage(t, 2400, 1800)),
 			sourceWidth: 2400,
-			want:        expected{"jpg", -1, ".jpg", ".jpg"},
+			want:        expected{"jpg", -1, ".jpg", ".jpg", true},
 		},
 		{
 			name:        "jpeg normalized to jpg",
 			filename:    "photo.jpeg",
 			data:        encodeJPEG(t, noisyImage(t, 2400, 1800)),
 			sourceWidth: 2400,
-			want:        expected{"jpeg", -1, ".jpg", ".jpg"},
+			want:        expected{"jpeg", -1, ".jpg", ".jpg", true},
 		},
 		{
 			name:        "png",
 			filename:    "logo.png",
 			data:        encodePNG(t, noisyImage(t, 1200, 900)),
 			sourceWidth: 1200,
-			want:        expected{"png", -1, ".png", ".png"},
+			want:        expected{"png", -1, ".png", ".png", true},
 		},
 		{
 			name:     "webp skipped",
 			filename: "shot.webp",
 			data:     webpFixture500(t),
-			want:     expected{"webp", 0, "", ".webp"},
+			want:     expected{"webp", 0, "", ".webp", false},
 		},
 		{
 			name:     "gif skipped",
 			filename: "anim.gif",
 			data:     gifFixture1x1(t),
-			want:     expected{"gif", 0, "", ".gif"},
+			want:     expected{"gif", 0, "", ".gif", false},
 		},
 	}
 
@@ -556,15 +611,25 @@ func TestVariantInvariantAcrossSourceFormats(t *testing.T) {
 				// 派生档位集合随目录变化：按原图宽度推算，避免把目录写死在用例里。
 				wantCount = len(widthsBelow(tc.sourceWidth))
 			}
-			if len(result.Variants) != wantCount {
-				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), wantCount, result.Variants)
+			wantTotal := wantCount
+			if tc.want.wantWebP {
+				wantTotal = wantCount * 2
 			}
-			for _, variant := range result.Variants {
-				if ext := filepath.Ext(variant.URL); ext != tc.want.wantExt {
-					t.Errorf("variant %d URL ext = %q, want %q", variant.Width, ext, tc.want.wantExt)
+			if len(result.Variants) != wantTotal {
+				t.Fatalf("variants = %d, want %d: %+v", len(result.Variants), wantTotal, result.Variants)
+			}
+			for i, variant := range result.Variants {
+				if i < wantCount {
+					if ext := filepath.Ext(variant.URL); ext != tc.want.wantExt {
+						t.Errorf("legacy variant %d URL ext = %q, want %q", variant.Width, ext, tc.want.wantExt)
+					}
+					if variant.Format == "webp" {
+						t.Errorf("legacy variant %d must not be webp", variant.Width)
+					}
+					continue
 				}
-				if ext := filepath.Ext(result.URL); ext != filepath.Ext(variant.URL) {
-					t.Errorf("invariant broken: original ext %q != variant ext %q", ext, filepath.Ext(variant.URL))
+				if variant.Format != "webp" || filepath.Ext(variant.URL) != ".webp" {
+					t.Errorf("webp variant = %+v, want format webp with .webp suffix", variant)
 				}
 			}
 		})

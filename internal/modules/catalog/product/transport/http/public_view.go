@@ -232,7 +232,9 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 		item.PromotionPriceAmount = displayPromotionPrice
 	}
 
-	return item.toProductResp(), nil
+	resp := item.toProductResp()
+	h.attachImageVariants(&resp)
+	return resp, nil
 }
 
 func (h *PublicHandler) decoratePublicProductForTenant(
@@ -287,7 +289,20 @@ func (h *PublicHandler) decoratePublicProductForTenant(
 		skuViews = append(skuViews, publicSKUView{ProductSKU: sku})
 	}
 	item.PublicSKUs = skuViews
-	return item.toProductResp(), nil
+	resp := item.toProductResp()
+	h.attachImageVariants(&resp)
+	return resp, nil
+}
+
+// attachImageVariants 给公开商品响应附上显式档位表（item 983）。
+// provider 为 nil 或没有可用档位时保持 nil，前端回落到旧的后缀推导。
+func (h *PublicHandler) attachImageVariants(item *productpresenter.Product) {
+	if h == nil || h.imageVariants == nil || item == nil || len(item.Images) == 0 {
+		return
+	}
+	if table := h.imageVariants.ImageVariants([]string(item.Images)); len(table) > 0 {
+		item.ImageVariants = table
+	}
 }
 
 func resolvePublicDisplayPrice(product *productdomain.Product) money.Amount {

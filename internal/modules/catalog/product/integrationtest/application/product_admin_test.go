@@ -334,6 +334,7 @@ func TestProductServiceDeletePurgesDerivedTiers(t *testing.T) {
 	originalURL := writeFile("purge-me.jpg")
 	tier480 := writeFile("purge-me-480.jpg")
 	tier960 := writeFile("purge-me-960.jpg")
+	tierWebP := writeFile("purge-me-480.webp")
 	keepOriginal := filepath.Join(dir, "purge-me.jpg")
 
 	service := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
@@ -369,8 +370,8 @@ func TestProductServiceDeletePurgesDerivedTiers(t *testing.T) {
 		t.Fatalf("delete product failed: %v", err)
 	}
 
-	// 档位被删除。
-	for _, tier := range []string{tier480, tier960} {
+	// 档位被删除（既有 JPEG 档与 WebP 档一并清理）。
+	for _, tier := range []string{tier480, tier960, tierWebP} {
 		if _, err := os.Stat(filepath.Join(root, strings.TrimPrefix(tier, "/uploads/"))); !os.IsNotExist(err) {
 			t.Errorf("tier %s should be deleted after soft delete, stat err: %v", tier, err)
 		}

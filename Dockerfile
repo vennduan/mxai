@@ -50,11 +50,14 @@ COPY . .
 COPY --from=frontend /src/admin/dist ./internal/web/dist/admin
 COPY --from=frontend /src/user/dist  ./internal/web/dist/user
 
+# nodynamic：gen2brain/webp 默认经 purego 尝试 dlopen 系统 libwebp，会让 CGO_ENABLED=0 的
+# linux 产物变成动态链接（glibc 解释器），在 alpine(musl) 运行时起不来；加 nodynamic
+# 强制走纯 Go 的 wasm2go 编码器，保持静态链接。
 RUN set -eux; \
     export GOOS="$TARGETOS" GOARCH="$TARGETARCH"; \
     if [ "$TARGETARCH" = "arm" ] && [ -n "$TARGETVARIANT" ]; then export GOARM="${TARGETVARIANT#v}"; fi; \
     if [ "$TARGETARCH" = "amd64" ] && [ -n "$TARGETVARIANT" ]; then export GOAMD64="${TARGETVARIANT#v}"; fi; \
-    go build -trimpath -tags release,fullstack -ldflags="-s -w -X github.com/dujiao-next/internal/version.Version=${APP_VERSION}" -o /out/mxai ./cmd/server
+    go build -trimpath -tags release,fullstack,nodynamic -ldflags="-s -w -X github.com/dujiao-next/internal/version.Version=${APP_VERSION}" -o /out/mxai ./cmd/server
 
 # ---- 阶段 3：运行时 ----
 FROM alpine:latest

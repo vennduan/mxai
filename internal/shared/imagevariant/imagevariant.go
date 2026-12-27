@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 
+	webp "github.com/gen2brain/webp"
 	_ "golang.org/x/image/webp"
 )
 
@@ -48,11 +49,24 @@ var Widths = []int{64, 96, 128, 160, 192, 240, 288, 384, 480, 640, 768, 960, 128
 // JPEGQuality 是派生档位的 JPEG 编码质量。
 const JPEGQuality = 82
 
+// WebPQuality 是 WebP 档位的编码质量（item 983 裁定：q85 全档可接受）。
+const WebPQuality = 85
+
+// WebPMethod 是 WebP 编码器的速度/质量档位（0=最快，6=最慢最好）。
+// 与 item 997 选型实测一致（gen2brain/webp method=4），保证字节数可复现。
+const WebPMethod = 4
+
 // ErrTierNotSmaller 表示「派生档位不比原图小」，该档不提供（调用方回 404）。
 //
 // 档位的价值在于「同一张图、更小一点」。派生结果不比原图小，说明这一档没有意义：
 // 浏览器按宽度挑档时反而会挑到一个更大的文件，比直接用原图还费流量。
 var ErrTierNotSmaller = errors.New("档位不比原图小，不提供该档")
+
+// ErrAlphaNotSupported 表示带透明通道的图片不生成/不提供 WebP 档。
+//
+// WebP 档只面向不透明图（item 983：透明 PNG 保留现有 PNG 档，避免透明像素在
+// 有损编码下丢精度，也避免 API 档位表与 PNG 档语义混在一起）。
+var ErrAlphaNotSupported = errors.New("带透明通道的图片不提供 WebP 档")
 
 // tierIsSmaller 判断派生档位是否值得提供：必须严格小于原图的字节数。
 func tierIsSmaller(tier []byte, original []byte) bool {
@@ -91,7 +105,15 @@ var ErrPixelLimitExceeded = errors.New("图片解码内存超限")
 const (
 	FormatJPEG = "jpeg"
 	FormatPNG  = "png"
+	FormatWEBP = "webp"
 )
+
+// VariantRef 是显式档位表里的一项（API 响应用最小集：宽度、URL、格式）。
+type VariantRef struct {
+	Width  int    `json:"width"`
+	URL    string `json:"url"`
+	Format string `json:"format"`
+}
 
 // Tier 是已编码完成的一个档位。
 type Tier struct {
@@ -175,8 +197,71 @@ func ParseTierStem(stem string) (base string, width int, ok bool) {
 
 // TierFilename 按档位命名规则拼出文件名：<base>-<width>.<ext>。
 // ext 必须沿用原图扩展名，前端才能从原图 URL 推导出同一个档位地址。
+// WebP 档的文件名固定为 <base>-<width>.webp，见 WebPTierFilename。
 func TierFilename(base, ext string, width int) string {
 	return fmt.Sprintf("%s-%d%s", base, width, ext)
+}
+
+// WebPTierFilename 拼出 WebP 档位文件名：<base>-<width>.webp。
+// WebP 档与源格式解耦（jpg/png 源都产出 .webp），命名以前端可预测的方式固定。
+func WebPTierFilename(base string, width int) string {
+	return fmt.Sprintf("%s-%d.webp", base, width)
+}
+
+// TierFilenameForTier 按档位自身的编码格式给出落盘文件名：
+// WebP 档固定 .webp，其余格式沿用原图扩展名（保持既有 PNG/JPEG 档命名不变）。
+func TierFilenameForTier(base, sourceExt string, width int, format string) string {
+	if format == FormatWEBP {
+		return WebPTierFilename(base, width)
+	}
+	return TierFilename(base, sourceExt, width)
+}
+
+// TierExtensionsForSource 返回某张原图可能出现在磁盘上的档位扩展名（有序）。
+//
+// 新上传：不透明源额外派生 WebP 档（-<width>.webp），同时保留既有 PNG/JPEG 档；
+// 含 alpha 源只派生 PNG 档；存量图是旧规则按原图扩展名命名（-<width>.png / .jpg）。
+// 两个集合取并集就是磁盘上可能存在的档位扩展名，清理与查表都必须按这份并集找。
+func TierExtensionsForSource(sourceExt string) []string {
+	ext := strings.ToLower(strings.TrimSpace(sourceExt))
+	if !DerivableExtension(ext) {
+		return nil
+	}
+	return []string{".webp", ext}
+}
+
+// SourceExtensionsForTier 返回某个档位扩展名可能对应的原图扩展名（有序，供请求期找原图）。
+//
+// 档位不再与原图同扩展名（x.png → x-480.webp），因此请求 -480.webp 这种档位时
+// 需要按候选顺序探测原图。上传文件名是 UUID，同目录不会同时存在同名多扩展名原图，
+// 顺序只影响探测次数、不影响结果。
+func SourceExtensionsForTier(tierExt string) []string {
+	switch strings.ToLower(strings.TrimSpace(tierExt)) {
+	case ".png":
+		return []string{".png", ".jpg", ".jpeg"}
+	case ".jpg":
+		return []string{".jpg", ".jpeg", ".png"}
+	case ".jpeg":
+		return []string{".jpeg", ".jpg", ".png"}
+	case ".webp":
+		return []string{".png", ".jpg", ".jpeg"}
+	default:
+		return nil
+	}
+}
+
+// FormatForExtension 把档位文件扩展名映射回编码格式（含点，大小写不敏感）。
+func FormatForExtension(ext string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(ext)) {
+	case ".png":
+		return FormatPNG, true
+	case ".jpg", ".jpeg":
+		return FormatJPEG, true
+	case ".webp":
+		return FormatWEBP, true
+	default:
+		return "", false
+	}
 }
 
 // DerivedTierNames 返回某个原图文件名对应的全部档位文件名（只给文件名，不含目录）。
@@ -208,9 +293,12 @@ func DerivedTierNames(name string) []string {
 	if tierBase, width, isTier := ParseTierStem(base); isTier && tierBase != "" && IsCanonicalWidth(width) {
 		return nil
 	}
-	names := make([]string, 0, len(Widths))
+	extensions := TierExtensionsForSource(ext)
+	names := make([]string, 0, len(Widths)*len(extensions))
 	for _, width := range Widths {
-		names = append(names, TierFilename(base, ext, width))
+		for _, tierExt := range extensions {
+			names = append(names, TierFilename(base, tierExt, width))
+		}
 	}
 	return names
 }
@@ -294,6 +382,101 @@ func DeriveTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, er
 	return tiers, nil
 }
 
+// DeriveWebPTiers 解码原图并按 Widths 生成 WebP 档位（上传期使用）。
+//
+// 只对不透明图生成（带 alpha 的 PNG 保持现有 PNG 档，不生成 WebP）：
+// item 983 裁定 WebP 档面向不透明商品图，透明图继续走 PNG 无损档。
+// 与 DeriveTiers 共用同一套宽度目录、面积平均缩放与「不比原图小就不落盘」规则；
+// 不放大（width >= 原图宽度跳过），ctx 在每个档位前检查。
+func DeriveWebPTiers(ctx context.Context, data []byte, sourceExt string) ([]Tier, error) {
+	if err := CheckDecodable(data); err != nil {
+		return nil, err
+	}
+
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("解码图片失败: %w", err)
+	}
+	if imageHasAlpha(src) {
+		return nil, nil
+	}
+
+	bounds := src.Bounds()
+	srcWidth, srcHeight := bounds.Dx(), bounds.Dy()
+	if srcWidth <= 0 || srcHeight <= 0 {
+		return nil, fmt.Errorf("图片尺寸无效: %dx%d", srcWidth, srcHeight)
+	}
+
+	tiers := make([]Tier, 0, len(Widths))
+	for _, width := range Widths {
+		if err := ctx.Err(); err != nil {
+			return tiers, err
+		}
+		if width >= srcWidth {
+			continue
+		}
+		encoded, err := encodeScaled(src, srcWidth, srcHeight, width, FormatWEBP)
+		if err != nil {
+			return tiers, err
+		}
+		if !tierIsSmaller(encoded, data) {
+			// 与 PNG/JPEG 档同一规则：不比原图小就不提供。
+			continue
+		}
+		tiers = append(tiers, Tier{Width: width, Data: encoded, Format: FormatWEBP})
+	}
+	return tiers, nil
+}
+
+// RenderWebPTier 为单个宽度渲染 WebP 档位（请求期补派生使用）。
+//
+// 透明图返回 ErrAlphaNotSupported（调用方回 404）；不放大/不比原图小返回
+// ErrTierNotSmaller（同样回 404）。其余规则与 RenderTier 一致。
+func RenderWebPTier(data []byte, sourceExt string, width int) (Tier, error) {
+	return RenderTierFormat(data, width, FormatWEBP)
+}
+
+// RenderTierFormat 按显式格式渲染单个宽度档位（请求期补派生使用）。
+//
+// 请求期按 URL 里的档位扩展名决定编码格式：旧前端按后缀推导出的 -480.png/-480.jpg
+// 仍按 PNG/JPEG 编码（兼容旧 URL），显式档位表给出的 -480.webp 按 WebP 编码。
+// 透明图请求 WebP 档返回 ErrAlphaNotSupported（调用方回 404）。
+func RenderTierFormat(data []byte, width int, format string) (Tier, error) {
+	switch format {
+	case FormatPNG, FormatJPEG, FormatWEBP:
+	default:
+		return Tier{}, fmt.Errorf("未知档位格式: %q", format)
+	}
+	if err := CheckDecodable(data); err != nil {
+		return Tier{}, err
+	}
+
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return Tier{}, fmt.Errorf("解码图片失败: %w", err)
+	}
+	if format == FormatWEBP && imageHasAlpha(src) {
+		return Tier{}, ErrAlphaNotSupported
+	}
+
+	bounds := src.Bounds()
+	srcWidth, srcHeight := bounds.Dx(), bounds.Dy()
+	if srcWidth <= 0 || srcHeight <= 0 {
+		return Tier{}, fmt.Errorf("图片尺寸无效: %dx%d", srcWidth, srcHeight)
+	}
+	if width >= srcWidth {
+		return Tier{}, ErrTierNotSmaller
+	}
+	encoded, err := encodeScaled(src, srcWidth, srcHeight, width, format)
+	if err != nil {
+		return Tier{}, err
+	}
+	if !tierIsSmaller(encoded, data) {
+		return Tier{}, ErrTierNotSmaller
+	}
+	return Tier{Width: width, Data: encoded, Format: format}, nil
+}
+
 // RenderTier 为单个宽度渲染档位（请求期补派生使用）。
 //
 // 不放大：目标宽度不小于原图宽度时直接返回原图字节，
@@ -341,9 +524,12 @@ func encodeScaled(src image.Image, srcWidth, srcHeight, width int, format string
 
 	var buf bytes.Buffer
 	var err error
-	if format == FormatPNG {
+	switch format {
+	case FormatPNG:
 		err = png.Encode(&buf, dst)
-	} else {
+	case FormatWEBP:
+		err = webp.Encode(&buf, dst, webp.Options{Quality: WebPQuality, Method: WebPMethod})
+	default:
 		err = jpeg.Encode(&buf, dst, &jpeg.Options{Quality: JPEGQuality})
 	}
 	if err != nil {
@@ -389,10 +575,14 @@ func imageHasAlpha(src image.Image) bool {
 
 // ExtensionForFormat 返回档位文件扩展名（不含点）。
 func ExtensionForFormat(format string) string {
-	if format == FormatPNG {
+	switch format {
+	case FormatPNG:
 		return "png"
+	case FormatWEBP:
+		return "webp"
+	default:
+		return "jpg"
 	}
-	return "jpg"
 }
 
 // IsVariantPath 判断一个 URL 路径是否长得像档位请求。

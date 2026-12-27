@@ -413,3 +413,202 @@ func TestDerivedVariantDoesNotUpscale1200To1600(t *testing.T) {
 		t.Errorf("404 must not set Cache-Control, got %v", got)
 	}
 }
+
+// assertWebPContainer 校验响应体是 WEBP 容器（RIFF....WEBP）。
+func assertWebPContainer(t *testing.T, body []byte) {
+	t.Helper()
+	if len(body) < 12 || string(body[0:4]) != "RIFF" || string(body[8:12]) != "WEBP" {
+		t.Fatalf("response is not a WEBP container: % x", body[:min(len(body), 16)])
+	}
+}
+
+// TestDerivedVariantServesWebPFromPNG PNG 源请求 .webp 档：补派生 WebP 并落盘缓存。
+func TestDerivedVariantServesWebPFromPNG(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product", "2026", "12"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "product", "2026", "12", "logo.png"), encodePNG(t, 1200, 900), 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	h := New(root)
+
+	target := "/product/2026/12/logo-480.webp"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/webp" {
+		t.Errorf("Content-Type = %q, want image/webp", got)
+	}
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 1 || got[0] != CacheControl {
+		t.Errorf("Cache-Control = %v, want [%q]", got, CacheControl)
+	}
+	if recorder.Header().Get("ETag") == "" {
+		t.Error("webp tier must carry ETag")
+	}
+	assertWebPContainer(t, recorder.Body.Bytes())
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 480 {
+		t.Errorf("width = %d, want 480", got)
+	}
+
+	// 补派生结果必须落盘：后缀 .webp，与原图同目录。
+	cached := filepath.Join(root, "product", "2026", "12", "logo-480.webp")
+	if _, err := os.Stat(cached); err != nil {
+		t.Fatalf("webp tier must be cached on disk: %v", err)
+	}
+	// 第二次请求走缓存文件路径（tierNotSmallerThanOriginal 要能按 .webp 后缀找到 PNG 原图）。
+	second := request(t, h, http.MethodGet, target, nil)
+	if second.Code != http.StatusOK {
+		t.Fatalf("second status = %d, want 200", second.Code)
+	}
+	if !bytes.Equal(recorder.Body.Bytes(), second.Body.Bytes()) {
+		t.Error("cached webp tier must serve identical bytes")
+	}
+}
+
+// TestDerivedVariantServesWebPFromJPEG JPEG 源同样可以派生 .webp 档。
+func TestDerivedVariantServesWebPFromJPEG(t *testing.T) {
+	h := newImageHandler(t, map[string][]byte{"wide.jpg": encodeJPEG(t, 1200, 900)})
+
+	target := "/product/2026/12/wide-480.webp"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/webp" {
+		t.Errorf("Content-Type = %q, want image/webp", got)
+	}
+	assertWebPContainer(t, recorder.Body.Bytes())
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 480 {
+		t.Errorf("width = %d, want 480", got)
+	}
+}
+
+// TestDerivedVariantWebPRejectsTierNotSmaller 不比原图小的 WebP 档不提供（404、不落盘）。
+func TestDerivedVariantWebPRejectsTierNotSmaller(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product", "2026", "12"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	original := encodeLowQualityJPEG(t, 900, 900)
+	if err := os.WriteFile(filepath.Join(root, "product", "2026", "12", "poster.jpg"), original, 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	h := New(root)
+
+	target := "/product/2026/12/poster-768.webp"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("%s status = %d, want 404（不比原图小的档位不提供）", target, recorder.Code)
+	}
+	if got := recorder.Header().Values("Cache-Control"); len(got) != 0 {
+		t.Errorf("404 must not set Cache-Control, got %v", got)
+	}
+	if _, err := os.Stat(filepath.Join(root, "product", "2026", "12", "poster-768.webp")); err == nil {
+		t.Error("dropped webp tier must not be cached on disk")
+	}
+}
+
+// encodeLowQualityJPEG 生成低质量 JPEG（原图极小，768 档 WebP 反而更大）。
+func encodeLowQualityJPEG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			img.Set(x, y, color.RGBA{uint8(x % 255), uint8(y % 255), uint8((x * y) % 255), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 5}); err != nil {
+		t.Fatalf("encode low quality jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// encodeAlphaPNG 生成一张带透明通道的 PNG（1200×900）。
+func encodeAlphaPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			img.SetRGBA(x, y, color.RGBA{uint8(x % 255), uint8(y % 255), uint8((x * y) % 255), 128})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode alpha png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// TestDerivedVariantWebPRejectsAlphaOriginal 带透明通道的 PNG 不提供 WebP 档（404），PNG 档照旧可用。
+func TestDerivedVariantWebPRejectsAlphaOriginal(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "product", "alpha.png"), encodeAlphaPNG(t, 1200, 900), 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	h := New(root)
+
+	webpRecorder := request(t, h, http.MethodGet, "/product/alpha-480.webp", nil)
+	if webpRecorder.Code != http.StatusNotFound {
+		t.Fatalf("alpha png webp tier status = %d, want 404", webpRecorder.Code)
+	}
+	if _, err := os.Stat(filepath.Join(root, "product", "alpha-480.webp")); err == nil {
+		t.Error("alpha png webp tier must not be cached on disk")
+	}
+
+	pngRecorder := request(t, h, http.MethodGet, "/product/alpha-480.png", nil)
+	if pngRecorder.Code != http.StatusOK {
+		t.Fatalf("alpha png legacy png tier status = %d, want 200", pngRecorder.Code)
+	}
+	if got := pngRecorder.Header().Get("Content-Type"); got != "image/png" {
+		t.Errorf("legacy png Content-Type = %q, want image/png", got)
+	}
+}
+
+// TestDerivedVariantWebPCachedTierNotSmallerStillRejected 已落盘的 .webp 档若 ≥ 原图，
+// 仍要按原图（按 .webp 后缀解析 png/jpg/jpeg 源）比较并 404。
+func TestDerivedVariantWebPCachedTierNotSmallerStillRejected(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	original := encodePNG(t, 1200, 900)
+	if err := os.WriteFile(filepath.Join(root, "product", "big.png"), original, 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	cached := bytes.Repeat([]byte("x"), len(original)+1)
+	if err := os.WriteFile(filepath.Join(root, "product", "big-480.webp"), cached, 0o644); err != nil {
+		t.Fatalf("write cached tier: %v", err)
+	}
+	h := New(root)
+
+	recorder := request(t, h, http.MethodGet, "/product/big-480.webp", nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("oversized cached webp tier status = %d, want 404", recorder.Code)
+	}
+}
+
+// TestDerivedVariantWebPNeedsOriginal 没有原图时只有 .webp 也没有档位。
+func TestDerivedVariantWebPNeedsOriginal(t *testing.T) {
+	h := newImageHandler(t, nil)
+
+	recorder := request(t, h, http.MethodGet, "/product/2026/12/missing-480.webp", nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", recorder.Code)
+	}
+}
+
+// TestDerivedVariantWebPTierOfTier .webp 档同样不允许从档位派生档位。
+func TestDerivedVariantWebPTierOfTier(t *testing.T) {
+	h := newImageHandler(t, map[string][]byte{"a-480.png": encodePNG(t, 1200, 900)})
+
+	recorder := request(t, h, http.MethodGet, "/product/2026/12/a-480-960.webp", nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", recorder.Code)
+	}
+}
