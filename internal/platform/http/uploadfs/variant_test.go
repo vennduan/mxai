@@ -612,3 +612,91 @@ func TestDerivedVariantWebPTierOfTier(t *testing.T) {
 		t.Fatalf("status = %d, want 404", recorder.Code)
 	}
 }
+
+// TestDerivedVariantServesTierFromNumericTailUUID 末段全数字的 UUID 原图（item 1053）：
+// 「532600630868」会被 ParseTierStem 误判成 -<width> 档位主干，守卫必须再校验
+// IsCanonicalWidth，否则原图的所有派生档都被 404。
+func TestDerivedVariantServesTierFromNumericTailUUID(t *testing.T) {
+	const original = "ea19d667-d2b5-48dd-a3a1-532600630868.png"
+	h := newImageHandler(t, map[string][]byte{original: encodePNG(t, 1200, 900)})
+
+	target := "/product/2026/12/ea19d667-d2b5-48dd-a3a1-532600630868-240.webp"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200（数字尾 UUID 原图的派生档不能被误判成档位而 404）", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/webp" {
+		t.Errorf("Content-Type = %q, want image/webp", got)
+	}
+	assertWebPContainer(t, recorder.Body.Bytes())
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 240 {
+		t.Errorf("width = %d, want 240", got)
+	}
+
+	// 落盘缓存后第二次走 tierNotSmallerThanOriginal 路径，必须同样 200。
+	second := request(t, h, http.MethodGet, target, nil)
+	if second.Code != http.StatusOK {
+		t.Fatalf("cached %s status = %d, want 200", target, second.Code)
+	}
+}
+
+// TestDerivedVariantServesTierFromLetterTailUUID 对照组（item 1053）：
+// 末段含字母的 UUID 本来就不会被 ParseTierStem 判成档位，回归保证不受修复影响。
+func TestDerivedVariantServesTierFromLetterTailUUID(t *testing.T) {
+	const original = "ea19d667-d2b5-48dd-a3a1-53260063ab.png"
+	h := newImageHandler(t, map[string][]byte{original: encodePNG(t, 1200, 900)})
+
+	target := "/product/2026/12/ea19d667-d2b5-48dd-a3a1-53260063ab-240.webp"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/webp" {
+		t.Errorf("Content-Type = %q, want image/webp", got)
+	}
+	assertWebPContainer(t, recorder.Body.Bytes())
+}
+
+// TestDerivedVariantNumericTailUUIDKeepsLegacyPNGTier 数字尾 UUID 原图的 -480.png 档同样补派生（PNG 编码）。
+func TestDerivedVariantNumericTailUUIDKeepsLegacyPNGTier(t *testing.T) {
+	const original = "ea19d667-d2b5-48dd-a3a1-532600630868.png"
+	h := newImageHandler(t, map[string][]byte{original: encodePNG(t, 1200, 900)})
+
+	target := "/product/2026/12/ea19d667-d2b5-48dd-a3a1-532600630868-480.png"
+	recorder := request(t, h, http.MethodGet, target, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("%s status = %d, want 200", target, recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "image/png" {
+		t.Errorf("Content-Type = %q, want image/png", got)
+	}
+	if got := imageWidth(t, recorder.Body.Bytes()); got != 480 {
+		t.Errorf("width = %d, want 480", got)
+	}
+}
+
+// TestDerivedVariantNumericTailUUIDTierNotSmallerStillRejected 数字尾 UUID 原图的档位
+// 落盘缓存后，tierNotSmallerThanOriginal 的守卫同样必须补 IsCanonicalWidth：
+// 缓存档不比原图小时仍然 404（与非 UUID 原图行为一致）。
+func TestDerivedVariantNumericTailUUIDTierNotSmallerStillRejected(t *testing.T) {
+	const original = "ea19d667-d2b5-48dd-a3a1-532600630868.png"
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "product", "2026", "12"), 0o755); err != nil {
+		t.Fatalf("create dir: %v", err)
+	}
+	// 原图用小尺寸调色板 PNG，保证派生档比原图大。
+	if err := os.WriteFile(filepath.Join(root, "product", "2026", "12", original), encodePalettePNG(t, 64), 0o644); err != nil {
+		t.Fatalf("write original: %v", err)
+	}
+	// 手工落盘一个比原图大的假档位缓存，走 tierNotSmallerThanOriginal。
+	tierName := "ea19d667-d2b5-48dd-a3a1-532600630868-240.webp"
+	if err := os.WriteFile(filepath.Join(root, "product", "2026", "12", tierName), make([]byte, 4096), 0o644); err != nil {
+		t.Fatalf("write tier cache: %v", err)
+	}
+	h := New(root)
+
+	recorder := request(t, h, http.MethodGet, "/product/2026/12/"+tierName, nil)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404（档位不比原图小，与非 UUID 原图行为一致）", recorder.Code)
+	}
+}
