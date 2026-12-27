@@ -83,7 +83,7 @@ func createOrderRefundTestSiteConnection(t *testing.T, db *gorm.DB, id uint) *si
 		BaseURL:   "https://upstream.example.com",
 		ApiKey:    fmt.Sprintf("refund-key-%d", id),
 		ApiSecret: "secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 		Status:    constants.ConnectionStatusActive,
 		RetryMax:  3,
 		CreatedAt: time.Now(),

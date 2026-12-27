@@ -49,7 +49,7 @@ func TestPollUpstreamStatus_Delivered(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "poll-upstream", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 	})
 
 	proc := createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "accepted")
@@ -106,7 +106,7 @@ func TestPollUpstreamStatus_FulfilledMappedToDelivered(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, _ := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "poll-upstream-fulfilled", BaseURL: server.URL,
-		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolDujiaoNext,
+		ApiKey: "key", ApiSecret: "secret", Protocol: constants.ConnectionProtocolMxai,
 	})
 
 	proc := createTestProcurementOrder(t, db, conn.ID, order.ID, order.OrderNo, "accepted")
@@ -147,7 +147,7 @@ func TestSyncAcceptedOrders_WalksAllPages(t *testing.T) {
 	connSvc := newTestSiteConnectionService(db, "test-key", t.TempDir())
 	conn, err := connSvc.Create(siteconnectionapp.CreateInput{
 		Name: "test-upstream", BaseURL: server.URL, ApiKey: "key", ApiSecret: "secret",
-		Protocol: constants.ConnectionProtocolDujiaoNext,
+		Protocol: constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)

@@ -70,7 +70,7 @@ func newReapplyTestConn() *siteconnectiondomain.Connection {
 		Name:               "conn",
 		BaseURL:            "https://up.example.com",
 		ApiKey:             "key",
-		Protocol:           "dujiao-next",
+		Protocol:           constants.ConnectionProtocolMxai,
 		Status:             constants.ConnectionStatusActive,
 		ExchangeRate:       decimal.NewFromInt(1),
 		PriceMarkupPercent: decimal.Zero,

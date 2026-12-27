@@ -252,7 +252,7 @@ func TestProcurement_GetByID_SyncsUpstreamRefundStatusAndRecords(t *testing.T) {
 		BaseURL:   server.URL,
 		ApiKey:    "key",
 		ApiSecret: "secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)
@@ -322,7 +322,7 @@ func TestProcurement_List_SyncsUpstreamRefundStatusAndRecords(t *testing.T) {
 		BaseURL:   server.URL,
 		ApiKey:    "key",
 		ApiSecret: "secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)
@@ -386,7 +386,7 @@ func TestProcurement_GetByID_WithoutUpstreamRefundOmitsRefundFields(t *testing.T
 		BaseURL:   server.URL,
 		ApiKey:    "key",
 		ApiSecret: "secret",
-		Protocol:  constants.ConnectionProtocolDujiaoNext,
+		Protocol:  constants.ConnectionProtocolMxai,
 	})
 	if err != nil {
 		t.Fatalf("create connection: %v", err)

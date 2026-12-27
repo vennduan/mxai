@@ -87,7 +87,7 @@ func (s *Service) Create(input CreateInput) (*siteconnectiondomain.Connection, e
 
 	protocol := strings.TrimSpace(input.Protocol)
 	if protocol == "" {
-		protocol = constants.ConnectionProtocolDujiaoNext
+		protocol = constants.ConnectionProtocolMxai
 	}
 
 	encryptedSecret, err := crypto.Encrypt(s.encryptKey, input.ApiSecret)
