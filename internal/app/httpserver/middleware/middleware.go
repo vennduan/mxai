@@ -451,3 +451,108 @@ func newHS256JWTParser() *jwt.Parser {
 func isActiveUserStatus(status string) bool {
 	return strings.ToLower(strings.TrimSpace(status)) == constants.UserStatusActive
 }
+
+// ── 安全响应头 ────────────────────────────────────────────────────────────────
+
+// frameAncestorsSelf 始终允许本站自己的页面内嵌本站页面（前台会用 iframe 嵌本站协议页）。
+const frameAncestorsSelf = "'self'"
+
+// telegramMiniAppAncestor 是 Telegram 网页版承载 Mini App 的来源。
+// 前台在 Telegram Web 里是以 iframe 打开的：frame-ancestors 不含该源时，
+// Mini App 的登录与支付面板会直接白屏。原生客户端（桌面/手机）走 WebView，
+// 不做 frame-ancestors 校验，不受这里影响。
+const telegramMiniAppAncestor = "https://web.telegram.org"
+
+// cspFrameAncestorsNone 出现时让整条指令收敛为 'none'：CSP 规定 'none' 与其它
+// source 并列时无意义，而写下它的操作者要的正是「谁都不许嵌」。
+const cspFrameAncestorsNone = "'none'"
+
+// maxFrameAncestorTokenLength 是单个 source token 的长度上限。真实来源远短于此，
+// 超长基本是配置粘贴出错（例如整段指令粘成一个条目），丢弃比截断更安全。
+const maxFrameAncestorTokenLength = 256
+
+// isSafeFrameAncestorToken 报告 s 能否安全写进响应头。
+// 拦两类：CR/LF/NUL 等控制字符（响应头注入），以及空白（会把「追加一个来源」
+// 变成「改写整条指令」，属配置笔误而不是意图）。
+func isSafeFrameAncestorToken(s string) bool {
+	if s == "" || len(s) > maxFrameAncestorTokenLength {
+		return false
+	}
+	for _, r := range s {
+		if r <= 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+// BuildFrameAncestors 组装 CSP frame-ancestors 的指令值。
+// extra 来自 security.frame_ancestors，allowTelegramMiniApp 表示该部署声明了
+// telegram_auth.mini_app_url（只有声明过才放开 Telegram 来源，避免为一个
+// 没在用的功能长期开着点击劫持面）。
+func BuildFrameAncestors(extra []string, allowTelegramMiniApp bool) string {
+	// 'self' 恒在最前且不可被配置去掉：前台会 iframe 嵌本站协议页，
+	// 而写下 'none' 的操作者要的正是「只有本站能嵌」。
+	tokens := []string{frameAncestorsSelf}
+	seen := map[string]struct{}{frameAncestorsSelf: {}}
+	add := func(t string) {
+		if !isSafeFrameAncestorToken(t) {
+			return
+		}
+		if _, ok := seen[t]; ok {
+			return
+		}
+		seen[t] = struct{}{}
+		tokens = append(tokens, t)
+	}
+
+	for _, raw := range extra {
+		token := strings.TrimSpace(raw)
+		if token == cspFrameAncestorsNone {
+			// CSP 规定 'none' 与其它 source 并列时无意义；既然操作者显式写了它，
+			// 要的就是「谁都不许嵌」，整条指令收敛为 'none'（此时即便配了
+			// telegram_auth.mini_app_url，Telegram 网页版的 Mini App 也会被挡——
+			// 两者同时出现属自相矛盾的配置，显式的 security 段优先）。
+			return cspFrameAncestorsNone
+		}
+		add(token)
+	}
+	if allowTelegramMiniApp {
+		add(telegramMiniAppAncestor)
+	}
+	return strings.Join(tokens, " ")
+}
+
+// SecurityHeadersMiddleware 给所有响应（含被后续中间件提前中止的 429/401/500）
+// 加上三类浏览器侧防线：
+//   - X-Content-Type-Options: nosniff —— 禁止浏览器按内容猜测类型，堵住
+//     「上传/回传的文本被当成脚本执行」。本站所有响应都带明确 Content-Type
+//     （JSON 走 gin、SPA 入口显式 text/html、静态文件由 http.FileServer 按扩展名判定），
+//     /uploads 本来就已无条件发这个头，因此开启没有兼容代价。
+//   - Referrer-Policy: strict-origin-when-cross-origin —— 跨源请求只带 origin
+//     不带完整路径，避免把带订单号/游客凭证的 URL 泄给支付网关等第三方。
+//   - Content-Security-Policy: frame-ancestors —— 只发这一条 CSP 指令，不碰
+//     script-src/default-src：本站前端大量依赖内联样式与动态 import，全套 CSP
+//     需要逐页验证，不属本次改动范围。frame-ancestors 单独发是安全的，且它正是
+//     防点击劫持的那一道。
+//
+// 有意**不发** X-Frame-Options：它无法表达「允许 Telegram 网页版」这类白名单例外，
+// 而现代浏览器在 frame-ancestors 存在时本就忽略它；对只认 XFO 的老浏览器来说，
+// 发 SAMEORIGIN 反而会让 Mini App 静默白屏。
+//
+// 也不发 COOP/COEP：Google 登录与支付跳转依赖 window.open 保留 opener 引用，
+// 以及从 telegram.org 拉 SDK，开了会直接打断这两条链路。
+//
+// 这里先于业务处理写入；下游若自己 Set 同名头（uploadfs 对 /uploads 发
+// `Content-Security-Policy: sandbox; script-src 'none'`），后写者覆盖前写者，
+// 那是有意的——sandbox 比 frame-ancestors 更严，不该被这里的值削掉。
+func SecurityHeadersMiddleware(frameAncestors string) gin.HandlerFunc {
+	cspValue := "frame-ancestors " + frameAncestors
+	return func(c *gin.Context) {
+		header := c.Writer.Header()
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		header.Set("Content-Security-Policy", cspValue)
+		c.Next()
+	}
+}
