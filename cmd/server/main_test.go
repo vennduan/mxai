@@ -51,6 +51,31 @@ func TestWriteStartupBannerOmitsRetiredFrontendRepositories(t *testing.T) {
 	}
 }
 
+// banner 首行是启动时看到的第一个产品身份：应写当前部署体 `MxAI`。
+// 同义的上游开源仓库链接归 bannerLinks 断言保护（testWriteStartupBannerOmitsRetiredFrontendRepositories），
+// 不纳入本条：只钉首行。
+func TestWriteStartupBannerHeaderUsesDeployedProductName(t *testing.T) {
+	t.Parallel()
+
+	var output strings.Builder
+	writeStartupBanner(&output)
+
+	lines := strings.Split(output.String(), "\n")
+	if len(lines) < 2 {
+		t.Fatal("banner has no header line")
+	}
+	header := lines[1]
+
+	if !strings.Contains(header, "MxAI") {
+		t.Errorf("banner header does not show the deployed product name; got %q", header)
+	}
+	for _, upstream := range []string{"Dujiao-Next", "dujiao-next"} {
+		if strings.Contains(header, upstream) {
+			t.Errorf("banner header still uses the upstream product name %q; got %q", upstream, header)
+		}
+	}
+}
+
 func TestWeakRuntimeSecretNamesCoversEveryRootSecret(t *testing.T) {
 	cfg := &config.Config{
 		App:     config.AppConfig{SecretKey: "change-me-32-byte-secret-key!!"},
