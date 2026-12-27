@@ -49,6 +49,15 @@ func InitRedis(cfg *config.RedisConfig) error {
 		Password: cfg.Password,
 		DB:       cfg.DB,
 	})
+	// startup probe: surface bad redis config (host/port/password/db) instead of
+	// silently succeeding and failing on the first real command.
+	pingCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := redisClient.Ping(pingCtx).Err(); err != nil {
+		redisEnabled = false
+		redisClient = nil
+		return fmt.Errorf("redis ping failed: %w", err)
+	}
 	redisEnabled = true
 	return nil
 }
