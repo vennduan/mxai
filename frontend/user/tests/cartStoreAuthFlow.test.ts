@@ -269,23 +269,10 @@ test('退出登录：resetLocalCart 清空内存与 localStorage，避免同浏�
 })
 
 // ---------------------------------------------------------------------------
-// 已知缺陷锚（item 892 发现，未在本 PR 修复——按任务边界「只补测试、不改业务逻辑」）。
-//
-// 缺陷：src/stores/cart.ts addItem() 在 isServerMode() 分支里，
-//   先把 existing 取出来（src/stores/cart.ts:245 `const existing = items.value.find(...)`），
-//   之后才 `if (!serverHydrated) await syncFromServer()`（cart.ts:249）。
-//   existing 是「拉服务端购物车之前」的本地快照；登录态下 localStorage 通常为空，
-//   于是 existing 为 undefined → targetQty = 0 + delta = delta，
-//   再把这个「绝对数量」发给 POST /cart/items（服务端 UpsertItem 是覆盖写）。
-//
-// 后果：登录用户若在首次 GET /cart 返回之前（或该请求失败时）加购，
-//   服务端已有数量会被覆盖成 delta。实测：服务端已有 3 件，加购 1 件
-//   时前端发出 quantity=1（正确应为 4），服务端数量被抹成 1、用户视图也显示 1。
-//   main.ts 启动时会 init() 兜底，所以正常时序下不易触发，但慢网/拉取失败即可命中。
-//
-// 期望的正确行为见下面断言的 4；当前实现发的是 1，故本用例先 skip 作为待修复锚。
-// 修复方向（不在本单）：把 `const existing` 移到 `await syncFromServer()` 之后，
-//   或直接用同步后的 items.value 重新 find。
+// 已知缺陷锚（item 892 发现，item 897 → PR #110 已修复）：
+// 登录用户首次加购时，`existing` 已移到 `await syncFromServer()` 之后取（`src/stores/cart.ts`），
+// 避免以拉取前的本地快照覆盖服务端既有数量——服务端有 3 件、加购 1 件，仍应写回 4。
+// 本用例是修复后的正常断言，不再 skip，也不应再被任何后续改动退化成 `skip`。
 // ---------------------------------------------------------------------------
 test('已知缺陷锚：加购前未拉取服务端购物车时，不得覆盖服务端既有数量', async (t) => {
     installStorage(t, { [TOKEN_KEY]: 'token-abc' })
