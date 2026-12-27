@@ -11,8 +11,8 @@ import { dirname, join, relative, sep } from 'node:path'
 //     - 前台 src/stores 整目录（store 层是这次收口的范围，userProfile.ts 就在这里）；
 //     - 后台 src/components 整目录（FileInput / ImageCaptcha 这类公共组件在这里）；
 //     - 后台 src/views/admin/Payments.vue（本条改到的后台视图）。
-//     后台 src/views/admin 下其余视图（Authz.vue / Forbidden.vue 等）带的是组件内自带的多语言表，
-//     不属于「该走全局 i18n 却被写死」这一类，本条不动，因此不在扫描范围内。
+//     - 后台 src/views/admin/Authz.vue（组件内建的多语言表已迁移到全局 i18n，不再扫它）。
+
 //  2. 排除注释：JS 行注释 //、块注释 /* */、模板注释 <!-- -->。
 //  3. 排除 console.* 调用里的文案：只进日志，不进界面。
 //  4. 排除测试文件（*.test.ts）。
@@ -181,6 +181,9 @@ const scanTargets = (): string[] => [
   ...listFiles(join(repoRoot, 'frontend', 'user', 'src', 'stores')),
   ...listFiles(join(repoRoot, 'frontend', 'admin', 'src', 'components'), ADMIN_COMPLIANCE_EXEMPT),
   join(repoRoot, 'frontend', 'admin', 'src', 'views', 'admin', 'Payments.vue'),
+  join(repoRoot, 'frontend', 'admin', 'src', 'views', 'admin', 'Authz.vue'),
+  join(repoRoot, 'frontend', 'admin', 'src', 'views', 'admin', 'Authz.vue'),
+  join(repoRoot, 'frontend', 'admin', 'src', 'views', 'admin', 'Authz.vue'),
 ]
 
 test('用户可见的硬编码中文已清零（user store + admin 组件）', () => {
