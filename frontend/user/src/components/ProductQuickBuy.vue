@@ -420,7 +420,7 @@ const productImage = computed(() => {
 
 // 弹窗里的图只有 90/100px：按 DPR 选档位。
 const { srcSetFor, markFailed } = useImageSrcSet()
-const productSrcSet = computed(() => srcSetFor(productImage.value))
+const productSrcSet = computed(() => srcSetFor(productImage.value, props.product?.image_variants))
 // 档位不可用时去掉 srcset，回落原图。
 const handleImageError = () => markFailed(productImage.value)
 

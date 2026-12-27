@@ -117,7 +117,7 @@ const coverImage = computed(() => {
 })
 const variantSrcSet = computed(() => {
   if (variantFailed.value) return ''
-  return getImageSrcSet(coverImage.value)
+  return getImageSrcSet(coverImage.value, props.product?.image_variants)
 })
 const handleImageError = () => {
   if (variantSrcSet.value) {

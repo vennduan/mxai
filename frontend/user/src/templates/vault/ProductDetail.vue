@@ -258,7 +258,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { processHtmlForDisplay } from '../../utils/content'
-import { getImageSrcSet, getImageVariantUrl } from '../../utils/image'
+import { getImageSrcSet, getImageVariantUrl, getLargestImageVariantUrl } from '../../utils/image'
 import { useImageSrcSet } from '../../composables/useImageSrcSet'
 import { useProductDetail } from '../../composables/useProductDetail'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
@@ -326,9 +326,12 @@ onUnmounted(() => {
 
 // 详情大图用 1600 档（桌面 2x 下约 570 CSS px 仍清晰），档位缺失时回落原图。
 const detailVariantFailed = ref(false)
+const detailImageVariants = computed(() => product.value?.image_variants || null)
 const detailImageSrc = computed(() => {
   if (detailVariantFailed.value) return currentImage.value
-  return getImageVariantUrl(currentImage.value, 1600) || currentImage.value
+  return getLargestImageVariantUrl(currentImage.value, detailImageVariants.value)
+    || getImageVariantUrl(currentImage.value, 1600)
+    || currentImage.value
 })
 const onDetailImageError = () => {
   detailVariantFailed.value = true
@@ -339,10 +342,10 @@ watch(currentImage, () => {
 // 主图按 DPR 选档位：没有 srcset 时浏览器只会拿 src 里的 1600 档。
 const detailSrcSet = computed(() => {
   if (detailVariantFailed.value) return ''
-  return getImageSrcSet(currentImage.value)
+  return getImageSrcSet(currentImage.value, detailImageVariants.value)
 })
 // 缩略图实际只有 74px，交给浏览器按 DPR 在档位目录里挑。
 // 档位不可用时（服务端对不比原图小的档位回 404）去掉该缩略图的 srcset，回落原图。
 const { srcSetFor, markFailed } = useImageSrcSet()
-const thumbSrcSet = (image: string) => srcSetFor(image)
+const thumbSrcSet = (image: string) => srcSetFor(image, detailImageVariants.value)
 </script>

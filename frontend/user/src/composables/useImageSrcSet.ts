@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { getImageSrcSet } from '../utils/image'
+import { getImageSrcSet, type ImageVariantTable } from '../utils/image'
 
 /**
  * 商品图的 srcset 兜底。
@@ -9,9 +9,9 @@ import { getImageSrcSet } from '../utils/image'
  * 会被丢弃，所以前端必须能接住这次失败：去掉 srcset、让浏览器回落到
  * src 里的原图（而不是留一张裂图）。
  *
- * 用法：
+ * 用法（第二参可选：显式档位表，如 product.image_variants；有表用表、无表回落旧推导）：
  *   const { srcSetFor, markFailed } = useImageSrcSet()
- *   <img :src="url" :srcset="srcSetFor(url) || undefined" @error="markFailed(url)" />
+ *   <img :src="url" :srcset="srcSetFor(url, product.image_variants) || undefined" @error="markFailed(url)" />
  */
 export function useImageSrcSet() {
     const failed = ref<Set<string>>(new Set())
@@ -24,7 +24,8 @@ export function useImageSrcSet() {
         failed.value = new Set(failed.value).add(url)
     }
 
-    const srcSetFor = (url: string): string => (isFailed(url) ? '' : getImageSrcSet(url))
+    const srcSetFor = (url: string, variants?: ImageVariantTable | null): string =>
+        (isFailed(url) ? '' : getImageSrcSet(url, variants))
 
     return { isFailed, markFailed, srcSetFor }
 }
