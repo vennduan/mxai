@@ -36,9 +36,10 @@ var (
 )
 
 const (
-	defaultBaseURL   = "https://api.mch.weixin.qq.com"
-	defaultTimeout   = 15 * time.Second
-	securityEchoPath = "/v3/security/echo"
+	defaultBaseURL     = "https://api.mch.weixin.qq.com"
+	defaultTimeout     = 15 * time.Second
+	securityEchoPath   = "/v3/security/echo"
+	securityEchoPrefix = "mxai-"
 
 	wechatH5TypeWAP     = "WAP"
 	wechatH5TypeIOS     = "IOS"
@@ -752,7 +753,7 @@ func newSecurityEchoMessage() (string, error) {
 	if _, err := rand.Read(randomBytes); err != nil {
 		return "", err
 	}
-	return "dujiao-next-" + hex.EncodeToString(randomBytes), nil
+	return securityEchoPrefix + hex.EncodeToString(randomBytes), nil
 }
 
 func validatePrivateKey(raw string) error {
