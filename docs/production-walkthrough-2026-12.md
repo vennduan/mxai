@@ -158,7 +158,8 @@
 
 ### 3.4 备份与恢复演练前置（P0 运维）
 
-- **应用内无备份功能**（grep `backup` 在 `internal/modules` 为空）；一键安装脚本只有**卸载前**备份（`scripts/dujiao-next-manager.sh:1800-1830`），没有日常备份/恢复命令。
+- **应用内无备份功能**（grep `backup` 在 `internal/modules` 为空）；一键安装脚本曾只在**卸载前**备份（`scripts/dujiao-next-manager.sh:1800-1830`），没有日常备份/恢复命令——该脚本已随 upstream 安装器链路于 #138（`a7aa5c84`）删除，仓库内不再存在「卸载前备份」这条路径。
+- 日常备份/恢复已有正式链路承接：`docs/备份恢复手册.md`（§1.1 每日 cron 的 db 快照 + uploads 打包两条链、§2 校验、§3 恢复步骤、§4 验收标准），本节「建议①」已落地。
 - 单机自营需要备份的资产：`db/`（SQLite 或 PG dump）、`uploads/`（本地磁盘，非对象存储）、`logs/`、`config.yml`。Docker 只 `mkdir -p /app/{db,uploads,logs}`（`Dockerfile:65`）但**未声明 VOLUME，也未以非 root 运行**（`Dockerfile:60` `FROM alpine:latest` 后无 `USER`）。
 - 建议：① 上线前写 `backup.sh`（SQLite 用 `.backup` 在线备份 / PG 用 `pg_dump`，打包 `uploads/`）+ 恢复脚本，**至少演练一次「空机恢复」**；② Docker 加非 root 用户、`HEALTHCHECK` 打 `/health`、基础镜像钉版本（`alpine:latest` → `alpine:3.x`）。
 
