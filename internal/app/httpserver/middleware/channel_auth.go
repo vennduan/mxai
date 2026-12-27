@@ -20,9 +20,9 @@ const (
 	channelKeyCtxKey   = "channel_key"
 	channelTypeCtxKey  = "channel_type"
 
-	channelHeaderKey       = "Dujiao-Next-Channel-Key"
-	channelHeaderTimestamp = "Dujiao-Next-Channel-Timestamp"
-	channelHeaderSignature = "Dujiao-Next-Channel-Signature"
+	channelHeaderKey       = "MxAI-Channel-Key"
+	channelHeaderTimestamp = "MxAI-Channel-Timestamp"
+	channelHeaderSignature = "MxAI-Channel-Signature"
 )
 
 // ChannelAPIAuthMiddleware 渠道 API 签名鉴权中间件

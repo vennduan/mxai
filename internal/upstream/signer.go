@@ -13,11 +13,11 @@ import (
 
 const (
 	// HeaderApiKey API Key header
-	HeaderApiKey = "Dujiao-Next-Api-Key"
+	HeaderApiKey = "MxAI-Api-Key"
 	// HeaderTimestamp 时间戳 header
-	HeaderTimestamp = "Dujiao-Next-Timestamp"
+	HeaderTimestamp = "MxAI-Timestamp"
 	// HeaderSignature 签名 header
-	HeaderSignature = "Dujiao-Next-Signature"
+	HeaderSignature = "MxAI-Signature"
 
 	// MaxTimestampSkew 最大时间戳偏差（秒）
 	MaxTimestampSkew = 60

@@ -265,7 +265,7 @@ func KeyByIPAndHeader(header string) RateLimitKeyFunc {
 
 // KeyByUpstreamApiKey 使用 "IP|上游 API Key" 作为限流 key
 func KeyByUpstreamApiKey(c *gin.Context) string {
-	return KeyByIPAndHeader("Dujiao-Next-Api-Key")(c)
+	return KeyByIPAndHeader("MxAI-Api-Key")(c)
 }
 
 // KeyByIPAndJSONField 使用 IP + JSON 字段作为限流 key
