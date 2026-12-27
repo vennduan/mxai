@@ -6,6 +6,14 @@
 // 第一次访问才现算：慢、吃 CPU，且受补派生并发槽位限制。
 // 提前把档位写好，线上第一次访问就是直接命中文件。
 //
+// 与线上 handler 的关系（internal/platform/http/uploadfs/handler.go）：
+//
+//   - 档位**不存在**时，handler 会补派生：派生出来比原图小就 200，否则 404（规则正确拒）；
+//   - 档位**存在但 ≥ 原图**时，handler 先 Open 成功，直接 404（陈旧文件 shadow 掉补派生）。
+//
+// 本工具的「重生成」类针对第二种：用当前实现重写一个更小的档位，把 shadow 解开。
+// 执行它会写 uploads 目录（= 生产存储），因此**默认只 dry-run**。
+//
 // 三条硬约束（工具本身必须保证，不能依赖调用方自觉）：
 //
 //  1. **绝不删改原图**：只写 "<base>-<width>.<ext>"，不碰 "<base>.<ext>"。
@@ -65,7 +73,10 @@ type FileResult struct {
 	Original string
 	// Added 是本次新增的档位相对路径。
 	Added []string
-	// Updated 是被重生成的陈旧档位相对路径（已存在但不比原图小，线上会被判 404）。
+	// Updated 是被重生成的陈旧档位相对路径。
+	//
+	// 这些档位已存在但不比原图小（线上会被 handler 的 tierNotSmallerThanOriginal 判 404），
+	// 即「陈旧文件 shadow 掉补派生」的那一类；当前实现能派生出更小版本时才会出现在这里。
 	Updated []string
 	// Skipped 是已存在且有效（比原图小）而跳过的档位相对路径。
 	Skipped []string
