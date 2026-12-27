@@ -1,7 +1,7 @@
-# Dujiao-Next
+# mxai
 
-Dujiao-Next is a digital goods e-commerce platform. This repository contains the complete
-application: the Go backend, the customer storefront, and the admin panel.
+MxAI is a digital goods e-commerce SaaS (a fork of dujiao-next). This repository contains the
+complete application: the Go backend, the customer storefront, and the admin panel.
 
 ## ❤️ Brand Partners (Sponsors)
 
@@ -317,4 +317,4 @@ gateways and the like) outside it.
 
 ## Online Documentation
 
-- https://dujiao-next.com
+- https://mxai.site
