@@ -31,7 +31,7 @@ import { join } from 'node:path'
 const CANONICAL_WIDTHS = [64, 96, 128, 160, 192, 240, 288, 384, 480, 640, 768, 960, 1280, 1600]
 
 function parseArgs(argv) {
-  const args = { dprs: [1], viewport: '1280x900', base: '', manifest: '', json: '', out: '', skipWidths: [] }
+  const args = { dprs: [1], viewport: '1280x900', base: '', manifest: '', json: '', out: '', skipWidths: [], concurrency: 8 }
   for (let i = 2; i < argv.length; i++) {
     const key = argv[i]
     if (!key.startsWith('--')) continue
@@ -43,6 +43,7 @@ function parseArgs(argv) {
     const value = argv[++i]
     if (name === 'dpr') args.dprs = value.split(',').map(Number)
     else if (name === 'skip-widths') args.skipWidths = value.split(',').map(Number)
+    else if (name === 'concurrency') args.concurrency = Number(value)
     else args[name] = value
   }
   return args
@@ -85,7 +86,7 @@ function imageWidth(buffer) {
 async function probe(url) {
   const started = Date.now()
   try {
-    const response = await fetch(url, { redirect: 'follow' })
+    const response = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20000) })
     const buffer = Buffer.from(await response.arrayBuffer())
     return {
       url,
@@ -269,9 +270,20 @@ async function main() {
         if (url) probes.push({ slug: item.slug, width: width2, url })
       }
     }
-    for (const probe2 of probes) {
-      const result = await probe(probe2.url)
-      results.push({ ...probe2, ...result })
+    // 少量并发探测（静态文件读，8 路足够；串行在跨洲链路上要十几分钟）。
+    const concurrency = Number(args.concurrency || 8)
+    let done = 0
+    for (let i = 0; i < probes.length; i += concurrency) {
+      const batch = probes.slice(i, i + concurrency)
+      const settled = await Promise.all(batch.map(async (probe2) => {
+        const result = await probe(probe2.url)
+        done++
+        return { ...probe2, ...result }
+      }))
+      results.push(...settled)
+      if (done % 50 < concurrency) {
+        console.log(`已探测 ${done}/${probes.length}`)
+      }
     }
 
     // 第二步：浏览器侧——本地 file:// 页面按 DPR 挑档，只引用清单里的 URL。

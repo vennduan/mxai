@@ -78,7 +78,7 @@ function imageWidth(buffer) {
 
 async function probe(url) {
   const started = Date.now()
-  const response = await fetch(url, { redirect: 'follow' })
+  const response = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20000) })
   const buffer = Buffer.from(await response.arrayBuffer())
   return {
     url,
