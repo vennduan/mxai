@@ -28,7 +28,7 @@ func registerChannelRoutes(
 ) {
 	// 渠道 API（Telegram Bot 等外部服务调用）
 	channelAPI := apiV1.Group("/channel")
-	channelAPI.Use(middleware.RateLimitMiddleware(redisClient, channelAPIRule, middleware.KeyByIPAndHeader("Dujiao-Next-Channel-Key")))
+	channelAPI.Use(middleware.RateLimitMiddleware(redisClient, channelAPIRule, middleware.KeyByIPAndHeader("MxAI-Channel-Key")))
 	channelAPI.Use(middleware.ChannelAPIAuthMiddleware(c))
 	{
 		telegramtransport.RegisterChannelBotRoutes(channelAPI, channelTelegramBotHandler)
