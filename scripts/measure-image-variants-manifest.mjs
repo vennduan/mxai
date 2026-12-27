@@ -217,11 +217,27 @@ function harnessHTML(items, base, skipWidths = []) {
       return url ? `${url} ${w}w` : ''
     }).filter(Boolean).join(', ')
     const originalUrl = `${base.replace(/\/$/, '')}${item.original}`
-    return `<figure><img id="${item.slug}" src="${originalUrl}" srcset="${srcset}" sizes="${cssWidth}px" width="${cssWidth}" height="${cssWidth}"><figcaption>${item.slug}</figcaption></figure>`
+    return `<figure><img id="${item.slug}" src="${originalUrl}" srcset="${srcset}" sizes="${cssWidth}px" width="${cssWidth}" height="${cssWidth}" alt=""><figcaption>${item.slug}</figcaption></figure>`
   })
+  // 页内 JS 复刻生产前端「档位失败 → 去掉 srcset、回落 src 原图」的兜底：
+  // frontend/user/src/composables/useImageSrcSet.ts 的 markFailed + ProductCard.vue 的 @error。
+  // 没有这段，浏览器拿到 404 的档位后不会自动回落 src（Chrome 停在错误图），
+  // 我们就测不到「生产上用户最终看到的是哪张图」。
+  const fallbackJS = `
+    document.querySelectorAll('img').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (img.hasAttribute('srcset')) {
+          img.removeAttribute('srcset');
+          img.setAttribute('data-fell-back', '1');
+        } else {
+          img.setAttribute('data-final-error', '1');
+        }
+      });
+    });
+  `
   return `<!doctype html><html><head><meta charset="utf-8"><title>variant manifest</title>
 <style>body{margin:0;font:12px monospace}figure{display:inline-block;margin:0;width:240px}img{width:100%;height:auto;display:block}</style>
-</head><body>${blocks.join('\n')}</body></html>`
+</head><body>${blocks.join('\n')}<script>${fallbackJS}</script></body></html>`
 }
 
 const PAGE_EVAL = `
@@ -231,6 +247,8 @@ const PAGE_EVAL = `
   natural: img.naturalWidth || 0,
   cssWidth: Math.round(img.getBoundingClientRect().width * 100) / 100,
   dpr: window.devicePixelRatio || 1,
+  fellBack: img.getAttribute('data-fell-back') === '1',
+  finalError: img.getAttribute('data-final-error') === '1',
 })))()
 `
 
@@ -271,16 +289,21 @@ async function main() {
       }
     }
     // 少量并发探测（静态文件读，8 路足够；串行在跨洲链路上要十几分钟）。
-    const concurrency = Number(args.concurrency || 8)
+    const concurrency = Number(args.concurrency || 6)
     let done = 0
     for (let i = 0; i < probes.length; i += concurrency) {
       const batch = probes.slice(i, i + concurrency)
       const settled = await Promise.all(batch.map(async (probe2) => {
         const result = await probe(probe2.url)
         done++
-        return { ...probe2, ...result }
+        // 请求宽度与文件真实宽度分开存：probe() 的 width 是文件真实宽度，别覆盖请求宽度。
+        return { slug: probe2.slug, requestedWidth: probe2.width, url: probe2.url, status: result.status, bytes: result.bytes, fileWidth: result.width, elapsedMs: result.elapsedMs }
       }))
       results.push(...settled)
+      // 失败请求等一会儿再继续，避免把瞬时的 fetch 失败当成「非 200」。
+      if (settled.some((item) => item.status === 0)) {
+        await sleep(300)
+      }
       if (done % 50 < concurrency) {
         console.log(`已探测 ${done}/${probes.length}`)
       }
@@ -325,14 +348,23 @@ async function main() {
           needed,
           expectedTier: expected ?? null,
           pickedUrl: image.src,
-          pickedWidth: image.natural,
+          pickedFileWidth: probeResult ? probeResult.fileWidth : null,
           pickedStatus: probeResult ? probeResult.status : null,
-          pickedFileWidth: probeResult ? probeResult.width : null,
           pickedBytes: probeResult ? probeResult.bytes : null,
+          // 浏览器最终停在原图（src）上：档位失败 → 前端兜底去 srcset。
+          fellBack: image.fellBack === true,
+          finalError: image.finalError === true,
         }
         results.push(record)
-        if (probeResult && probeResult.status !== 200) {
-          violations.push({ dpr, slug: image.id, kind: '所选档位非 200', detail: `${probeResult.status} ${image.src}` })
+        if (probeResult && probeResult.status === 0) {
+          // status 0 = 本次请求没拿到响应（超时/连接被拒），不是「404」；
+          // 单独列出来，避免把瞬时网络失败当成档位不存在。
+          violations.push({ dpr, slug: image.id, kind: '请求失败（未拿到响应）', detail: image.src })
+        } else if (probeResult && probeResult.status !== 200) {
+          violations.push({
+            dpr, slug: image.id, kind: '所选档位非 200',
+            detail: `${probeResult.status} ${image.src}${image.fellBack ? '（已回落原图）' : ''}`,
+          })
         }
         if (record.pickedFileWidth && expected && record.pickedFileWidth !== expected) {
           violations.push({ dpr, slug: image.id, kind: '所选档位宽度不符', detail: `期望 ${expected}px，实际文件 ${record.pickedFileWidth}px（${image.src}）` })
@@ -356,7 +388,7 @@ async function main() {
   const summary = []
   for (const [dpr, list] of byDpr) {
     const pickedList = list.filter((x) => x.expectedTier !== undefined)
-    const fellBack = pickedList.filter((x) => !/\-\d+\.(jpg|jpeg|png)$/i.test(x.pickedUrl)).length
+    const fellBack = pickedList.filter((x) => x.fellBack === true || !/\-\d+\.(jpg|jpeg|png)$/i.test(x.pickedUrl)).length
     summary.push({
       dpr,
       images: pickedList.length,
