@@ -149,10 +149,9 @@ func writeStartupBanner(w io.Writer) {
 	fmt.Fprintln(w, ansiCyan+"██████╔╝╚██████╔╝╚█████╔╝██║  ██║╚██████╔╝     ██║ ╚████║███████╗██╔╝ ██╗   ██║   "+ansiReset)
 	fmt.Fprintln(w, ansiCyan+"╚═════╝  ╚═════╝  ╚════╝ ╚═╝  ╚═╝ ╚═════╝      ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝   ╚═╝   "+ansiReset)
 	fmt.Fprintln(w, ansiGreen+ansiBold+"Open Source Repositories"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Organization:  https://github.com/dujiao-next"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Main:    		 https://github.com/dujiao-next/dujiao-next"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Official:		 https://dujiao-next.com"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Discussion Group: https://t.me/dujiaonext_official"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Organization:  https://github.com/vennduan/mxai"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Main:    		 https://github.com/vennduan/mxai"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Official:		 https://mxai.site"+ansiReset)
 	fmt.Fprintln(w, ansiGreen+"Version: "+version.Version+ansiReset)
 	fmt.Fprintln(w, ansiDim+"--------------------------------------------------------------"+ansiReset)
 }
