@@ -9,15 +9,15 @@ import { fileURLToPath } from 'node:url'
 // 那套只扫 frontend/user/src，覆盖不到后台；本套只扫 frontend/admin。
 //
 // 允许存在的例外（逐条写明原因，不要随手扩大）：
-//  1. compliance.dialog.section1~3Body —— 合规声明是法务文案，等主人给口径后再改；
-//     改完请同步删掉下面 SKIP_LINE 规则。
-//  2. views/admin/TelegramBot.vue —— 上游付费服务入口，等主人确认是否继续指向上游。
-//  3. utils/releaseNotes.test.ts —— 纯测试夹具里的示例 URL，不会展示给任何人。
+//  1. views/admin/TelegramBot.vue —— 上游付费服务入口，等主人确认是否继续指向上游。
+//  2. utils/releaseNotes.test.ts —— 纯测试夹具里的示例 URL，不会展示给任何人。
 
 const here = dirname(fileURLToPath(import.meta.url))
 const adminRoot = join(here, '..', '..')
 
-const BRAND_PATTERN = /Dujiao-Next|D&J|dujiao-next\.com|github\.com\/dujiao-next/g
+// 小写裸词（`dujiao-next`）上次就是从 site-connections 的协议标签漏进来的（2026-12-27
+// 已改为当前部署体名 `mxai`）：大误、URL、仓库地址和同形词都照扫，漏掉一头就是下次漏洞。
+const BRAND_PATTERN = /Dujiao-Next|D&J|dujiao-next|dujiao-next\.com|github\.com\/dujiao-next/g
 
 const ALLOWED_FILES = new Set([
   'src/views/admin/TelegramBot.vue',
@@ -41,7 +41,7 @@ const listFiles = (dir: string): string[] => {
 }
 
 describe('后台源码里不再出现上游出厂品牌', () => {
-  it('src 与 index.html 只剩白名单内的合规法务文案', () => {
+  it('src 与 index.html 不再出现上游出厂品牌', () => {
     const files = [
       ...listFiles(join(adminRoot, 'src')),
       join(adminRoot, 'index.html'),
