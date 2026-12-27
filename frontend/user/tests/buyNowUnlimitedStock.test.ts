@@ -348,8 +348,9 @@ const checkoutAvailableStock = (item) => {
     autoBranch[1],
     'normalizeManualStockTotal',
     'shouldEnforceItemStock',
+    'hasItemStockSnapshot',
     `return (${fnExpr(checkoutSource, 'itemAvailableStock')})`,
-  )(autoNormalizer, normalizeManualStockTotal, shouldEnforceItemStock)
+  )(autoNormalizer, normalizeManualStockTotal, shouldEnforceItemStock, hasItemStockSnapshot)
   return itemAvailableStock(item)
 }
 
@@ -389,6 +390,108 @@ test('结账侧接线断言（原 :226 的修复后形态）：绕过快照直�
     skuStockQuantityHidden: false,
     quantity: 1,
   }), 0, 'control: real 0 fed directly is still 0 (sold out)')
+})
+
+// ---------------------------------------------------------------------------
+// 7) item 1033（E2E 实测缺陷）：登录用户购物车由服务端摘要水合（mapServerCartItem
+//    不带 per-SKU 库存），结算页 refreshCartStockSnapshots 才补齐库存 + 快照时间戳。
+//    在快照到位之前——尤其刷新失败（网络抖动/商品详情 5xx）时——auto / upstream 的
+//    库存字段是 undefined。修复前 itemAvailableStock 的 auto / upstream 分支把
+//    undefined 经 `?? 0` / resolveAutoStockLimit(undefined) 当成 0 ⇒ 误判「已售罄」，
+//    提交按钮永久禁用，顾客明明有货却下不了单（manual 分支早已被 shouldEnforceItemStock
+//    的 hasItemStockSnapshot 门挡住，这两支漏了同一道门）。
+//    修复：无快照且库存字段为 null/undefined 时返回 null（未知＝不阻断），真实库存由
+//    服务端下单校验兜底。下面两条钉修复形态，一条钉「有快照仍未知按 0」的保守对照。
+// ---------------------------------------------------------------------------
+
+test('结账侧 item 1033：auto 项无快照且库存 undefined → null（不误判售罄），有快照时 undefined 仍按 0', () => {
+  // 无 skuStockSnapshotAt（= 服务端水合、刷新未成功）+ auto 库存未知 ⇒ 放行。
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: undefined,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), null, 'post-fix: auto item without a snapshot and unknown stock is NOT sold-out (checkout not blocked)')
+  // 对照：真 0 且无快照也放行不了——0 是「已知售罄」，不是「未知」。
+  // （0 != null，新门不触发，落到 resolveAutoStockLimit(0) = 0。）
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: 0,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), 0, 'control: a known 0 (not null) is still sold out even without a snapshot')
+  // 有快照但字段仍 undefined（异常态）：保守按 0，证明 null 放行只针对「无快照」窗口。
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: undefined,
+    skuStockSnapshotAt: new Date().toISOString(),
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), 0, 'control: with a snapshot present, undefined stock is treated as 0 (the bypass is snapshot-window only)')
+})
+
+test('结账侧 item 1033：upstream 项无快照且库存 undefined → null（不误判售罄）', () => {
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'upstream',
+    skuUpstreamStock: undefined,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), null, 'post-fix: upstream item without a snapshot and unknown stock is NOT sold-out')
+  assert.equal(checkoutAvailableStock({
+    fulfillmentType: 'upstream',
+    skuUpstreamStock: 0,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), 0, 'control: known 0 upstream without snapshot is still sold out')
+})
+
+// useCart.ts 的 itemAvailableStock 是同形缺陷的第二处（购物车页数量警告/上限）。
+// 该文件不 import vue-router，但顶层仍 import .vue / i18n，Node 装载不了，沿用抠函数体法。
+const cartAvailableStock = (item) => {
+  const autoBranch = /if \(item\.fulfillmentType === 'auto'\) \{\s*return (\w+)\(item\.skuAutoStockAvailable\)/.exec(cartComposableSource)
+  assert.ok(autoBranch, 'auto branch of useCart.itemAvailableStock not found — update this anchor regex if the source shape changed')
+  const autoNormalizer = cartComposableSource.includes(`const ${autoBranch[1]} = (`)
+    ? new Function(`return (${fnExpr(cartComposableSource, autoBranch[1])})`)()
+    : new Function(
+      'normalizeAutoStock',
+      `return (${fnExpr(cartStockSource, autoBranch[1])})`,
+    )(new Function(`return (${fnExpr(cartStockSource, 'normalizeAutoStock')})`)())
+  const normalizeManualStockTotal = new Function(`return (${fnExpr(cartComposableSource, 'normalizeManualStockTotal')})`)()
+  const hasItemStockSnapshot = new Function(`return (${fnExpr(cartComposableSource, 'hasItemStockSnapshot')})`)()
+  const shouldEnforceItemStock = new Function(
+    'normalizeManualStockTotal',
+    'hasItemStockSnapshot',
+    `return (${fnExpr(cartComposableSource, 'shouldEnforceItemStock')})`,
+  )(normalizeManualStockTotal, hasItemStockSnapshot)
+  const itemAvailableStock = new Function(
+    autoBranch[1],
+    'normalizeManualStockTotal',
+    'shouldEnforceItemStock',
+    'hasItemStockSnapshot',
+    `return (${fnExpr(cartComposableSource, 'itemAvailableStock')})`,
+  )(autoNormalizer, normalizeManualStockTotal, shouldEnforceItemStock, hasItemStockSnapshot)
+  return itemAvailableStock(item)
+}
+
+test('购物车侧 item 1033：useCart.itemAvailableStock 对 auto/upstream 无快照 + undefined 库存同样返回 null', () => {
+  assert.equal(cartAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: undefined,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), null, 'useCart: auto unknown-without-snapshot is NOT sold-out (quantity hint not forced to 售罄)')
+  assert.equal(cartAvailableStock({
+    fulfillmentType: 'upstream',
+    skuUpstreamStock: undefined,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), null, 'useCart: upstream unknown-without-snapshot is NOT sold-out')
+  assert.equal(cartAvailableStock({
+    fulfillmentType: 'auto',
+    skuAutoStockAvailable: 0,
+    skuStockQuantityHidden: false,
+    quantity: 1,
+  }), 0, 'useCart control: known 0 auto still sold out')
 })
 
 // 语义钉（对应第 5 节对组件副本的同形钉，本条钉 useCart.ts 那份副本）。
