@@ -298,6 +298,12 @@ type UploadConfig struct {
 	AllowedExtensions []string `mapstructure:"allowed_extensions"`
 	MaxWidth          int      `mapstructure:"max_width"`
 	MaxHeight         int      `mapstructure:"max_height"`
+	// PurgeDerivedOnProductDelete 控制软删商品时是否连带清理该商品的图片派生档（原图始终保留）。
+	// 默认开启；关掉即回到「只软删、留孤儿档」的旧行为。
+	PurgeDerivedOnProductDelete bool `mapstructure:"purge_derived_on_product_delete"`
+	// PurgeDerivedDryRun 为 true 时，软删商品只做 dry-run：记录将要清理的档位、但不删任何文件。
+	// 用于上线前在生产验证清理范围（默认 false，即真正清理）。仅在 PurgeDerivedOnProductDelete 开启时生效。
+	PurgeDerivedDryRun bool `mapstructure:"purge_derived_dry_run"`
 }
 
 // CORSConfig 跨域配置
@@ -475,6 +481,8 @@ func Load() *Config {
 	})
 	viper.SetDefault("upload.max_width", 4096)
 	viper.SetDefault("upload.max_height", 4096)
+	viper.SetDefault("upload.purge_derived_on_product_delete", true)
+	viper.SetDefault("upload.purge_derived_dry_run", false)
 	viper.SetDefault("cors.allowed_origins", DefaultCORSAllowedOrigins())
 	viper.SetDefault("cors.allowed_methods", DefaultCORSAllowedMethods())
 	viper.SetDefault("cors.allowed_headers", DefaultCORSAllowedHeaders())

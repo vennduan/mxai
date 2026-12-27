@@ -2,11 +2,17 @@ package integrationtest
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	paymentgormstore "github.com/dujiao-next/internal/modules/payment/infrastructure/gormstore"
 
+	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
 	cardsecretgormstore "github.com/dujiao-next/internal/modules/cardsecret/infrastructure/gormstore"
 	memberleveldomain "github.com/dujiao-next/internal/modules/memberlevel/domain"
 
@@ -15,7 +21,10 @@ import (
 	catalogproductbootstrap "github.com/dujiao-next/internal/bootstrap/catalogproduct"
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	ordergormstore "github.com/dujiao-next/internal/modules/order/infrastructure/gormstore"
+	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
+	uploadlocal "github.com/dujiao-next/internal/modules/upload/infrastructure/localstore"
 
 	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
 
@@ -28,7 +37,9 @@ import (
 	mappinggormstore "github.com/dujiao-next/internal/modules/catalog/mapping/infrastructure/gormstore"
 	memberlevelgormstore "github.com/dujiao-next/internal/modules/memberlevel/infrastructure/gormstore"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
+	"github.com/glebarez/sqlite"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 )
@@ -294,5 +305,78 @@ func assertProductRelationCount(t *testing.T, db *gorm.DB, model interface{}, qu
 	}
 	if count != expected {
 		t.Fatalf("expected relation count %d after rollback, got %d", expected, count)
+	}
+}
+
+// TestProductServiceDeletePurgesDerivedTiers 端到端验证装配链路：软删商品时，
+// 经 catalogproduct bootstrap 注入的真实 localstore 把该商品档位删掉、原图保留。
+func TestProductServiceDeletePurgesDerivedTiers(t *testing.T) {
+	dsn := fmt.Sprintf("file:product_purge_%d?mode=memory&cache=shared", time.Now().UnixNano())
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite failed: %v", err)
+	}
+	if err := db.AutoMigrate(&categorydomain.Category{}, &productdomain.Product{}, &productdomain.ProductSKU{}, &cardsecretdomain.Secret{}, &cardsecretdomain.Batch{}, &memberleveldomain.MemberLevelPrice{}, &memberleveldomain.UserProductPrice{}, &cartdomain.Item{}, &mappingdomain.Mapping{}, &mappingdomain.SKUMapping{}, &orderdomain.Order{}, &orderdomain.OrderItem{}, &paymentdomain.PaymentChannel{}); err != nil {
+		t.Fatalf("auto migrate failed: %v", err)
+	}
+
+	root := filepath.Join(t.TempDir(), "uploads")
+	dir := filepath.Join(root, "product", "2026", "12")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir uploads: %v", err)
+	}
+	writeFile := func(name string) string {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("data-"+name), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+		return "/uploads/product/2026/12/" + name
+	}
+	originalURL := writeFile("purge-me.jpg")
+	tier480 := writeFile("purge-me-480.jpg")
+	tier960 := writeFile("purge-me-960.jpg")
+	keepOriginal := filepath.Join(dir, "purge-me.jpg")
+
+	service := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
+		Products:          productgormstore.NewProductStore(db),
+		SKUs:              productgormstore.NewSKUStore(db),
+		CardSecrets:       cardsecretgormstore.New(db),
+		CardSecretBatches: cardsecretgormstore.NewBatch(db),
+		Categories:        categorygormstore.NewCategoryStore(db),
+		MemberLevelPrices: memberlevelgormstore.NewPriceStore(db),
+		UserPrices:        memberlevelgormstore.NewUserPriceStore(db),
+		Carts:             cartgormstore.New(db),
+		ProductMappings:   mappinggormstore.NewMappingStore(db),
+		Orders:            ordergormstore.New(db, "test-guest-credential-secret-with-32-bytes"),
+		PaymentChannels:   paymentgormstore.NewChannelStore(db),
+		DerivedPurger:     uploadlocal.New(root),
+		PurgeEnabled:      true,
+	})
+
+	product := productdomain.Product{
+		CategoryID:      1,
+		Slug:            "purge-derived-tiers",
+		TitleJSON:       jsonmap.JSON{"zh-CN": "purge-derived-tiers"},
+		PriceAmount:     money.FromDecimal(decimal.NewFromInt(10)),
+		FulfillmentType: constants.FulfillmentTypeManual,
+		IsActive:        true,
+		Images:          jsonslice.Strings{originalURL},
+	}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+
+	if err := service.Admin.Delete(strconv.FormatUint(uint64(product.ID), 10)); err != nil {
+		t.Fatalf("delete product failed: %v", err)
+	}
+
+	// 档位被删除。
+	for _, tier := range []string{tier480, tier960} {
+		if _, err := os.Stat(filepath.Join(root, strings.TrimPrefix(tier, "/uploads/"))); !os.IsNotExist(err) {
+			t.Errorf("tier %s should be deleted after soft delete, stat err: %v", tier, err)
+		}
+	}
+	// 原图保留。
+	if _, err := os.Stat(keepOriginal); err != nil {
+		t.Errorf("original %s must be kept, stat err: %v", keepOriginal, err)
 	}
 }

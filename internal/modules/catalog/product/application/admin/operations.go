@@ -3,6 +3,7 @@ package productadmin
 import (
 	"strconv"
 
+	"github.com/dujiao-next/internal/logger"
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 )
@@ -41,7 +42,11 @@ func (s *AdminService) Delete(id string) error {
 		return productcontract.ErrProductHasOrderRecord
 	}
 
-	return s.transactions.WithinTransaction(func(repositories DeleteRepositories) error {
+	// 事务前读好商品自己的图片 URL：软删成功后据此清理派生档。
+	// 必须在事务内做文件删除以外的操作前取好，避免事务内触碰全局 DB（SQLite 自锁）。
+	originalImageURLs := append([]string(nil), product.Images...)
+
+	if err := s.transactions.WithinTransaction(func(repositories DeleteRepositories) error {
 		if err := repositories.CardSecrets.DeleteByProduct(product.ID); err != nil {
 			return err
 		}
@@ -64,7 +69,43 @@ func (s *AdminService) Delete(id string) error {
 			return err
 		}
 		return repositories.Products.Delete(id)
-	})
+	}); err != nil {
+		return err
+	}
+
+	// DB 软删事务已提交，再做文件清理（不在事务内碰文件系统，见 AGENTS.md 事务规则）。
+	// 清理失败不影响删除结果：商品已经软删，孤儿档可由下一次重试或另案批量清理兜底，
+	// 这里只记一条 error，绝不把已成功的删除改成失败。
+	s.purgeDerivedTiers(product.ID, originalImageURLs)
+	return nil
+}
+
+// purgeDerivedTiers 在软删成功后清理该商品图片的派生档（原图保留）。
+// 未装配 purger、或配置关闭时直接跳过。任何失败只记日志、不返回错误（见调用处）。
+func (s *AdminService) purgeDerivedTiers(productID uint, originalImageURLs []string) {
+	if s.derivedPurger == nil || !s.purgeOpts.Enabled {
+		return
+	}
+	if len(originalImageURLs) == 0 {
+		return
+	}
+	targets, err := s.derivedPurger.CleanDerivedTiers(originalImageURLs, s.purgeOpts.DryRun)
+	if err != nil {
+		logger.Errorw("product_delete_derived_tier_purge_failed",
+			"product_id", productID,
+			"dry_run", s.purgeOpts.DryRun,
+			"error", err.Error())
+		return
+	}
+	if s.purgeOpts.DryRun {
+		logger.Infow("product_delete_derived_tier_purge_dry_run",
+			"product_id", productID,
+			"tier_count", len(targets))
+		return
+	}
+	logger.Infow("product_delete_derived_tier_purged",
+		"product_id", productID,
+		"tier_count", len(targets))
 }
 
 // QuickUpdate 快速更新商品部分字段（如 is_active、sort_order）。

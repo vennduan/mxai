@@ -71,6 +71,12 @@ type Dependencies struct {
 	ProductMappings   MappingStore
 	Orders            OrderReader
 	PaymentChannels   paymentcontract.ChannelStore
+	// DerivedPurger 在商品软删后清理其图片派生档（原图保留）；由 upload localstore 实现，
+	// 可为 nil（无本地文件存储时跳过清理）。
+	DerivedPurger productadmin.DerivedTierPurger
+	// PurgeEnabled / PurgeDryRun 来自 upload 配置，控制软删时是否清理、以及是否 dry-run。
+	PurgeEnabled bool
+	PurgeDryRun  bool
 }
 
 // Services 是 Product 查询、管理和写入用例的显式集合。
@@ -204,11 +210,13 @@ func New(dependencies Dependencies) Services {
 		Stock:      dependencies.CardSecrets,
 	})
 	admin := productadmin.NewAdminService(productadmin.Options{
-		Products:     dependencies.Products,
-		Categories:   dependencies.Categories,
-		CardSecrets:  dependencies.CardSecrets,
-		Orders:       dependencies.Orders,
-		Transactions: newProductAdminUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets, dependencies.CardSecretBatches, dependencies.MemberLevelPrices, dependencies.UserPrices, dependencies.Carts, dependencies.ProductMappings),
+		Products:      dependencies.Products,
+		Categories:    dependencies.Categories,
+		CardSecrets:   dependencies.CardSecrets,
+		Orders:        dependencies.Orders,
+		Transactions:  newProductAdminUnitOfWork(dependencies.Products, dependencies.SKUs, dependencies.CardSecrets, dependencies.CardSecretBatches, dependencies.MemberLevelPrices, dependencies.UserPrices, dependencies.Carts, dependencies.ProductMappings),
+		DerivedPurger: dependencies.DerivedPurger,
+		PurgeOpts:     productadmin.DerivedTierPurgeOptions{Enabled: dependencies.PurgeEnabled, DryRun: dependencies.PurgeDryRun},
 	})
 	write := productwrite.NewWriteService(productwrite.Options{
 		Products:        dependencies.Products,
