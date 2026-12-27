@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils/format'
 import { notifyError } from '@/utils/notify'
+import { sanitizeTelegramBroadcastHtml } from '@/utils/telegramBroadcastHtml'
 import { ArrowLeft, Loader2, Paperclip } from 'lucide-vue-next'
 
 const { t } = useI18n()
@@ -16,6 +17,10 @@ const broadcastId = computed(() => Number(route.params.id))
 
 const loading = ref(false)
 const broadcast = ref<AdminTelegramBroadcast | null>(null)
+
+// message_html 直接进 v-html：统一过 DOMPurify（只放行 Telegram HTML 子集），
+// 防止复制粘贴/导入带入的 <script>、onerror、javascript: 在后台执行。
+const safeMessageHtml = computed(() => sanitizeTelegramBroadcastHtml(broadcast.value?.message_html || ''))
 
 const formatRecipientType = (value: string) =>
   value === 'specific' ? t('telegramBot.broadcasts.recipientTypeSpecific') : t('telegramBot.broadcasts.recipientTypeAll')
@@ -147,7 +152,7 @@ onMounted(() => {
         </div>
         <div class="p-5">
           <div class="rounded-sm border border-border bg-muted/10 p-4">
-            <div class="prose prose-sm max-w-none break-words whitespace-pre-wrap dark:prose-invert" v-html="broadcast.message_html" />
+            <div class="prose prose-sm max-w-none break-words whitespace-pre-wrap dark:prose-invert" v-html="safeMessageHtml" />
           </div>
         </div>
       </div>
