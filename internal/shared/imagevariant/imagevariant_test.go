@@ -131,6 +131,52 @@ func TestTierFilenameRoundTrip(t *testing.T) {
 	}
 }
 
+// TestDerivedTierNames 校验「原图名 → 全部档位名」的反推：命名必须与上传期 / 请求期派生完全一致，
+// 否则软删清理会漏删或误删。档位名规则：<base>-<width><原图扩展名>，width 取自 Widths 目录。
+func TestDerivedTierNames(t *testing.T) {
+	// 可派生原图：返回全部 Widths 档位名，且每个都能被 ParseTierName 反解回同一 base/ext。
+	for _, ext := range []string{".jpg", ".jpeg", ".png"} {
+		got := DerivedTierNames("uuid" + ext)
+		if len(got) != len(Widths) {
+			t.Fatalf("DerivedTierNames(uuid%s) = %d names, want %d", ext, len(got), len(Widths))
+		}
+		for i, name := range got {
+			if name != TierFilename("uuid", ext, Widths[i]) {
+				t.Fatalf("name[%d] = %q, want %q", i, name, TierFilename("uuid", ext, Widths[i]))
+			}
+			base, width, parsedExt, ok := ParseTierName(name)
+			if !ok || base != "uuid" || width != Widths[i] || parsedExt != ext {
+				t.Fatalf("ParseTierName(%q) round trip = %q/%d/%q/%v", name, base, width, parsedExt, ok)
+			}
+		}
+	}
+
+	// 不可派生 / 非原图形态：一律返回 nil，避免误算出根本不存在的档位名。
+	for _, name := range []string{
+		"uuid.webp",        // 不派生的格式
+		"uuid.gif",         // 不派生的格式
+		"uuid.svg",         // 不派生的格式
+		"uuid",             // 无扩展名
+		"uuid.",            // 空扩展名
+		".jpg",             // 空 base
+		"uuid-480.jpg",     // 本身就是档位：不允许档位派生档位
+		"a/b/uuid-960.png", // 档位名（带目录前缀，base 段仍是 …-960）
+	} {
+		if names := DerivedTierNames(name); names != nil {
+			t.Errorf("DerivedTierNames(%q) = %v, want nil", name, names)
+		}
+	}
+}
+
+// TestDerivedTierNamesIgnoresNumericUUIDFalseTier 末段是数字但不是档位目录宽度的原图（如 UUID 尾数）
+// 必须照常返回档位名，不能被误判成「档位」而返回 nil（否则该商品档位清不掉，退化成旧行为）。
+func TestDerivedTierNamesIgnoresNumericUUIDFalseTier(t *testing.T) {
+	names := DerivedTierNames("6f1c-1a2b-446655440000.jpg")
+	if len(names) != len(Widths) {
+		t.Fatalf("numeric-tail UUID must still derive tiers, got %d", len(names))
+	}
+}
+
 // TestRenderTierNeverUpscales 目标宽度超过原图宽度时不放大，也不提供该档
 // （item 509 决定一）：这种档位与原图等大，按「不比原图小就不提供」回 404。
 func TestRenderTierNeverUpscales(t *testing.T) {

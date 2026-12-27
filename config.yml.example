@@ -126,6 +126,11 @@ upload:
     # - .svg
   max_width: 4096
   max_height: 4096
+  # 软删（下架并删除）商品时，连带清理该商品的图片派生档（-480/-960 等缩略图），原图保留。
+  # 关掉即回到「只软删、不清档位」的旧行为（会攒孤儿档）。默认开启。
+  purge_derived_on_product_delete: true
+  # 置 true 只做 dry-run：记录将要清理的档位、不删任何文件，用于上线前核对清理范围。默认关闭。
+  purge_derived_dry_run: false
 
 cors:
   allowed_origins:

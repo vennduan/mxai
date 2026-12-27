@@ -179,6 +179,42 @@ func TierFilename(base, ext string, width int) string {
 	return fmt.Sprintf("%s-%d%s", base, width, ext)
 }
 
+// DerivedTierNames 返回某个原图文件名对应的全部档位文件名（只给文件名，不含目录）。
+//
+// 用途：软删商品时按「原图 → 派生档」反推需要清理的文件名（原图本身保留）。
+// 命名与上传期（generateVariants）、请求期（serveDerivedVariant/cacheVariant）完全一致，
+// 都用 TierFilename(base, <源扩展名>, width)，因此这里列出的档位名就是磁盘上真实会出现的那些。
+//
+// 规则：
+//   - name 必须形如 "<base>.<ext>"，且 ext 可派生（jpg/jpeg/png）；否则返回 nil。
+//     磁盘上档位扩展名 == 原图扩展名（内容格式可能与扩展名不同，但文件名以扩展名为准）。
+//   - name 本身是档位（形如 "<base>-<width>.<ext>"）时返回 nil：不允许「档位派生档位」，
+//     与请求期 handler 的 ParseTierStem 守卫一致。
+//   - 不判断「档位是否真的落盘」（那是文件系统的事）；对不存在的档位执行删除即为空操作。
+func DerivedTierNames(name string) []string {
+	dot := strings.LastIndex(name, ".")
+	if dot <= 0 || dot == len(name)-1 {
+		return nil
+	}
+	ext := name[dot:]
+	if !DerivableExtension(ext) {
+		return nil
+	}
+	base := name[:dot]
+	// 档位判定与请求期 handler 对齐：主干结尾是「-<档位目录内的宽度>」才算档位。
+	// 只看 ParseTierStem 会把末段恰好是全数字的 UUID 原图（如 …-446655440000.jpg）
+	// 误判成档位；加上 IsCanonicalWidth 后误判需要末段正好等于某个档位宽度，实际不可能。
+	// 误判的后果是「跳过清理、留下孤儿档」，绝不会删错文件。
+	if tierBase, width, isTier := ParseTierStem(base); isTier && tierBase != "" && IsCanonicalWidth(width) {
+		return nil
+	}
+	names := make([]string, 0, len(Widths))
+	for _, width := range Widths {
+		names = append(names, TierFilename(base, ext, width))
+	}
+	return names
+}
+
 // inspectDimensions 只读图片头（不解码像素），返回宽高与像素总量。
 //
 // 用 image.DecodeConfig 而不是 image.Decode：前者只解析文件头（PNG 的 IHDR /

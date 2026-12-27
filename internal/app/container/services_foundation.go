@@ -118,13 +118,15 @@ func (c *Container) initIdentityAndCatalogServices() {
 	c.UserAuthService.SetEmailBrandResolver(c.EmailBrandResolver)
 	c.InviteCodeService = invitecodeapp.NewService(invitecodestore.New(gormdb.DB))
 	c.UserAuthService.SetInviteCodeChecker(c.InviteCodeService)
+	// uploads 本地文件存储：既是上传服务的落盘后端，也复用为「软删商品清理派生档」的端口实现。
+	uploadStore := uploadlocal.New("uploads")
 	c.UploadService = uploadapp.NewService(uploadapp.Policy{
 		MaxSize:           c.Config.Upload.MaxSize,
 		AllowedTypes:      c.Config.Upload.AllowedTypes,
 		AllowedExtensions: c.Config.Upload.AllowedExtensions,
 		MaxWidth:          c.Config.Upload.MaxWidth,
 		MaxHeight:         c.Config.Upload.MaxHeight,
-	}, uploadlocal.New("uploads"))
+	}, uploadStore)
 	c.AffiliateService = affiliateapp.NewService(c.AffiliateRepo, c.UserStore, c.OrderStore, c.ProductRepo, c.SettingService)
 	productServices := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
 		Products:          c.ProductRepo,
@@ -138,6 +140,9 @@ func (c *Container) initIdentityAndCatalogServices() {
 		ProductMappings:   c.ProductMappingRepo,
 		Orders:            c.OrderStore,
 		PaymentChannels:   c.PaymentChannelStore,
+		DerivedPurger:     uploadStore,
+		PurgeEnabled:      c.Config.Upload.PurgeDerivedOnProductDelete,
+		PurgeDryRun:       c.Config.Upload.PurgeDerivedDryRun,
 	})
 	c.ProductReadService = productServices.Read
 	c.ProductAdminService = productServices.Admin

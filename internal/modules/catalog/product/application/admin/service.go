@@ -1,6 +1,8 @@
 package productadmin
 
-import productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+import (
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+)
 
 // ProductRepository 是商品管理用例所需的最小商品端口。
 type ProductRepository interface {
@@ -23,6 +25,21 @@ type CardSecretStockRepository interface {
 // OrderHistoryRepository 提供删除商品前的成交记录检查。
 type OrderHistoryRepository interface {
 	CountOrderItemsByProduct(productID uint) (int64, error)
+}
+
+// DerivedTierPurger 在商品软删后清理其图片派生档（原图保留）。
+// 由上传模块的 localstore 实现（见 upload/contract.DerivedTierCleaner）：
+// 商品模块只持有这个窄端口，档位命名与落盘规则都留在上传侧。
+type DerivedTierPurger interface {
+	CleanDerivedTiers(originalURLs []string, dryRun bool) (targets []string, err error)
+}
+
+// DerivedTierPurgeOptions 控制软删时的派生档清理行为（来自 upload 配置）。
+type DerivedTierPurgeOptions struct {
+	// Enabled=false 时完全跳过清理（回退旧行为：只软删、留孤儿档）。
+	Enabled bool
+	// DryRun=true 时只做 dry-run：记录将要清理的档位、不删文件。
+	DryRun bool
 }
 
 type ProductDeleteRepository interface {
@@ -77,23 +94,30 @@ type Options struct {
 	CardSecrets  CardSecretStockRepository
 	Orders       OrderHistoryRepository
 	Transactions UnitOfWork
+	// DerivedPurger 是软删后清理派生档的端口；nil 或 PurgeOpts.Enabled=false 时跳过清理。
+	DerivedPurger DerivedTierPurger
+	PurgeOpts     DerivedTierPurgeOptions
 }
 
 // AdminService 承载商品删除、快速更新和批发价管理用例。
 type AdminService struct {
-	products     ProductRepository
-	categories   CategoryRepository
-	cardSecrets  CardSecretStockRepository
-	orders       OrderHistoryRepository
-	transactions UnitOfWork
+	products      ProductRepository
+	categories    CategoryRepository
+	cardSecrets   CardSecretStockRepository
+	orders        OrderHistoryRepository
+	transactions  UnitOfWork
+	derivedPurger DerivedTierPurger
+	purgeOpts     DerivedTierPurgeOptions
 }
 
 func NewAdminService(options Options) *AdminService {
 	return &AdminService{
-		products:     options.Products,
-		categories:   options.Categories,
-		cardSecrets:  options.CardSecrets,
-		orders:       options.Orders,
-		transactions: options.Transactions,
+		products:      options.Products,
+		categories:    options.Categories,
+		cardSecrets:   options.CardSecrets,
+		orders:        options.Orders,
+		transactions:  options.Transactions,
+		derivedPurger: options.DerivedPurger,
+		purgeOpts:     options.PurgeOpts,
 	}
 }
