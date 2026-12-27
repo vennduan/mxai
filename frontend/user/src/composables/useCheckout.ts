@@ -1158,6 +1158,15 @@ export function useCheckout() {
       return item.skuStockStatus === 'out_of_stock' ? 0 : null
     }
     if (!shouldEnforceItemStock(item)) return null
+    // 登录用户购物车先由服务端摘要水合（mapServerCartItem 不带 per-SKU 库存），
+    // 结算页 onMounted 的 refreshCartStockSnapshots 才补齐库存 + 快照时间戳。
+    // 快照到位之前（或刷新失败时），auto / upstream 的库存字段是 undefined——
+    // 「未知」不能当成 0 误判售罄（manual 分支已由 shouldEnforceItemStock 的快照门挡住，
+    // 这两支此前漏了这道门）。此时放行，真实库存仍由服务端下单校验兜底。
+    if (!hasItemStockSnapshot(item)) {
+      if (item.fulfillmentType === 'auto' && item.skuAutoStockAvailable == null) return null
+      if (item.fulfillmentType === 'upstream' && item.skuUpstreamStock == null) return null
+    }
     if (item.fulfillmentType === 'upstream') {
       const upstreamStock = Number(item.skuUpstreamStock ?? 0)
       if (upstreamStock === -1) return null // 无限库存
