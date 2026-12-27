@@ -92,7 +92,9 @@ type Policy struct {
 }
 
 // 图片派生总预算。超时整张上传失败并回滚，避免留下半套档位。
-const variantProcessingTimeout = 15 * time.Second
+// 30s：在既有 PNG/JPEG 档之外还额外编码一整套 WebP 档（wasm2go 纯 Go 编码器），
+// 4096px 上限图的全套派生需要更宽的预算，避免新增 WebP 反而让大图上传超时失败。
+const variantProcessingTimeout = 30 * time.Second
 
 // 同时进行派生的上限，与 2 核部署机匹配。
 const variantProcessingConcurrency = 2
@@ -326,13 +328,22 @@ func (s *Service) generateVariants(scene, year, month, baseName, ext string, dat
 			return
 		}
 
+		// WebP 档与既有 PNG/JPEG 档并存（不删/不改既有档位）：
+		// 不透明图额外产出 <base>-<w>.webp；透明 PNG 只保留原有 PNG 档。
+		webpTiers, err := imagevariant.DeriveWebPTiers(ctx, data, ext)
+		if err != nil && !errors.Is(err, imagevariant.ErrPixelLimitExceeded) {
+			done <- outcome{err: err}
+			return
+		}
+		encoded = append(encoded, webpTiers...)
+
 		written := make([]contract.Variant, 0, len(encoded))
 		for _, variant := range encoded {
 			if ctx.Err() != nil {
 				done <- outcome{err: &contract.ProcessingTimeoutError{}, variants: written}
 				return
 			}
-			filename := imagevariant.TierFilename(baseName, ext, variant.Width)
+			filename := imagevariant.TierFilenameForTier(baseName, ext, variant.Width, variant.Format)
 			variantURL, err := s.store.Save(contract.StoreInput{
 				Source:   bytes.NewReader(variant.Data),
 				Scene:    scene,

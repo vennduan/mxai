@@ -4,10 +4,15 @@
 // 404 也会带上缓存头，客户端和中间缓存会把「暂时不存在的图片」缓存很久。
 // 这里先确认文件存在且是普通文件，命中后才设置缓存头，404 完全不设。
 //
-// 档位请求（形如 xxx-480.jpg）分三种结果：
+// 档位请求（形如 xxx-480.jpg / xxx-480.webp）分三种结果：
 //   - 200：提供该档（上传期已派生，或这里在请求期补派生并落盘缓存，见 serveDerivedVariant）；
 //   - 404：该档不存在且补派生出来不比原图小（档位没有存在意义，见 imagevariant.ErrTierNotSmaller）；
-//   - 404：该档不存在且原图不可派生。
+//   - 404：该档不存在且原图不可派生（WebP 档对带透明通道的 PNG 也不提供）。
+//
+// 档位扩展名不再等于原图扩展名（x.png → x-480.webp），因此补派生按
+// imagevariant.SourceExtensionsForTier 探测原图，并按档位扩展名决定编码格式：
+// 老前端按后缀推导的 -480.png/-480.jpg 仍按 PNG/JPEG 编码（向后兼容），
+// 显式档位表的 -480.webp 按 WebP 编码。
 //
 // 前端要能处理 404：图片加载失败时去掉 srcset、回落原图。
 package uploadfs
@@ -150,7 +155,8 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 	if !imagevariant.IsCanonicalWidth(width) {
 		return false
 	}
-	if !imagevariant.DerivableExtension(ext) {
+	format, ok := imagevariant.FormatForExtension(ext)
+	if !ok {
 		return false
 	}
 	// 只允许从原图派生，不允许从档位派生档位。
@@ -158,16 +164,12 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 		return false
 	}
 
-	originalPath := path.Join(path.Dir(r.URL.Path), base+ext)
-	file, err := h.root.Open(originalPath)
+	dir := path.Dir(r.URL.Path)
+	file, info, _, err := h.findTierOriginal(dir, base, ext)
 	if err != nil {
 		return false
 	}
 	defer file.Close()
-	info, err := file.Stat()
-	if err != nil || info.IsDir() {
-		return false
-	}
 	if info.Size() > maxDerivableOriginalSize {
 		return false
 	}
@@ -187,10 +189,10 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 		return true
 	}
 
-	tier, err := imagevariant.RenderTier(original, ext, width)
+	tier, err := imagevariant.RenderTierFormat(original, width, format)
 	if err != nil {
-		if errors.Is(err, imagevariant.ErrTierNotSmaller) {
-			// 派生出来不比原图小：不提供该档（404），前端会回落原图。
+		if errors.Is(err, imagevariant.ErrTierNotSmaller) || errors.Is(err, imagevariant.ErrAlphaNotSupported) {
+			// 派生出来不比原图小 / 透明图不出 WebP：不提供该档（404），前端会回落原图。
 			return false
 		}
 		if errors.Is(err, imagevariant.ErrPixelLimitExceeded) {
@@ -202,9 +204,38 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 		// 原图损坏/解不开：这一档没法派生，交给调用方回 404。
 		return false
 	}
-	h.cacheVariant(path.Dir(r.URL.Path), name, tier.Data)
+	h.cacheVariant(dir, name, tier.Data)
 	h.serveBytes(w, r, name, tier.Data, info.ModTime())
 	return true
+}
+
+// findTierOriginal 按档位后缀查找对应原图（候选扩展名来自 SourceExtensionsForTier）。
+// 返回打开的文件（调用方负责 Close）、文件元信息与命中的原图扩展名。
+func (h *Handler) findTierOriginal(dir, base, tierExt string) (http.File, os.FileInfo, string, error) {
+	var lastErr error
+	for _, originalExt := range imagevariant.SourceExtensionsForTier(tierExt) {
+		file, err := h.root.Open(path.Join(dir, base+originalExt))
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		info, err := file.Stat()
+		if err != nil {
+			_ = file.Close()
+			lastErr = err
+			continue
+		}
+		if info.IsDir() {
+			_ = file.Close()
+			lastErr = fmt.Errorf("tier original is a directory: %s%s", base, originalExt)
+			continue
+		}
+		return file, info, originalExt, nil
+	}
+	if lastErr == nil {
+		lastErr = os.ErrNotExist
+	}
+	return nil, nil, "", lastErr
 }
 
 // tierNotSmallerThanOriginal 判断「请求的档位文件」是否不比原图小。
@@ -220,13 +251,15 @@ func (h *Handler) tierNotSmallerThanOriginal(urlPath, name string, tierSize int6
 	if _, _, isTier := imagevariant.ParseTierStem(base); isTier {
 		return false
 	}
-	original, err := h.root.Open(path.Join(path.Dir(urlPath), base+ext))
+	if _, ok := imagevariant.FormatForExtension(ext); !ok {
+		return false
+	}
+	original, info, _, err := h.findTierOriginal(path.Dir(urlPath), base, ext)
 	if err != nil {
 		return false
 	}
 	defer original.Close()
-	info, err := original.Stat()
-	if err != nil || info.IsDir() || info.Size() <= 0 {
+	if info.Size() <= 0 {
 		return false
 	}
 	return tierSize >= info.Size()

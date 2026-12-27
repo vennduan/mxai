@@ -35,7 +35,8 @@ builds:
     ldflags:
       - -s -w -X github.com/dujiao-next/internal/version.Version={{.Tag}}
     flags:
-      - "-tags=release,fullstack"
+      # nodynamic：避免 gen2brain/webp 经 purego 动态链接 libdl，保持 CGO_ENABLED=0 静态产物。
+      - "-tags=release,fullstack,nodynamic"
     goos:
       - linux
       - windows

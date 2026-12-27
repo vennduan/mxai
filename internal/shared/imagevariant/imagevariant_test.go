@@ -132,21 +132,31 @@ func TestTierFilenameRoundTrip(t *testing.T) {
 }
 
 // TestDerivedTierNames 校验「原图名 → 全部档位名」的反推：命名必须与上传期 / 请求期派生完全一致，
-// 否则软删清理会漏删或误删。档位名规则：<base>-<width><原图扩展名>，width 取自 Widths 目录。
+// 否则软删清理会漏删或误删。档位名规则：
+//   - 既有档位：<base>-<width><原图扩展名>；
+//   - WebP 档：<base>-<width>.webp（与源格式解耦，png/jpg 源都会产出）。
 func TestDerivedTierNames(t *testing.T) {
-	// 可派生原图：返回全部 Widths 档位名，且每个都能被 ParseTierName 反解回同一 base/ext。
+	// 可派生原图：返回全部 Widths 档位名（既有 + WebP），且每个都能被 ParseTierName 反解回同一 base/ext。
 	for _, ext := range []string{".jpg", ".jpeg", ".png"} {
 		got := DerivedTierNames("uuid" + ext)
-		if len(got) != len(Widths) {
-			t.Fatalf("DerivedTierNames(uuid%s) = %d names, want %d", ext, len(got), len(Widths))
+		if len(got) != len(Widths)*2 {
+			t.Fatalf("DerivedTierNames(uuid%s) = %d names, want %d", ext, len(got), len(Widths)*2)
 		}
-		for i, name := range got {
-			if name != TierFilename("uuid", ext, Widths[i]) {
-				t.Fatalf("name[%d] = %q, want %q", i, name, TierFilename("uuid", ext, Widths[i]))
+		// 顺序：每个宽度先 .webp，再既有后缀（与 TierExtensionsForSource 一致）。
+		for i := 0; i < len(Widths); i++ {
+			webpName := got[i*2]
+			if webpName != WebPTierFilename("uuid", Widths[i]) {
+				t.Fatalf("webp name[%d] = %q, want %q", i, webpName, WebPTierFilename("uuid", Widths[i]))
 			}
-			base, width, parsedExt, ok := ParseTierName(name)
-			if !ok || base != "uuid" || width != Widths[i] || parsedExt != ext {
-				t.Fatalf("ParseTierName(%q) round trip = %q/%d/%q/%v", name, base, width, parsedExt, ok)
+			if base, width, parsedExt, ok := ParseTierName(webpName); !ok || base != "uuid" || width != Widths[i] || parsedExt != ".webp" {
+				t.Fatalf("ParseTierName(%q) round trip = %q/%d/%q/%v", webpName, base, width, parsedExt, ok)
+			}
+			legacyName := got[i*2+1]
+			if legacyName != TierFilename("uuid", ext, Widths[i]) {
+				t.Fatalf("legacy name[%d] = %q, want %q", i, legacyName, TierFilename("uuid", ext, Widths[i]))
+			}
+			if base, width, parsedExt, ok := ParseTierName(legacyName); !ok || base != "uuid" || width != Widths[i] || parsedExt != ext {
+				t.Fatalf("ParseTierName(%q) round trip = %q/%d/%q/%v", legacyName, base, width, parsedExt, ok)
 			}
 		}
 	}
@@ -160,6 +170,7 @@ func TestDerivedTierNames(t *testing.T) {
 		"uuid.",            // 空扩展名
 		".jpg",             // 空 base
 		"uuid-480.jpg",     // 本身就是档位：不允许档位派生档位
+		"uuid-480.webp",    // WebP 档本身就是档位
 		"a/b/uuid-960.png", // 档位名（带目录前缀，base 段仍是 …-960）
 	} {
 		if names := DerivedTierNames(name); names != nil {
@@ -172,8 +183,208 @@ func TestDerivedTierNames(t *testing.T) {
 // 必须照常返回档位名，不能被误判成「档位」而返回 nil（否则该商品档位清不掉，退化成旧行为）。
 func TestDerivedTierNamesIgnoresNumericUUIDFalseTier(t *testing.T) {
 	names := DerivedTierNames("6f1c-1a2b-446655440000.jpg")
-	if len(names) != len(Widths) {
+	if len(names) != len(Widths)*2 {
 		t.Fatalf("numeric-tail UUID must still derive tiers, got %d", len(names))
+	}
+}
+
+// TestWebPTierHelpers 校验 WebP 档命名、格式扩展名与原图扩展名映射。
+func TestWebPTierHelpers(t *testing.T) {
+	if got := WebPTierFilename("uuid", 480); got != "uuid-480.webp" {
+		t.Fatalf("WebPTierFilename = %q, want uuid-480.webp", got)
+	}
+	if got := TierFilenameForTier("uuid", ".png", 480, FormatWEBP); got != "uuid-480.webp" {
+		t.Fatalf("TierFilenameForTier(webp) = %q, want uuid-480.webp", got)
+	}
+	if got := TierFilenameForTier("uuid", ".png", 480, FormatPNG); got != "uuid-480.png" {
+		t.Fatalf("TierFilenameForTier(png) = %q, want uuid-480.png", got)
+	}
+	if got := TierFilenameForTier("uuid", ".jpg", 480, FormatJPEG); got != "uuid-480.jpg" {
+		t.Fatalf("TierFilenameForTier(jpeg) = %q, want uuid-480.jpg", got)
+	}
+	if got := ExtensionForFormat(FormatWEBP); got != "webp" {
+		t.Fatalf("ExtensionForFormat(webp) = %q, want webp", got)
+	}
+
+	if got := SourceExtensionsForTier(".webp"); len(got) != 3 || got[0] != ".png" || got[1] != ".jpg" || got[2] != ".jpeg" {
+		t.Fatalf("SourceExtensionsForTier(.webp) = %v", got)
+	}
+	if got := SourceExtensionsForTier(".PNG"); len(got) != 3 || got[0] != ".png" || got[1] != ".jpg" || got[2] != ".jpeg" {
+		t.Fatalf("SourceExtensionsForTier(.PNG) = %v", got)
+	}
+	if got := SourceExtensionsForTier(".gif"); got != nil {
+		t.Fatalf("SourceExtensionsForTier(.gif) = %v, want nil", got)
+	}
+	if got := TierExtensionsForSource(".png"); len(got) != 2 || got[0] != ".webp" || got[1] != ".png" {
+		t.Fatalf("TierExtensionsForSource(.png) = %v", got)
+	}
+	if got := TierExtensionsForSource(".gif"); got != nil {
+		t.Fatalf("TierExtensionsForSource(.gif) = %v, want nil", got)
+	}
+	if format, ok := FormatForExtension(".webp"); !ok || format != FormatWEBP {
+		t.Fatalf("FormatForExtension(.webp) = %q/%v", format, ok)
+	}
+	if format, ok := FormatForExtension(".JPEG"); !ok || format != FormatJPEG {
+		t.Fatalf("FormatForExtension(.JPEG) = %q/%v", format, ok)
+	}
+	if _, ok := FormatForExtension(".gif"); ok {
+		t.Fatal("FormatForExtension(.gif) must fail")
+	}
+}
+
+// encodeAlphaPNG 生成一张带半透明像素的 PNG（size×size）。
+func encodeAlphaPNG(t *testing.T, size int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, size, size))
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			alpha := uint8(255)
+			if x < size/2 {
+				alpha = 128
+			}
+			img.SetRGBA(x, y, color.RGBA{uint8(x % 255), uint8(y % 255), uint8((x * y) % 255), alpha})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode alpha png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func assertWebPBytes(t *testing.T, data []byte) {
+	t.Helper()
+	if len(data) < 12 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
+		t.Fatalf("output is not a WEBP container: % x", data[:min(len(data), 16)])
+	}
+}
+
+// TestDeriveWebPTiersOpaquePNG 不透明 PNG 源生成 WebP 档：格式、宽度、体积规则。
+func TestDeriveWebPTiersOpaquePNG(t *testing.T) {
+	original := encodePosterPNG(t, 900)
+
+	tiers, err := DeriveWebPTiers(context.Background(), original, ".png")
+	if err != nil {
+		t.Fatalf("derive webp tiers: %v", err)
+	}
+	if len(tiers) == 0 {
+		t.Fatal("expected webp tiers for an opaque png")
+	}
+	for _, tier := range tiers {
+		if tier.Format != FormatWEBP {
+			t.Errorf("tier %d format = %q, want webp", tier.Width, tier.Format)
+		}
+		if !IsCanonicalWidth(tier.Width) || tier.Width >= 900 {
+			t.Errorf("tier width %d invalid for 900px original", tier.Width)
+		}
+		if len(tier.Data) >= len(original) {
+			t.Errorf("webp tier %d bytes = %d, must be smaller than original %d", tier.Width, len(tier.Data), len(original))
+		}
+		assertWebPBytes(t, tier.Data)
+		if got := decodeWidth(t, tier.Data); got != tier.Width {
+			t.Errorf("webp tier width = %d, want %d", got, tier.Width)
+		}
+	}
+}
+
+// TestDeriveWebPTiersSkipsAlphaPNG 带透明通道的 PNG 不生成 WebP 档（保留既有 PNG 档）。
+func TestDeriveWebPTiersSkipsAlphaPNG(t *testing.T) {
+	original := encodeAlphaPNG(t, 900)
+	tiers, err := DeriveWebPTiers(context.Background(), original, ".png")
+	if err != nil {
+		t.Fatalf("derive webp tiers: %v", err)
+	}
+	if len(tiers) != 0 {
+		t.Fatalf("alpha png must not derive webp tiers, got %d", len(tiers))
+	}
+
+	_, err = RenderWebPTier(original, ".png", 480)
+	if !errors.Is(err, ErrAlphaNotSupported) {
+		t.Fatalf("RenderWebPTier(alpha) err = %v, want ErrAlphaNotSupported", err)
+	}
+}
+
+// TestDeriveWebPTiersSkipsWiderTiers 上传期派生不放大：更宽档位留给请求期按 not-smaller 拒绝。
+func TestDeriveWebPTiersSkipsWiderTiers(t *testing.T) {
+	const originalWidth = 1200
+	tiers, err := DeriveWebPTiers(context.Background(), encodeJPEG(t, originalWidth, 900), ".jpg")
+	if err != nil {
+		t.Fatalf("derive webp tiers: %v", err)
+	}
+	if len(tiers) == 0 {
+		t.Fatal("expected webp tiers")
+	}
+	for _, tier := range tiers {
+		if tier.Width >= originalWidth {
+			t.Errorf("tier %d must not be derived (no upscaling)", tier.Width)
+		}
+		if tier.Format != FormatWEBP {
+			t.Errorf("tier format = %q, want webp", tier.Format)
+		}
+	}
+}
+
+// TestRenderWebPTierScalesDown 请求期单档渲染：宽度正确、格式为 WebP。
+func TestRenderWebPTierScalesDown(t *testing.T) {
+	tier, err := RenderWebPTier(encodeJPEG(t, 1200, 900), ".jpg", 960)
+	if err != nil {
+		t.Fatalf("render webp tier: %v", err)
+	}
+	if tier.Format != FormatWEBP {
+		t.Errorf("format = %q, want webp", tier.Format)
+	}
+	assertWebPBytes(t, tier.Data)
+	if got := decodeWidth(t, tier.Data); got != 960 {
+		t.Errorf("width = %d, want 960", got)
+	}
+}
+
+// TestRenderWebPTierNeverUpscales 不放大：目标宽度不小于原图宽度时 ErrTierNotSmaller。
+func TestRenderWebPTierNeverUpscales(t *testing.T) {
+	_, err := RenderWebPTier(encodeJPEG(t, 400, 300), ".jpg", 1600)
+	if !errors.Is(err, ErrTierNotSmaller) {
+		t.Fatalf("err = %v, want ErrTierNotSmaller", err)
+	}
+}
+
+// encodeLowQualityJPEG 生成一张低质量 JPEG：原图本身很小，
+// 768 档 WebP 反而更大，用于覆盖「派生结果不比原图小就不提供」规则。
+func encodeLowQualityJPEG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			img.Set(x, y, color.RGBA{uint8(x % 255), uint8(y % 255), uint8((x * y) % 255), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 5}); err != nil {
+		t.Fatalf("encode low quality jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// TestRenderWebPTierRejectsNotSmaller 派生结果不比原图小：WebP 档同样不提供，且 DeriveWebPTiers 不落盘该档。
+func TestRenderWebPTierRejectsNotSmaller(t *testing.T) {
+	original := encodeLowQualityJPEG(t, 900, 900)
+	_, err := RenderWebPTier(original, ".jpg", 768)
+	if !errors.Is(err, ErrTierNotSmaller) {
+		t.Fatalf("err = %v, want ErrTierNotSmaller", err)
+	}
+
+	tiers, err := DeriveWebPTiers(context.Background(), original, ".jpg")
+	if err != nil {
+		t.Fatalf("derive webp tiers: %v", err)
+	}
+	for _, tier := range tiers {
+		if len(tier.Data) >= len(original) {
+			t.Errorf("tier %d bytes = %d must be smaller than original %d", tier.Width, len(tier.Data), len(original))
+		}
+	}
+	for _, tier := range tiers {
+		if tier.Width == 768 || tier.Width == 640 || tier.Width == 480 {
+			t.Errorf("tier %d must be dropped (not smaller than original)", tier.Width)
+		}
 	}
 }
 

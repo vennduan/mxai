@@ -210,3 +210,35 @@ func TestCleanDerivedTiersRejectsTraversal(t *testing.T) {
 		}
 	}
 }
+
+// TestCleanDerivedTiersRemovesWebPTiers WebP 档（<base>-<w>.webp，与源后缀不同）也要一并清理。
+func TestCleanDerivedTiersRemovesWebPTiers(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "uploads")
+	store := New(root)
+	dir := filepath.Join(root, "product", "2026", "12")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir fixture dir: %v", err)
+	}
+	names := []string{"aaa.png", "aaa-480.png", "aaa-480.webp", "aaa-960.webp"}
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x-"+name), 0o644); err != nil {
+			t.Fatalf("write fixture %s: %v", name, err)
+		}
+	}
+
+	targets, err := store.CleanDerivedTiers([]string{"/uploads/product/2026/12/aaa.png"}, false)
+	if err != nil {
+		t.Fatalf("clean failed: %v", err)
+	}
+	if len(targets) != 3 {
+		t.Fatalf("targets = %v, want 3 tiers (png + webp)", targets)
+	}
+	for _, name := range []string{"aaa-480.png", "aaa-480.webp", "aaa-960.webp"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Errorf("tier %s still exists after clean", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "aaa.png")); err != nil {
+		t.Errorf("original aaa.png must be kept, stat err: %v", err)
+	}
+}

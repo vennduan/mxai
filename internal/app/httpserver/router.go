@@ -54,6 +54,7 @@ import (
 	telegramchanneltransport "github.com/dujiao-next/internal/modules/telegram/channelbot/transport/http"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
 	"github.com/dujiao-next/internal/platform/http/uploadfs"
+	varianttable "github.com/dujiao-next/internal/platform/imagevariant/varianttable"
 	"github.com/dujiao-next/internal/web"
 
 	"github.com/gin-gonic/gin"
@@ -105,14 +106,15 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 		c.ContentBannerService,
 	)
 	publicCatalogHandler := catalogproductbootstrap.NewPublicHTTP(catalogproductbootstrap.PublicHTTPDependencies{
-		Products:     c.ProductReadService,
-		Hidden:       c.ResellerStore,
-		Pricer:       c.ResellerPricingResolver,
-		Promotions:   c.PromotionRepo,
-		MemberLevels: c.MemberLevelService,
-		Mappings:     c.ProductMappingRepo,
-		SKUMappings:  c.SKUMappingRepo,
-		RelatedPosts: c.ContentPostService,
+		Products:      c.ProductReadService,
+		Hidden:        c.ResellerStore,
+		Pricer:        c.ResellerPricingResolver,
+		Promotions:    c.PromotionRepo,
+		MemberLevels:  c.MemberLevelService,
+		Mappings:      c.ProductMappingRepo,
+		SKUMappings:   c.SKUMappingRepo,
+		RelatedPosts:  c.ContentPostService,
+		ImageVariants: varianttable.New("./uploads"),
 	})
 	publicCategoryHandler := categoryhttp.NewPublicHandler(c.CategoryService)
 	adminContentHandler := contenttransport.NewAdminHandler(

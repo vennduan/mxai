@@ -19,6 +19,7 @@ import (
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/imagevariant"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/gin-gonic/gin"
@@ -62,15 +63,24 @@ type RelatedPostReader interface {
 	ListPostsForProduct(ctx context.Context, productID uint, limit int) ([]contentcontract.RelatedPost, error)
 }
 
+// ImageVariantProvider 生成公开商品图的显式档位表（item 983）。
+//
+// 实现由 bootstrap 注入（internal/platform/imagevariant/varianttable）：从 uploads
+// 文件系统即时扫描档位文件，不改 DB。返回 nil 表示不为该批图片提供档位表。
+type ImageVariantProvider interface {
+	ImageVariants(images []string) map[string][]imagevariant.VariantRef
+}
+
 // PublicHandler 处理公开商品目录 HTTP 请求。
 type PublicHandler struct {
-	products     PublicProductQueries
-	pricer       ResellerDisplayPricer
-	promotions   ProductPromotionDecorator
-	memberLevels MemberLevelPricing
-	mappings     LocalProductMappingReader
-	skuMappings  SKUMappingLookup
-	relatedPosts RelatedPostReader
+	products      PublicProductQueries
+	pricer        ResellerDisplayPricer
+	promotions    ProductPromotionDecorator
+	memberLevels  MemberLevelPricing
+	mappings      LocalProductMappingReader
+	skuMappings   SKUMappingLookup
+	relatedPosts  RelatedPostReader
+	imageVariants ImageVariantProvider
 }
 
 // NewPublicHandler 创建公开商品目录 Handler。
@@ -82,18 +92,20 @@ func NewPublicHandler(
 	mappings LocalProductMappingReader,
 	skuMappings SKUMappingLookup,
 	relatedPosts RelatedPostReader,
+	imageVariants ImageVariantProvider,
 ) *PublicHandler {
 	if products == nil || relatedPosts == nil {
 		panic("catalog public handler: required dependency is nil")
 	}
 	return &PublicHandler{
-		products:     products,
-		pricer:       pricer,
-		promotions:   promotions,
-		memberLevels: memberLevels,
-		mappings:     mappings,
-		skuMappings:  skuMappings,
-		relatedPosts: relatedPosts,
+		products:      products,
+		pricer:        pricer,
+		promotions:    promotions,
+		memberLevels:  memberLevels,
+		mappings:      mappings,
+		skuMappings:   skuMappings,
+		relatedPosts:  relatedPosts,
+		imageVariants: imageVariants,
 	}
 }
 
