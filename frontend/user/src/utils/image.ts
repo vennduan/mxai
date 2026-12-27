@@ -12,7 +12,7 @@ export function getImageUrl(path: string | undefined | null): string {
     }
 
     // 获取 API 基础 URL
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || ''
+    const apiBaseUrl = import.meta.env?.VITE_API_BASE_URL || ''
 
     // 确保路径以 / 开头
     const normalizedPath = path.startsWith('/') ? path : `/${path}`
@@ -134,18 +134,115 @@ export function getImageVariantUrl(path: string | undefined | null, width: numbe
 }
 
 /**
- * 生成 img 的 srcset 字符串（只含本站上传图的档位）。
+ * 显式档位表的一项，与后端 shared/imagevariant.VariantRef 对齐（item 983 方案 A）。
+ */
+export interface ImageVariantRef {
+    width: number
+    url: string
+    format: string
+}
+
+/** 以原图 URL 为键的显式档位表（公开商品接口的 image_variants 字段）。 */
+export type ImageVariantTable = Record<string, ImageVariantRef[]>
+
+/** 档位 format → MIME 类型；未知格式返回空串（不参与 srcset）。 */
+export function getImageVariantMimeType(format: string | undefined | null): string {
+    switch ((format || '').toLowerCase()) {
+        case 'webp':
+            return 'image/webp'
+        case 'png':
+            return 'image/png'
+        case 'jpeg':
+        case 'jpg':
+            return 'image/jpeg'
+        default:
+            return ''
+    }
+}
+
+/** 取路径里 /uploads/ 之后的部分，用来对齐「表里的相对 URL」与「组件里的绝对 URL」。 */
+function uploadRelativePath(path: string): string {
+    const trimmed = path.split('?')[0] ?? ''
+    const index = trimmed.indexOf('/uploads/')
+    return index >= 0 ? trimmed.slice(index) : ''
+}
+
+/**
+ * 从显式档位表里取某张原图的档位列表。
+ * 表可能以相对 URL（/uploads/...）为键，而组件传入的可能是拼了 API 前缀的绝对 URL，
+ * 因此先精确匹配，再按 /uploads/ 后缀归一匹配。取不到返回空数组（调用方回落后缀推导）。
+ */
+export function resolveImageVariants(
+    path: string | undefined | null,
+    table?: ImageVariantTable | null,
+): ImageVariantRef[] {
+    if (!path || !table) return []
+    const direct = table[path]
+    if (Array.isArray(direct) && direct.length > 0) return direct
+    const relative = uploadRelativePath(path)
+    if (!relative) return []
+    const normalized = table[relative]
+    if (Array.isArray(normalized) && normalized.length > 0) return normalized
+    for (const [key, refs] of Object.entries(table)) {
+        if (uploadRelativePath(key) === relative && Array.isArray(refs) && refs.length > 0) {
+            return refs
+        }
+    }
+    return []
+}
+
+/**
+ * 生成 img 的 srcset 字符串。
+ * 优先消费后端显式档位表（有表用表：URL/格式由后端给出，前端不再猜后缀）；
+ * 没有表（老接口/购物车等不带表的接口/不可派生格式）时回落到旧的后缀推导。
  * 老图只有原图、没有档位时这里仍会生成 URL，浏览器加载失败后由组件回落到原图。
  */
 export function getImageSrcSet(
     path: string | undefined | null,
+    table?: ImageVariantTable | null,
     widths: readonly number[] = IMAGE_VARIANT_WIDTHS,
 ): string {
     if (!path) return ''
+    const explicit = resolveImageVariants(path, table)
+        .filter((ref) =>
+            ref
+            && typeof ref.url === 'string'
+            && ref.url.length > 0
+            && Number.isFinite(ref.width)
+            && ref.width > 0
+            && getImageVariantMimeType(ref.format) !== '',
+        )
+        .slice()
+        .sort((a, b) => a.width - b.width)
+    if (explicit.length > 0) {
+        return explicit.map((ref) => `${getImageUrl(ref.url)} ${ref.width}w`).join(', ')
+    }
+
     const entries: string[] = []
     for (const width of widths) {
         const url = getImageVariantUrl(path, width)
         if (url) entries.push(`${url} ${width}w`)
     }
     return entries.join(', ')
+}
+
+/** 从显式档位表里取最宽的一档 URL（详情页主图 src 兜底）；无表/无档返回空串。 */
+export function getLargestImageVariantUrl(
+    path: string | undefined | null,
+    table?: ImageVariantTable | null,
+): string {
+    const refs = resolveImageVariants(path, table).filter((ref) =>
+        ref
+        && typeof ref.url === 'string'
+        && ref.url.length > 0
+        && Number.isFinite(ref.width)
+        && ref.width > 0
+        && getImageVariantMimeType(ref.format) !== '',
+    )
+    if (refs.length === 0) return ''
+    let best = refs[0]!
+    for (const ref of refs) {
+        if (ref.width > best.width) best = ref
+    }
+    return getImageUrl(best.url)
 }

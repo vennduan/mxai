@@ -51,6 +51,7 @@
               :images="images"
               :current-image="currentImage"
               :product-title="getLocalizedText(product.title)"
+              :image-variants="product.image_variants"
               @update:current-image="currentImage = $event"
             />
 

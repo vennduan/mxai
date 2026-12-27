@@ -153,7 +153,7 @@ const { getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, get
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 // 缩略图只有 44/64px：按 DPR 选档位，别让整张原图进列表页。
 const { srcSetFor, markFailed } = useImageSrcSet()
-const imageSrcSet = computed(() => srcSetFor(getFirstImageUrl(props.product?.images)))
+const imageSrcSet = computed(() => srcSetFor(getFirstImageUrl(props.product?.images), props.product?.image_variants))
 // 档位不可用（服务端对不比原图小的档位回 404）时去掉 srcset，回落原图。
 const handleImageError = () => markFailed(getFirstImageUrl(props.product?.images))
 </script>

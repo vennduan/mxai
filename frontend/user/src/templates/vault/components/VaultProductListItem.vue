@@ -115,7 +115,7 @@ const coverImage = computed(() => {
 
 // 缩略图只有 56/64px：按 DPR 选档位，别让整张原图进列表页。
 const { srcSetFor, markFailed } = useImageSrcSet()
-const coverSrcSet = computed(() => srcSetFor(coverImage.value))
+const coverSrcSet = computed(() => srcSetFor(coverImage.value, props.product?.image_variants))
 // 第一次失败：档位不可用，去掉 srcset 回落原图；原图也失败才换成占位图标。
 const handleImageError = () => {
   if (!coverSrcSet.value) {

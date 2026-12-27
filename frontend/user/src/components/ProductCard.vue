@@ -226,7 +226,7 @@ const displayImageSrc = computed(() => imageCandidates.value[attemptIdx.value] ?
 const variantFailed = ref(false)
 const variantSrcSet = computed(() => {
   if (variantFailed.value) return ''
-  return getImageSrcSet(displayImageSrc.value)
+  return getImageSrcSet(displayImageSrc.value, props.product?.image_variants)
 })
 
 watch(imageCandidates, () => {

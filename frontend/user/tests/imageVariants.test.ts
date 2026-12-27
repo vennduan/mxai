@@ -82,3 +82,77 @@ test('外部域名与非上传路径不生成档位', () => {
 test('带 query 的原图仍能推导档位', () => {
   assert.equal(getImageVariantUrl('/uploads/a/b/uuid.png?v=2', 480), '/uploads/a/b/uuid-480.png')
 })
+const {
+  getImageVariantMimeType,
+  getLargestImageVariantUrl,
+  resolveImageVariants,
+} = await import('../src/utils/image.ts')
+
+// 有显式档位表时优先用表：URL 与格式由后端给出（WebP 档扩展名不再是原图后缀），
+// 不再按后缀猜。
+test('有显式档位表时 srcset 直接使用表里的 webp 档', () => {
+  const url = '/uploads/product/2026/12/uuid.png'
+  const table = {
+    [url]: [
+      { width: 64, url: '/uploads/product/2026/12/uuid-64.webp', format: 'webp' },
+      { width: 480, url: '/uploads/product/2026/12/uuid-480.webp', format: 'webp' },
+    ],
+  }
+  assert.equal(
+    getImageSrcSet(url, table),
+    '/uploads/product/2026/12/uuid-64.webp 64w, /uploads/product/2026/12/uuid-480.webp 480w',
+  )
+  // 表项乱序也能按宽度升序拼出。
+  const reversed = { [url]: [...table[url]].reverse() }
+  assert.equal(getImageSrcSet(url, reversed), getImageSrcSet(url, table))
+})
+
+// 无表 / 空表 / 表里没有这张图：回落到旧的后缀推导（兼容老接口与购物车等不带表的接口）。
+test('无表时回落旧后缀推导', () => {
+  const url = '/uploads/product/2026/12/uuid.png'
+  assert.equal(getImageSrcSet(url, null), getImageSrcSet(url))
+  assert.equal(getImageSrcSet(url, {}), getImageSrcSet(url))
+  assert.equal(getImageSrcSet(url, { '/uploads/other.png': [{ width: 64, url: '/x-64.webp', format: 'webp' }] }), getImageSrcSet(url))
+})
+
+// 组件传入的可能是带域名的绝对 URL，表里是相对 URL：按 /uploads/ 后缀对齐。
+test('显式档位表按 /uploads/ 后缀匹配绝对 URL 与相对 URL', () => {
+  const relative = '/uploads/product/2026/12/uuid.png'
+  const absolute = 'https://static.example.com/uploads/product/2026/12/uuid.png'
+  const table = { [relative]: [{ width: 240, url: '/uploads/product/2026/12/uuid-240.webp', format: 'webp' }] }
+  assert.equal(resolveImageVariants(absolute, table).length, 1)
+  // 若没命中显式表会回落到后缀推导，而外部域名前缀会被 getImageVariantUrl 拒掉（输出空串）。
+  assert.equal(getImageSrcSet(absolute, table), '/uploads/product/2026/12/uuid-240.webp 240w')
+})
+
+// 未知/缺失 format 的表项不参与 srcset；整张表都无效时回落旧推导。
+test('invalid format entries are ignored and fall back to legacy derivation', () => {
+  const url = '/uploads/product/2026/12/uuid.png'
+  assert.equal(
+    getImageSrcSet(url, { [url]: [{ width: 64, url: '/uploads/x-64.avif', format: 'avif' }] }),
+    getImageSrcSet(url),
+  )
+})
+
+test('getImageVariantMimeType maps backend formats', () => {
+  assert.equal(getImageVariantMimeType('webp'), 'image/webp')
+  assert.equal(getImageVariantMimeType('png'), 'image/png')
+  assert.equal(getImageVariantMimeType('jpeg'), 'image/jpeg')
+  assert.equal(getImageVariantMimeType('jpg'), 'image/jpeg')
+  assert.equal(getImageVariantMimeType('avif'), '')
+  assert.equal(getImageVariantMimeType(undefined), '')
+})
+
+test('getLargestImageVariantUrl picks the widest explicit variant', () => {
+  const url = '/uploads/product/2026/12/uuid.png'
+  const table = {
+    [url]: [
+      { width: 64, url: '/uploads/product/2026/12/uuid-64.webp', format: 'webp' },
+      { width: 640, url: '/uploads/product/2026/12/uuid-640.webp', format: 'webp' },
+      { width: 240, url: '/uploads/product/2026/12/uuid-240.webp', format: 'webp' },
+    ],
+  }
+  assert.equal(getLargestImageVariantUrl(url, table), '/uploads/product/2026/12/uuid-640.webp')
+  assert.equal(getLargestImageVariantUrl(url, null), '')
+  assert.equal(getLargestImageVariantUrl('', table), '')
+})
