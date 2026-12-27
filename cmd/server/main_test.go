@@ -24,26 +24,27 @@ func bannerLinks(banner string) []string {
 	return links
 }
 
-func TestWriteStartupBannerOmitsRetiredFrontendRepositories(t *testing.T) {
+func TestWriteStartupBannerPointsToDeployedProduct(t *testing.T) {
 	var output strings.Builder
 	writeStartupBanner(&output)
 
 	banner := output.String()
 	for _, removed := range []string{
-		"https://github.com/dujiao-next/user",
-		"https://github.com/dujiao-next/admin",
+		"https://github.com/dujiao-next",
+		"https://github.com/dujiao-next/dujiao-next",
+		"https://dujiao-next.com",
+		"https://t.me/dujiaonext_official",
 	} {
 		if strings.Contains(banner, removed) {
 			t.Errorf("startup banner still contains retired repository: %s", removed)
 		}
 	}
 
-	// 用整 token 相等比较：组织地址是主仓地址的前缀，子串匹配挡不住"只剩主仓"的退化。
+	// 用整 token 相等比较：链接必须以独立 token 命中，避免子串/前缀匹配造成误判。
 	links := bannerLinks(banner)
 	for _, retained := range []string{
-		"https://github.com/dujiao-next",
-		"https://github.com/dujiao-next/dujiao-next",
-		"https://dujiao-next.com",
+		"https://github.com/vennduan/mxai",
+		"https://mxai.site",
 	} {
 		if !slices.Contains(links, retained) {
 			t.Errorf("startup banner is missing retained repository: %s (got %v)", retained, links)
@@ -52,7 +53,7 @@ func TestWriteStartupBannerOmitsRetiredFrontendRepositories(t *testing.T) {
 }
 
 // banner 首行是启动时看到的第一个产品身份：应写当前部署体 `MxAI`。
-// 同义的上游开源仓库链接归 bannerLinks 断言保护（testWriteStartupBannerOmitsRetiredFrontendRepositories），
+// 部署产品的仓库与官网链接归 bannerLinks 断言保护（TestWriteStartupBannerPointsToDeployedProduct），
 // 不纳入本条：只钉首行。
 func TestWriteStartupBannerHeaderUsesDeployedProductName(t *testing.T) {
 	t.Parallel()

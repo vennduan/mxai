@@ -1,6 +1,6 @@
 version: 2
 
-project_name: dujiao-next
+project_name: mxai
 
 # 前端在这里构建并拷进 internal/web/dist/，随后由 -tags=fullstack 的 go:embed 打进二进制。
 # 放在 before hooks 而不是 CI step 里，是为了让本地 `goreleaser build --snapshot`
@@ -25,11 +25,11 @@ before:
 
 builds:
   # 单一产物：内嵌 admin + user SPA，一个二进制跑完整服务。
-  - id: dujiao-next
+  - id: mxai
     env:
       - CGO_ENABLED=0
     main: ./cmd/server
-    binary: dujiao-next
+    binary: mxai
     # 只注入版本号。BuildType 已随自更新功能一起移除（e0a7c3af），
     # 不再注入，否则会得到一个无人读取的 ldflag。
     ldflags:
@@ -45,9 +45,9 @@ builds:
       - arm64
 
 archives:
-  - id: dujiao-next
+  - id: mxai
     ids:
-      - dujiao-next
+      - mxai
     formats: [tar.gz]
     files:
       - ./config.yml.example
@@ -99,5 +99,5 @@ release:
     ---
 
     ## 📚 Documentation（在线文档）
-    - [Installation Guide](https://dujiao-next.com/deploy/)
-    - [部署指南](https://dujiao-next.com/deploy/)
+    - [Installation Guide](https://mxai.site/deploy/)
+    - [部署指南](https://mxai.site/deploy/)

@@ -419,7 +419,7 @@ func Load() *Config {
 	viper.SetDefault("log.max_age_days", 30)
 	viper.SetDefault("log.compress", true)
 	viper.SetDefault("database.driver", "sqlite")
-	viper.SetDefault("database.dsn", "./db/dujiao.db")
+	viper.SetDefault("database.dsn", "./db/mxai.db")
 	// 连接池：0 = 未设置。这里不再给「全局默认 1」——那个 1 是 SQLite 单连接的
 	// 约束，套到 PG 上会把 PG 的池也压成 1 条。真正的取值在 Unmarshal 之后
 	// 按 driver 校正（ResolvePoolConfig）：
