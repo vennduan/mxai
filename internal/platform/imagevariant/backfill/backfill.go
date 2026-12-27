@@ -221,6 +221,9 @@ func backfillOne(filePath, rel, ext string, opts Options) FileResult {
 	}
 
 	// 本次新增的文件列表：失败时整体删除（不留半套）。
+	//
+	// 只删「本次新建」的文件：被重生成的陈旧档位本身已经不可用（线上永远 404），
+	// 换成当前实现派生的版本只会更好，即使后续档位失败也保留它。
 	created := make([]string, 0, len(tiers))
 	cleanup := func() {
 		for _, createdPath := range created {
