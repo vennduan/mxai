@@ -27,7 +27,7 @@ log:
 
 database:
   driver: sqlite  # sqlite / postgres
-  dsn: ./db/dujiao.db
+  dsn: ./db/mxai.db
   pool:
     # 连接池按 driver 分别取值（应用在 Unmarshal 之后按 database.driver 做一次校正）：
     #   - driver=sqlite：固定 1/1。这两个键在 sqlite 下**不生效**——

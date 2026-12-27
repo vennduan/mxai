@@ -35,7 +35,7 @@ const (
 )
 
 func main() {
-	// admin 子命令短路：./dujiao-api admin <subcommand>
+	// admin 子命令短路：./mxai admin <subcommand>
 	// 在 banner / web 提示 / migrate / default admin / app.Run 之前处理，
 	// 避免运维操作时打印一堆无关日志。
 	if len(os.Args) >= 2 && os.Args[1] == "admin" {
@@ -110,7 +110,7 @@ func main() {
 	if generated, err := adminapplication.InitDefaultAdmin(adminstore.New(gormdb.DB), defaultAdminUser, defaultAdminPass); err != nil {
 		stdLog.Printf("警告: 初始化默认管理员失败: %v", err)
 	} else if generated != "" {
-		// 只打到控制台不进日志文件；忘记了可用 ./dujiao-next admin reset-password 重置
+		// 只打到控制台不进日志文件；忘记了可用 ./mxai admin reset-password 重置
 		fmt.Printf("%s已创建默认超级管理员，随机密码: %s（仅显示这一次，请登录后立即修改）%s\n", ansiBrightMag, generated, ansiReset)
 	}
 
@@ -149,10 +149,9 @@ func writeStartupBanner(w io.Writer) {
 	fmt.Fprintln(w, ansiCyan+"██████╔╝╚██████╔╝╚█████╔╝██║  ██║╚██████╔╝     ██║ ╚████║███████╗██╔╝ ██╗   ██║   "+ansiReset)
 	fmt.Fprintln(w, ansiCyan+"╚═════╝  ╚═════╝  ╚════╝ ╚═╝  ╚═╝ ╚═════╝      ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝   ╚═╝   "+ansiReset)
 	fmt.Fprintln(w, ansiGreen+ansiBold+"Open Source Repositories"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Organization:  https://github.com/dujiao-next"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Main:    		 https://github.com/dujiao-next/dujiao-next"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Official:		 https://dujiao-next.com"+ansiReset)
-	fmt.Fprintln(w, ansiBlue+"• Discussion Group: https://t.me/dujiaonext_official"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Organization:  https://github.com/vennduan/mxai"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Main:    		 https://github.com/vennduan/mxai"+ansiReset)
+	fmt.Fprintln(w, ansiBlue+"• Official:		 https://mxai.site"+ansiReset)
 	fmt.Fprintln(w, ansiGreen+"Version: "+version.Version+ansiReset)
 	fmt.Fprintln(w, ansiDim+"--------------------------------------------------------------"+ansiReset)
 }
@@ -230,7 +229,7 @@ func unsafeBootstrapAdminPassword(cfg *config.Config, password string) bool {
 	return cfg == nil || passwordpolicy.Validate(cfg.Security.PasswordPolicy.ValidationPolicy(), password) != nil
 }
 
-// runAdminSubcommand 处理 ./dujiao-api admin <subcommand>，仅初始化 DB
+// runAdminSubcommand 处理 ./mxai admin <subcommand>，仅初始化 DB
 // 后委托给 internal/admincmd 包，不启动 HTTP / worker / web 等服务。
 func runAdminSubcommand(args []string) {
 	cfg := config.Load()

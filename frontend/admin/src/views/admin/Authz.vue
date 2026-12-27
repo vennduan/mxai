@@ -20,309 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { notifyError, notifySuccess } from '@/utils/notify'
 import { confirmAction } from '@/utils/confirm'
 
-const { t, locale } = useI18n()
-
-const textMap = {
-  'zh-CN': {
-    title: '权限管理',
-    subtitle: '管理角色、接口权限策略与管理员角色绑定',
-    create: '创建',
-    delete: '删除',
-    edit: '编辑',
-    loading: '加载中...',
-    yes: '是',
-    no: '否',
-    unknown: '-',
-    rolesTitle: '角色列表',
-    rolePlaceholder: '输入角色名，如 operations_manager',
-    rolesEmpty: '暂无角色',
-    policiesTitle: '角色策略',
-    selectRoleHint: '请先在左侧选择角色',
-    immutableRoleHint: '系统内置角色由程序托管，仅可查看和分配，不能修改策略或删除。',
-    objectPlaceholder: '资源路径，例如 /admin/orders/:id',
-    addPolicy: '添加策略',
-    policiesEmpty: '暂无策略',
-    tableObject: '资源',
-    tableAction: '动作',
-    tableOperation: '操作',
-    catalogTitle: '系统接口权限目录',
-    catalogHint: '无需手动记 API，直接搜索并一键添加',
-    catalogSearch: '搜索模块/路径/方法，例如 orders GET',
-    catalogEmpty: '暂无可配置接口',
-    catalogAdd: '添加',
-    catalogAdded: '已添加',
-    catalogExpandAll: '全部展开',
-    catalogCollapseAll: '全部收起',
-    adminManageTitle: '管理员列表',
-    adminManageHint: '支持新增、编辑、删除管理员，并可快速选择管理员分配角色',
-    adminSearchPlaceholder: '搜索管理员账号或 ID',
-    adminListEmpty: '暂无管理员',
-    adminTableId: 'ID',
-    adminTableUsername: '账号',
-    adminTableRoles: '角色',
-    adminTableSuper: '超管',
-    adminTableTotp: '2FA',
-    adminTableCreatedAt: '创建时间',
-    adminTableLastLoginAt: '最近登录',
-    adminTotpEnabled: '已启用',
-    adminTotpDisabled: '未启用',
-    adminTotpReset: '重置 2FA',
-    adminTotpResetConfirm: '确认重置 {name} 的两步验证？目标将被强制下线。',
-    adminTotpResetSuccess: '已重置',
-    adminTotpResetFailed: '重置失败',
-    adminRolesEmpty: '未分配',
-    adminSelectRoleTarget: '设为角色分配对象',
-    adminRoleTargetSelected: '已选择',
-    adminFormTitleCreate: '新增管理员',
-    adminFormTitleEdit: '编辑管理员',
-    adminUsername: '管理员账号',
-    adminUsernamePlaceholder: '请输入管理员账号（3-64位，不含空格）',
-    adminPassword: '登录密码',
-    adminPasswordPlaceholderCreate: '请输入登录密码',
-    adminPasswordPlaceholderEdit: '留空则不修改密码',
-    adminIsSuper: '设为超级管理员（免权限校验）',
-    adminSubmitCreate: '创建管理员',
-    adminSubmitUpdate: '保存修改',
-    adminFormReset: '重置',
-    adminRolesTitle: '管理员角色分配',
-    adminLabel: '管理员',
-    selectAdmin: '请选择管理员',
-    adminId: '管理员ID',
-    superAdmin: '超级管理员',
-    rolesLabel: '勾选该管理员拥有的角色',
-    saveRoles: '保存角色分配',
-    confirmDeleteRole: '确认删除角色 {role}？',
-    confirmRevokePolicy: '确认移除策略 {action} {object}？',
-    confirmDeleteAdmin: '确认删除管理员 {username}？',
-    roleCreated: '角色创建成功',
-    roleDeleted: '角色删除成功',
-    policyGranted: '策略添加成功',
-    policyRevoked: '策略移除成功',
-    adminCreated: '管理员创建成功',
-    adminUpdated: '管理员更新成功',
-    adminDeleted: '管理员删除成功',
-    adminRolesSaved: '管理员角色保存成功',
-    fetchRolesFailed: '获取角色失败',
-    fetchPoliciesFailed: '获取策略失败',
-    fetchCatalogFailed: '获取权限目录失败',
-    fetchAdminsFailed: '获取管理员失败',
-    fetchAdminRolesFailed: '获取管理员角色失败',
-    roleRequired: '角色名不能为空',
-    createRoleFailed: '创建角色失败',
-    deleteRoleFailed: '删除角色失败',
-    selectRoleFirst: '请先选择角色',
-    objectRequired: '资源路径不能为空',
-    grantPolicyFailed: '添加策略失败',
-    revokePolicyFailed: '移除策略失败',
-    selectAdminFirst: '请先选择管理员',
-    adminUsernameRequired: '管理员账号不能为空',
-    adminPasswordRequired: '登录密码不能为空',
-    createAdminFailed: '创建管理员失败',
-    updateAdminFailed: '更新管理员失败',
-    deleteAdminFailed: '删除管理员失败',
-    saveAdminRolesFailed: '保存管理员角色失败',
-  },
-  'zh-TW': {
-    title: '權限管理',
-    subtitle: '管理角色、介面權限策略與管理員角色綁定',
-    create: '建立',
-    delete: '刪除',
-    edit: '編輯',
-    loading: '載入中...',
-    yes: '是',
-    no: '否',
-    unknown: '-',
-    rolesTitle: '角色列表',
-    rolePlaceholder: '輸入角色名，例如 operations_manager',
-    rolesEmpty: '暫無角色',
-    policiesTitle: '角色策略',
-    selectRoleHint: '請先在左側選擇角色',
-    immutableRoleHint: '系統內建角色由程式託管，僅可檢視和分配，不能修改策略或刪除。',
-    objectPlaceholder: '資源路徑，例如 /admin/orders/:id',
-    addPolicy: '新增策略',
-    policiesEmpty: '暫無策略',
-    tableObject: '資源',
-    tableAction: '動作',
-    tableOperation: '操作',
-    catalogTitle: '系統介面權限目錄',
-    catalogHint: '無需手動記 API，直接搜尋並一鍵新增',
-    catalogSearch: '搜尋模組/路徑/方法，例如 orders GET',
-    catalogEmpty: '暫無可配置介面',
-    catalogAdd: '新增',
-    catalogAdded: '已新增',
-    catalogExpandAll: '全部展開',
-    catalogCollapseAll: '全部收起',
-    adminManageTitle: '管理員列表',
-    adminManageHint: '支援新增、編輯、刪除管理員，並可快速選擇管理員分配角色',
-    adminSearchPlaceholder: '搜尋管理員帳號或 ID',
-    adminListEmpty: '暫無管理員',
-    adminTableId: 'ID',
-    adminTableUsername: '帳號',
-    adminTableRoles: '角色',
-    adminTableSuper: '超管',
-    adminTableTotp: '2FA',
-    adminTableCreatedAt: '建立時間',
-    adminTableLastLoginAt: '最近登入',
-    adminTotpEnabled: '已啟用',
-    adminTotpDisabled: '未啟用',
-    adminTotpReset: '重設 2FA',
-    adminTotpResetConfirm: '確認重設 {name} 的兩步驗證？目標將被強制登出。',
-    adminTotpResetSuccess: '已重設',
-    adminTotpResetFailed: '重設失敗',
-    adminRolesEmpty: '未分配',
-    adminSelectRoleTarget: '設為角色分配對象',
-    adminRoleTargetSelected: '已選擇',
-    adminFormTitleCreate: '新增管理員',
-    adminFormTitleEdit: '編輯管理員',
-    adminUsername: '管理員帳號',
-    adminUsernamePlaceholder: '請輸入管理員帳號（3-64位，不含空格）',
-    adminPassword: '登入密碼',
-    adminPasswordPlaceholderCreate: '請輸入登入密碼',
-    adminPasswordPlaceholderEdit: '留空則不修改密碼',
-    adminIsSuper: '設為超級管理員（免權限校驗）',
-    adminSubmitCreate: '建立管理員',
-    adminSubmitUpdate: '儲存修改',
-    adminFormReset: '重設',
-    adminRolesTitle: '管理員角色分配',
-    adminLabel: '管理員',
-    selectAdmin: '請選擇管理員',
-    adminId: '管理員ID',
-    superAdmin: '超級管理員',
-    rolesLabel: '勾選該管理員擁有的角色',
-    saveRoles: '儲存角色分配',
-    confirmDeleteRole: '確認刪除角色 {role}？',
-    confirmRevokePolicy: '確認移除策略 {action} {object}？',
-    confirmDeleteAdmin: '確認刪除管理員 {username}？',
-    roleCreated: '角色建立成功',
-    roleDeleted: '角色刪除成功',
-    policyGranted: '策略新增成功',
-    policyRevoked: '策略移除成功',
-    adminCreated: '管理員建立成功',
-    adminUpdated: '管理員更新成功',
-    adminDeleted: '管理員刪除成功',
-    adminRolesSaved: '管理員角色儲存成功',
-    fetchRolesFailed: '取得角色失敗',
-    fetchPoliciesFailed: '取得策略失敗',
-    fetchCatalogFailed: '取得權限目錄失敗',
-    fetchAdminsFailed: '取得管理員失敗',
-    fetchAdminRolesFailed: '取得管理員角色失敗',
-    roleRequired: '角色名不能為空',
-    createRoleFailed: '建立角色失敗',
-    deleteRoleFailed: '刪除角色失敗',
-    selectRoleFirst: '請先選擇角色',
-    objectRequired: '資源路徑不能為空',
-    grantPolicyFailed: '新增策略失敗',
-    revokePolicyFailed: '移除策略失敗',
-    selectAdminFirst: '請先選擇管理員',
-    adminUsernameRequired: '管理員帳號不能為空',
-    adminPasswordRequired: '登入密碼不能為空',
-    createAdminFailed: '建立管理員失敗',
-    updateAdminFailed: '更新管理員失敗',
-    deleteAdminFailed: '刪除管理員失敗',
-    saveAdminRolesFailed: '儲存管理員角色失敗',
-  },
-  'en-US': {
-    title: 'Authorization',
-    subtitle: 'Manage roles, API policies, and admin role bindings',
-    create: 'Create',
-    delete: 'Delete',
-    edit: 'Edit',
-    loading: 'Loading...',
-    yes: 'Yes',
-    no: 'No',
-    unknown: '-',
-    rolesTitle: 'Roles',
-    rolePlaceholder: 'Enter role name, e.g. operations_manager',
-    rolesEmpty: 'No roles',
-    policiesTitle: 'Role Policies',
-    selectRoleHint: 'Please select a role first',
-    immutableRoleHint: 'Built-in roles are system-managed. They can be viewed and assigned, but not modified or deleted.',
-    objectPlaceholder: 'Resource path, e.g. /admin/orders/:id',
-    addPolicy: 'Add Policy',
-    policiesEmpty: 'No policies',
-    tableObject: 'Object',
-    tableAction: 'Action',
-    tableOperation: 'Operation',
-    catalogTitle: 'Permission Catalog',
-    catalogHint: 'Search and add API permissions directly',
-    catalogSearch: 'Search module/path/method, e.g. orders GET',
-    catalogEmpty: 'No available APIs',
-    catalogAdd: 'Add',
-    catalogAdded: 'Added',
-    catalogExpandAll: 'Expand All',
-    catalogCollapseAll: 'Collapse All',
-    adminManageTitle: 'Admin List',
-    adminManageHint: 'Create, edit, and delete admins, then assign roles quickly',
-    adminSearchPlaceholder: 'Search by username or ID',
-    adminListEmpty: 'No admins',
-    adminTableId: 'ID',
-    adminTableUsername: 'Username',
-    adminTableRoles: 'Roles',
-    adminTableSuper: 'Super',
-    adminTableTotp: '2FA',
-    adminTableCreatedAt: 'Created At',
-    adminTableLastLoginAt: 'Last Login',
-    adminTotpEnabled: 'Enabled',
-    adminTotpDisabled: 'Disabled',
-    adminTotpReset: 'Reset 2FA',
-    adminTotpResetConfirm: 'Reset 2FA for {name}? They will be forced to sign in again.',
-    adminTotpResetSuccess: 'Reset',
-    adminTotpResetFailed: 'Reset failed',
-    adminRolesEmpty: 'Unassigned',
-    adminSelectRoleTarget: 'Set as role target',
-    adminRoleTargetSelected: 'Selected',
-    adminFormTitleCreate: 'Create Admin',
-    adminFormTitleEdit: 'Edit Admin',
-    adminUsername: 'Username',
-    adminUsernamePlaceholder: 'Enter username (3-64 chars, no spaces)',
-    adminPassword: 'Password',
-    adminPasswordPlaceholderCreate: 'Enter password',
-    adminPasswordPlaceholderEdit: 'Leave empty to keep unchanged',
-    adminIsSuper: 'Set as super admin (bypass RBAC checks)',
-    adminSubmitCreate: 'Create Admin',
-    adminSubmitUpdate: 'Save Changes',
-    adminFormReset: 'Reset',
-    adminRolesTitle: 'Admin Role Assignment',
-    adminLabel: 'Admin',
-    selectAdmin: 'Please select admin',
-    adminId: 'Admin ID',
-    superAdmin: 'Super Admin',
-    rolesLabel: 'Check roles to assign to selected admin',
-    saveRoles: 'Save Role Assignment',
-    confirmDeleteRole: 'Delete role {role}?',
-    confirmRevokePolicy: 'Remove policy {action} {object}?',
-    confirmDeleteAdmin: 'Delete admin {username}?',
-    roleCreated: 'Role created',
-    roleDeleted: 'Role deleted',
-    policyGranted: 'Policy added',
-    policyRevoked: 'Policy removed',
-    adminCreated: 'Admin created',
-    adminUpdated: 'Admin updated',
-    adminDeleted: 'Admin deleted',
-    adminRolesSaved: 'Admin roles saved',
-    fetchRolesFailed: 'Failed to fetch roles',
-    fetchPoliciesFailed: 'Failed to fetch policies',
-    fetchCatalogFailed: 'Failed to fetch permission catalog',
-    fetchAdminsFailed: 'Failed to fetch admins',
-    fetchAdminRolesFailed: 'Failed to fetch admin roles',
-    roleRequired: 'Role name is required',
-    createRoleFailed: 'Failed to create role',
-    deleteRoleFailed: 'Failed to delete role',
-    selectRoleFirst: 'Please select role first',
-    objectRequired: 'Object path is required',
-    grantPolicyFailed: 'Failed to add policy',
-    revokePolicyFailed: 'Failed to remove policy',
-    selectAdminFirst: 'Please select admin first',
-    adminUsernameRequired: 'Username is required',
-    adminPasswordRequired: 'Password is required',
-    createAdminFailed: 'Failed to create admin',
-    updateAdminFailed: 'Failed to update admin',
-    deleteAdminFailed: 'Failed to delete admin',
-    saveAdminRolesFailed: 'Failed to save admin roles',
-  },
-}
-
-const text = computed(() => textMap[locale.value as keyof typeof textMap] || textMap['zh-CN'])
+const { t } = useI18n()
 
 const formatText = (template: string, payload: Record<string, string | number>) => {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(payload[key] ?? ''))
@@ -330,7 +28,7 @@ const formatText = (template: string, payload: Record<string, string | number>) 
 
 const formatDateTime = (value?: string) => {
   if (!value) {
-    return text.value.unknown
+    return t('admin.authz.unknown')
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
@@ -382,8 +80,8 @@ const isRoleImmutable = (role: string) => immutableRoles.value.has(role)
 const normalizedRoleOptions = computed(() => roles.value.map((item) => item.trim()).filter((item) => !!item))
 const selectedRoleImmutable = computed(() => isRoleImmutable(selectedRole.value))
 const selectedAdmin = computed(() => admins.value.find((item) => item.id === selectedAdminId.value) || null)
-const adminFormTitle = computed(() => (adminFormMode.value === 'create' ? text.value.adminFormTitleCreate : text.value.adminFormTitleEdit))
-const adminSubmitLabel = computed(() => (adminFormMode.value === 'create' ? text.value.adminSubmitCreate : text.value.adminSubmitUpdate))
+const adminFormTitle = computed(() => (adminFormMode.value === 'create' ? t('admin.authz.adminFormTitleCreate') : t('admin.authz.adminFormTitleEdit')))
+const adminSubmitLabel = computed(() => (adminFormMode.value === 'create' ? t('admin.authz.adminSubmitCreate') : t('admin.authz.adminSubmitUpdate')))
 
 const filteredAdmins = computed(() => {
   const keyword = adminKeyword.value.trim().toLowerCase()
@@ -478,7 +176,7 @@ const fetchRoles = async () => {
       selectedRole.value = roles.value[0] ?? ''
     }
   } catch (err: any) {
-    notifyError(err?.message || text.value.fetchRolesFailed)
+    notifyError(err?.message || t('admin.authz.fetchRolesFailed'))
   } finally {
     loadingRoles.value = false
   }
@@ -495,7 +193,7 @@ const fetchRolePolicies = async () => {
     policies.value = Array.isArray(res.data.data) ? res.data.data : []
   } catch (err: any) {
     policies.value = []
-    notifyError(err?.message || text.value.fetchPoliciesFailed)
+    notifyError(err?.message || t('admin.authz.fetchPoliciesFailed'))
   } finally {
     loadingPolicies.value = false
   }
@@ -508,7 +206,7 @@ const fetchPermissionCatalog = async () => {
     permissionCatalog.value = Array.isArray(res.data.data) ? res.data.data : []
   } catch (err: any) {
     permissionCatalog.value = []
-    notifyError(err?.message || text.value.fetchCatalogFailed)
+    notifyError(err?.message || t('admin.authz.fetchCatalogFailed'))
   } finally {
     loadingCatalog.value = false
   }
@@ -531,7 +229,7 @@ const fetchAdmins = async () => {
       resetAdminForm()
     }
   } catch (err: any) {
-    notifyError(err?.message || text.value.fetchAdminsFailed)
+    notifyError(err?.message || t('admin.authz.fetchAdminsFailed'))
   } finally {
     loadingAdmins.value = false
   }
@@ -547,7 +245,7 @@ const fetchSelectedAdminRoles = async () => {
     selectedAdminRoles.value = Array.isArray(res.data.data) ? res.data.data : []
   } catch (err: any) {
     selectedAdminRoles.value = []
-    notifyError(err?.message || text.value.fetchAdminRolesFailed)
+    notifyError(err?.message || t('admin.authz.fetchAdminRolesFailed'))
   }
 }
 
@@ -578,7 +276,7 @@ const hasCoveredPolicy = (item: AdminPermissionCatalogItem) => {
 const handleCreateRole = async () => {
   const role = newRole.value.trim()
   if (!role) {
-    notifyError(text.value.roleRequired)
+    notifyError(t('admin.authz.roleRequired'))
     return
   }
   try {
@@ -587,20 +285,20 @@ const handleCreateRole = async () => {
     await fetchRoles()
     selectedRole.value = `role:${role}`
     await fetchRolePolicies()
-    notifySuccess(text.value.roleCreated)
+    notifySuccess(t('admin.authz.roleCreated'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.createRoleFailed)
+    notifyError(err?.message || t('admin.authz.createRoleFailed'))
   }
 }
 
 const handleDeleteRole = async (role: string) => {
   if (isRoleImmutable(role)) {
-    notifyError(text.value.immutableRoleHint)
+    notifyError(t('admin.authz.immutableRoleHint'))
     return
   }
   const confirmed = await confirmAction({
-    description: formatText(text.value.confirmDeleteRole, { role: stripRolePrefix(role) }),
-    confirmText: text.value.delete,
+    description: formatText(t('admin.authz.confirmDeleteRole'), { role: stripRolePrefix(role) }),
+    confirmText: t('admin.authz.delete'),
     variant: 'destructive',
   })
   if (!confirmed) {
@@ -614,24 +312,24 @@ const handleDeleteRole = async (role: string) => {
     await fetchRoles()
     await fetchRolePolicies()
     await fetchSelectedAdminRoles()
-    notifySuccess(text.value.roleDeleted)
+    notifySuccess(t('admin.authz.roleDeleted'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.deleteRoleFailed)
+    notifyError(err?.message || t('admin.authz.deleteRoleFailed'))
   }
 }
 
 const handleGrantPolicy = async () => {
   if (!selectedRole.value) {
-    notifyError(text.value.selectRoleFirst)
+    notifyError(t('admin.authz.selectRoleFirst'))
     return
   }
   if (selectedRoleImmutable.value) {
-    notifyError(text.value.immutableRoleHint)
+    notifyError(t('admin.authz.immutableRoleHint'))
     return
   }
   const object = policyForm.object.trim()
   if (!object) {
-    notifyError(text.value.objectRequired)
+    notifyError(t('admin.authz.objectRequired'))
     return
   }
   try {
@@ -641,19 +339,19 @@ const handleGrantPolicy = async () => {
       action: policyForm.action,
     })
     await fetchRolePolicies()
-    notifySuccess(text.value.policyGranted)
+    notifySuccess(t('admin.authz.policyGranted'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.grantPolicyFailed)
+    notifyError(err?.message || t('admin.authz.grantPolicyFailed'))
   }
 }
 
 const handleGrantCatalogPolicy = async (item: AdminPermissionCatalogItem) => {
   if (!selectedRole.value) {
-    notifyError(text.value.selectRoleFirst)
+    notifyError(t('admin.authz.selectRoleFirst'))
     return
   }
   if (selectedRoleImmutable.value) {
-    notifyError(text.value.immutableRoleHint)
+    notifyError(t('admin.authz.immutableRoleHint'))
     return
   }
   if (hasCoveredPolicy(item)) {
@@ -668,20 +366,20 @@ const handleGrantCatalogPolicy = async (item: AdminPermissionCatalogItem) => {
     policyForm.object = item.object
     policyForm.action = item.method
     await fetchRolePolicies()
-    notifySuccess(text.value.policyGranted)
+    notifySuccess(t('admin.authz.policyGranted'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.grantPolicyFailed)
+    notifyError(err?.message || t('admin.authz.grantPolicyFailed'))
   }
 }
 
 const handleRevokePolicy = async (item: AdminAuthzPolicy) => {
   if (selectedRoleImmutable.value) {
-    notifyError(text.value.immutableRoleHint)
+    notifyError(t('admin.authz.immutableRoleHint'))
     return
   }
   const confirmed = await confirmAction({
-    description: formatText(text.value.confirmRevokePolicy, { object: item.object, action: item.action }),
-    confirmText: text.value.delete,
+    description: formatText(t('admin.authz.confirmRevokePolicy'), { object: item.object, action: item.action }),
+    confirmText: t('admin.authz.delete'),
     variant: 'destructive',
   })
   if (!confirmed) {
@@ -694,23 +392,23 @@ const handleRevokePolicy = async (item: AdminAuthzPolicy) => {
       action: item.action,
     })
     await fetchRolePolicies()
-    notifySuccess(text.value.policyRevoked)
+    notifySuccess(t('admin.authz.policyRevoked'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.revokePolicyFailed)
+    notifyError(err?.message || t('admin.authz.revokePolicyFailed'))
   }
 }
 
 const handleSubmitAdminForm = async () => {
   const username = adminForm.username.trim()
   if (!username) {
-    notifyError(text.value.adminUsernameRequired)
+    notifyError(t('admin.authz.adminUsernameRequired'))
     return
   }
 
   if (adminFormMode.value === 'create') {
     const password = adminForm.password.trim()
     if (!password) {
-      notifyError(text.value.adminPasswordRequired)
+      notifyError(t('admin.authz.adminPasswordRequired'))
       return
     }
 
@@ -728,9 +426,9 @@ const handleSubmitAdminForm = async () => {
       }
       await fetchSelectedAdminRoles()
       resetAdminForm()
-      notifySuccess(text.value.adminCreated)
+      notifySuccess(t('admin.authz.adminCreated'))
     } catch (err: any) {
-      notifyError(err?.message || text.value.createAdminFailed)
+      notifyError(err?.message || t('admin.authz.createAdminFailed'))
     } finally {
       savingAdminForm.value = false
     }
@@ -738,7 +436,7 @@ const handleSubmitAdminForm = async () => {
   }
 
   if (!adminForm.id) {
-    notifyError(text.value.selectAdminFirst)
+    notifyError(t('admin.authz.selectAdminFirst'))
     return
   }
 
@@ -759,9 +457,9 @@ const handleSubmitAdminForm = async () => {
       await fetchSelectedAdminRoles()
     }
     resetAdminForm()
-    notifySuccess(text.value.adminUpdated)
+    notifySuccess(t('admin.authz.adminUpdated'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.updateAdminFailed)
+    notifyError(err?.message || t('admin.authz.updateAdminFailed'))
   } finally {
     savingAdminForm.value = false
   }
@@ -769,8 +467,8 @@ const handleSubmitAdminForm = async () => {
 
 const handleDeleteAdmin = async (admin: AdminAuthzAdmin) => {
   const confirmed = await confirmAction({
-    description: formatText(text.value.confirmDeleteAdmin, { username: admin.username }),
-    confirmText: text.value.delete,
+    description: formatText(t('admin.authz.confirmDeleteAdmin'), { username: admin.username }),
+    confirmText: t('admin.authz.delete'),
     variant: 'destructive',
   })
   if (!confirmed) {
@@ -790,32 +488,32 @@ const handleDeleteAdmin = async (admin: AdminAuthzAdmin) => {
     if (selectedAdminId.value) {
       await fetchSelectedAdminRoles()
     }
-    notifySuccess(text.value.adminDeleted)
+    notifySuccess(t('admin.authz.adminDeleted'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.deleteAdminFailed)
+    notifyError(err?.message || t('admin.authz.deleteAdminFailed'))
   }
 }
 
 const resetAdmin2FA = async (admin: AdminAuthzAdmin) => {
   const confirmed = await confirmAction({
-    description: formatText(text.value.adminTotpResetConfirm, { name: admin.username }),
+    description: formatText(t('admin.authz.adminTotpResetConfirm'), { name: admin.username }),
     variant: 'destructive',
   })
   if (!confirmed) return
   try {
     await adminAPI.resetAdmin2FA(admin.id)
-    notifySuccess(text.value.adminTotpResetSuccess)
+    notifySuccess(t('admin.authz.adminTotpResetSuccess'))
     await fetchAdmins()
   } catch (err: any) {
     if (!err?.__notified) {
-      notifyError(text.value.adminTotpResetFailed)
+      notifyError(t('admin.authz.adminTotpResetFailed'))
     }
   }
 }
 
 const handleSaveAdminRoles = async () => {
   if (!selectedAdminId.value) {
-    notifyError(text.value.selectAdminFirst)
+    notifyError(t('admin.authz.selectAdminFirst'))
     return
   }
   savingAdminRoles.value = true
@@ -823,9 +521,9 @@ const handleSaveAdminRoles = async () => {
     await adminAPI.setAuthzAdminRoles(selectedAdminId.value, { roles: selectedAdminRoles.value })
     await fetchSelectedAdminRoles()
     await fetchAdmins()
-    notifySuccess(text.value.adminRolesSaved)
+    notifySuccess(t('admin.authz.adminRolesSaved'))
   } catch (err: any) {
-    notifyError(err?.message || text.value.saveAdminRolesFailed)
+    notifyError(err?.message || t('admin.authz.saveAdminRolesFailed'))
   } finally {
     savingAdminRoles.value = false
   }
@@ -854,43 +552,43 @@ onMounted(async () => {
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
         <p class="mx-label">{{ t('admin.navItems.authz') }}</p>
-        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ text.title }}</h1>
-        <p class="text-sm text-muted-foreground mt-1">{{ text.subtitle }}</p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight">{{ t('admin.authz.title') }}</h1>
+        <p class="text-sm text-muted-foreground mt-1">{{ t('admin.authz.subtitle') }}</p>
       </div>
     </div>
 
     <section class="mx-panel p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-medium">{{ text.adminManageTitle }}</h2>
-          <p class="text-xs text-muted-foreground mt-1">{{ text.adminManageHint }}</p>
+          <h2 class="text-base font-medium">{{ t('admin.authz.adminManageTitle') }}</h2>
+          <p class="text-xs text-muted-foreground mt-1">{{ t('admin.authz.adminManageHint') }}</p>
         </div>
         <span class="text-xs text-muted-foreground">{{ admins.length }}</span>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
         <div class="min-w-0 space-y-3">
-          <Input v-model="adminKeyword" :placeholder="text.adminSearchPlaceholder" class="h-9" />
+          <Input v-model="adminKeyword" :placeholder="t('admin.authz.adminSearchPlaceholder')" class="h-9" />
           <div class="rounded-md border border-border overflow-x-auto">
             <Table class="min-w-[900px]">
               <TableHeader class="border-b border-border bg-muted/20">
                 <TableRow>
-                  <TableHead class="px-4 py-3">{{ text.adminTableId }}</TableHead>
-                  <TableHead class="min-w-[140px] px-4 py-3">{{ text.adminTableUsername }}</TableHead>
-                  <TableHead class="min-w-[160px] px-4 py-3">{{ text.adminTableRoles }}</TableHead>
-                  <TableHead class="min-w-[90px] px-4 py-3">{{ text.adminTableSuper }}</TableHead>
-                  <TableHead class="min-w-[90px] px-4 py-3">{{ text.adminTableTotp }}</TableHead>
-                  <TableHead class="min-w-[140px] px-4 py-3">{{ text.adminTableCreatedAt }}</TableHead>
-                  <TableHead class="min-w-[140px] px-4 py-3">{{ text.adminTableLastLoginAt }}</TableHead>
-                  <TableHead class="min-w-[160px] px-4 py-3 text-right">{{ text.tableOperation }}</TableHead>
+                  <TableHead class="px-4 py-3">{{ t('admin.authz.adminTableId') }}</TableHead>
+                  <TableHead class="min-w-[140px] px-4 py-3">{{ t('admin.authz.adminTableUsername') }}</TableHead>
+                  <TableHead class="min-w-[160px] px-4 py-3">{{ t('admin.authz.adminTableRoles') }}</TableHead>
+                  <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.authz.adminTableSuper') }}</TableHead>
+                  <TableHead class="min-w-[90px] px-4 py-3">{{ t('admin.authz.adminTableTotp') }}</TableHead>
+                  <TableHead class="min-w-[140px] px-4 py-3">{{ t('admin.authz.adminTableCreatedAt') }}</TableHead>
+                  <TableHead class="min-w-[140px] px-4 py-3">{{ t('admin.authz.adminTableLastLoginAt') }}</TableHead>
+                  <TableHead class="min-w-[160px] px-4 py-3 text-right">{{ t('admin.authz.tableOperation') }}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody class="divide-y divide-border">
                 <TableRow v-if="loadingAdmins">
-                  <TableCell colspan="7" class="px-4 py-6 text-center text-muted-foreground">{{ text.loading }}</TableCell>
+                  <TableCell colspan="7" class="px-4 py-6 text-center text-muted-foreground">{{ t('admin.authz.loading') }}</TableCell>
                 </TableRow>
                 <TableRow v-else-if="filteredAdmins.length === 0">
-                  <TableCell colspan="7" class="px-4 py-6 text-center text-muted-foreground">{{ text.adminListEmpty }}</TableCell>
+                  <TableCell colspan="7" class="px-4 py-6 text-center text-muted-foreground">{{ t('admin.authz.adminListEmpty') }}</TableCell>
                 </TableRow>
                 <TableRow
                   v-for="item in filteredAdmins"
@@ -904,23 +602,23 @@ onMounted(async () => {
                   <TableCell class="min-w-[140px] px-4 py-3 font-medium break-words">{{ item.username }}</TableCell>
                   <TableCell class="min-w-[160px] px-4 py-3 text-xs text-muted-foreground break-words">
                     <span v-if="item.roles && item.roles.length">{{ item.roles.map((role) => stripRolePrefix(role)).join(', ') }}</span>
-                    <span v-else>{{ text.adminRolesEmpty }}</span>
+                    <span v-else>{{ t('admin.authz.adminRolesEmpty') }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.is_super ? 'text-success' : 'text-muted-foreground'">{{ item.is_super ? text.yes : text.no }}</span>
+                    <span :class="item.is_super ? 'text-success' : 'text-muted-foreground'">{{ item.is_super ? t('admin.authz.yes') : t('admin.authz.no') }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.totp_enabled ? 'text-success' : 'text-muted-foreground'">{{ item.totp_enabled ? text.adminTotpEnabled : text.adminTotpDisabled }}</span>
+                    <span :class="item.totp_enabled ? 'text-success' : 'text-muted-foreground'">{{ item.totp_enabled ? t('admin.authz.adminTotpEnabled') : t('admin.authz.adminTotpDisabled') }}</span>
                   </TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.created_at) }}</TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.last_login_at) }}</TableCell>
                   <TableCell class="min-w-[160px] px-4 py-3">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                       <Button size="sm" variant="outline" @click="pickAdminForRoles(item)">
-                        {{ selectedAdminId === item.id ? text.adminRoleTargetSelected : text.adminSelectRoleTarget }}
+                        {{ selectedAdminId === item.id ? t('admin.authz.adminRoleTargetSelected') : t('admin.authz.adminSelectRoleTarget') }}
                       </Button>
                       <Button size="sm" variant="outline" @click="openAdminEditForm(item)">
-                        {{ text.edit }}
+                        {{ t('admin.authz.edit') }}
                       </Button>
                       <Button
                         v-if="authStore.isSuper && item.totp_enabled"
@@ -928,10 +626,10 @@ onMounted(async () => {
                         variant="outline"
                         @click="resetAdmin2FA(item)"
                       >
-                        {{ text.adminTotpReset }}
+                        {{ t('admin.authz.adminTotpReset') }}
                       </Button>
                       <Button size="sm" variant="outline" class="text-destructive" @click="handleDeleteAdmin(item)">
-                        {{ text.delete }}
+                        {{ t('admin.authz.delete') }}
                       </Button>
                     </div>
                   </TableCell>
@@ -944,26 +642,26 @@ onMounted(async () => {
         <div class="rounded-md border border-border p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-medium">{{ adminFormTitle }}</h3>
-            <Button size="sm" variant="ghost" @click="resetAdminForm">{{ text.adminFormReset }}</Button>
+            <Button size="sm" variant="ghost" @click="resetAdminForm">{{ t('admin.authz.adminFormReset') }}</Button>
           </div>
           <div class="space-y-2">
-            <label class="text-xs text-muted-foreground">{{ text.adminUsername }}</label>
-            <Input v-model="adminForm.username" :placeholder="text.adminUsernamePlaceholder" />
+            <label class="text-xs text-muted-foreground">{{ t('admin.authz.adminUsername') }}</label>
+            <Input v-model="adminForm.username" :placeholder="t('admin.authz.adminUsernamePlaceholder')" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs text-muted-foreground">{{ text.adminPassword }}</label>
+            <label class="text-xs text-muted-foreground">{{ t('admin.authz.adminPassword') }}</label>
             <Input
               v-model="adminForm.password"
               type="password"
-              :placeholder="adminFormMode === 'create' ? text.adminPasswordPlaceholderCreate : text.adminPasswordPlaceholderEdit"
+              :placeholder="adminFormMode === 'create' ? t('admin.authz.adminPasswordPlaceholderCreate') : t('admin.authz.adminPasswordPlaceholderEdit')"
             />
           </div>
           <Label class="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm cursor-pointer">
             <Switch v-model="adminForm.isSuper" />
-            <span>{{ text.adminIsSuper }}</span>
+            <span>{{ t('admin.authz.adminIsSuper') }}</span>
           </Label>
           <Button class="w-full" :disabled="savingAdminForm" @click="handleSubmitAdminForm">
-            {{ savingAdminForm ? text.loading : adminSubmitLabel }}
+            {{ savingAdminForm ? t('admin.authz.loading') : adminSubmitLabel }}
           </Button>
         </div>
       </div>
@@ -972,16 +670,16 @@ onMounted(async () => {
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
       <section class="mx-panel p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-medium">{{ text.rolesTitle }}</h2>
+          <h2 class="text-base font-medium">{{ t('admin.authz.rolesTitle') }}</h2>
           <span class="text-xs text-muted-foreground">{{ roles.length }}</span>
         </div>
         <div class="flex gap-2">
-          <Input v-model="newRole" :placeholder="text.rolePlaceholder" />
-          <Button @click="handleCreateRole">{{ text.create }}</Button>
+          <Input v-model="newRole" :placeholder="t('admin.authz.rolePlaceholder')" />
+          <Button @click="handleCreateRole">{{ t('admin.authz.create') }}</Button>
         </div>
         <div class="space-y-2 max-h-[420px] overflow-auto pr-1">
-          <div v-if="loadingRoles" class="text-sm text-muted-foreground">{{ text.loading }}</div>
-          <div v-else-if="roles.length === 0" class="text-sm text-muted-foreground">{{ text.rolesEmpty }}</div>
+          <div v-if="loadingRoles" class="text-sm text-muted-foreground">{{ t('admin.authz.loading') }}</div>
+          <div v-else-if="roles.length === 0" class="text-sm text-muted-foreground">{{ t('admin.authz.rolesEmpty') }}</div>
           <button
             v-for="role in roles"
             :key="role"
@@ -999,7 +697,7 @@ onMounted(async () => {
                 :disabled="isRoleImmutable(role)"
                 @click.stop="handleDeleteRole(role)"
               >
-                {{ text.delete }}
+                {{ t('admin.authz.delete') }}
               </Button>
             </div>
           </button>
@@ -1008,18 +706,18 @@ onMounted(async () => {
 
       <section class="min-w-0 mx-panel p-5 space-y-4 xl:col-span-2">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-medium">{{ text.policiesTitle }}</h2>
+          <h2 class="text-base font-medium">{{ t('admin.authz.policiesTitle') }}</h2>
           <span class="text-xs text-muted-foreground" v-if="selectedRole">{{ stripRolePrefix(selectedRole) }}</span>
         </div>
 
-        <div v-if="!selectedRole" class="text-sm text-muted-foreground">{{ text.selectRoleHint }}</div>
+        <div v-if="!selectedRole" class="text-sm text-muted-foreground">{{ t('admin.authz.selectRoleHint') }}</div>
 
         <template v-else>
           <div v-if="selectedRoleImmutable" class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-            {{ text.immutableRoleHint }}
+            {{ t('admin.authz.immutableRoleHint') }}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-[1fr_140px_auto] gap-2">
-            <Input v-model="policyForm.object" :placeholder="text.objectPlaceholder" :disabled="selectedRoleImmutable" />
+            <Input v-model="policyForm.object" :placeholder="t('admin.authz.objectPlaceholder')" :disabled="selectedRoleImmutable" />
             <Select v-model="policyForm.action" :disabled="selectedRoleImmutable">
               <SelectTrigger class="h-10">
                 <SelectValue />
@@ -1028,25 +726,25 @@ onMounted(async () => {
                 <SelectItem v-for="action in actionOptions" :key="action" :value="action">{{ action }}</SelectItem>
               </SelectContent>
             </Select>
-            <Button :disabled="selectedRoleImmutable" @click="handleGrantPolicy">{{ text.addPolicy }}</Button>
+            <Button :disabled="selectedRoleImmutable" @click="handleGrantPolicy">{{ t('admin.authz.addPolicy') }}</Button>
           </div>
 
           <div class="rounded-md border border-border p-3 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div class="text-sm font-medium">{{ text.catalogTitle }}</div>
-                <div class="text-xs text-muted-foreground">{{ text.catalogHint }}</div>
+                <div class="text-sm font-medium">{{ t('admin.authz.catalogTitle') }}</div>
+                <div class="text-xs text-muted-foreground">{{ t('admin.authz.catalogHint') }}</div>
               </div>
               <div class="text-xs text-muted-foreground">{{ filteredCatalog.length }}/{{ permissionCatalog.length }}</div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-2">
-              <Input v-model="catalogKeyword" :placeholder="text.catalogSearch" class="h-9" />
-              <Button size="sm" variant="outline" @click="expandAllModules">{{ text.catalogExpandAll }}</Button>
-              <Button size="sm" variant="outline" @click="collapseAllModules">{{ text.catalogCollapseAll }}</Button>
+              <Input v-model="catalogKeyword" :placeholder="t('admin.authz.catalogSearch')" class="h-9" />
+              <Button size="sm" variant="outline" @click="expandAllModules">{{ t('admin.authz.catalogExpandAll') }}</Button>
+              <Button size="sm" variant="outline" @click="collapseAllModules">{{ t('admin.authz.catalogCollapseAll') }}</Button>
             </div>
             <div class="max-h-56 overflow-auto space-y-2 pr-1">
-              <div v-if="loadingCatalog" class="text-xs text-muted-foreground">{{ text.loading }}</div>
-              <div v-else-if="groupedCatalog.length === 0" class="text-xs text-muted-foreground">{{ text.catalogEmpty }}</div>
+              <div v-if="loadingCatalog" class="text-xs text-muted-foreground">{{ t('admin.authz.loading') }}</div>
+              <div v-else-if="groupedCatalog.length === 0" class="text-xs text-muted-foreground">{{ t('admin.authz.catalogEmpty') }}</div>
               <div v-for="group in groupedCatalog" :key="group.module" class="space-y-2">
                 <button
                   type="button"
@@ -1072,7 +770,7 @@ onMounted(async () => {
                       :disabled="selectedRoleImmutable || hasCoveredPolicy(item)"
                       @click="handleGrantCatalogPolicy(item)"
                     >
-                      {{ hasCoveredPolicy(item) ? text.catalogAdded : text.catalogAdd }}
+                      {{ hasCoveredPolicy(item) ? t('admin.authz.catalogAdded') : t('admin.authz.catalogAdd') }}
                     </Button>
                   </div>
                 </div>
@@ -1084,24 +782,24 @@ onMounted(async () => {
             <Table class="min-w-[720px]">
               <TableHeader class="border-b border-border bg-muted/20">
                 <TableRow>
-                  <TableHead class="min-w-[320px] px-4 py-3">{{ text.tableObject }}</TableHead>
-                  <TableHead class="min-w-[140px] px-4 py-3">{{ text.tableAction }}</TableHead>
-                  <TableHead class="min-w-[140px] px-4 py-3 text-right">{{ text.tableOperation }}</TableHead>
+                  <TableHead class="min-w-[320px] px-4 py-3">{{ t('admin.authz.tableObject') }}</TableHead>
+                  <TableHead class="min-w-[140px] px-4 py-3">{{ t('admin.authz.tableAction') }}</TableHead>
+                  <TableHead class="min-w-[140px] px-4 py-3 text-right">{{ t('admin.authz.tableOperation') }}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody class="divide-y divide-border">
                 <TableRow v-if="loadingPolicies">
-                  <TableCell colspan="3" class="px-4 py-6 text-center text-muted-foreground">{{ text.loading }}</TableCell>
+                  <TableCell colspan="3" class="px-4 py-6 text-center text-muted-foreground">{{ t('admin.authz.loading') }}</TableCell>
                 </TableRow>
                 <TableRow v-else-if="policies.length === 0">
-                  <TableCell colspan="3" class="px-4 py-6 text-center text-muted-foreground">{{ text.policiesEmpty }}</TableCell>
+                  <TableCell colspan="3" class="px-4 py-6 text-center text-muted-foreground">{{ t('admin.authz.policiesEmpty') }}</TableCell>
                 </TableRow>
                 <TableRow v-for="item in policies" :key="`${item.object}:${item.action}`" class="hover:bg-muted/30">
                   <TableCell class="min-w-[320px] px-4 py-3 font-mono text-xs text-muted-foreground break-all">{{ item.object }}</TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 font-medium break-words">{{ item.action }}</TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-right">
                     <Button size="sm" variant="outline" :disabled="selectedRoleImmutable" @click="handleRevokePolicy(item)">
-                      {{ text.delete }}
+                      {{ t('admin.authz.delete') }}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -1114,38 +812,38 @@ onMounted(async () => {
 
     <section class="mx-panel p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-medium">{{ text.adminRolesTitle }}</h2>
+        <h2 class="text-base font-medium">{{ t('admin.authz.adminRolesTitle') }}</h2>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
         <div class="space-y-2">
-          <label class="text-sm text-muted-foreground">{{ text.adminLabel }}</label>
+          <label class="text-sm text-muted-foreground">{{ t('admin.authz.adminLabel') }}</label>
           <Select :model-value="String(selectedAdminId)" @update:model-value="selectedAdminId = Number($event)">
             <SelectTrigger class="h-10 w-full">
-              <SelectValue :placeholder="text.selectAdmin" />
+              <SelectValue :placeholder="t('admin.authz.selectAdmin')" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">{{ text.selectAdmin }}</SelectItem>
+              <SelectItem value="0">{{ t('admin.authz.selectAdmin') }}</SelectItem>
               <SelectItem v-for="admin in admins" :key="admin.id" :value="String(admin.id)">
                 {{ admin.username }}{{ admin.is_super ? ' (super)' : '' }}
               </SelectItem>
             </SelectContent>
           </Select>
-          <div v-if="loadingAdmins" class="text-xs text-muted-foreground">{{ text.loading }}</div>
+          <div v-if="loadingAdmins" class="text-xs text-muted-foreground">{{ t('admin.authz.loading') }}</div>
           <div v-else-if="selectedAdmin" class="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground space-y-1">
             <div class="flex items-center justify-between">
-              <span>{{ text.adminId }}</span>
+              <span>{{ t('admin.authz.adminId') }}</span>
               <IdCell :value="selectedAdmin.id" />
             </div>
             <div class="flex items-center justify-between">
-              <span>{{ text.superAdmin }}</span>
-              <span>{{ selectedAdmin.is_super ? text.yes : text.no }}</span>
+              <span>{{ t('admin.authz.superAdmin') }}</span>
+              <span>{{ selectedAdmin.is_super ? t('admin.authz.yes') : t('admin.authz.no') }}</span>
             </div>
           </div>
         </div>
 
         <div class="min-w-0 space-y-3">
-          <div class="text-sm text-muted-foreground">{{ text.rolesLabel }}</div>
+          <div class="text-sm text-muted-foreground">{{ t('admin.authz.rolesLabel') }}</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             <Label
               v-for="role in normalizedRoleOptions"
@@ -1161,7 +859,7 @@ onMounted(async () => {
           </div>
           <div class="flex items-center justify-end">
             <Button :disabled="savingAdminRoles" @click="handleSaveAdminRoles">
-              {{ savingAdminRoles ? text.loading : text.saveRoles }}
+              {{ savingAdminRoles ? t('admin.authz.loading') : t('admin.authz.saveRoles') }}
             </Button>
           </div>
         </div>
