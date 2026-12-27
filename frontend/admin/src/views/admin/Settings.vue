@@ -16,6 +16,11 @@ import { notifyError, notifySuccess } from '@/utils/notify'
 import { applySiteIcon } from '@/utils/favicon'
 import { getImageUrl } from '@/utils/image'
 import { orderEmailSceneKeys } from '@/utils/orderEmailTemplates'
+import {
+  ADMIN_SECURITY_BACKEND_DEFAULTS,
+  REGISTRATION_BACKEND_DEFAULTS,
+  resolveSettingFlag,
+} from '@/utils/settingsFlagDefaults'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
 import SettingsSMTPTab from './components/SettingsSMTPTab.vue'
 import SettingsCaptchaTab from './components/SettingsCaptchaTab.vue'
@@ -47,14 +52,17 @@ type SiteScriptItem = {
 const siteScriptsMaxCount = 20
 const footerLinksMaxCount = 20
 
+// 初始值必须与后端出厂默认一致（item 1047 / D4）：GET 在配置从未保存过时返回 {}，
+// 拉不到值时表单就停留在这些初始值上，随后「保存更改」会原样写回后端。
 const adminSecurityForm = reactive({
-  require_admin_2fa: true,
+  // settingssecurity.DefaultAdminSecuritySetting：默认强制超管 2FA。
+  require_admin_2fa: ADMIN_SECURITY_BACKEND_DEFAULTS.require_admin_2fa,
 })
 const registrationForm = reactive({
-  registration_enabled: true,
-  invite_only_enabled: false,
-  email_verification_enabled: true,
-  email_domain_allowlist_enabled: false,
+  registration_enabled: REGISTRATION_BACKEND_DEFAULTS.registration_enabled,
+  invite_only_enabled: REGISTRATION_BACKEND_DEFAULTS.invite_only_enabled,
+  email_verification_enabled: REGISTRATION_BACKEND_DEFAULTS.email_verification_enabled,
+  email_domain_allowlist_enabled: REGISTRATION_BACKEND_DEFAULTS.email_domain_allowlist_enabled,
   allowed_email_domains_text: '',
 })
 const orderPaymentExpireMinutes = ref(15)
@@ -560,17 +568,35 @@ const fetchSettings = async () => {
 
     if (registrationRes.data && registrationRes.data.data) {
       const regData = registrationRes.data.data as Record<string, unknown>
-      registrationForm.registration_enabled = regData.registration_enabled !== false
-      registrationForm.invite_only_enabled = regData.invite_only_enabled === true
-      registrationForm.email_verification_enabled = regData.email_verification_enabled !== false
-      registrationForm.email_domain_allowlist_enabled = regData.email_domain_allowlist_enabled === true
+      // 以后端默认为准：字段缺失（配置从未保存过，GET 返回 {}）时回落 false，
+      // 不能再用 `!== false` 把 undefined 当成「已打开」写回。
+      registrationForm.registration_enabled = resolveSettingFlag(
+        regData.registration_enabled,
+        REGISTRATION_BACKEND_DEFAULTS.registration_enabled,
+      )
+      registrationForm.invite_only_enabled = resolveSettingFlag(
+        regData.invite_only_enabled,
+        REGISTRATION_BACKEND_DEFAULTS.invite_only_enabled,
+      )
+      registrationForm.email_verification_enabled = resolveSettingFlag(
+        regData.email_verification_enabled,
+        REGISTRATION_BACKEND_DEFAULTS.email_verification_enabled,
+      )
+      registrationForm.email_domain_allowlist_enabled = resolveSettingFlag(
+        regData.email_domain_allowlist_enabled,
+        REGISTRATION_BACKEND_DEFAULTS.email_domain_allowlist_enabled,
+      )
       registrationForm.allowed_email_domains_text = joinAllowedEmailDomains(regData.allowed_email_domains)
     }
 
     if (adminSecurityRes.data && adminSecurityRes.data.data) {
       const securityData = adminSecurityRes.data.data as Record<string, unknown>
-      // 后端默认强制开启：缺失字段按 true 处理
-      adminSecurityForm.require_admin_2fa = securityData.require_admin_2fa !== false
+      // 后端默认强制开启（缺失字段按 true 处理），但缺失要显式走同一个默认口径，
+      // 不用 `!== false` 兜住 undefined/null 之外的脏值。
+      adminSecurityForm.require_admin_2fa = resolveSettingFlag(
+        securityData.require_admin_2fa,
+        ADMIN_SECURITY_BACKEND_DEFAULTS.require_admin_2fa,
+      )
     }
 
     if (orderEmailTmplRes.data && orderEmailTmplRes.data.data) {
