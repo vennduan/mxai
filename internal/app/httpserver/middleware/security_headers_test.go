@@ -20,10 +20,10 @@ func longSource() string {
 func TestBuildFrameAncestors(t *testing.T) {
 	noneToken := "'none'"
 	cases := []struct {
-		name            string
-		redactExtra     []string
-		allowTelegram   bool
-		want            string
+		name          string
+		redactExtra   []string
+		allowTelegram bool
+		want          string
 	}{
 		{
 			name:          "config untouched => only built-in self",
