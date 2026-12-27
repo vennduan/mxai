@@ -160,7 +160,9 @@ func (h *Handler) serveDerivedVariant(w http.ResponseWriter, r *http.Request) bo
 		return false
 	}
 	// 只允许从原图派生，不允许从档位派生档位。
-	if _, _, isTier := imagevariant.ParseTierStem(base); isTier {
+	// 末段是全数字的 UUID 原图（如 …-532600630868.png）会被 ParseTierStem 误判为
+	// 档位主干，必须再校验宽度在档位目录内，与 DerivedTierNames 的守卫一致。
+	if _, width, isTier := imagevariant.ParseTierStem(base); isTier && imagevariant.IsCanonicalWidth(width) {
 		return false
 	}
 
@@ -248,7 +250,9 @@ func (h *Handler) tierNotSmallerThanOriginal(urlPath, name string, tierSize int6
 		return false
 	}
 	// 只允许从原图派生，不允许从档位派生档位。
-	if _, _, isTier := imagevariant.ParseTierStem(base); isTier {
+	// 与 serveDerivedVariant 同理：末段全数字的 UUID 原图（如 …-532600630868.png）
+	// 不能被 ParseTierStem 误判为档位，需再校验宽度在档位目录内。
+	if _, tierWidth, isTier := imagevariant.ParseTierStem(base); isTier && imagevariant.IsCanonicalWidth(tierWidth) {
 		return false
 	}
 	if _, ok := imagevariant.FormatForExtension(ext); !ok {
