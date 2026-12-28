@@ -16,6 +16,7 @@ import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/compon
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { notifyError } from '@/utils/notify'
 import { getLocalizedText } from '@/utils/format'
+import { buildManualFormExample, validateManualFormFields } from '@/utils/manualFormSchema'
 import { buildAdminCategoryPath, createAdminCategoryChildCountMap, createAdminCategoryMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 
 const props = defineProps<{
@@ -424,12 +425,33 @@ const normalizeManualFormSchemaForSubmit = () => {
 }
 
 const addManualFormField = () => {
+  manualFormTouched.value = true
   form.manual_form_schema.fields.push(createManualFormField())
 }
 
 const removeManualFormField = (index: number) => {
   form.manual_form_schema.fields.splice(index, 1)
 }
+
+// manual_form_schema 的「说人话」校验：与后端 parseManualFormSchema 同规则（见 utils/manualFormSchema.ts）。
+// 点过「填入示例」或尝试保存后置 true，开始逐字段红字提示；填对即消失。
+// 只对 manual 交付校验：其它交付类型提交时表单本来就被清空（normalizeManualFormSchemaForSubmit）。
+const manualFormTouched = ref(false)
+const manualFormIssues = computed(() =>
+  form.fulfillment_type === 'manual'
+    ? validateManualFormFields(form.manual_form_schema.fields)
+    : [],
+)
+const manualFormIssuesFor = (index: number) => manualFormIssues.value.filter((issue) => issue.index === index)
+const fillManualFormExample = () => {
+  if (!window.confirm(t('admin.products.form.manualFormFillExampleConfirm'))) return
+  form.manual_form_schema.fields = buildManualFormExample()
+  manualFormTouched.value = true
+}
+
+watch(() => props.modelValue, (visible) => {
+  if (!visible) manualFormTouched.value = false
+})
 
 const addSKU = () => {
   form.skus.push(
@@ -583,6 +605,14 @@ const closeModal = () => {
 const handleSubmit = async () => {
   submitting.value = true
   try {
+    // 人工交付表单先在前端「说人话」拦一道（与后端同规则），逐字段红字已在面板内展示；
+    // 有错就不发请求，避免后端只回笼统的 manual form schema invalid。
+    manualFormTouched.value = true
+    if (manualFormIssues.value.length > 0) {
+      submitting.value = false
+      notifyError(t('admin.products.form.manualFormErrorSummary', { count: manualFormIssues.value.length }))
+      return
+    }
     const normalizedCategoryID = Number(form.category_id)
     if (!Number.isFinite(normalizedCategoryID) || normalizedCategoryID <= 0) {
       throw new Error(getCategoryRequiredError())
@@ -880,10 +910,26 @@ watch(
                 <p class="text-xs text-muted-foreground mt-1">{{ t('admin.products.form.manualFormSchemaTip') }}</p>
                 <p v-if="editingIsMapped" class="mt-1 text-xs text-info">{{ t('admin.products.mappedFormSchemaLocked') }}</p>
               </div>
-              <Button v-if="!editingIsMapped" type="button" size="sm" variant="outline" @click="addManualFormField">
-                {{ t('admin.products.form.manualFormAddField') }}
-              </Button>
+              <div v-if="!editingIsMapped" class="flex items-center gap-2">
+                <Button type="button" size="sm" variant="ghost" @click="fillManualFormExample">
+                  {{ t('admin.products.form.manualFormFillExample') }}
+                </Button>
+                <Button type="button" size="sm" variant="outline" @click="addManualFormField">
+                  {{ t('admin.products.form.manualFormAddField') }}
+                </Button>
+              </div>
             </div>
+
+            <!-- 填写引导：字段含义 + 填错会怎样（item 1086 ③） -->
+            <div class="rounded-md border border-border bg-background/60 p-3 text-xs text-muted-foreground space-y-1">
+              <p class="font-semibold text-foreground">{{ t('admin.products.form.manualFormGuideTitle') }}</p>
+              <p class="leading-relaxed">{{ t('admin.products.form.manualFormGuideBody') }}</p>
+              <p class="leading-relaxed">{{ t('admin.products.form.manualFormGuideErrors') }}</p>
+            </div>
+
+            <p v-if="manualFormTouched && manualFormIssues.length" class="text-xs text-destructive">
+              {{ t('admin.products.form.manualFormErrorSummary', { count: manualFormIssues.length }) }}
+            </p>
 
             <div v-if="!form.manual_form_schema.fields.length" class="rounded-md border border-dashed border-border p-4">
               <span class="mx-label-dim">{{ t('admin.products.form.manualFormEmpty') }}</span>
@@ -895,6 +941,12 @@ watch(
                 <Button v-if="!editingIsMapped" type="button" variant="destructive" size="sm" @click="removeManualFormField(index)">
                   {{ t('admin.products.form.manualFormRemoveField') }}
                 </Button>
+              </div>
+
+              <div v-if="manualFormTouched && manualFormIssuesFor(index).length" class="space-y-1">
+                <p v-for="issue in manualFormIssuesFor(index)" :key="issue.msgKey" class="text-xs text-destructive">
+                  {{ t(`admin.products.form.${issue.msgKey}`, issue.params || {}) }}
+                </p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
