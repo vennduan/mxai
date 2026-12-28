@@ -27,7 +27,7 @@
 ```sh
 cd frontend/admin && pnpm exec vitest run src/utils/manualFormSchema.test.ts
 ```
-期望输出：`Test Files 1 passed (1)` / `Tests 25 passed (25)`。
+期望输出：退出码 0；`Test Files 1 passed`；`validateManualFormFields` 与 `buildManualFormExample` 两组用例全 `✓`（**不写用例总数**——后续加用例会把写死的数字变成假判据）。
 失败判据：任何用例红。
 
 ### J2：示例本身通过校验（一键填入不立刻变红）
@@ -56,7 +56,7 @@ expect(validateManualFormFields(buildManualFormExample())).toEqual([])
 ```sh
 cd frontend/admin && pnpm exec vitest run src/utils/manualFormGuideWiring.test.ts
 ```
-期望输出：`Test Files 1 passed (1)` / `Tests 6 passed (6)`。
+期望输出：退出码 0；`Test Files 1 passed`；6 条接线用例（校验器 msgKey 三语齐备 / 引导文案键三语齐备 / 渲染引导块并绑定示例按钮 / 按字段显示人话错误且保存前拦截 / 一键示例覆盖三字段 / 校验器至少发出 8 种错误键）全 `✓`（**不写用例总数**）。
 覆盖：校验器发出的每个 msgKey 在 zh-CN/zh-TW/en-US 三语都存在；ProductEditModal 渲染引导块 +
 绑定 `fillManualFormExample`/`buildManualFormExample`；保存前拦截（`manualFormTouched=true` →
 `if (manualFormIssues.length>0) return`）；示例为 contact/platform/note 且三语 label 齐。
@@ -98,7 +98,7 @@ go test ./internal/modules/catalog/product/manualform/
 
 ## 变异证据（证明 J1–J3 非空断言）
 删掉 `validateManualFormFields` 里的「key 重复」分支（`else if (seenKeys.has(key)) {…}`），
-跑 J1：`Tests 25` 计数不变，`key 重复报 keyDuplicate 且标在第二个字段上` 红：
+跑 J1：用例总数与变异前一致（不写具体数字），`key 重复报 keyDuplicate 且标在第二个字段上` 红：
 ```
 FAIL src/utils/manualFormSchema.test.ts > validateManualFormFields > key 重复报 keyDuplicate 且标在第二个字段上
 AssertionError: expected [] to have a length of 1 but got +0

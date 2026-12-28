@@ -63,9 +63,7 @@ cd frontend/user && node --experimental-strip-types --test tests/legalEntryLinks
 ✔ §S-LEGAL: 前台所有静态入口都解析到真实路由（无死链）
 ✔ §S-LEGAL: 每个法律/公告/博客页面至少有一个站内入口（不可指不到）
 ✔ §S-LEGAL: classic 与 vault 两套模板的页脚入口集合一致
-ℹ tests 4
-ℹ pass 4
-ℹ fail 0
+ℹ fail 0（退出码 0；不写用例总数）
 ```
 
 失败判据：任一用例红。用例内容：
@@ -154,9 +152,7 @@ grep -c 'to="/about"'      frontend/user/src/templates/vault/layout/VaultLayout.
 ```
 ✖ §S-LEGAL: classic 与 vault 两套模板的页脚入口集合一致
   AssertionError [ERR_ASSERTION]: classic 页脚（components/Footer.vue）缺少 /notice 入口
-ℹ tests 4
-ℹ pass 3
-ℹ fail 1
+ℹ fail 1（用例计数与变异前一致，非文件级红）
 ```
 
 变异 B：把 classic 页脚的 `to="/privacy"` 改成 `to="/privcy"`（制造死链），跑 J1：
@@ -165,9 +161,7 @@ grep -c 'to="/about"'      frontend/user/src/templates/vault/layout/VaultLayout.
 ✖ §S-LEGAL: 前台所有静态入口都解析到真实路由（无死链）
   AssertionError [ERR_ASSERTION]: 死链：/privcy（出现在 components/Footer.vue）落到 not-found 兜底
 ✖ §S-LEGAL: classic 与 vault 两套模板的页脚入口集合一致
-ℹ tests 4
-ℹ pass 2
-ℹ fail 2
+ℹ fail 2（用例计数与变异前一致，非文件级红）
 ```
 
 两次变异后 `tests` 计数不变（文件确实跑起来了），失败来自断言而不是文件级错误。
