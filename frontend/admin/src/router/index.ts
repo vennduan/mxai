@@ -392,6 +392,13 @@ const routes = [
         name: 'compliance-required',
         component: () => import('@/views/admin/ComplianceRequired.vue'),
       },
+      {
+        // 未匹配路由兜底：此前无 catch-all，直接访问拼错的地址（或书签失效）会渲染
+        // 一片空白（router-view 无匹配组件），用户无从判断是页面坏了还是没权限。
+        path: ':pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/views/NotFound.vue'),
+      },
     ],
   },
 ]
