@@ -32,18 +32,12 @@
             >
               {{ t('auth.common.retry') }}
             </button>
-            <router-link to="/auth/login" class="mt-3 inline-block text-muted-foreground transition-colors hover:text-foreground text-sm">
-              {{ t('auth.forgot.backLogin') }}
-            </router-link>
           </AlertDescription>
         </Alert>
 
         <Alert v-else-if="authConfigHint === 'verificationOff'" variant="destructive" class="text-center font-mono text-[11px] tracking-tight">
           <AlertDescription class="block">
             <p class="text-sm font-medium">{{ t('auth.forgot.disabled') }}</p>
-            <router-link to="/auth/login" class="mt-3 inline-block text-muted-foreground transition-colors hover:text-foreground text-sm">
-              {{ t('auth.forgot.backLogin') }}
-            </router-link>
           </AlertDescription>
         </Alert>
 
