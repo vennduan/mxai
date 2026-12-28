@@ -41,7 +41,9 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
-      '/api': {
+      // 只代理 /api 本身与 /api/ 子路径。裸 '/api' 前缀会把 /api-credentials 这类
+      // 后台 SPA 路由一起吞给后端，dev 下直接显示后端 "404 page not found"。
+      '^/api(/|$)': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
