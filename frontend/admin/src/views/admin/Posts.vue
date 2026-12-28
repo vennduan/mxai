@@ -147,9 +147,9 @@ const removeRelatedProduct = (id: number) => {
 }
 
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('This field is required')],
-  type: [rules.required('This field is required')],
-  title: [rules.required('This field is required')],
+  slug: [rules.required()],
+  type: [rules.required()],
+  title: [rules.required()],
 })
 
 const getCurrentLangName = () => {

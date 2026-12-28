@@ -16,6 +16,16 @@ const messages = {
         networkError: '网络连接失败',
         timeout: '请求超时，请稍后重试或缩小查询范围',
       },
+      validation: {
+        required: '此项为必填',
+        email: '邮箱格式不正确',
+        url: '链接格式不正确',
+        numeric: '请输入数字',
+        minLength: '至少需要 {min} 个字符',
+        maxLength: '最多允许 {max} 个字符',
+        min: '不能小于 {min}',
+        max: '不能大于 {max}',
+      },
     },
     order: {
       status: {
@@ -4747,6 +4757,16 @@ const messages = {
         networkError: '網路連線失敗',
         timeout: '請求逾時，請稍後重試或縮小查詢範圍',
       },
+      validation: {
+        required: '此項為必填',
+        email: '電郵格式不正確',
+        url: '連結格式不正確',
+        numeric: '請輸入數字',
+        minLength: '至少需要 {min} 個字元',
+        maxLength: '最多允許 {max} 個字元',
+        min: '不能小於 {min}',
+        max: '不能大於 {max}',
+      },
     },
     order: {
       status: {
@@ -9477,6 +9497,16 @@ const messages = {
         requestFailedStatus: 'Request failed (status: {status})',
         networkError: 'Network error',
         timeout: 'Request timed out. Please retry or narrow the query.',
+      },
+      validation: {
+        required: 'This field is required',
+        email: 'Invalid email address',
+        url: 'Invalid URL',
+        numeric: 'Must be a number',
+        minLength: 'Minimum {min} characters',
+        maxLength: 'Maximum {max} characters',
+        min: 'Must be at least {min}',
+        max: 'Must be at most {max}',
       },
     },
     order: {

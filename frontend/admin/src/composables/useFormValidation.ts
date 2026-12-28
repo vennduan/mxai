@@ -1,66 +1,75 @@
 import { reactive, computed } from 'vue'
+import i18n from '@/i18n'
 
 export type ValidationRule = (value: unknown) => string | true
 
-/** Built-in rule factories */
+const t = (key: string, params?: Record<string, number | string>): string =>
+  (params ? i18n.global.t(key, params) : i18n.global.t(key)) as string
+
+/** Built-in rule factories.
+ *
+ * 默认文案走 i18n（common.validation.*），三语随后台界面语言切换；
+ * 调用方显式传入 msg 时仍以传入值为准。
+ */
 export const rules = {
-  required: (msg = 'This field is required'): ValidationRule =>
+  required: (msg?: string): ValidationRule =>
     (v) => {
-      if (v === null || v === undefined || v === '') return msg
-      if (Array.isArray(v) && v.length === 0) return msg
+      const message = msg ?? t('common.validation.required')
+      if (v === null || v === undefined || v === '') return message
+      if (Array.isArray(v) && v.length === 0) return message
       return true
     },
 
   minLength: (min: number, msg?: string): ValidationRule =>
     (v) => {
       if (typeof v === 'string' && v.length < min)
-        return msg || `Minimum ${min} characters`
+        return msg ?? t('common.validation.minLength', { min })
       return true
     },
 
   maxLength: (max: number, msg?: string): ValidationRule =>
     (v) => {
       if (typeof v === 'string' && v.length > max)
-        return msg || `Maximum ${max} characters`
+        return msg ?? t('common.validation.maxLength', { max })
       return true
     },
 
   min: (min: number, msg?: string): ValidationRule =>
     (v) => {
       const n = Number(v)
-      if (!Number.isNaN(n) && n < min) return msg || `Minimum value is ${min}`
+      if (!Number.isNaN(n) && n < min) return msg ?? t('common.validation.min', { min })
       return true
     },
 
   max: (max: number, msg?: string): ValidationRule =>
     (v) => {
       const n = Number(v)
-      if (!Number.isNaN(n) && n > max) return msg || `Maximum value is ${max}`
+      if (!Number.isNaN(n) && n > max) return msg ?? t('common.validation.max', { max })
       return true
     },
 
-  email: (msg = 'Invalid email'): ValidationRule =>
+  email: (msg?: string): ValidationRule =>
     (v) => {
       if (typeof v === 'string' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
-        return msg
+        return msg ?? t('common.validation.email')
       return true
     },
 
-  url: (msg = 'Invalid URL'): ValidationRule =>
+  url: (msg?: string): ValidationRule =>
     (v) => {
       if (typeof v !== 'string' || !v) return true
       try {
         new URL(v)
         return true
       } catch {
-        return msg
+        return msg ?? t('common.validation.url')
       }
     },
 
-  numeric: (msg = 'Must be a number'): ValidationRule =>
+  numeric: (msg?: string): ValidationRule =>
     (v) => {
       if (v === '' || v === null || v === undefined) return true
-      if (Number.isNaN(Number(v))) return msg
+      if (Number.isNaN(Number(v))) return msg ?? t('common.validation.numeric')
       return true
     },
 }
@@ -85,7 +94,7 @@ export function useFormValidation<T extends Record<string, unknown>>(
       }
     }
     errors[field] = ''
-    return false
+    return true
   }
 
   const validate = (data: T): boolean => {

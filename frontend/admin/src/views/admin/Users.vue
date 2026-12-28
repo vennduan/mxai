@@ -82,8 +82,8 @@ const form = reactive({
 })
 
 const { errors: formErrors, validate, clearErrors } = useFormValidation({
-  email: [rules.required('This field is required'), rules.email('Invalid email')],
-  nickname: [rules.required('This field is required')],
+  email: [rules.required(), rules.email()],
+  nickname: [rules.required()],
 })
 
 const fetchUsers = async (page = 1, options: ListFetchOptions = {}) => {

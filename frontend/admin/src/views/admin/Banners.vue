@@ -82,9 +82,9 @@ const form = reactive({
 })
 
 const { errors, validate, clearErrors } = useFormValidation({
-  name: [rules.required('This field is required')],
-  position: [rules.required('This field is required')],
-  image: [rules.required('This field is required')],
+  name: [rules.required()],
+  position: [rules.required()],
+  image: [rules.required()],
 })
 
 const getLocalizedText = (jsonData: LocalizedText | null | undefined) => {
