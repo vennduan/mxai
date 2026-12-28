@@ -194,10 +194,11 @@ async function handleSubmit() {
   } catch (err: unknown) {
     const msg = (err as Error)?.message ?? ''
     if (msg.includes('compliance_required_by_super_admin')) {
+      // 该分支后端返回的是原始哨兵字符串，api/client 特意不弹 toast，由这里补一条。
       notifyError(t('compliance.toast.superRequired'))
-    } else if (msg.includes('text_mismatch') || msg.includes('compliance.error.text_mismatch')) {
-      notifyError(t('compliance.toast.mismatch'))
-    } else {
+    } else if (!(err as { __notified?: boolean })?.__notified) {
+      // 其余错误（如确认文字不匹配）api/client 已按当前语言弹出服务端文案。
+      // 此前按 'text_mismatch' 裸键匹配，服务端消息 i18n 化后会落到兜底分支造成双 toast。
       notifyError(t('compliance.toast.failed'))
     }
   } finally {
