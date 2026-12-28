@@ -12,6 +12,12 @@
 | [§S-SRCSET](./s-srcset-no-table.md) | 商品图 srcset 只消费显式档位表，无表不推导 | `frontend/user/tests/imageVariants.test.ts` + `go test ./internal/shared/imagevariant/ -run TestFrontendRequestsOnlyCatalogWidths` |
 | [§S-MANUALFORM](./s-manual-form-guide.md) | 后台人工交付表单有引导（说明 / 一键示例 / 人话校验） | `frontend/admin/src/utils/manualFormSchema.test.ts` + `manualFormGuideWiring.test.ts` |
 | [§S-LEGAL](./s-legal-entries.md) | 法律页 / 公告 / 博客入口层无死链、无空入口（入口清单 + 核对表） | `frontend/user/tests/legalEntryLinks.test.ts` |
+| [§S-ERRMSG](./s-error-message-i18n.md) | 后端返回给用户的错误文案必须三语登记，禁止把裸 i18n 键回给用户 | `go test ./internal/architecture/ -run TestUserVisibleErrorKeys` |
+| [§S-ADMINVALIDATE](./s-admin-validate-i18n.md) | 后台表单校验提示跟随界面语言；`validateField` 通过返回 true | `cd frontend/admin && pnpm exec vitest run src/composables/useFormValidation.test.ts` |
+| [§S-ADMIN404](./s-admin-404.md) | 后台未匹配路由显示 404 页，不空白 | `grep -c "path: ':pathMatch(.*)*'" frontend/admin/src/router/index.ts` == 1 |
+| [§S-DEVPROXY](./s-dev-proxy-api-prefix.md) | dev 代理只吃 `/api` 与 `/api/`，不误吞 `/api-credentials` 等 SPA 路由 | `grep -nE "^\s+'/api':" frontend/*/vite.config.ts` 无输出 |
+| [§S-STOREFRONT](./s-storefront-chain.md) | 顾客前台全链（注册/浏览/加购/结算渲染/移动端 390 无溢出）可观察行为 | 见节内各条判据（curl 状态码 + CDP 事件） |
+| [§S-ADMINPAGES](./s-admin-pages.md) | 后台各页渲染与 CRUD 可观察行为（含三条「已知现象非缺陷」判定） | 见节内各条判据（grep 枚举一致性 + 不发请求断言） |
 
 ## 明确不做（全局）
 - 不改后端契约 / 数据模型 / 接口，不新增依赖，不跑迁移。
