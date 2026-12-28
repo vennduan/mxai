@@ -127,7 +127,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Home, LayoutGrid, Newspaper, Info, Mail, Headphones } from 'lucide-vue-next'
+import { Home, LayoutGrid, Newspaper, Bell, Info, Mail, Headphones } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { getImageUrl } from '../utils/image'
 import { resolveSiteName } from '../utils/siteName'
@@ -171,6 +171,9 @@ const quickLinks = computed(() => {
     items.push({ path: '/products', label: 'nav.products', icon: LayoutGrid })
   }
   const builtin = navConfig.value?.builtin
+  if (!builtin || builtin.notice !== false) {
+    items.push({ path: '/notice', label: 'nav.notice', icon: Bell })
+  }
   if (!builtin || builtin.blog !== false) {
     items.push({ path: '/blog', label: 'nav.blog', icon: Newspaper })
   }
