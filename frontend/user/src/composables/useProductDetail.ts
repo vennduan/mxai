@@ -13,6 +13,7 @@ import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from './useProduct'
+import { resolveImage, resolveSeoBaseUrl } from './usePageSeo'
 import { toast } from './useToast'
 
 /**
@@ -586,6 +587,16 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     return `${base}/products/${product.value.slug}`
   })
 
+  // 分享图与 usePageSeo 共用同一套 resolveImage / 站点地址口径（#155 og:image 链路另一半）：
+  // og:image 必须是绝对 URL（抓取器不解析相对路径）；拼不出绝对地址就整体省略该标签。
+  const seoShareImage = computed(() => {
+    // images 已走 getImageUrl，空白图源会变成 "/"，trim 后一并当作无图省略。
+    const raw = String(images.value[0] || '').trim()
+    if (!raw || raw === '/') return ''
+    const resolved = resolveImage(raw, resolveSeoBaseUrl(appStore.config))
+    return /^https?:\/\//i.test(resolved) ? resolved : ''
+  })
+
   useHead({
     title: () => product.value ? getLocalizedText(product.value.title) : '',
     link: () => {
@@ -609,8 +620,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       if (seoDescription) {
         tags.push({ property: 'og:description', content: seoDescription })
       }
-      if (images.value && images.value.length > 0) {
-        tags.push({ property: 'og:image', content: images.value[0] })
+      if (seoShareImage.value) {
+        tags.push({ property: 'og:image', content: seoShareImage.value })
       }
       if (canonicalUrl.value) {
         tags.push({ property: 'og:url', content: canonicalUrl.value })
@@ -623,8 +634,8 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       if (seoDescription) {
         tags.push({ name: 'twitter:description', content: seoDescription })
       }
-      if (images.value && images.value.length > 0) {
-        tags.push({ name: 'twitter:image', content: images.value[0] })
+      if (seoShareImage.value) {
+        tags.push({ name: 'twitter:image', content: seoShareImage.value })
       }
 
       return tags
