@@ -22,7 +22,7 @@ classic（`views/auth/Forgot.vue`）与 vault（`templates/vault/auth/Forgot.vue
 ```sh
 cd frontend/user && node --experimental-strip-types --test tests/forgotBackLoginDuplicate.test.ts
 ```
-期望输出：`tests 2 / pass 2 / fail 0`。
+期望输出：退出码 0；用例 `D9: views/auth/Forgot.vue 只有一个「返回登录」链接且不在 Alert 内` 与 `D9: templates/vault/auth/Forgot.vue 只有一个「返回登录」链接且不在 Alert 内` 两条 `✔`，`fail 0`（**不写用例总数**——后续加用例会把写死的数字变成假判据）。
 失败判据：任一用例红 —— 用例内断言 (1) `/auth/login` router-link 计数 == 1；(2) 该链接不落在任何 `<Alert>` 区间内。
 
 ### J2：源码层快速核对（coordinator 口径）
@@ -41,11 +41,10 @@ grep -c 'to="/auth/login"' frontend/user/src/templates/vault/auth/Forgot.vue
 ✖ D9: views/auth/Forgot.vue 只有一个「返回登录」链接且不在 Alert 内
   AssertionError [ERR_ASSERTION]: views/auth/Forgot.vue: 期望 1 个「返回登录」链接，实际 2 个（重复入口未被去除）
   2 !== 1
-ℹ tests 2   （与变异前一致，非文件级红）
-ℹ pass 1
-ℹ fail 1
+ℹ tests …   （与变异前一致，非文件级红；不写具体条数）
+ℹ fail ≥1
 ```
-失败判据：若变异后 `tests` 计数变化（文件没跑起来），该变异证据无效。
+失败判据：若变异后 `tests` 计数与变异前不一致（文件没跑起来），该变异证据无效。
 
 ## 修前 / 修后 DOM 证据
 用 Vue 运行时编译器 + SSR 渲染真实 `<template>`（`router-link` 桩成 `<a :href>`），统计

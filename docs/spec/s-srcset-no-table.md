@@ -29,7 +29,7 @@
 ```sh
 cd frontend/user && node --experimental-strip-types --test tests/imageVariants.test.ts
 ```
-期望输出：`fail 0`，且以下用例 `✔`：
+期望输出：退出码 0，`fail 0`，且以下用例 `✔`（**不写用例总数**）：
 - `无表时 srcset 为空串（不再推导 IMAGE_VARIANT_WIDTHS 里的 960/1280/1600 等）`
 - `无表各情形均返回空串（不回落旧后缀推导）`
 - `srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）`
@@ -42,7 +42,7 @@ cd frontend/user && node --experimental-strip-types --test tests/imageVariants.t
 for (const candidate of urlsInSrcset) assert.ok(tableUrls.has(candidate))       // 每条都来自表
 for (const f of [1280, 1600]) assert.ok(!urlsInSrcset.some(u => u.includes(`uuid-${f}.`)))  // 无推导档
 ```
-期望输出：`fail 0`。
+期望输出：退出码 0，`fail 0`（不写用例总数）。
 失败判据：srcset 出现任何表外 URL（后缀推导产物）即红。
 
 ### J3：后端契约测试仍绿（前端未越界请求目录外宽度）
@@ -61,10 +61,10 @@ go test ./internal/shared/imagevariant/ -run TestFrontendRequestsOnlyCatalogWidt
   AssertionError: 无表时 srcset 必须是空串，不能回落 IMAGE_VARIANT_WIDTHS 推导
   + '...uuid-1280.png 1280w, ...uuid-1600.png 1600w'   ← 表里没有、被凭空推导出的档
   - ''
-ℹ tests 15   （与变异前一致）
-ℹ fail 4     （非文件级：tests 计数不变）
+ℹ tests …   （与变异前一致，不写具体条数）
+ℹ fail ≥1   （非文件级：用例计数不变）
 ```
-失败判据：若变异后 `tests` 计数变化（文件没跑起来），该变异证据无效，需改成能让具体断言红、计数不变的变异。
+失败判据：若变异后 `tests` 计数与变异前不一致（文件没跑起来），该变异证据无效，需改成能让具体断言红、计数不变的变异。
 
 ## 明确不做
 - **不**「服务端补齐 960/1280/1600」：那要么改后端派生目录、要么放开「不放大 / 不比原图小」不变式，

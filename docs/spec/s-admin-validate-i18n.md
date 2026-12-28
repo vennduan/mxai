@@ -55,7 +55,7 @@ do [ "$(grep -cF "$s" "$f")" -eq 1 ] || echo "MISSING: $s"; done
 ```sh
 cd frontend/admin && pnpm exec vitest run src/composables/useFormValidation.test.ts
 ```
-期望输出：`Tests  4 passed (4)`，退出码 0。
+期望输出：退出码 0；`useFormValidation.test.ts` 的 4 条用例（required 默认文案跟随当前语言 / email·numeric·min·max·minLength·maxLength 已本地化 / validateField 通过返回 true、失败返回 false 并写入错误 / validate 行为不变）全 `✓`（**不写用例总数**）。
 失败判据：任一用例红。用例覆盖：
 - `required()` 在 zh-CN/zh-TW/en-US 分别返回 `此项为必填` / `此項為必填` / `This field is required`
 - `email()`/`numeric()`/`min()`/`max()`/`minLength()`/`maxLength()` 的 zh-CN 文案
