@@ -77,8 +77,8 @@ const getCategoryPath = (category: AdminCategory) => {
 }
 
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('This field is required')],
-  name: [rules.required('This field is required')],
+  slug: [rules.required()],
+  name: [rules.required()],
 })
 
 const getCurrentLangName = () => {

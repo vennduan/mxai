@@ -45,8 +45,8 @@ const form = reactive({
 })
 
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('Slug is required')],
-  name: [rules.required('Name is required')],
+  slug: [rules.required()],
+  name: [rules.required()],
 })
 
 const categoryHierarchyItems = computed(() => flattenPostCategories(categories.value))
