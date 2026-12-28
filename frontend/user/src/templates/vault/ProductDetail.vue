@@ -258,7 +258,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { processHtmlForDisplay } from '../../utils/content'
-import { getImageSrcSet, getImageVariantUrl, getLargestImageVariantUrl } from '../../utils/image'
+import { getImageSrcSet, getLargestImageVariantUrl } from '../../utils/image'
 import { useImageSrcSet } from '../../composables/useImageSrcSet'
 import { useProductDetail } from '../../composables/useProductDetail'
 import VaultProductMobileBar from './components/VaultProductMobileBar.vue'
@@ -324,13 +324,13 @@ onUnmounted(() => {
   }
 })
 
-// 详情大图用 1600 档（桌面 2x 下约 570 CSS px 仍清晰），档位缺失时回落原图。
+// 详情大图：有显式档位表时用表里最宽的一档（服务端承诺存在），无表回落原图。
+// 不再按后缀推导 1600 档：该档是否存在取决于原图真实宽度，前端无法保证（item 1086）。
 const detailVariantFailed = ref(false)
 const detailImageVariants = computed(() => product.value?.image_variants || null)
 const detailImageSrc = computed(() => {
   if (detailVariantFailed.value) return currentImage.value
   return getLargestImageVariantUrl(currentImage.value, detailImageVariants.value)
-    || getImageVariantUrl(currentImage.value, 1600)
     || currentImage.value
 })
 const onDetailImageError = () => {

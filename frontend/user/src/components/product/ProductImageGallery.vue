@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Image as ImageIcon } from 'lucide-vue-next'
-import { getImageSrcSet, getImageVariantUrl, getLargestImageVariantUrl, type ImageVariantTable } from '../../utils/image'
+import { getImageSrcSet, getLargestImageVariantUrl, type ImageVariantTable } from '../../utils/image'
 import { useImageSrcSet } from '../../composables/useImageSrcSet'
 
 const props = defineProps<{
@@ -38,15 +38,15 @@ const props = defineProps<{
   imageVariants?: ImageVariantTable | null
 }>()
 
-// 详情页主图固定用 1600 档（约 570px 展示宽度下仍清晰），档位不存在时回落原图。
+// 详情页主图：有显式档位表时用表里最宽的一档（服务端承诺存在），无表回落原图。
+// 不再按后缀推导 1600 档：该档是否存在取决于原图真实宽度，前端无法保证（item 1086）。
 const detailVariantFailed = ref(false)
 const detailImageSrc = computed(() => {
   if (detailVariantFailed.value) return props.currentImage
   return getLargestImageVariantUrl(props.currentImage, props.imageVariants)
-    || getImageVariantUrl(props.currentImage, 1600)
     || props.currentImage
 })
-// 主图按 DPR 选档位：没有 srcset 时浏览器只会拿 src 里的 1600 档，
+// 主图按 DPR 选档位：没有 srcset 时浏览器只会拿 src 里的档位/原图，
 // DPR=1 的桌面端会白下载一整张大图。
 const detailSrcSet = computed(() => {
   if (detailVariantFailed.value) return ''

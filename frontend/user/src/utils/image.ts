@@ -38,7 +38,15 @@ export function getFirstImageUrl(images: any): string {
 }
 
 /**
- * 后端上传时生成的缩略档位宽度，与 internal/shared/imagevariant 保持一致。
+ * 后端上传时生成的缩略档位宽度，与 internal/shared/imagevariant.Widths 保持一致。
+ *
+ * 这是「后端档位目录」在前端的镜像，只用于两处：
+ *   1. 契约测试（internal/shared/imagevariant 的 TestFrontendRequestsOnlyCatalogWidths）
+ *      据此核对前端不会请求目录外的宽度；
+ *   2. 形态断言（升序 / 相邻比值 ≤ 1.5 / 覆盖展示宽度 × DPR）。
+ *
+ * **srcset 生成不再消费它**：某档能否被服务端提供取决于原图真实像素宽度，前端拿不到，
+ * 因此不能据此列表凭空推导档位（见 getImageSrcSet 的说明），只能消费后端显式档位表。
  *
  * 档位按「展示宽度 × DPR」铺：相邻两档比值 ≤ 1.5，浏览器按 DPR 落到哪一档，
  * 实际下载的像素宽度都落在 CSS 像素 × DPR 的 ~1.2 倍以内。
@@ -193,14 +201,25 @@ export function resolveImageVariants(
 
 /**
  * 生成 img 的 srcset 字符串。
- * 优先消费后端显式档位表（有表用表：URL/格式由后端给出，前端不再猜后缀）；
- * 没有表（老接口/购物车等不带表的接口/不可派生格式）时回落到旧的后缀推导。
- * 老图只有原图、没有档位时这里仍会生成 URL，浏览器加载失败后由组件回落到原图。
+ *
+ * **只消费后端显式档位表（image_variants）**，不再按原图后缀推导档位。
+ *
+ * 为什么不回落推导（item 1086 收尾）：服务端「某个档位是否存在」取决于原图的真实
+ * 像素宽度——`RenderTierFormat` 对「目标宽度 ≥ 原图宽度」以及「派生结果不比原图小」
+ * 一律返回 404（imagevariant.ErrTierNotSmaller）。前端只有 URL，拿不到原图宽度，
+ * 因此不存在任何「固定宽度子集」能保证服务端一定提供（连 64 都可能对一张极小图 404）。
+ * 能给出「服务端承诺存在」的档位的唯一来源，是后端按磁盘实际文件生成的显式档位表
+ * （varianttable.Provider）：表里出现某档 ⇔ 该档文件已落盘且严格小于原图。
+ *
+ * 而 provider 只在图**没有任何可服务档位**时才不产出该图的表项（不可派生格式、
+ * 外部 URL、原图缺失、或所有档都会 404）。也就是说：无表时按后缀推导出来的每个
+ * URL 必然 404——这正是「srcset 兜底与盘上实档不一致」的根因。所以这里无表即返回
+ * 空串，组件据此不给 `<img>` 设 srcset，浏览器直接用 `src` 里的原图（不产生 404 请求，
+ * 也不再依赖 `markFailed` 事后兜底）。
  */
 export function getImageSrcSet(
     path: string | undefined | null,
     table?: ImageVariantTable | null,
-    widths: readonly number[] = IMAGE_VARIANT_WIDTHS,
 ): string {
     if (!path) return ''
     const explicit = resolveImageVariants(path, table)
@@ -214,16 +233,8 @@ export function getImageSrcSet(
         )
         .slice()
         .sort((a, b) => a.width - b.width)
-    if (explicit.length > 0) {
-        return explicit.map((ref) => `${getImageUrl(ref.url)} ${ref.width}w`).join(', ')
-    }
-
-    const entries: string[] = []
-    for (const width of widths) {
-        const url = getImageVariantUrl(path, width)
-        if (url) entries.push(`${url} ${width}w`)
-    }
-    return entries.join(', ')
+    if (explicit.length === 0) return ''
+    return explicit.map((ref) => `${getImageUrl(ref.url)} ${ref.width}w`).join(', ')
 }
 
 /** 从显式档位表里取最宽的一档 URL（详情页主图 src 兜底）；无表/无档返回空串。 */
