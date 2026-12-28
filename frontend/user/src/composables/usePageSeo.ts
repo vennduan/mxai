@@ -57,8 +57,13 @@ export function usePageSeo(options: PageSeoOptions = {}) {
   })
 
   const defaultImage = computed(() => {
-    const seo = appStore.config?.seo as { default_og_image?: string } | undefined
-    return seo?.default_og_image ? String(seo.default_og_image).trim() : ''
+    // 兜底分享图复用品牌 Logo（item 928 口径 B1）：seo.default_og_image 会被后端
+    // site_normalize 整体清掉、后台也没有输入框，恒为空；brand.site_logo 站徽已在位。
+    const logo = String(appStore.config?.brand?.site_logo || '').trim()
+    if (!logo) return ''
+    const resolved = resolveImage(logo, baseUrl.value)
+    // og:image 必须是绝对 URL（抓取器不解析相对路径）；拼不出绝对地址就不输出该标签。
+    return /^https?:\/\//i.test(resolved) ? resolved : ''
   })
 
   const pageTitle = computed(() => {
