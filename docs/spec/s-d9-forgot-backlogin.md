@@ -61,3 +61,9 @@ AFTER：
 [classic] normal=1 (Alert 0 / 底部 1)  verificationOff=1 (Alert 0 / 底部 1)  configUnavailable=1 (Alert 0 / 底部 1)
 [vault]   normal=1 (Alert 0 / 底部 1)  verificationOff=1 (Alert 0 / 底部 1)  configUnavailable=1 (Alert 0 / 底部 1)
 ```
+
+## 明确不做
+- 不去掉顶部的「返回首页」入口（`auth.login.backHome`）：那是不同文案、不同目的（回首页），不在「重复的返回登录」缺陷范围内。
+- 不改路由：`/auth/forgot` 的三态判定（`authConfigGate`）与导航守卫行为不动，本 § 只管「渲染几个返回登录链接」。
+- 不改后端、不改 i18n 键：`auth.forgot.backLogin` 与底部链接保持不变，只是不再在 Alert 里重复渲染。
+- 判据不依赖生产实例：全部为本地源码结构断言（J1/J2）与本地 SSR 渲染（证据段）。
