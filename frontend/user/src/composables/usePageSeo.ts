@@ -20,7 +20,11 @@ export interface PageSeoOptions {
 
 const trimSlashEnd = (s: string) => s.replace(/\/+$/, '')
 
-const resolveImage = (raw: string, baseUrl: string): string => {
+/**
+ * 分享图拼接的唯一口径（详情页 og:image 亦复用，勿另起第二套）：
+ * 绝对 URL 原样返回；相对路径拼到站点地址后面；拼不出就原样返回，由调用方决定省略。
+ */
+export const resolveImage = (raw: string, baseUrl: string): string => {
   const trimmed = raw.trim()
   if (!trimmed) return ''
   if (/^https?:\/\//i.test(trimmed)) return trimmed
@@ -31,15 +35,18 @@ const resolveImage = (raw: string, baseUrl: string): string => {
   return resolved
 }
 
+/** 站点地址口径：brand.site_url 去尾斜杠，缺省回落 window.location.origin。 */
+export const resolveSeoBaseUrl = (config: any): string => {
+  const fromConfig = trimSlashEnd(String(config?.brand?.site_url || '').trim())
+  if (fromConfig) return fromConfig
+  if (typeof window !== 'undefined') return trimSlashEnd(window.location.origin)
+  return ''
+}
+
 export function usePageSeo(options: PageSeoOptions = {}) {
   const appStore = useAppStore()
 
-  const baseUrl = computed(() => {
-    const fromConfig = trimSlashEnd(String(appStore.config?.brand?.site_url || '').trim())
-    if (fromConfig) return fromConfig
-    if (typeof window !== 'undefined') return trimSlashEnd(window.location.origin)
-    return ''
-  })
+  const baseUrl = computed(() => resolveSeoBaseUrl(appStore.config))
 
   const siteName = computed(() => {
     const lang = appStore.locale

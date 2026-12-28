@@ -119,11 +119,12 @@ test('站徽是相对路径但拿不到站点绝对地址时省略 og:image', ()
   assert.deepEqual(ogImage(tags), [], '相对路径 og:image 抓取器不解析，必须整体省略')
 })
 
-// ③ 商品详情页走自有 useHead 取首图，本次改动不得触碰那条链。
+// ③ 商品详情页走自有 useHead 取首图，不回落站徽兜底（后续 PR 修正：首图须经 resolveImage
+// 补成绝对 URL，口径复用本文件已验证的 resolveImage / brand.site_url，详见 productDetailOgImage.test.ts）。
 test('商品详情页 og:image 仍取商品首图，不受站徽兜底影响', () => {
   const source = read('src/composables/useProductDetail.ts')
-  assert.match(source, /tags\.push\(\{ property: 'og:image', content: images\.value\[0\] \}\)/)
-  assert.equal(source.includes('usePageSeo'), false, '详情页不应改用 usePageSeo 兜底')
+  assert.match(source, /seoShareImage\.value/)
+  assert.equal(source.includes('usePageSeo('), false, '详情页不应改用 usePageSeo 兜底')
   assert.equal(source.includes('default_og_image'), false)
   assert.equal(source.includes('site_logo'), false, '详情页自有首图链路不应被改成读站徽')
   assert.equal(read('src/composables/usePageSeo.ts').includes('?.default_og_image'), false, '兜底仍读旧字段')
