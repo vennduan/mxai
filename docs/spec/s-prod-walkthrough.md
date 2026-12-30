@@ -43,11 +43,11 @@ curl -s "$BASE/api/v1/public/products" | jq -r '[.data[] | select(.is_sold_out !
 
 ```sh
 grep -c ':disabled="!canSubmit"' frontend/user/src/views/Checkout.vue
-grep -c "requiresOnlineChannel.value && !selectedChannelId.value" frontend/user/src/composables/useCheckout.ts
+grep -c "return t('checkout.errors.selectPayment')" frontend/user/src/composables/useCheckout.ts
 ```
 
-期望输出：两条均为 `1`。
-失败判据：任一为 `0` = 提交闸被移除，P4 的前置条件不成立。
+期望输出：第 1 条 `1`；第 2 条 `1`（两条命令各自只盯一个锚点，退出码均为 `0`）。
+失败判据：任一为 `0`（或退出码非 `0`）= 提交闸被移除，P4 的前置条件不成立。
 
 ### J3：匿名不可读他人订单
 
