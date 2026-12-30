@@ -1,30 +1,27 @@
 <template>
-  <section v-if="showHeroSection" class="mx-auto w-full max-w-[1180px] px-4 pt-6 sm:px-6">
+  <!-- §S-HOMEHERO H1：hero 始终渲染；banner 只决定轮播内容 -->
+  <section data-home-hero class="mx-auto w-full max-w-[1180px] px-4 pt-6 sm:px-6">
     <div
       class="mx-panel relative overflow-hidden rounded-md border border-border bg-card"
       @touchstart="onBannerTouchStart"
       @touchend="onBannerTouchEnd"
     >
+      <div class="absolute inset-0">
+        <HeroScene />
+      </div>
       <Transition name="vault-banner-fade" mode="out-in">
         <img
-          v-if="!bannerLoading && heroImage"
+          v-if="heroImage"
           :src="heroImage"
           :key="heroImage"
           :alt="heroTitle"
           class="absolute inset-0 h-full w-full object-cover"
         />
       </Transition>
-      <div class="absolute inset-0 bg-gradient-to-r from-black/65 via-black/40 to-black/15"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/15"></div>
 
-      <!-- Loading skeleton -->
-      <div v-if="bannerLoading" class="relative flex min-h-[180px] flex-col justify-end gap-3 p-5 sm:min-h-[240px] sm:p-7 md:min-h-[300px] md:p-9">
-        <div class="h-6 w-24 animate-pulse rounded-sm bg-white/30"></div>
-        <div class="h-8 w-3/4 max-w-[520px] animate-pulse rounded-sm bg-white/30"></div>
-        <div class="h-4 w-1/2 max-w-[360px] animate-pulse rounded bg-white/25"></div>
-      </div>
-
-      <!-- Content -->
-      <div v-else class="relative flex min-h-[180px] flex-col justify-between gap-4 p-5 sm:min-h-[240px] sm:p-7 md:min-h-[300px] md:p-9">
+      <!-- Content（banner 为空时显示 home.hero.* 文案） -->
+      <div class="relative flex min-h-[180px] flex-col justify-between gap-4 p-5 sm:min-h-[240px] sm:p-7 md:min-h-[300px] md:p-9">
         <div v-if="bannerCount > 1" class="flex items-center justify-end gap-2">
           <button
             type="button"
@@ -84,15 +81,14 @@ import { onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, ChevronLeft, ChevronRight, Zap } from 'lucide-vue-next'
 import { useBannerCarousel } from '../../../composables/useBannerCarousel'
+import HeroScene from '../../../components/HeroScene.vue'
 
 const { t } = useI18n()
 
 const {
   banners,
-  bannerLoading,
   currentBannerIndex,
   bannerCount,
-  showHeroSection,
   heroImage,
   heroBadge,
   heroTitle,

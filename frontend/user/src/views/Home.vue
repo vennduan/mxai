@@ -197,18 +197,23 @@
 
     <!-- ==================== CARD MODE (default) ==================== -->
     <template v-else>
-    <section v-if="showHeroSection" class="relative z-10 border-b border-border pt-24 pb-10">
+    <!-- §S-HOMEHERO H1/H2：hero 始终渲染；banner 只决定轮播内容，为空时显示 home.hero.* 文案 -->
+    <section data-home-hero class="relative z-10 border-b border-border pt-24 pb-10">
       <div class="container mx-auto px-4">
         <div class="relative overflow-hidden rounded-sm border border-border bg-card"
           @touchstart="onBannerTouchStart"
           @touchend="onBannerTouchEnd">
+          <!-- 建模动画画布（零依赖原生 WebGL，降级 2D） -->
+          <div class="absolute inset-0">
+            <HeroScene />
+          </div>
           <!-- Banner image with fade transition -->
           <Transition name="banner-fade" mode="out-in">
             <img v-if="!bannerLoading && heroImage" :src="heroImage" :key="heroImage" class="absolute inset-0 h-full w-full object-cover" />
           </Transition>
-          <div class="absolute inset-0 bg-black/55"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/20"></div>
 
-            <div v-if="bannerLoading" class="relative flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-6 md:min-h-[420px] md:p-12">
+          <div v-if="bannerLoading" class="relative flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-6 md:min-h-[420px] md:p-12">
             <div class="mb-4 flex items-center justify-end">
               <span :class="heroBadgeClass">
                 {{ t('common.loading') }}
@@ -294,7 +299,7 @@
       </div>
     </section>
 
-    <section id="featured" class="relative z-10 pb-14" :class="showHeroSection ? 'pt-14' : 'pt-32 md:pt-36'">
+    <section id="featured" class="relative z-10 pb-14 pt-14">
       <div class="container mx-auto px-4">
         <div class="mb-8 flex items-end justify-between gap-4">
           <div>
@@ -344,6 +349,28 @@
         </div>
       </div>
     </section>
+
+    <!-- §S-HOMEHERO H4/H5：全部商品 + 分类 × 平台 两组筛选 -->
+    <HomeAllProducts
+      :top-categories="allTopCategories"
+      :selected-category-id="allSelectedCategoryId"
+      :selected-platform="allSelectedPlatform"
+      :loading="allLoading"
+      :load-failed="allLoadFailed"
+      :visible-products="allVisibleProducts"
+      :current-page="allCurrentPage"
+      :total-pages="allTotalPages"
+      :has-active-filters="allHasActiveFilters"
+      :card-component="ProductCard"
+      card-emits-click
+      @select-category="allSelectCategory"
+      @select-platform="allSelectPlatform"
+      @change-page="allChangePage"
+      @clear-filters="allClearFilters"
+      @retry="allLoadProducts"
+      @open-product="goToProduct"
+      @quick-buy="openQuickBuy"
+    />
 
     <template v-if="latestSectionVisible">
     <hr class="theme-section-divider mx-4 md:mx-auto md:max-w-6xl" />
@@ -420,6 +447,9 @@ import PaginationNav from '../components/PaginationNav.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { Button } from '@/components/ui/button'
 import AnnouncementModal from '../components/AnnouncementModal.vue'
+import HeroScene from '../components/HeroScene.vue'
+import HomeAllProducts from '../components/HomeAllProducts.vue'
+import { useHomeProductFilters } from '../composables/useHomeProductFilters'
 import { useAnnouncement, type HomeAnnouncement } from '../composables/useAnnouncement'
 
 const router = useRouter()
@@ -546,8 +576,9 @@ const featuredLoading = ref(true)
 const loadFeaturedProducts = async () => {
   featuredLoading.value = true
   try {
-    const response = await productAPI.list({ page: 1, page_size: 15 })
-    products.value = response.data.data || []
+    // §S-HOMEHERO H3：热门商品恰好 5 位（不足 5 条不补齐）
+    const response = await productAPI.list({ page: 1, page_size: 5 })
+    products.value = (response.data.data || []).slice(0, 5)
     featuredLoadFailed.value = false
   } catch (error) {
     products.value = []
@@ -557,6 +588,25 @@ const loadFeaturedProducts = async () => {
     featuredLoading.value = false
   }
 }
+
+// §S-HOMEHERO H4/H5：全部商品区（分类走服务端 category_id，平台按 slug 前缀前端过滤）
+const {
+  topCategories: allTopCategories,
+  selectedCategoryId: allSelectedCategoryId,
+  selectedPlatform: allSelectedPlatform,
+  currentPage: allCurrentPage,
+  totalPages: allTotalPages,
+  loading: allLoading,
+  loadFailed: allLoadFailed,
+  visibleProducts: allVisibleProducts,
+  hasActiveFilters: allHasActiveFilters,
+  selectCategory: allSelectCategory,
+  selectPlatform: allSelectPlatform,
+  changePage: allChangePage,
+  clearFilters: allClearFilters,
+  loadAllProducts: allLoadProducts,
+  initialize: allInitialize,
+} = useHomeProductFilters()
 
 const loadLatestPosts = async () => {
   if (!latestSectionVisible.value) return
@@ -598,7 +648,7 @@ const loadHomeContent = async () => {
   if (loadedMode === 'list') {
     await Promise.all([loadBanners(), listInitialize()])
   } else {
-    await Promise.all([loadBanners(), loadFeaturedProducts(), loadLatestPosts()])
+    await Promise.all([loadBanners(), loadFeaturedProducts(), allInitialize(), loadLatestPosts()])
   }
 }
 

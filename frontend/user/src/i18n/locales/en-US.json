@@ -135,10 +135,19 @@
       "support": "Support"
     },
     "featured": {
-      "title": "Featured Products",
+      "title": "Hot Products",
       "description": "Discover our premium collection of digital assets, curated for excellence.",
       "empty": "No products available",
       "viewAll": "View All Products"
+    },
+    "allProducts": {
+      "title": "All Products",
+      "description": "Filter by category and platform to find what you need.",
+      "categoryGroup": "Category",
+      "platformGroup": "Platform",
+      "allCategories": "All Categories",
+      "allPlatforms": "All Platforms",
+      "categoriesLoadFailed": "Failed to load categories"
     },
     "cta": {
       "title": "Ready to Start?",
