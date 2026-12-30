@@ -18,6 +18,7 @@
 | [§S-DEVPROXY](./s-dev-proxy-api-prefix.md) | dev 代理只吃 `/api` 与 `/api/`，不误吞 `/api-credentials` 等 SPA 路由 | `grep -nE "^\s+'/api':" frontend/*/vite.config.ts` 无输出 |
 | [§S-STOREFRONT](./s-storefront-chain.md) | 顾客前台全链（注册/浏览/加购/结算渲染/移动端 390 无溢出）可观察行为 | 见节内各条判据（curl 状态码 + CDP 事件） |
 | [§S-ADMINPAGES](./s-admin-pages.md) | 后台各页渲染与 CRUD 可观察行为（含三条「已知现象非缺陷」判定） | 见节内各条判据（grep 枚举一致性 + 不发请求断言） |
+| [§S-PRODWALK](./s-prod-walkthrough.md) | 生产真环境走查：数据消费 → 交付消费（注册/登录/选品/下单/支付跳转/订单详情/交付边界） | 见节内 J1–J5（curl+jq 基线、grep 提交闸、CDP 逐步、只读直开 DB） |
 | [§S-HOMEHERO](./s-home-hero.md) | 首页 hero 建模动画 / 热门商品 5 位 / 全部商品（分类 × 平台筛选）/ 前台 logo 容器去边框去背景 | `frontend/user/tests/homeHero.test.ts` |
 
 ## 明确不做（全局）
