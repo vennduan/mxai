@@ -140,7 +140,7 @@
         </div>
 
         <div v-if="productsLoading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
-          <div v-for="i in 10" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
+          <div v-for="i in 5" :key="i" class="h-[280px] rounded-md border border-border bg-card"></div>
         </div>
         <div v-else-if="productsLoadFailed" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-danger/40 bg-danger/5 py-16 text-center text-muted-foreground">
           <AlertCircle class="h-10 w-10 opacity-70 text-danger" />
@@ -149,7 +149,7 @@
         </div>
         <div v-else-if="products.length" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <VaultProductCard
-            v-for="(product, idx) in products"
+            v-for="(product, idx) in hotProducts"
             :key="product.id"
             :product="product"
             :index="idx"
@@ -161,6 +161,27 @@
           <p>{{ t('home.featured.empty') }}</p>
         </div>
       </section>
+
+      <!-- §S-HOMEHERO H4/H5：全部商品 + 分类 × 平台 两组筛选 -->
+      <HomeAllProducts
+        :top-categories="allTopCategories"
+        :selected-category-id="allSelectedCategoryId"
+        :selected-platform="allSelectedPlatform"
+        :loading="allLoading"
+        :load-failed="allLoadFailed"
+        :visible-products="allVisibleProducts"
+        :current-page="allCurrentPage"
+        :total-pages="allTotalPages"
+        :has-active-filters="allHasActiveFilters"
+        :card-component="VaultProductCard"
+        compact
+        @select-category="allSelectCategory"
+        @select-platform="allSelectPlatform"
+        @change-page="allChangePage"
+        @clear-filters="allClearFilters"
+        @retry="allLoadProducts"
+        @quick-buy="openQuickBuy"
+      />
 
       <!-- 最新动态 -->
       <section v-if="latestVisible && posts.length" class="mx-auto w-full max-w-[1180px] px-4 py-9 sm:px-6">
@@ -225,6 +246,8 @@ import VaultBannerHero from './components/VaultBannerHero.vue'
 import ProductQuickBuy from '../../components/ProductQuickBuy.vue'
 import ProductFilterBar from '../../components/ProductFilterBar.vue'
 import AnnouncementModal from '../../components/AnnouncementModal.vue'
+import HomeAllProducts from '../../components/HomeAllProducts.vue'
+import { useHomeProductFilters } from '../../composables/useHomeProductFilters'
 import { useAnnouncement, type HomeAnnouncement } from '../../composables/useAnnouncement'
 
 const route = useRoute()
@@ -304,6 +327,7 @@ const catColors = [
   'bg-secondary text-muted-foreground',
 ]
 const catColor = (idx: number) => catColors[idx % catColors.length]
+const hotProducts = computed(() => products.value.slice(0, 5))
 const catName = (cat: PublicCategory) => getLocalizedText(cat.name) || cat.slug || ''
 
 const navBuiltin = computed(() => (appStore.config?.nav_config as { builtin?: Record<string, boolean> } | undefined)?.builtin)
@@ -335,8 +359,9 @@ const productsLoadFailed = ref(false)
 const loadProducts = async () => {
   productsLoading.value = true
   try {
-    const res = await productAPI.list({ page: 1, page_size: 15 })
-    products.value = res.data.data || []
+    // §S-HOMEHERO H3：热门商品恰好 5 位（不足 5 条不补齐）
+    const res = await productAPI.list({ page: 1, page_size: 5 })
+    products.value = (res.data.data || []).slice(0, 5)
     productsLoadFailed.value = false
   } catch (err) {
     products.value = []
@@ -346,6 +371,25 @@ const loadProducts = async () => {
     productsLoading.value = false
   }
 }
+
+// §S-HOMEHERO H4/H5：全部商品区（分类走服务端 category_id，平台按 slug 前缀前端过滤）
+const {
+  topCategories: allTopCategories,
+  selectedCategoryId: allSelectedCategoryId,
+  selectedPlatform: allSelectedPlatform,
+  currentPage: allCurrentPage,
+  totalPages: allTotalPages,
+  loading: allLoading,
+  loadFailed: allLoadFailed,
+  visibleProducts: allVisibleProducts,
+  hasActiveFilters: allHasActiveFilters,
+  selectCategory: allSelectCategory,
+  selectPlatform: allSelectPlatform,
+  changePage: allChangePage,
+  clearFilters: allClearFilters,
+  loadAllProducts: allLoadProducts,
+  initialize: allInitialize,
+} = useHomeProductFilters()
 
 const loadCategories = async () => {
   try {
@@ -390,7 +434,7 @@ onMounted(async () => {
   if (loadedListMode) {
     await listInitialize()
   } else {
-    await Promise.all([loadProducts(), loadCategories(), loadPosts()])
+    await Promise.all([loadProducts(), loadCategories(), allInitialize(), loadPosts()])
   }
   showAnnouncementIfNeeded()
 })
@@ -400,7 +444,7 @@ let loadedListMode = false
 watch(isListMode, (mode) => {
   if (mode === loadedListMode) return
   loadedListMode = mode
-  void (mode ? listInitialize() : Promise.all([loadProducts(), loadCategories(), loadPosts()]))
+  void (mode ? listInitialize() : Promise.all([loadProducts(), loadCategories(), allInitialize(), loadPosts()]))
 })
 
 watch(() => appStore.config, () => {

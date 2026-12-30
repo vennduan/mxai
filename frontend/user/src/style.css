@@ -247,39 +247,23 @@ html[data-telegram-mini-app="true"] body {
     background-color: var(--ui-bg-overlay-strong);
   }
 
-  /* MXAI 品牌字标:直角 + 发丝描边 + 等宽大写 + 薄荷角标 */
+  /* MXAI 品牌字标:无边框、无底色、无角标（§S-HOMEHERO H8）；只保留文字与 logo 图 */
   .theme-wordmark {
-    @apply inline-flex items-center gap-2 border px-3 sm:px-3.5;
+    @apply inline-flex items-center gap-2;
     position: relative;
     min-height: 2.25rem;
     max-width: min(56vw, 20rem);
-    background-color: color-mix(in oklab, var(--ui-bg-elevated) 88%, var(--ui-accent) 12%);
-    border-color: var(--ui-border-strong);
-    border-radius: var(--ui-radius-sm);
     color: var(--ui-text-primary);
-    transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .theme-wordmark::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 10px;
-    height: 10px;
-    border-top: 1px solid var(--ui-accent);
-    border-left: 1px solid var(--ui-accent);
+    transition: color 0.2s ease;
   }
 
   .theme-wordmark:hover {
     color: var(--ui-accent);
-    border-color: color-mix(in oklab, var(--ui-accent) 55%, transparent);
-    box-shadow: var(--ui-glow-accent);
   }
 
   .theme-wordmark:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ui-focus-ring);
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
   }
 
   /* 导航项:等宽大写 + 底部薄荷指示条 */

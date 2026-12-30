@@ -135,10 +135,19 @@
       "support": "技术支持"
     },
     "featured": {
-      "title": "精选商品",
+      "title": "热门商品",
       "description": "探索我们精心挑选的优质数字资产系列。",
       "empty": "暂无商品",
       "viewAll": "查看全部商品"
+    },
+    "allProducts": {
+      "title": "全部商品",
+      "description": "按分类与平台筛选，快速找到需要的商品。",
+      "categoryGroup": "分类",
+      "platformGroup": "平台",
+      "allCategories": "全部分类",
+      "allPlatforms": "全部平台",
+      "categoriesLoadFailed": "分类加载失败"
     },
     "cta": {
       "title": "准备好开始了吗？",
