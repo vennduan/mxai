@@ -93,4 +93,5 @@ cd frontend/admin && pnpm exec vitest run src/views/admin/SettingsContactFields.
 
 - 不改生产数据（站点配置写 `contact.email` 等另立 item），不部署。
 - 不改分销站路径（已四键），不改协议头名 / localStorage key / Go 模块路径。
-- 不做 SSR / 静态 title 注入；不改 `frontend/user/tests/siteNameFallback.test.ts` 既有断言语义。
+- 不做 SSR / 预渲染整站；静态 title/description 兜底见 [§S-STATICHEAD](./s-static-head-seo.md)；
+  不改 `frontend/user/tests/siteNameFallback.test.ts` 既有断言语义。

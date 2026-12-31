@@ -3,6 +3,19 @@ import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
+import { loadStaticHeadDefaults, renderStaticHead } from './build/staticHead.ts'
+
+const userRoot = dirname(fileURLToPath(import.meta.url))
+
+// item 1169：构建期从默认语言包注入静态 title / description（纯 CSR 首页原始 HTML 可被抓取）。
+// canonical 不静态注入（SPA 多路由共用 index.html，会误伤子路由），见 docs/spec/s-static-head-seo.md。
+const staticHeadPlugin = () => ({
+  name: 'static-head-seo',
+  transformIndexHtml(html: string) {
+    const defaults = loadStaticHeadDefaults(resolve(userRoot, 'src/i18n/locales/zh-CN.json'))
+    return renderStaticHead(html, defaults)
+  },
+})
 
 const cfAsyncModuleScriptPlugin = () => ({
   name: 'cfasync-module-script',
@@ -20,10 +33,11 @@ export default defineConfig(({ mode }) => ({
     vue(),
     // 语言包 JSON 构建期预编译为 AST，运行时无需 message compiler（vue-i18n 走 runtime-only 构建）
     VueI18nPlugin({
-      include: [resolve(dirname(fileURLToPath(import.meta.url)), 'src/i18n/locales/**')],
+      include: [resolve(userRoot, 'src/i18n/locales/**')],
       dropMessageCompiler: true,
     }),
     cfAsyncModuleScriptPlugin(),
+    staticHeadPlugin(),
   ],
   resolve: {
     alias: {

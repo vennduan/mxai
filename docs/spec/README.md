@@ -21,6 +21,7 @@
 | [§S-PRODWALK](./s-prod-walkthrough.md) | 生产真环境走查：数据消费 → 交付消费（注册/登录/选品/下单/支付跳转/订单详情/交付边界） | 见节内 J1–J5（curl+jq 基线、grep 提交闸、CDP 逐步、只读直开 DB） |
 | [§S-HOMEHERO](./s-home-hero.md) | 首页 hero 建模动画 / 热门商品 5 位 / 全部商品（分类 × 平台筛选）/ 前台 logo 容器去边框去背景 | `frontend/user/tests/homeHero.test.ts` |
 | [§S-BRANDCONTACT](./s-brand-contact.md) | 首页无 banner hero 标题走站点品牌兜底；主站 contact 增加 email / support_url 并校验输出 | `frontend/user/tests/brandContact.test.ts` + `go test ./internal/modules/settings/... -run TestUpdateSiteSettingContactEmailAndSupportURL` + `frontend/admin/src/views/admin/SettingsContactFields.test.ts` |
+| [§S-STATICHEAD](./s-static-head-seo.md) | 纯 CSR 首页原始 HTML 静态 title / description（构建期从 zh-CN locale 同源注入）；canonical 不静态注入（方案 B） | `frontend/user/tests/staticHeadSeo.test.ts` + `grep dist/index.html` |
 | [§S-RELMAT](./s-release-material.md) | 发布物料（预检脚本随镜像发布）+ 构建上下文白名单 | `go test ./internal/architecture/ -run TestDockerignore` + `bash scripts/tests/deploy-preflight_test.sh` |
 
 ## 一键复跑判据（`scripts/spec-check.sh`）
