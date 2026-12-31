@@ -665,6 +665,54 @@ chk_BRANDCONTACT_J4() {
 }
 
 # ============================================================================
+# §S-STATICHEAD 纯 CSR 首页静态 title / description，canonical 不静态注入
+# ============================================================================
+
+chk_STATICHEAD_J1() {
+  node_test_expect frontend/user tests/staticHeadSeo.test.ts \
+    "§S-STATICHEAD J1 构建期从 zh-CN locale 同源注入静态 title 与 description;§S-STATICHEAD J1 不静态注入 canonical（防误伤子路由）;§S-STATICHEAD J1 已有非空 title 时拒绝注入（防第二套文案漂移）;§S-STATICHEAD J1 注入值做 HTML 转义且三语默认值非空;§S-STATICHEAD J1 vite.config.ts 接入静态 head 插件（同源 zh-CN）"
+}
+
+chk_STATICHEAD_J2() {
+  local dist=frontend/user/dist/index.html
+  if [ ! -f "${dist}" ]; then
+    if ! have pnpm; then
+      printf 'dist/index.html 未构建且 pnpm 缺失（先 cd frontend/user && pnpm run build）'
+      return 2
+    fi
+    if [ ! -d frontend/user/node_modules ]; then
+      printf '%s；dist/index.html 未构建' "${NM_USER}"
+      return 2
+    fi
+    local bout brc=0
+    bout="$(cd frontend/user && pnpm run build 2>&1)" || brc=$?
+    if [ "${brc}" -ne 0 ]; then
+      printf 'pnpm run build 退出码 %s：%s' "${brc}" "$(summarize "${bout}" 220)"
+      return 1
+    fi
+  fi
+  if [ ! -f "${dist}" ]; then
+    printf '构建后仍缺少 %s' "${dist}"
+    return 1
+  fi
+  local title desc canon bad=()
+  title="$(grep -oE '<title>[^<]*</title>' "${dist}" 2>/dev/null | head -n1 | sed -E 's/^<title>(.*)<\/title>$/\1/' || true)"
+  desc="$(grep -oE '<meta[^>]*name="description"[^>]*>' "${dist}" 2>/dev/null | head -n1 | sed -E 's/.*content="([^"]*)".*/\1/' || true)"
+  canon="$(grep -cE 'rel="canonical"' "${dist}" 2>/dev/null || true)"
+  [ -n "${canon}" ] || canon=0
+  [ -n "${title//[[:space:]]/}" ] || bad+=("title 为空")
+  [ -n "${desc//[[:space:]]/}" ] || bad+=("description 为空")
+  [ "${canon}" = "0" ] || bad+=("canonical=${canon}（应为 0，方案 B）")
+  grep -q '<div id="app"></div>' "${dist}" || bad+=("SPA 挂载点 <div id=\"app\"> 缺失")
+  if [ "${#bad[@]}" -gt 0 ]; then
+    printf '构建产物不符：%s（title=[%s] description=[%s] canonical=%s）' "${bad[*]}" "${title}" "${desc}" "${canon}"
+    return 1
+  fi
+  printf 'title=[%s]；description=[%s]；canonical=0（方案 B）' "${title}" "${desc}"
+  return 0
+}
+
+# ============================================================================
 # §S-RELMAT 发布物料与发布前置检查
 # ============================================================================
 
@@ -908,6 +956,10 @@ run_criterion "S-BRANDCONTACT.J1" "三语 locale 不再含旧品牌 MxAI" chk_BR
 run_criterion "S-BRANDCONTACT.J2" "无 banner hero 标题走站点品牌兜底" chk_BRANDCONTACT_J2
 run_criterion "S-BRANDCONTACT.J3" "主站 contact email/support_url 归一化与校验" chk_BRANDCONTACT_J3
 run_criterion "S-BRANDCONTACT.J4" "后台 contact 两输入框 + 三语 label" chk_BRANDCONTACT_J4
+
+# --- §S-STATICHEAD ----------------------------------------------------------
+run_criterion "S-STATICHEAD.J1" "构建期同源静态 head + canonical 决策守卫" chk_STATICHEAD_J1
+run_criterion "S-STATICHEAD.J2" "dist/index.html 原始 HTML title/description/canonical" chk_STATICHEAD_J2
 
 # --- §S-RELMAT ---------------------------------------------------------------
 run_criterion "S-RELMAT.J1" "Dockerfile runtime 阶段 COPY 预检脚本" chk_RELMAT_J1
