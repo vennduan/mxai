@@ -1,0 +1,888 @@
+#!/usr/bin/env bash
+# spec-check.sh -- 一条命令复跑 docs/spec/ 各节的仓内判据。
+#
+# docs/spec/ 是唯一事实源：本脚本不重写判据，只执行各节「判据 = 命令 + 期望
+# 输出 + 失败判据」里写下的命令，并按期望输出判定，逐条打印 PASS / FAIL / SKIP。
+#
+# 判据分两类：
+#   A 类 -- 仓内离线可跑（grep / go test / node test / vitest / 脚本自测）。
+#           本脚本直接执行并比对期望输出。
+#   B 类 -- 需要起本地服务（后端 127.0.0.1:8081、前端 dev :5173/:5174）、
+#           浏览器 CDP，或生产只读走查（§S-PRODWALK）。一律 SKIP 并打印前置条件。
+#
+# 安全边界：脚本绝不访问生产，只允许 127.0.0.1；§S-PRODWALK 设计上 SKIP。
+# 工具缺失（node_modules 未安装、pnpm/node/go/python 缺失等）时对应判据 SKIP，
+# 不误报 FAIL。
+#
+# 用法：
+#   bash scripts/spec-check.sh                  # 跑全部节
+#   bash scripts/spec-check.sh --only ADMIN404  # 只跑 id 含该子串的判据
+#   bash scripts/spec-check.sh --only S-D9.J1
+#   bash scripts/spec-check.sh --help
+#
+# 退出码：0 = 没有 FAIL（可含 PASS/SKIP）；1 = 至少一条 FAIL；2 = 用法错误。
+#
+# 环境变量：
+#   SPEC_CHECK_FORCE_FAIL="S-ADMIN404.J1"  把指定判据强制判 FAIL（自测用）
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${ROOT}" || exit 2
+
+# --- 前置条件提示（B 类 SKIP 原因）------------------------------------------
+
+LOCAL_ALL="需本地实例：go build ./cmd/server + -mode all 127.0.0.1:8081、SQLite 新库、Redis 5+、frontend/user vite dev :5173（数据自造，不连生产）"
+LOCAL_API="需本地实例：后端 -mode api 127.0.0.1:18080 + 前端 dev 127.0.0.1:15173（见 s-legal-entries.md「本地实例怎么起」）"
+LOCAL_ADMIN="需本地实例：后台 vite dev 127.0.0.1:5174 + 已登录会话 + CDP 浏览器探针"
+LOCAL_BROWSER="需本地实例 127.0.0.1:8081/:5173 + CDP（Runtime/Network 事件）浏览器"
+LOCAL_STACK="需本地实例：后端 127.0.0.1:8081 + frontend/user vite dev :5173 + 种子数据 + CDP 浏览器"
+DEV_VITE="需起 dev 服务：cd frontend/admin && pnpm run dev 起 127.0.0.1:5174（后端在 :8080）"
+PROD_HINT="生产只读走查：BASE=https://<your-store-domain>；本脚本只允许 127.0.0.1，设计上 SKIP"
+DOCKER_IMAGE_HINT="需已构建镜像与 docker daemon：docker run --rm --entrypoint sh <image> -c 'cd /app/release && sha256sum -c deploy-preflight.sh.sha256'"
+SSR_EVIDENCE="一次性渲染证据（需手工构造 SSR 片段并对照 origin/main），不是可自动复跑的判据"
+
+# --- 工具缺失时的统一 SKIP 说明 ----------------------------------------------
+
+NM_USER="frontend/user/node_modules 缺失（该用例依赖 pinia/vue；先 cd frontend/user && pnpm install）"
+NM_ADMIN="frontend/admin/node_modules 缺失（vitest 未安装；先 cd frontend/admin && pnpm install）"
+
+# --- 计数器与命令行参数 ------------------------------------------------------
+
+PASSED=0
+FAILED=0
+SKIPPED=0
+ONLY="${SPEC_CHECK_ONLY:-}"
+FORCE_FAIL="${SPEC_CHECK_FORCE_FAIL:-}"
+
+# --- 小工具 ------------------------------------------------------------------
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+summarize() {
+  local text="$1" limit="${2:-220}"
+  text="$(printf '%s' "${text}" | tr '\n' '|' | sed 's/[[:space:]]\+/ /g; s/|\+/|/g; s/^|//; s/|$//')"
+  if [ "${#text}" -gt "${limit}" ]; then
+    text="${text:0:${limit}}…"
+  fi
+  printf '%s' "${text}"
+}
+
+emit() {  # id name verdict summary
+  local id="$1" name="$2" verdict="$3" summary="$4" sec="${1%%.*}" crit="${1#*.}"
+  printf '§%-15s %-9s %-46s %-4s %s\n' "${sec}" "${crit}" "${name}" "${verdict}" "${summary}"
+}
+
+# 判据执行器：fn 返回 0=PASS、2=SKIP、其他=FAIL（1）。
+run_criterion() {  # id name fn
+  local id="$1" name="$2" fn="$3"
+  if [ -n "${ONLY}" ] && [[ "${id}" != *"${ONLY}"* ]]; then
+    return 0
+  fi
+  if [ -n "${FORCE_FAIL}" ] && [[ " ${FORCE_FAIL} " == *" ${id} "* ]]; then
+    emit "${id}" "${name}" "FAIL" "注入的失败（SPEC_CHECK_FORCE_FAIL，供自测用）"
+    FAILED=$((FAILED + 1))
+    return 0
+  fi
+  local out rc=0
+  out="$("${fn}" 2>&1)" || rc=$?
+  case "${rc}" in
+    2)
+      emit "${id}" "${name}" "SKIP" "$(summarize "${out}")"
+      SKIPPED=$((SKIPPED + 1))
+      ;;
+    0)
+      emit "${id}" "${name}" "PASS" "$(summarize "${out}")"
+      PASSED=$((PASSED + 1))
+      ;;
+    *)
+      emit "${id}" "${name}" "FAIL" "$(summarize "${out}" 320)"
+      FAILED=$((FAILED + 1))
+      ;;
+  esac
+  return 0
+}
+
+skip_criterion() {  # id name reason
+  local id="$1" name="$2" reason="$3"
+  if [ -n "${ONLY}" ] && [[ "${id}" != *"${ONLY}"* ]]; then
+    return 0
+  fi
+  emit "${id}" "${name}" "SKIP" "${reason}"
+  SKIPPED=$((SKIPPED + 1))
+  return 0
+}
+
+# --- 通用判定器 --------------------------------------------------------------
+
+# node --experimental-strip-types --test <file>：要求退出码 0、fail 0、用例名逐个出现。
+node_test_expect() {  # subdir testfile "case1;case2;..."
+  local sub="$1" tf="$2" cases="$3"
+  if ! have node; then
+    printf 'node 缺失（无法运行 %s）' "${tf}"
+    return 2
+  fi
+  if [ ! -f "${sub}/${tf}" ]; then
+    printf '测试文件不存在：%s/%s' "${sub}" "${tf}"
+    return 1
+  fi
+  local out rc=0
+  out="$(cd "${sub}" && node --experimental-strip-types --test "${tf}" 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'node test 退出码 %s：%s' "${rc}" "$(printf '%s' "${out}" | grep -E '✖|fail |Error' | head -n 4 | tr '\n' '|')"
+    return 1
+  fi
+  if ! printf '%s\n' "${out}" | grep -qE '(^|[[:space:]])fail 0([[:space:]]|$)'; then
+    printf '输出缺少 fail 0：%s' "$(summarize "${out}" 160)"
+    return 1
+  fi
+  local want name missing=()
+  IFS=';' read -r -a want <<< "${cases}"
+  for name in "${want[@]}"; do
+    [ -n "${name}" ] || continue
+    if ! printf '%s\n' "${out}" | grep -qF -- "${name}"; then
+      missing+=("${name}")
+    fi
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf '用例名没对上：%s' "${missing[*]}"
+    return 1
+  fi
+  printf 'fail 0；用例名对上（%s 条）；退出码 0' "$(printf '%s\n' "${out}" | grep -c '✔')"
+  return 0
+}
+
+# vitest：要求 pnpm 与 node_modules 可用；退出码 0、Test Files 1 passed、用例名出现。
+vitest_expect() {  # subdir testfile "case1;case2;..."
+  local sub="$1" tf="$2" cases="${3:-}"
+  if ! have pnpm; then
+    printf 'pnpm 缺失（无法运行 vitest）'
+    return 2
+  fi
+  if [ ! -d "${sub}/node_modules" ]; then
+    if [ "${sub}" = "frontend/admin" ]; then printf '%s' "${NM_ADMIN}"; else printf '%s' "${NM_USER}"; fi
+    return 2
+  fi
+  if [ ! -f "${sub}/${tf}" ]; then
+    printf '测试文件不存在：%s/%s' "${sub}" "${tf}"
+    return 1
+  fi
+  local out rc=0
+  out="$(cd "${sub}" && pnpm exec vitest run --reporter=verbose "${tf}" 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'vitest 退出码 %s：%s' "${rc}" "$(printf '%s' "${out}" | grep -E 'FAIL|×|AssertionError|Error' | head -n 4 | tr '\n' '|')"
+    return 1
+  fi
+  local files_line
+  files_line="$(printf '%s\n' "${out}" | grep -E 'Test Files' | head -n1 | sed 's/^[[:space:]]*//')"
+  if ! printf '%s\n' "${out}" | grep -qE 'Test Files[[:space:]]+1 passed'; then
+    printf 'Test Files 不是 1 passed：%s' "$(summarize "${out}" 160)"
+    return 1
+  fi
+  local want name missing=()
+  IFS=';' read -r -a want <<< "${cases}"
+  for name in "${want[@]}"; do
+    [ -n "${name}" ] || continue
+    if ! printf '%s\n' "${out}" | grep -qF -- "${name}"; then
+      missing+=("${name}")
+    fi
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf '用例名没对上：%s；%s' "${missing[*]}" "${files_line:-无计数行}"
+    return 1
+  fi
+  printf '%s；退出码 0' "${files_line:-Test Files 1 passed}"
+  return 0
+}
+
+# go test：要求 go 可用；退出码 0，输出含 ok 行（-v 时还要求指定 --- PASS 行）。
+go_test_expect() {  # pkg run-regex "--- PASS 名1;名2" [verbose]
+  local pkg="$1" run="$2" cases="${3:-}" verbose="${4:-}"
+  if ! have go; then
+    printf 'go 缺失（无法运行 go test）'
+    return 2
+  fi
+  local args=(-count=1)
+  [ -n "${verbose}" ] && args+=(-v)
+  [ -n "${run}" ] && args+=(-run "${run}")
+  local out rc=0
+  out="$(go test "${args[@]}" "${pkg}" 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'go test 退出码 %s：%s' "${rc}" "$(summarize "${out}" 220)"
+    return 1
+  fi
+  local okline
+  okline="$(printf '%s\n' "${out}" | grep -E '^ok[[:space:]]' | tail -n1 | sed 's/[[:space:]]\+/ /g')"
+  if [ -z "${okline}" ]; then
+    printf 'go test 输出缺少 ok 行：%s' "$(summarize "${out}" 160)"
+    return 1
+  fi
+  local want name missing=()
+  IFS=';' read -r -a want <<< "${cases}"
+  for name in "${want[@]}"; do
+    [ -n "${name}" ] || continue
+    if ! printf '%s\n' "${out}" | grep -qF -- "--- PASS: ${name}"; then
+      missing+=("${name}")
+    fi
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf '用例没对上：%s；%s' "${missing[*]}" "${okline}"
+    return 1
+  fi
+  if [ -n "${cases}" ]; then
+    printf '%s；用例逐个 PASS；退出码 0' "${okline}"
+  else
+    printf '%s；退出码 0' "${okline}"
+  fi
+  return 0
+}
+
+py3() {
+  local cand
+  for cand in python python3; do
+    if have "${cand}" && "${cand}" -c 'import sys; sys.exit(0 if sys.version_info[0]==3 else 1)' >/dev/null 2>&1; then
+      printf '%s' "${cand}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# 统计文件里固定串出现次数（grep -c；无匹配时为 0）。
+count_fixed() {  # pattern file
+  local n
+  n="$(grep -cF -- "$1" "$2" 2>/dev/null || true)"
+  [ -n "${n}" ] || n=0
+  printf '%s' "${n}"
+}
+
+# ============================================================================
+# §S-D9 找回密码页「返回登录」入口唯一
+# ============================================================================
+
+chk_D9_J1() {
+  node_test_expect frontend/user tests/forgotBackLoginDuplicate.test.ts \
+    "D9: views/auth/Forgot.vue 只有一个「返回登录」链接且不在 Alert 内;D9: templates/vault/auth/Forgot.vue 只有一个「返回登录」链接且不在 Alert 内"
+}
+
+chk_D9_J2() {
+  local a b
+  a="$(count_fixed 'to="/auth/login"' frontend/user/src/views/auth/Forgot.vue)"
+  b="$(count_fixed 'to="/auth/login"' frontend/user/src/templates/vault/auth/Forgot.vue)"
+  if [ "${a}" != "1" ] || [ "${b}" != "1" ]; then
+    printf '期望两行都是 1，实际 classic=%s vault=%s' "${a}" "${b}"
+    return 1
+  fi
+  printf 'classic=%s vault=%s（两处各命中 1 次）' "${a}" "${b}"
+  return 0
+}
+
+# ============================================================================
+# §S-SRCSET 商品图 srcset 只消费显式档位表
+# ============================================================================
+
+chk_SRCSET_J1() {
+  node_test_expect frontend/user tests/imageVariants.test.ts \
+    "无表时 srcset 为空串（不再推导 IMAGE_VARIANT_WIDTHS 里的 960/1280/1600 等）;无表各情形均返回空串（不回落旧后缀推导）;srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）"
+}
+
+chk_SRCSET_J2() {
+  node_test_expect frontend/user tests/imageVariants.test.ts \
+    "srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）"
+}
+
+chk_SRCSET_J3() {
+  go_test_expect ./internal/shared/imagevariant/ TestFrontendRequestsOnlyCatalogWidths
+}
+
+# ============================================================================
+# §S-MANUALFORM 后台人工交付表单引导
+# ============================================================================
+
+chk_MANUALFORM_J1() {
+  vitest_expect frontend/admin src/utils/manualFormSchema.test.ts ""
+}
+
+chk_MANUALFORM_J2() {
+  vitest_expect frontend/admin src/utils/manualFormSchema.test.ts \
+    "示例本身能通过校验（一键填入后不会立刻变红）"
+}
+
+chk_MANUALFORM_J3() {
+  vitest_expect frontend/admin src/utils/manualFormSchema.test.ts \
+    "缺 key 报 keyEmpty 并带 index;key 含大写/空格/非法字符报 keyPattern;key 重复报 keyDuplicate 且标在第二个字段上;不支持的类型报 typeUnsupported;choice 类型缺 options 报 optionsRequired;正则反向引用报 regexInvalid;number 类型 min > max 报 minMaxOrder;max_len 为 0 报 maxLenInvalid"
+}
+
+chk_MANUALFORM_J4() {
+  vitest_expect frontend/admin src/utils/manualFormGuideWiring.test.ts \
+    "校验器至少发出 8 种人话错误键;每个 msgKey 在后台三语 i18n 都已补齐;引导文案键（说明 / 错误解释）三语齐备;ProductEditModal 渲染引导块并绑定示例按钮;ProductEditModal 按字段显示人话错误，且保存前有拦截;一键示例覆盖 contact/platform/note 且三语 label 齐"
+}
+
+chk_MANUALFORM_J6() {
+  go_test_expect ./internal/modules/catalog/product/manualform/ ""
+}
+
+# ============================================================================
+# §S-LEGAL 法律页 / 公告 / 博客入口层
+# ============================================================================
+
+chk_LEGAL_J1() {
+  if [ ! -d frontend/user/node_modules ]; then
+    printf '%s' "${NM_USER}"
+    return 2
+  fi
+  node_test_expect frontend/user tests/legalEntryLinks.test.ts \
+    "§S-LEGAL: 法律/公告/博客路由存在，且不是 not-found 兜底;§S-LEGAL: 前台所有静态入口都解析到真实路由（无死链）;§S-LEGAL: 每个法律/公告/博客页面至少有一个站内入口（不可指不到）;§S-LEGAL: classic 与 vault 两套模板的页脚入口集合一致"
+}
+
+chk_LEGAL_J3() {
+  local f1=frontend/user/src/components/Footer.vue
+  local f2=frontend/user/src/templates/vault/layout/VaultLayout.vue
+  local checks=(
+    "path: '/notice'|${f1}"
+    "path: '/blog'|${f1}"
+    "path: '/about'|${f1}"
+    'to="/terms"|'"${f1}"
+    'to="/privacy"|'"${f1}"
+    'to="/terms"|'"${f2}"
+    'to="/privacy"|'"${f2}"
+    'to="/notice"|'"${f2}"
+    'to="/blog"|'"${f2}"
+    'to="/about"|'"${f2}"
+  )
+  local item pat file n bad=() vals=()
+  for item in "${checks[@]}"; do
+    pat="${item%%|*}"
+    file="${item#*|}"
+    n="$(count_fixed "${pat}" "${file}")"
+    vals+=("${n}")
+    [ "${n}" = "1" ] || bad+=("${pat}@${file##*/}=${n}")
+  done
+  if [ "${#bad[@]}" -gt 0 ]; then
+    printf '期望 10 项都为 1，不符：%s' "${bad[*]}"
+    return 1
+  fi
+  printf '10 项入口各命中 1 次（%s）' "${vals[*]}"
+  return 0
+}
+
+# ============================================================================
+# §S-ERRMSG 后端错误文案三语登记
+# ============================================================================
+
+chk_ERRMSG_J1() {
+  go_test_expect ./internal/architecture/ TestUserVisibleErrorKeys
+}
+
+chk_ERRMSG_J2() {
+  local py
+  if ! py="$(py3)"; then
+    printf 'python3 缺失（无法解析 messages.go）'
+    return 2
+  fi
+  if [ ! -f internal/i18n/messages.go ]; then
+    printf 'internal/i18n/messages.go 不存在'
+    return 1
+  fi
+  local out rc=0
+  out="$("${py}" - <<'PY' 2>&1
+import re
+src=open('internal/i18n/messages.go',encoding='utf-8').read()
+b=re.split(r'(?m)^\t(Locale\w+): \{',src)
+sets={b[i]:set(re.findall(r'"([a-z0-9_.]+)":\s*"',b[i+1])) for i in range(1,len(b),2)}
+zh,tw,en=sets.get('LocaleZH',set()),sets.get('LocaleTW',set()),sets.get('LocaleEN',set())
+print('counts',len(zh),len(tw),len(en))
+print('equal' if zh==tw==en else sorted(zh^tw|zh^en))
+PY
+)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'python 退出码 %s：%s' "${rc}" "$(summarize "${out}" 160)"
+    return 1
+  fi
+  local counts_line verdict_line a b c
+  counts_line="$(printf '%s\n' "${out}" | sed -n '1p')"
+  verdict_line="$(printf '%s\n' "${out}" | sed -n '2p')"
+  read -r _ a b c <<< "${counts_line}"
+  if ! [[ "${a:-}" =~ ^[0-9]+$ ]] || [ -z "${b:-}" ] || [ -z "${c:-}" ]; then
+    printf '输出格式不符：%s' "$(summarize "${out}" 160)"
+    return 1
+  fi
+  if [ "${a}" -eq 0 ] || [ "${a}" != "${b}" ] || [ "${b}" != "${c}" ]; then
+    printf '三语 key 数不相等或为 0：%s' "${counts_line}"
+    return 1
+  fi
+  if [ "${verdict_line}" != "equal" ]; then
+    printf '三语 key 集合不相等：%s' "$(summarize "${verdict_line}" 160)"
+    return 1
+  fi
+  printf '%s；%s' "${counts_line}" "${verdict_line}"
+  return 0
+}
+
+# ============================================================================
+# §S-ADMINVALIDATE 后台表单校验提示跟随界面语言
+# ============================================================================
+
+chk_ADMINVALIDATE_J1() {
+  local n
+  n="$(grep -rnE "rules\.(required|email)\('(This field is required|Invalid email|Slug is required|Name is required)'" frontend/admin/src 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${n}" != "0" ]; then
+    printf '仍有 %s 处硬编码英文：%s' "${n}" \
+      "$(grep -rnE "rules\.(required|email)\('(This field is required|Invalid email|Slug is required|Name is required)'" frontend/admin/src 2>/dev/null | head -n 3 | tr '\n' '|')"
+    return 1
+  fi
+  printf '硬编码英文调用点 0 处'
+  return 0
+}
+
+chk_ADMINVALIDATE_J2() {
+  local f=frontend/admin/src/i18n/index.ts
+  if [ ! -f "${f}" ]; then
+    printf '缺少 %s' "${f}"
+    return 1
+  fi
+  local blocks missing=() s
+  blocks="$(count_fixed "validation: {" "${f}")"
+  if [ "${blocks}" != "3" ]; then
+    printf 'validation 块数=%s（期望 3）' "${blocks}"
+    return 1
+  fi
+  for s in \
+    "required: '此项为必填'" "required: '此項為必填'" "required: 'This field is required'" \
+    "email: '邮箱格式不正确'" "email: '電郵格式不正確'" "email: 'Invalid email address'" \
+    "url: '链接格式不正确'" "url: '連結格式不正確'" "url: 'Invalid URL'" \
+    "numeric: '请输入数字'" "numeric: '請輸入數字'" "numeric: 'Must be a number'" \
+    "minLength: '至少需要 {min} 个字符'" "minLength: '至少需要 {min} 個字元'" "minLength: 'Minimum {min} characters'" \
+    "maxLength: '最多允许 {max} 个字符'" "maxLength: '最多允許 {max} 個字元'" "maxLength: 'Maximum {max} characters'" \
+    "min: '不能小于 {min}'" "min: '不能小於 {min}'" "min: 'Must be at least {min}'" \
+    "max: '不能大于 {max}'" "max: '不能大於 {max}'" "max: 'Must be at most {max}'"
+  do
+    [ "$(count_fixed "${s}" "${f}")" -eq 1 ] || missing+=("${s}")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf 'MISSING/重复：%s' "${missing[*]}"
+    return 1
+  fi
+  printf 'validation 块=3；24 条文案各命中 1 次'
+  return 0
+}
+
+chk_ADMINVALIDATE_J3() {
+  vitest_expect frontend/admin src/composables/useFormValidation.test.ts \
+    "required 默认文案跟随当前语言;email / numeric / min / max / minLength / maxLength 默认文案已本地化;validateField 通过返回 true、失败返回 false 并写入错误;validate 行为不变"
+}
+
+# ============================================================================
+# §S-ADMIN404 后台未匹配路由显示 404 页
+# ============================================================================
+
+chk_ADMIN404_J1() {
+  local n
+  n="$(count_fixed "path: ':pathMatch(.*)*'" frontend/admin/src/router/index.ts)"
+  if [ "${n}" != "1" ]; then
+    printf 'catch-all 命中 %s（期望 1）' "${n}"
+    return 1
+  fi
+  printf "path: ':pathMatch(.*)*' 命中 1 次"
+  return 0
+}
+
+chk_ADMIN404_J2() {
+  local n notfound
+  n="$(grep -A2 "path: ':pathMatch(.*)*'" frontend/admin/src/router/index.ts 2>/dev/null | grep -c "NotFound.vue" || true)"
+  if [ "${n}" != "1" ]; then
+    printf '兜底后 2 行内 NotFound.vue 命中 %s（期望 1）' "${n}"
+    return 1
+  fi
+  local s c out=() bad=()
+  for s in "页面不存在" "頁面不存在" "Page Not Found"; do
+    c="$(count_fixed "${s}" frontend/admin/src/views/NotFound.vue)"
+    out+=("${s}=${c}")
+    [ "${c}" = "1" ] || bad+=("${s}=${c}")
+  done
+  if [ "${#bad[@]}" -gt 0 ]; then
+    printf 'NotFound.vue 三语文案不符：%s' "${bad[*]}"
+    return 1
+  fi
+  printf 'NotFound.vue 命中 1；%s' "${out[*]}"
+  return 0
+}
+
+# ============================================================================
+# §S-DEVPROXY dev 代理只吃 /api 与 /api/
+# ============================================================================
+
+chk_DEVPROXY_J1() {
+  local a b bad2
+  a="$(count_fixed "'^/api(/|$)'" frontend/admin/vite.config.ts)"
+  b="$(count_fixed "'^/api(/|$)'" frontend/user/vite.config.ts)"
+  if [ "${a}" != "1" ] || [ "${b}" != "1" ]; then
+    printf "admin=%s user=%s（期望均为 1）" "${a}" "${b}"
+    return 1
+  fi
+  bad2="$(grep -nE "^\s+'/api':" frontend/admin/vite.config.ts frontend/user/vite.config.ts 2>/dev/null || true)"
+  if [ -n "${bad2}" ]; then
+    printf "出现裸前缀键 '/api': %s" "$(summarize "${bad2}" 160)"
+    return 1
+  fi
+  printf "两文件 '^/api(/|$)' 均命中 1；裸 '/api': 键无输出"
+  return 0
+}
+
+# ============================================================================
+# §S-ADMINPAGES 后台各页渲染与 CRUD
+# ============================================================================
+
+chk_ADMINPAGES_J3_2() {
+  local be fe
+  be="$(grep -oE 'Status[A-Za-z]+ +?= +?"[a-z]+"' internal/modules/cardsecret/domain/secret.go 2>/dev/null | grep -oE '"[a-z]+"' | tr -d '"' | sort | tr '\n' ' ' | sed 's/ $//')"
+  fe="$(grep -E 'cardSecrets\.status\.' frontend/admin/src/views/admin/CardSecrets.vue 2>/dev/null | grep -oE 'value="[a-z]+"' | sed 's/value="//; s/"//' | sort -u | tr '\n' ' ' | sed 's/ $//')"
+  if [ -z "${be}" ] || [ -z "${fe}" ]; then
+    printf '枚举读取失败：backend=[%s] frontend=[%s]' "${be}" "${fe}"
+    return 1
+  fi
+  if [ "${be}" != "${fe}" ]; then
+    printf '枚举不一致：backend=[%s] frontend=[%s]' "${be}" "${fe}"
+    return 1
+  fi
+  printf '前后端一致：[%s]' "${be}"
+  return 0
+}
+
+# ============================================================================
+# §S-PRODWALK 生产真环境走查（仅 J2 仓内可跑）
+# ============================================================================
+
+chk_PRODWALK_J2() {
+  local a b
+  a="$(count_fixed ':disabled="!canSubmit"' frontend/user/src/views/Checkout.vue)"
+  b="$(count_fixed "return t('checkout.errors.selectPayment')" frontend/user/src/composables/useCheckout.ts)"
+  if [ "${a}" != "1" ] || [ "${b}" != "1" ]; then
+    printf '期望两条均为 1，实际 disabled=%s selectPayment=%s' "${a}" "${b}"
+    return 1
+  fi
+  printf '提交闸锚点：Checkout=%s useCheckout=%s' "${a}" "${b}"
+  return 0
+}
+
+# ============================================================================
+# §S-HOMEHERO 首页 hero / 热门商品 / 全部商品 / logo
+# ============================================================================
+
+chk_HOMEHERO_J1() {
+  node_test_expect frontend/user tests/homeHero.test.ts "J1 热门商品恰好 5 位"
+}
+
+chk_HOMEHERO_J2_STATIC() {
+  node_test_expect frontend/user tests/homeHero.test.ts "J2 hero 建模动画"
+}
+
+chk_HOMEHERO_J3_STATIC() {
+  node_test_expect frontend/user tests/homeHero.test.ts "J3 全部商品 + 分类筛选"
+}
+
+chk_HOMEHERO_J4() {
+  node_test_expect frontend/user tests/homeHero.test.ts "J4 平台维度映射"
+}
+
+chk_HOMEHERO_J6_STATIC() {
+  local hits
+  hits="$(grep -n "theme-wordmark" frontend/user/src/style.css 2>/dev/null || true)"
+  if [ -z "${hits}" ]; then
+    printf 'style.css 里没有 theme-wordmark 规则'
+    return 1
+  fi
+  local block
+  block="$(awk '/^[[:space:]]*\.theme-wordmark[[:space:]]*\{/{p=1} p{print} p&&/^[[:space:]]*\}/{exit}' frontend/user/src/style.css)"
+  if [ -z "${block}" ]; then
+    printf '未找到 .theme-wordmark { ... } 规则块'
+    return 1
+  fi
+  local bad
+  bad="$(printf '%s\n' "${block}" | grep -nE 'border|background-color|::before|box-shadow' || true)"
+  if [ -n "${bad}" ]; then
+    printf '.theme-wordmark 规则块出现禁用项：%s' "$(summarize "${bad}" 160)"
+    return 1
+  fi
+  if ! node_test_expect frontend/user tests/homeHero.test.ts "J6 logo 容器" >/dev/null 2>&1; then
+    printf 'homeHero.test.ts 的 J6 静态用例未通过'
+    return 1
+  fi
+  printf '.theme-wordmark 规则块无 border/background-color/::before/box-shadow；J6 静态用例通过'
+  return 0
+}
+
+chk_HOMEHERO_J7() {
+  if ! have pnpm; then
+    printf 'pnpm 缺失（无法运行 pnpm test && pnpm build）'
+    return 2
+  fi
+  if [ ! -d frontend/user/node_modules ]; then
+    printf '%s' "${NM_USER}"
+    return 2
+  fi
+  local out rc=0
+  out="$(cd frontend/user && pnpm test && pnpm build 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'pnpm test && pnpm build 退出码 %s：%s' "${rc}" "$(summarize "${out}" 220)"
+    return 1
+  fi
+  printf 'pnpm test 与 pnpm build 均退出码 0'
+  return 0
+}
+
+# ============================================================================
+# §S-RELMAT 发布物料与发布前置检查
+# ============================================================================
+
+chk_RELMAT_J1() {
+  local hits
+  hits="$(grep -n "app/release/deploy-preflight.sh" Dockerfile 2>/dev/null || true)"
+  if [ -z "${hits}" ]; then
+    printf 'Dockerfile 无 app/release/deploy-preflight.sh 命中'
+    return 1
+  fi
+  local copy_hit
+  copy_hit="$(printf '%s\n' "${hits}" | grep -E 'COPY[[:space:]]+scripts/deploy-preflight\.sh[[:space:]]+/app/release/deploy-preflight\.sh' || true)"
+  if [ -z "${copy_hit}" ]; then
+    printf '命中但缺少 runtime 阶段 COPY 行：%s' "$(summarize "${hits}" 180)"
+    return 1
+  fi
+  printf '命中 COPY 行：%s' "$(summarize "${copy_hit}" 140)"
+  return 0
+}
+
+chk_RELMAT_J3() {
+  local hit all
+  all="$(grep -n "目标机预检" docs/部署-生产.md 2>/dev/null || true)"
+  if [ -z "${all}" ]; then
+    printf 'docs/部署-生产.md 无「目标机预检」小节'
+    return 1
+  fi
+  hit="$(printf '%s\n' "${all}" | grep -E '^[0-9]+:#+ .*目标机预检' | head -n1)"
+  if [ -z "${hit}" ]; then
+    printf '有「目标机预检」字样但没有小节标题：%s' "$(summarize "${all}" 160)"
+    return 1
+  fi
+  printf '命中小节标题：%s' "$(summarize "${hit}" 160)"
+  return 0
+}
+
+chk_RELMAT_J4() {
+  local docs=docs/部署-生产.md
+  local pre_line pre up
+  if [ ! -f "${docs}" ]; then
+    printf '缺少 %s' "${docs}"
+    return 1
+  fi
+  pre_line="$(grep -n 'deploy-preflight\.sh' "${docs}" 2>/dev/null || true)"
+  if [ -z "${pre_line}" ]; then
+    printf '%s 无 deploy-preflight.sh 调用' "${docs}"
+    return 1
+  fi
+  # 只看「目标机升级」小节：小节内预检调用必须先于 up -d --no-build。
+  pre="$(awk '/^#### 目标机升级/{p=1; next} p && /^#### /{exit} p && /bash \/opt\/mxai\/scripts\/deploy-preflight\.sh/{print NR}' "${docs}" | tail -n1)"
+  up="$(awk '/^#### 目标机升级/{p=1; next} p && /^#### /{exit} p && /docker compose up -d --no-build/{print NR}' "${docs}" | head -n1)"
+  if [ -z "${pre}" ] || [ -z "${up}" ]; then
+    printf '「目标机升级」小节未同时找到预检调用(%s)与 up -d --no-build(%s)' "${pre:-无}" "${up:-无}"
+    return 1
+  fi
+  if [ "${pre}" -ge "${up}" ]; then
+    printf '顺序颠倒：预检第 %s 行不在 up -d --no-build（第 %s 行）之前' "${pre}" "${up}"
+    return 1
+  fi
+  printf '升级块：预检第 %s 行先于 up -d --no-build 第 %s 行' "${pre}" "${up}"
+  return 0
+}
+
+chk_RELMAT_J5() {
+  go_test_expect ./internal/architecture/ TestDockerignore \
+    "TestDockerignoreKeepsEveryTrackedFile;TestDockerignoreExcludesLocalScratch;TestDockerignoreKeepsRealContent" -v
+}
+
+chk_RELMAT_J6() {
+  if ! have go; then
+    printf 'go 缺失（无法运行 docker-context-size.go）'
+    return 2
+  fi
+  local out rc=0
+  out="$(go run ./scripts/docker-context-size.go -root . 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'go run 退出码 %s：%s' "${rc}" "$(summarize "${out}" 180)"
+    return 1
+  fi
+  local bytes files included bad
+  files="$(printf '%s\n' "${out}" | sed -n 's/^files_in_context= *//p' | head -n1)"
+  bytes="$(printf '%s\n' "${out}" | sed -n 's/^bytes_in_context= *//p' | head -n1)"
+  if [ -z "${files}" ] || [ "${files}" -le 0 ] 2>/dev/null; then
+    printf 'bytes_in_context 口径缺失：%s' "$(summarize "${out}" 180)"
+    return 1
+  fi
+  # 只看 included_top_level 段，临时/worker/产物目录出现在这里即失败。
+  included="$(printf '%s\n' "${out}" | awk '/^included_top_level:/{p=1;next} /^excluded_top_level=/{p=0} p')"
+  bad="$(printf '%s\n' "${included}" | grep -E '(^|[[:space:]])(\.orca|\.git|node_modules|worktree|tmp|scratch|dist)([[:space:]/]|$)' || true)"
+  if [ -n "${bad}" ]; then
+    printf '临时/产物目录进了 included_top_level：%s' "$(summarize "${bad}" 160)"
+    return 1
+  fi
+  local excluded_n
+  excluded_n="$(printf '%s\n' "${out}" | sed -n 's/^excluded_top_level= *//p' | head -n1)"
+  printf 'files_in_context=%s；bytes_in_context=%s；excluded_top_level=%s；无临时目录进上下文' "${files}" "${bytes}" "${excluded_n:-?}"
+  return 0
+}
+
+chk_RELMAT_J7() {
+  if [ ! -f scripts/tests/deploy-preflight_test.sh ]; then
+    printf '缺少 scripts/tests/deploy-preflight_test.sh'
+    return 1
+  fi
+  local out rc=0
+  out="$(bash scripts/tests/deploy-preflight_test.sh 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf 'deploy-preflight_test 退出码 %s：%s' "${rc}" "$(summarize "${out}" 220)"
+    return 1
+  fi
+  if ! printf '%s\n' "${out}" | grep -q 'ALL PASSED'; then
+    printf '输出缺少 ALL PASSED：%s' "$(summarize "${out}" 180)"
+    return 1
+  fi
+  printf 'ALL PASSED（退出码 0）'
+  return 0
+}
+
+# ============================================================================
+# 运行全部判据
+# ============================================================================
+
+usage() {
+  sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --only)
+      ONLY="${2:-}"
+      if [ -z "${ONLY}" ]; then
+        printf '--only 需要一个 id 子串\n' >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    --only=*) ONLY="${1#*=}"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+printf '== mxai spec 仓内判据检查（docs/spec/）==\n'
+printf 'spec   : docs/spec/README.md + docs/spec/s-*.md\n'
+printf '基线   : %s (%s)\n' \
+  "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
+  "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s\n' \
+  "$(have node && echo ok || echo missing)" \
+  "$(have go && echo ok || echo missing)" \
+  "$(have pnpm && echo ok || echo missing)" \
+  "$(have jq && echo ok || echo missing)" \
+  "$(py3 >/dev/null 2>&1 && echo ok || echo missing)"
+if [ -n "${ONLY}" ]; then
+  printf '过滤   : 只跑 id 含「%s」的判据\n' "${ONLY}"
+fi
+printf '注意   : 只执行 A 类仓内判据；B 类（本地服务/CDP/生产走查）SKIP；绝不连生产。\n\n'
+
+printf '%-16s %-9s %-46s %-4s %s\n' '节' '判据' '说明' '结果' '实测摘要'
+
+# --- §S-D9 -------------------------------------------------------------------
+run_criterion "S-D9.J1" "返回登录入口唯一（守卫）" chk_D9_J1
+run_criterion "S-D9.J2" "源码层返回登录入口各 1 处" chk_D9_J2
+
+# --- §S-SRCSET ---------------------------------------------------------------
+run_criterion "S-SRCSET.J1" "无表 ⇒ srcset 空串" chk_SRCSET_J1
+run_criterion "S-SRCSET.J2" "srcset ⊆ 表内档位、无 1280/1600 推导" chk_SRCSET_J2
+run_criterion "S-SRCSET.J3" "后端契约宽度目录未漂移" chk_SRCSET_J3
+skip_criterion "S-SRCSET.J4" "变异证据（改回落再还原）" "变异证据：需手工把 getImageSrcSet 改回旧推导并还原，非自动复跑判据"
+
+# --- §S-MANUALFORM -----------------------------------------------------------
+run_criterion "S-MANUALFORM.J1" "校验器 / 示例单测" chk_MANUALFORM_J1
+run_criterion "S-MANUALFORM.J2" "示例本身通过校验" chk_MANUALFORM_J2
+run_criterion "S-MANUALFORM.J3" "填错逐字段报人话错误（8 用例）" chk_MANUALFORM_J3
+run_criterion "S-MANUALFORM.J4" "接线守卫（引导/示例/拦截/三语）" chk_MANUALFORM_J4
+skip_criterion "S-MANUALFORM.J5" "渲染证据（真实面板 SSR）" "${SSR_EVIDENCE}"
+run_criterion "S-MANUALFORM.J6" "后端 manualform 包测试" chk_MANUALFORM_J6
+
+# --- §S-LEGAL ----------------------------------------------------------------
+run_criterion "S-LEGAL.J1" "入口层守卫（路由解析 + 源码扫描）" chk_LEGAL_J1
+skip_criterion "S-LEGAL.J2" "本地实例实跑（路由 200 + 渲染非 404）" "${LOCAL_API}；并需 headless 浏览器（见节内 check()）"
+run_criterion "S-LEGAL.J3" "源码层入口快速核对（10 项各 1）" chk_LEGAL_J3
+
+# --- §S-ERRMSG ---------------------------------------------------------------
+run_criterion "S-ERRMSG.J1" "静态守卫：错误文案键已三语登记" chk_ERRMSG_J1
+run_criterion "S-ERRMSG.J2" "三 locale key 集合相等" chk_ERRMSG_J2
+skip_criterion "S-ERRMSG.J3" "运行时抽查会员等级不存在文案" "${LOCAL_ALL}；需 ADMIN_TOKEN 与 X-Lang 头"
+
+# --- §S-ADMINVALIDATE --------------------------------------------------------
+run_criterion "S-ADMINVALIDATE.J1" "调用点不再硬编码英文" chk_ADMINVALIDATE_J1
+run_criterion "S-ADMINVALIDATE.J2" "三语 validation 块与 24 条文案齐全" chk_ADMINVALIDATE_J2
+run_criterion "S-ADMINVALIDATE.J3" "单测锁死随 locale 变化 + 返回值" chk_ADMINVALIDATE_J3
+skip_criterion "S-ADMINVALIDATE.J4" "浏览器实测后台校验文案" "${LOCAL_ADMIN}"
+
+# --- §S-ADMIN404 -------------------------------------------------------------
+run_criterion "S-ADMIN404.J1" "路由表存在 catch-all" chk_ADMIN404_J1
+run_criterion "S-ADMIN404.J2" "兜底指向 NotFound 且三语齐全" chk_ADMIN404_J2
+skip_criterion "S-ADMIN404.J3" "运行时未知路由显示 404 页" "${LOCAL_ADMIN}"
+
+# --- §S-DEVPROXY -------------------------------------------------------------
+run_criterion "S-DEVPROXY.J1" "静态代理键 ^/api(/|$)" chk_DEVPROXY_J1
+skip_criterion "S-DEVPROXY.J2" "运行时 /api-credentials 返回 SPA、/api 代理 200" "${DEV_VITE}"
+
+# --- §S-STOREFRONT -----------------------------------------------------------
+skip_criterion "S-STOREFRONT.J1.4" "登录失败统一文案 + X-Lang 本地化" "${LOCAL_ALL}；curl 127.0.0.1:8081 登录接口"
+skip_criterion "S-STOREFRONT.J2.4" "列表搜索走 search 参数，无命中空态" "${LOCAL_ALL}；curl+jq 查 127.0.0.1:8081"
+skip_criterion "S-STOREFRONT.J3.5" "选支付方式→提交→跳网关（CDP Network）" "${LOCAL_BROWSER}；0 条 JS 错误"
+skip_criterion "S-STOREFRONT.J3.6" "游客结算序列预览/提交/查询" "${LOCAL_BROWSER}"
+skip_criterion "S-STOREFRONT.J4.3" "订单超时取消后卡密释放（接口/DB 口径）" "${LOCAL_ALL}；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查"
+skip_criterion "S-STOREFRONT.J5" "移动端 390×844 无横向溢出" "${LOCAL_BROWSER}；CDP Emulation.setDeviceMetricsOverride"
+skip_criterion "S-STOREFRONT.J6" "静态页空态与未定义路径 NotFound" "${LOCAL_STACK}"
+
+# --- §S-ADMINPAGES -----------------------------------------------------------
+skip_criterion "S-ADMINPAGES.J0.1" "超管强制绑定 TOTP（status_code 403）" "${LOCAL_ALL}；curl 127.0.0.1:8081 admin/login"
+skip_criterion "S-ADMINPAGES.J1.3" "新增商品空提交被前端拦截、不发请求" "${LOCAL_ADMIN}；CDP Network 断言"
+run_criterion "S-ADMINPAGES.J3.2" "卡密状态枚举前后端一致" chk_ADMINPAGES_J3_2
+skip_criterion "S-ADMINPAGES.J6" "其余只读页渲染无 JS 异常/非预期 4xx5xx" "${LOCAL_ADMIN}；CDP 逐页 goto"
+
+# --- §S-PRODWALK -------------------------------------------------------------
+skip_criterion "S-PRODWALK.J1" "生产基线读数（curl+jq）" "${PROD_HINT}"
+run_criterion "S-PRODWALK.J2" "结算提交闸锚点（仓内 grep）" chk_PRODWALK_J2
+skip_criterion "S-PRODWALK.J3" "匿名不可读他人订单（生产 curl）" "${PROD_HINT}"
+skip_criterion "S-PRODWALK.J4" "真浏览器逐步走查（生产 CDP）" "${PROD_HINT}"
+skip_criterion "S-PRODWALK.J5" "生产 DB 前后对比（只读直开）" "${PROD_HINT}"
+
+# --- §S-HOMEHERO -------------------------------------------------------------
+run_criterion "S-HOMEHERO.J1" "热门商品恰好 5 位" chk_HOMEHERO_J1
+run_criterion "S-HOMEHERO.J2.static" "hero 建模动画静态断言" chk_HOMEHERO_J2_STATIC
+skip_criterion "S-HOMEHERO.J2.runtime" "hero canvas 动画在动（CDP）" "${LOCAL_ALL}；CDP 两次 toDataURL 不相等"
+run_criterion "S-HOMEHERO.J3.static" "全部商品 + 分类筛选静态断言" chk_HOMEHERO_J3_STATIC
+skip_criterion "S-HOMEHERO.J3.runtime" "分类筛选点击后网络/DOM 集合" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J4" "平台维度映射（14 前缀/35 slug）" chk_HOMEHERO_J4
+skip_criterion "S-HOMEHERO.J5" "平台筛选可用与分类组合" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J6.static" "logo 容器 .theme-wordmark 无边框/底色/伪元素" chk_HOMEHERO_J6_STATIC
+skip_criterion "S-HOMEHERO.J6.runtime" "logo 容器 computedStyle 读数" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J7" "frontend/user pnpm test && pnpm build" chk_HOMEHERO_J7
+skip_criterion "S-HOMEHERO.J8" "失败路径三格（接口失败/空态/banner 空）" "${LOCAL_BROWSER}"
+
+# --- §S-RELMAT ---------------------------------------------------------------
+run_criterion "S-RELMAT.J1" "Dockerfile runtime 阶段 COPY 预检脚本" chk_RELMAT_J1
+skip_criterion "S-RELMAT.J2" "镜像内脚本 sha256 校验" "${DOCKER_IMAGE_HINT}"
+run_criterion "S-RELMAT.J3" "docs/部署-生产.md 目标机预检小节" chk_RELMAT_J3
+run_criterion "S-RELMAT.J4" "预检在 docker compose up 之前" chk_RELMAT_J4
+run_criterion "S-RELMAT.J5" "TestDockerignore 三条用例" chk_RELMAT_J5
+run_criterion "S-RELMAT.J6" "docker-context-size 体积口径可复核" chk_RELMAT_J6
+run_criterion "S-RELMAT.J7" "deploy-preflight 回归自测" chk_RELMAT_J7
+
+printf '\n---- 汇总 ----\n'
+printf 'PASS %s   FAIL %s   SKIP %s\n' "${PASSED}" "${FAILED}" "${SKIPPED}"
+if [ "${FAILED}" -gt 0 ]; then
+  printf '总退出码：1（有 FAIL）\n'
+  exit 1
+fi
+printf '总退出码：0（无 FAIL）\n'
+exit 0
