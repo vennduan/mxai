@@ -37,10 +37,13 @@ curl -s -X POST http://127.0.0.1:8081/api/v1/auth/login -H 'Content-Type: applic
 
 判据 2.4：
 ```sh
-curl -s "http://127.0.0.1:8081/api/v1/public/products?search=不存在的关键字zzz" | grep -c '"slug"'
+BASE=${BASE:-http://127.0.0.1:8081}
+code=$(curl -s -o /tmp/p.json -w '%{http_code}' "$BASE/api/v1/public/products?search=不存在的关键字zzz")
+test "$code" = 200 || { echo "后端不可达/非200，判据无效"; exit 2; }
+jq -e '.data | length == 0' /tmp/p.json >/dev/null
 ```
-期望输出：`0`（无命中）。
-失败判据：`> 0` = 搜索参数未生效或被忽略。
+期望输出：退出码 0（`data` 为空数组，无命中）。
+失败判据：退出码 2 = 后端不可达/非 200，判据无效（不代表搜索成立）；退出码 1 = `data` 非空，搜索参数未生效或被忽略。
 
 ### 3 加购 → 购物车 → 结算渲染 → 提交应答
 
@@ -82,13 +85,22 @@ curl -s "http://127.0.0.1:8081/api/v1/public/products?search=不存在的关键�
 | 4.4 | `/guest/orders` 用 email + order password 查到游客订单 |
 | 4.5 | 未登录访问 `/me/*` 重定向 `/auth/login` |
 
-判据 4.3（需 worker + 订单过期）：
+判据 4.3（需 worker + 订单过期；`PID` 换成测试商品 id）：
 ```sh
-curl -s "http://127.0.0.1:8081/api/v1/admin/card-secrets?page=1&page_size=100" -H "Authorization: Bearer $ADMIN_TOKEN" \
-  | grep -c '"status":"available"'
+# 口径 A：接口 + jq 精确计数（对单商品；ADMIN_TOKEN 为有 card-secrets 读权限的管理员 token）
+BASE=${BASE:-http://127.0.0.1:8081}; PID=<商品 id>
+resp=$(curl -s "$BASE/api/v1/admin/card-secrets?page=1&page_size=500&product_id=$PID" \
+  -H "Authorization: Bearer $ADMIN_TOKEN")
+total=$(echo "$resp" | jq --argjson pid "$PID" '[.data[] | select(.product_id==$pid)] | length')
+avail=$(echo "$resp" | jq --argjson pid "$PID" '[.data[] | select(.product_id==$pid and .status=="available")] | length')
+reserved=$(echo "$resp" | jq --argjson pid "$PID" '[.data[] | select(.product_id==$pid and .status=="reserved")] | length')
+echo "total=$total available=$avail reserved=$reserved"
+test "$total" -gt 0 && test "$avail" -eq "$total"
 ```
-期望输出：等于该商品卡密总数（锁全部释放）。
-失败判据：存在 `reserved` 残留 = 取消未回滚库存（资金/履约缺陷，须立刻上报）。
+期望输出：`total=<N> available=<N> reserved=0`（`N>0`），退出码 0（锁全部释放）。
+失败判据：`avail < total` 或 `reserved > 0` = 存在 `reserved` 残留，取消未回滚库存（资金/履约缺陷，须立刻上报）；`total=0` = 该商品无卡密，判据无效，换一个有卡密的商品 id。
+
+口径 B（最稳，直查库，免 token）：`sqlite3 "$DB" "SELECT status, COUNT(*) FROM card_secrets WHERE product_id=$PID GROUP BY status;"` 期望只有一行 `available|<N>`（无 `reserved` 行，且 `N` 等于该商品卡密总数）。
 
 ### 5 移动端视口（390×844 + iPhone UA）
 

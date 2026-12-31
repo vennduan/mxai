@@ -46,8 +46,8 @@ zh,tw,en=sets['LocaleZH'],sets['LocaleTW'],sets['LocaleEN']
 print('counts',len(zh),len(tw),len(en));print('equal' if zh==tw==en else sorted(zh^tw|zh^en))
 PY
 ```
-期望输出：`counts 414 414 414` 后跟 `equal`。
-失败判据：三个数不等，或输出差集（= 某语言缺键/多键）。
+期望输出：`counts <N> <N> <N>`（三数相等且 `N > 0`，不钉具体数字）后跟 `equal`。
+失败判据：三个数不等、任一为 0，或输出差集（= 某语言缺键/多键）。
 
 ### J3：运行时抽查（需本地实例，见文末「验证环境」）
 
