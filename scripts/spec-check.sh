@@ -631,6 +631,40 @@ chk_HOMEHERO_J7() {
 }
 
 # ============================================================================
+# §S-BRANDCONTACT 首页 hero 品牌兜底 + 主站 contact email / support_url
+# ============================================================================
+
+chk_BRANDCONTACT_J1() {
+  local loc n bad=()
+  for loc in zh-CN zh-TW en-US; do
+    n="$(count_fixed 'MxAI' "frontend/user/src/i18n/locales/${loc}.json")"
+    [ "${n}" = "0" ] || bad+=("${loc}=${n}")
+  done
+  if [ "${#bad[@]}" -gt 0 ]; then
+    printf 'locale 仍含 MxAI：%s' "${bad[*]}"
+    return 1
+  fi
+  printf '三语 locale 命中 MxAI 均为 0'
+  return 0
+}
+
+chk_BRANDCONTACT_J2() {
+  node_test_expect frontend/user tests/brandContact.test.ts \
+    "§S-BRANDCONTACT J1 三语 locale 的 common.siteName 与 home.hero.title 不再含旧品牌 MxAI;§S-BRANDCONTACT J2 hero 标题在无 banner / 无标题时走站点品牌解析;§S-BRANDCONTACT J2 Footer 既有 email / support_url 入口仍在"
+}
+
+chk_BRANDCONTACT_J3() {
+  go_test_expect ./internal/modules/settings/application/ \
+    'TestUpdateSiteSettingContactEmailAndSupportURL|TestUpdateSiteSettingValidatesContactLinks' \
+    "TestUpdateSiteSettingContactEmailAndSupportURL;TestUpdateSiteSettingValidatesContactLinks" verbose
+}
+
+chk_BRANDCONTACT_J4() {
+  vitest_expect frontend/admin src/views/admin/SettingsContactFields.test.ts \
+    "§S-BRANDCONTACT J4 后台站点设置 contact 表单"
+}
+
+# ============================================================================
 # §S-RELMAT 发布物料与发布前置检查
 # ============================================================================
 
@@ -868,6 +902,12 @@ run_criterion "S-HOMEHERO.J6.static" "logo 容器 .theme-wordmark 无边框/底�
 skip_criterion "S-HOMEHERO.J6.runtime" "logo 容器 computedStyle 读数" "${LOCAL_BROWSER}"
 run_criterion "S-HOMEHERO.J7" "frontend/user pnpm test && pnpm build" chk_HOMEHERO_J7
 skip_criterion "S-HOMEHERO.J8" "失败路径三格（接口失败/空态/banner 空）" "${LOCAL_BROWSER}"
+
+# --- §S-BRANDCONTACT ---------------------------------------------------------
+run_criterion "S-BRANDCONTACT.J1" "三语 locale 不再含旧品牌 MxAI" chk_BRANDCONTACT_J1
+run_criterion "S-BRANDCONTACT.J2" "无 banner hero 标题走站点品牌兜底" chk_BRANDCONTACT_J2
+run_criterion "S-BRANDCONTACT.J3" "主站 contact email/support_url 归一化与校验" chk_BRANDCONTACT_J3
+run_criterion "S-BRANDCONTACT.J4" "后台 contact 两输入框 + 三语 label" chk_BRANDCONTACT_J4
 
 # --- §S-RELMAT ---------------------------------------------------------------
 run_criterion "S-RELMAT.J1" "Dockerfile runtime 阶段 COPY 预检脚本" chk_RELMAT_J1

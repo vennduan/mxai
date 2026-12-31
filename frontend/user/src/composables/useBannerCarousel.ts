@@ -3,12 +3,15 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { bannerAPI } from '../api'
 import { getImageUrl } from '../utils/image'
+import { resolveSiteName } from '../utils/siteName'
+import { useAppStore } from '../stores/app'
 import { useLocalized } from './useProduct'
 
 export function useBannerCarousel() {
   const router = useRouter()
   const { t } = useI18n()
   const { getLocalizedText } = useLocalized()
+  const appStore = useAppStore()
 
   const banners = ref<any[]>([])
   const bannerLoading = ref(true)
@@ -93,9 +96,15 @@ export function useBannerCarousel() {
     return getLocalizedText(heroBanner.value.title) || t('home.hero.badge')
   })
 
+  // 无 banner（或 banner 未填标题）时，hero 标题展示站点品牌（config.brand.site_name），
+  // 未配置品牌才回落到中性 i18n 兜底串；不得落到旧品牌名。
+  const fallbackHeroTitle = computed(() =>
+    resolveSiteName(appStore.config?.brand?.site_name, t('home.hero.title')),
+  )
+
   const heroTitle = computed(() => {
-    if (!heroBanner.value) return t('home.hero.title')
-    return getLocalizedText(heroBanner.value.title) || t('home.hero.title')
+    if (!heroBanner.value) return fallbackHeroTitle.value
+    return getLocalizedText(heroBanner.value.title) || fallbackHeroTitle.value
   })
 
   const heroSubtitle = computed(() => {

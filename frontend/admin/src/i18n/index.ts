@@ -3192,6 +3192,10 @@ const messages = {
           telegramPlaceholder: 'https://telegram.me/...',
           whatsapp: 'WhatsApp 链接',
           whatsappPlaceholder: 'https://wa.me/...',
+          email: '客服邮箱',
+          emailPlaceholder: 'support@example.com',
+          supportUrl: '客服链接',
+          supportUrlPlaceholder: 'https://support.example.com',
         },
         footerLinks: {
           title: '页脚自定义链接',
@@ -7933,6 +7937,10 @@ const messages = {
           telegramPlaceholder: 'https://telegram.me/...',
           whatsapp: 'WhatsApp 連結',
           whatsappPlaceholder: 'https://wa.me/...',
+          email: '客服信箱',
+          emailPlaceholder: 'support@example.com',
+          supportUrl: '客服連結',
+          supportUrlPlaceholder: 'https://support.example.com',
         },
         footerLinks: {
           title: '頁尾自訂連結',
@@ -12674,6 +12682,10 @@ const messages = {
           telegramPlaceholder: 'https://telegram.me/...',
           whatsapp: 'WhatsApp',
           whatsappPlaceholder: 'https://wa.me/...',
+          email: 'Support Email',
+          emailPlaceholder: 'support@example.com',
+          supportUrl: 'Support URL',
+          supportUrlPlaceholder: 'https://support.example.com',
         },
         footerLinks: {
           title: 'Custom Footer Links',

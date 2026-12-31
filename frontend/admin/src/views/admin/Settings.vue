@@ -204,6 +204,8 @@ const form = reactive({
   contact: {
     telegram: '',
     whatsapp: '',
+    email: '',
+    support_url: '',
   },
   seo: {
     title: createLocalizedField(),
@@ -412,7 +414,11 @@ const fetchSettings = async () => {
         form.currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'CNY'
       }
       if (data.contact) {
-        Object.assign(form.contact, data.contact)
+        const contact = data.contact as Record<string, unknown>
+        form.contact.telegram = String(contact.telegram || '')
+        form.contact.whatsapp = String(contact.whatsapp || '')
+        form.contact.email = String(contact.email || '')
+        form.contact.support_url = String(contact.support_url || '')
       }
       const seo = data.seo as Record<string, unknown> | undefined
       if (seo) {
@@ -1113,6 +1119,14 @@ onMounted(() => {
           <div class="space-y-2">
             <label class="mx-label-dim">{{ t('admin.settings.contact.whatsapp') }}</label>
             <Input v-model="form.contact.whatsapp" :placeholder="t('admin.settings.contact.whatsappPlaceholder')" />
+          </div>
+          <div class="space-y-2">
+            <label class="mx-label-dim">{{ t('admin.settings.contact.email') }}</label>
+            <Input v-model="form.contact.email" :placeholder="t('admin.settings.contact.emailPlaceholder')" />
+          </div>
+          <div class="space-y-2">
+            <label class="mx-label-dim">{{ t('admin.settings.contact.supportUrl') }}</label>
+            <Input v-model="form.contact.support_url" :placeholder="t('admin.settings.contact.supportUrlPlaceholder')" />
           </div>
         </div>
       </div>
