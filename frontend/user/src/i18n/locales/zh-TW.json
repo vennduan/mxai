@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "MxAI",
+    "siteName": "Online Store",
     "loading": "載入中...",
     "error": "錯誤",
     "success": "成功",
@@ -123,7 +123,7 @@
   },
   "home": {
     "hero": {
-      "title": "MxAI",
+      "title": "Online Store",
       "subtitle": "專業的產品與服務提供商",
       "cta": "瀏覽商品",
       "badge": "新一代數位商店"

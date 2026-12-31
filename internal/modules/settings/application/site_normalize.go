@@ -1,9 +1,12 @@
 package settingsapp
 
 import (
-	settingsvalue "github.com/dujiao-next/internal/modules/settings/schema/value"
+	"net/mail"
+	"net/url"
 	"regexp"
 	"strings"
+
+	settingsvalue "github.com/dujiao-next/internal/modules/settings/schema/value"
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/shared/contactlink"
@@ -127,16 +130,28 @@ func normalizeSiteFooterLinks(raw interface{}) []interface{} {
 }
 
 func normalizeSiteContact(raw interface{}) map[string]interface{} {
-	result := map[string]interface{}{
-		"telegram": "",
-		"whatsapp": "",
-	}
+	// 与分销站公开配置口径对齐：只保留非空字段，空串不进入存储与 public config。
+	result := make(map[string]interface{}, 4)
 	contactMap, ok := raw.(map[string]interface{})
 	if !ok {
 		return result
 	}
-	result["telegram"] = normalizeSettingText(contactMap["telegram"])
-	result["whatsapp"] = normalizeSettingText(contactMap["whatsapp"])
+	telegram := normalizeSettingText(contactMap["telegram"])
+	if telegram != "" {
+		result["telegram"] = telegram
+	}
+	whatsApp := normalizeSettingText(contactMap["whatsapp"])
+	if whatsApp != "" {
+		result["whatsapp"] = whatsApp
+	}
+	email := strings.TrimPrefix(normalizeSettingText(contactMap["email"]), "mailto:")
+	if email != "" {
+		result["email"] = email
+	}
+	supportURL := normalizeSettingText(contactMap["support_url"])
+	if supportURL != "" {
+		result["support_url"] = supportURL
+	}
 	return result
 }
 
@@ -158,7 +173,33 @@ func validateSiteSetting(value jsonmap.JSON) error {
 	if whatsApp, _ := contact["whatsapp"].(string); whatsApp != "" && !contactlink.IsWhatsApp(whatsApp) {
 		return &SettingFieldError{Field: "contact_whatsapp"}
 	}
+	if email, _ := contact["email"].(string); email != "" {
+		if !isValidContactEmail(email) {
+			return &SettingFieldError{Field: "contact_email"}
+		}
+	}
+	if supportURL, _ := contact["support_url"].(string); supportURL != "" && !isValidContactSupportURL(supportURL) {
+		return &SettingFieldError{Field: "contact_support_url"}
+	}
 	return nil
+}
+
+func isValidContactEmail(email string) bool {
+	trimmed := strings.TrimSpace(strings.TrimPrefix(email, "mailto:"))
+	if trimmed == "" {
+		return false
+	}
+	parsed, err := mail.ParseAddress(trimmed)
+	return err == nil && parsed.Address == trimmed
+}
+
+// isValidContactSupportURL 只允许 http / https 完整链接（含 host）。
+func isValidContactSupportURL(raw string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || parsed.Host == "" {
+		return false
+	}
+	return parsed.Scheme == "http" || parsed.Scheme == "https"
 }
 
 func normalizeSiteBrand(raw interface{}) map[string]interface{} {

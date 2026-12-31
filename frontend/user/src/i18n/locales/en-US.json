@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "MxAI",
+    "siteName": "Online Store",
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
@@ -123,7 +123,7 @@
   },
   "home": {
     "hero": {
-      "title": "MxAI",
+      "title": "Online Store",
       "subtitle": "Professional Products and Services Provider",
       "cta": "Browse Products",
       "badge": "Next Gen Digital Store"

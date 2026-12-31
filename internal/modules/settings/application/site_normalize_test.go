@@ -233,8 +233,8 @@ func TestUpdateSiteSettingNormalized(t *testing.T) {
 	if contact["telegram"] != "https://t.me/demo" {
 		t.Fatalf("unexpected telegram: %v", contact["telegram"])
 	}
-	if contact["whatsapp"] != "" {
-		t.Fatalf("unexpected whatsapp: %v", contact["whatsapp"])
+	if _, exists := contact["whatsapp"]; exists {
+		t.Fatalf("empty whatsapp should be omitted: %v", contact["whatsapp"])
 	}
 
 	seo, ok := result["seo"].(map[string]interface{})
@@ -744,6 +744,88 @@ func TestUpdateSiteSettingValidatesContactLinks(t *testing.T) {
 	}
 	if _, err := svc.Update(constants.SettingKeySiteConfig, map[string]interface{}{"contact": map[string]interface{}{}}); err != nil {
 		t.Fatalf("empty contact links rejected: %v", err)
+	}
+}
+
+func TestUpdateSiteSettingContactEmailAndSupportURL(t *testing.T) {
+	repo := newMockSettingRepo()
+	svc := NewService(repo)
+
+	result, err := svc.Update(constants.SettingKeySiteConfig, map[string]interface{}{
+		"contact": map[string]interface{}{
+			"email":       "  mailto:support@example.com  ",
+			"support_url": "  https://support.example.com/help  ",
+			"telegram":    "",
+			"whatsapp":    "   ",
+		},
+	})
+	if err != nil {
+		t.Fatalf("valid contact rejected: %v", err)
+	}
+	contact, ok := result["contact"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("invalid contact payload type: %T", result["contact"])
+	}
+	if contact["email"] != "support@example.com" {
+		t.Fatalf("unexpected email: %v", contact["email"])
+	}
+	if contact["support_url"] != "https://support.example.com/help" {
+		t.Fatalf("unexpected support_url: %v", contact["support_url"])
+	}
+	for _, key := range []string{"telegram", "whatsapp"} {
+		if _, exists := contact[key]; exists {
+			t.Fatalf("empty %s should be omitted: %v", key, contact[key])
+		}
+	}
+
+	cleared, err := svc.Update(constants.SettingKeySiteConfig, map[string]interface{}{
+		"contact": map[string]interface{}{
+			"telegram":    "",
+			"whatsapp":    " ",
+			"email":       "",
+			"support_url": "   ",
+		},
+	})
+	if err != nil {
+		t.Fatalf("empty contact rejected: %v", err)
+	}
+	if clearedContact, _ := cleared["contact"].(map[string]interface{}); len(clearedContact) != 0 {
+		t.Fatalf("empty contact values must not be emitted, got %v", clearedContact)
+	}
+
+	invalidCases := []struct {
+		name    string
+		contact map[string]interface{}
+		field   string
+	}{
+		{"bad email", map[string]interface{}{"email": "not-an-email"}, "contact_email"},
+		{"mailto bad email", map[string]interface{}{"email": "mailto:support@"}, "contact_email"},
+		{"ftp support url", map[string]interface{}{"support_url": "ftp://support.example.com"}, "contact_support_url"},
+		{"javascript support url", map[string]interface{}{"support_url": "javascript:alert(1)"}, "contact_support_url"},
+		{"relative support url", map[string]interface{}{"support_url": "support.example.com"}, "contact_support_url"},
+		{"hostless support url", map[string]interface{}{"support_url": "http://"}, "contact_support_url"},
+	}
+	for _, tc := range invalidCases {
+		repo := newMockSettingRepo()
+		svc := NewService(repo)
+		_, err := svc.Update(constants.SettingKeySiteConfig, map[string]interface{}{"contact": tc.contact})
+		var fieldErr *SettingFieldError
+		if !errors.As(err, &fieldErr) || fieldErr.Field != tc.field {
+			t.Fatalf("%s: expected field error %s, got %v", tc.name, tc.field, err)
+		}
+		if _, ok := repo.store[constants.SettingKeySiteConfig]; ok {
+			t.Fatalf("%s: invalid site config must not be persisted", tc.name)
+		}
+	}
+
+	for _, supportURL := range []string{"http://support.example.com/help", "https://support.example.com/help"} {
+		repo := newMockSettingRepo()
+		svc := NewService(repo)
+		if _, err := svc.Update(constants.SettingKeySiteConfig, map[string]interface{}{
+			"contact": map[string]interface{}{"support_url": supportURL},
+		}); err != nil {
+			t.Fatalf("http(s) support_url %q rejected: %v", supportURL, err)
+		}
 	}
 }
 

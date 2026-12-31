@@ -20,6 +20,7 @@
 | [§S-ADMINPAGES](./s-admin-pages.md) | 后台各页渲染与 CRUD 可观察行为（含三条「已知现象非缺陷」判定） | 见节内各条判据（grep 枚举一致性 + 不发请求断言） |
 | [§S-PRODWALK](./s-prod-walkthrough.md) | 生产真环境走查：数据消费 → 交付消费（注册/登录/选品/下单/支付跳转/订单详情/交付边界） | 见节内 J1–J5（curl+jq 基线、grep 提交闸、CDP 逐步、只读直开 DB） |
 | [§S-HOMEHERO](./s-home-hero.md) | 首页 hero 建模动画 / 热门商品 5 位 / 全部商品（分类 × 平台筛选）/ 前台 logo 容器去边框去背景 | `frontend/user/tests/homeHero.test.ts` |
+| [§S-BRANDCONTACT](./s-brand-contact.md) | 首页无 banner hero 标题走站点品牌兜底；主站 contact 增加 email / support_url 并校验输出 | `frontend/user/tests/brandContact.test.ts` + `go test ./internal/modules/settings/... -run TestUpdateSiteSettingContactEmailAndSupportURL` + `frontend/admin/src/views/admin/SettingsContactFields.test.ts` |
 | [§S-RELMAT](./s-release-material.md) | 发布物料（预检脚本随镜像发布）+ 构建上下文白名单 | `go test ./internal/architecture/ -run TestDockerignore` + `bash scripts/tests/deploy-preflight_test.sh` |
 
 ## 一键复跑判据（`scripts/spec-check.sh`）
