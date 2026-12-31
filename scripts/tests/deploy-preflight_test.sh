@@ -139,5 +139,92 @@ else
   ok "CRLF 配置没有白名单「为空列表」误判"
 fi
 
+# 8) MXAI_ 前缀回落：只有 MXAI_* 三把强密钥（走 --env-file），config.yml 里对应键为空
+#    ⇒ 预检不再报密钥 FAIL（退出 0）。docker-compose.yml 就是用 MXAI_ 前缀注入这三把密钥的。
+SECRET_ENV_CLEAR="APP_SECRET_KEY JWT_SECRET USER_JWT_SECRET MXAI_APP_SECRET_KEY MXAI_JWT_SECRET MXAI_USER_JWT_SECRET"
+run_clean() { # 用 env -u 清掉可能污染的环境变量后再跑脚本
+  local args=()
+  local v
+  for v in $SECRET_ENV_CLEAR; do args+=(-u "$v"); done
+  env "${args[@]}" "$SCRIPT" "$@"
+}
+mkcopy_blank_secrets() { # $1=目标文件：把三把密钥的 config.yml 取值置空
+  mkcopy "$1"
+  sed -i -E 's/^(  secret_key:).*/\1/; s/^(  secret:).*/\1/' "$1"
+}
+S1='a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'
+S2='b1c2d3e4f5a6b1c2d3e4f5a6b1c2d3e4f5a6b1c2d3e4f5a6b1c2d3e4f5a6b1c2'
+S3='c1d2e3f4a5b6c1d2e3f4a5b6c1d2e3f4a5b6c1d2e3f4a5b6c1d2e3f4a5b6c1d2'
+
+mkcopy_blank_secrets "$TMP/nosecret.yml"
+cat > "$TMP/prefix.env" <<EOF
+MXAI_APP_SECRET_KEY=$S1
+MXAI_JWT_SECRET=$S2
+MXAI_USER_JWT_SECRET=$S3
+EOF
+if run_clean --config "$TMP/nosecret.yml" --env-file "$TMP/prefix.env" --offline >"$TMP/prefix.out" 2>&1; then
+  ok "仅 MXAI_ 前缀密钥（config.yml 为空）通过（退出 0）"
+else
+  bad "仅 MXAI_ 前缀密钥应通过；实际退出 $?"
+  grep -E '\[FAIL\]' "$TMP/prefix.out" | sed 's/^/      /'
+fi
+if grep -qE '\[FAIL\].*(secret|密钥)' "$TMP/prefix.out"; then
+  bad "仅 MXAI_ 前缀密钥时仍出现密钥 FAIL"
+  grep -E '\[FAIL\]' "$TMP/prefix.out" | sed 's/^/      /'
+else
+  ok "仅 MXAI_ 前缀密钥时没有密钥 FAIL"
+fi
+grep -q '取值来源：MXAI_APP_SECRET_KEY' "$TMP/prefix.out" && ok "app 密钥取值来源标记为 MXAI_APP_SECRET_KEY" || bad "app 密钥取值来源未标记为 MXAI_APP_SECRET_KEY"
+
+# 9) 只有无前缀 APP_SECRET_KEY（无 MXAI_）⇒ 仍通过（旧行为不回归）
+mkcopy_blank_secrets "$TMP/plainonly.yml"
+cat > "$TMP/plain.env" <<EOF
+APP_SECRET_KEY=$S1
+JWT_SECRET=$S2
+USER_JWT_SECRET=$S3
+EOF
+if run_clean --config "$TMP/plainonly.yml" --env-file "$TMP/plain.env" --offline >"$TMP/plain.out" 2>&1; then
+  ok "仅无前缀密钥通过（退出 0）"
+else
+  bad "仅无前缀密钥应通过；实际退出 $?"
+  grep -E '\[FAIL\]' "$TMP/plain.out" | sed 's/^/      /'
+fi
+grep -q '取值来源：APP_SECRET_KEY' "$TMP/plain.out" && ok "app 密钥取值来源标记为 APP_SECRET_KEY" || bad "app 密钥取值来源未标记为 APP_SECRET_KEY"
+
+# 10) 无前缀优先：两者都设且值不同 ⇒ 用无前缀那个
+#     证法：给 MXAI_ 前缀放一把**弱**密钥。若实现错误地优先前缀，就会报「过弱」FAIL；
+#     现在无前缀优先 ⇒ 取无前缀的强密钥 ⇒ 通过。
+mkcopy_blank_secrets "$TMP/both.yml"
+cat > "$TMP/both.env" <<EOF
+APP_SECRET_KEY=$S1
+MXAI_APP_SECRET_KEY=change-me-in-production
+JWT_SECRET=$S2
+MXAI_JWT_SECRET=change-me-in-production
+USER_JWT_SECRET=$S3
+MXAI_USER_JWT_SECRET=change-me-in-production
+EOF
+if run_clean --config "$TMP/both.yml" --env-file "$TMP/both.env" --offline >"$TMP/both.out" 2>&1; then
+  ok "无前缀与 MXAI_ 同时存在时无前缀优先（退出 0）"
+else
+  bad "无前缀与 MXAI_ 同时存在时应当无前缀优先；实际退出 $?"
+  grep -E '\[FAIL\]' "$TMP/both.out" | sed 's/^/      /'
+fi
+if grep -qE '\[FAIL\].*(过弱|为空)' "$TMP/both.out"; then
+  bad "无前缀优先判定不成立（前缀的弱密钥被当成了生效值）"
+  grep -E '\[FAIL\]' "$TMP/both.out" | sed 's/^/      /'
+else
+  ok "无前缀优先：未使用 MXAI_ 前缀的弱密钥"
+fi
+grep -q '取值来源：APP_SECRET_KEY' "$TMP/both.out" && ok "两者同时存在时取值来源仍是 APP_SECRET_KEY" || bad "两者同时存在时取值来源不是 APP_SECRET_KEY"
+
+# 11) 三把密钥全缺（config.yml 空 + 环境无）⇒ 仍 FAIL（退出 1）
+mkcopy_blank_secrets "$TMP/allmissing.yml"
+if run_clean --config "$TMP/allmissing.yml" --offline >"$TMP/allmissing.out" 2>&1; then
+  bad "缺三把密钥应阻断"
+else
+  rc=$?; [ "$rc" -eq 1 ] && ok "缺三把密钥阻断并返回 1" || bad "缺三把密钥退出码=$rc（期望 1）"
+fi
+grep -qE '\[FAIL\].*为空' "$TMP/allmissing.out" && ok "缺密钥时输出指明「为空」" || bad "缺密钥时输出未指明「为空」"
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi
