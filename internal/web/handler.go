@@ -160,7 +160,7 @@ func RegisterAdmin(r *gin.Engine, prefix string, fsys fs.FS) error {
 //
 // 由于 NoRoute 在所有显式路由（API、uploads、health、admin）之后才匹配，
 // 这里不需要做路径前缀剥离；命中真实文件返回文件，否则 fallback 到 index.html。
-func RegisterUser(r *gin.Engine, fsys fs.FS) error {
+func RegisterUser(r *gin.Engine, fsys fs.FS, opts ...UserSPAOption) error {
 	if r == nil {
 		return errors.New("nil gin engine")
 	}
@@ -168,9 +168,26 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 		return errors.New("nil user filesystem")
 	}
 
+	options := &userSPAOptions{}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(options)
+		}
+	}
+
 	indexCached, err := fs.ReadFile(fsys, "index.html")
 	if err != nil {
 		return fmt.Errorf("read user/index.html: %w", err)
+	}
+
+	// serveIndexHTML 分发 user SPA 入口；配置了品牌来源时在响应里替换静态 title / description。
+	serveIndexHTML := func(c *gin.Context) {
+		body := indexCached
+		if options.siteHeadBrand != nil {
+			brand, brandErr := options.siteHeadBrand.GetSiteHeadBrand()
+			body = renderStaticHead(indexCached, brand, brandErr)
+		}
+		serveIndex(c, body)
 	}
 
 	fileServer := http.FileServer(http.FS(fsys))
@@ -186,14 +203,14 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 
 		fp := strings.TrimPrefix(c.Request.URL.Path, "/")
 		if fp == "" || fp == "index.html" {
-			serveIndex(c, indexCached)
+			serveIndexHTML(c)
 			return
 		}
 		if hasFile(fsys, fp) {
 			serveAsset(c, fileServer, fp)
 			return
 		}
-		serveIndex(c, indexCached)
+		serveIndexHTML(c)
 	})
 	return nil
 }

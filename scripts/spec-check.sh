@@ -712,6 +712,13 @@ chk_STATICHEAD_J2() {
   return 0
 }
 
+chk_STATICHEAD_J3() {
+  go_test_expect ./internal/web/ '^TestStaticHead_' \
+    "TestStaticHead_ProductionBrand;TestStaticHead_FollowsBrandSettingsChange;TestStaticHead_FallsBackToStaticDefaults;TestStaticHead_EscapesHTML;TestStaticHead_DescriptionLocaleSelection" verbose || return 1
+  go_test_expect ./internal/bootstrap/sitehead/ '^TestReader_' \
+    "TestReader_CachesUntilTTL;TestReader_DoesNotCacheErrors;TestReader_NilSettingsReturnsEmpty;TestReader_EmptySettingFallback" verbose
+}
+
 # ============================================================================
 # §S-RELMAT 发布物料与发布前置检查
 # ============================================================================
@@ -960,6 +967,7 @@ run_criterion "S-BRANDCONTACT.J4" "后台 contact 两输入框 + 三语 label" c
 # --- §S-STATICHEAD ----------------------------------------------------------
 run_criterion "S-STATICHEAD.J1" "构建期同源静态 head + canonical 决策守卫" chk_STATICHEAD_J1
 run_criterion "S-STATICHEAD.J2" "dist/index.html 原始 HTML title/description/canonical" chk_STATICHEAD_J2
+run_criterion "S-STATICHEAD.J3" "运行时静态 head 反映站点品牌（生产值/follows/fallback/转义/TTL）" chk_STATICHEAD_J3
 
 # --- §S-RELMAT ---------------------------------------------------------------
 run_criterion "S-RELMAT.J1" "Dockerfile runtime 阶段 COPY 预检脚本" chk_RELMAT_J1

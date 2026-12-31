@@ -41,8 +41,9 @@ type OrderConfig struct {
 
 // SiteBrand 站点品牌信息
 type SiteBrand struct {
-	SiteName string
-	SiteURL  string
+	SiteName        string
+	SiteURL         string
+	SiteDescription map[string]string
 }
 
 // RegistrationEmailDomainPolicy 描述注册邮箱域名白名单策略。
@@ -353,7 +354,7 @@ func (s *Service) GetSiteCurrency(defaultValue string) (string, error) {
 	return normalizeSiteCurrency(raw), nil
 }
 
-// GetSiteBrand 获取站点品牌配置（brand.site_name / brand.site_url）
+// GetSiteBrand 获取站点品牌配置（brand.site_name / brand.site_url / brand.site_description）
 func (s *Service) GetSiteBrand() (SiteBrand, error) {
 	if s == nil {
 		return SiteBrand{}, nil
@@ -374,9 +375,26 @@ func (s *Service) GetSiteBrand() (SiteBrand, error) {
 		return SiteBrand{}, nil
 	}
 	return SiteBrand{
-		SiteName: normalizeSettingText(brand["site_name"]),
-		SiteURL:  strings.TrimRight(normalizeSettingText(brand["site_url"]), "/"),
+		SiteName:        normalizeSettingText(brand["site_name"]),
+		SiteURL:         strings.TrimRight(normalizeSettingText(brand["site_url"]), "/"),
+		SiteDescription: normalizeLocalizedTextMap(brand["site_description"]),
 	}, nil
+}
+
+// normalizeLocalizedTextMap 把 brand.site_description 这类多语言文本块归一化为语言 → 文本。
+// 仅保留受支持语言且非空的值；类型不符时返回空 map，不报错。
+func normalizeLocalizedTextMap(raw interface{}) map[string]string {
+	rawMap, ok := raw.(map[string]interface{})
+	if !ok || len(rawMap) == 0 {
+		return map[string]string{}
+	}
+	result := make(map[string]string, len(settingSupportedLanguages))
+	for _, language := range settingSupportedLanguages {
+		if text := normalizeSettingText(rawMap[language]); text != "" {
+			result[language] = text
+		}
+	}
+	return result
 }
 
 // GetWalletOnlyPayment 获取是否仅允许钱包余额支付

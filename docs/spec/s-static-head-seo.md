@@ -62,3 +62,41 @@ grep -oE '<title>[^<]*</title>|<meta[^>]*name="description"[^>]*>|rel="canonical
 - 不改前端路由、不改产品页文案、不改 i18n 现有键的语义。
 - 不改协议头名 `MxAI-*`、localStorage key、`go.mod` 模块路径（协议面，非品牌残留）。
 - 不新增依赖（构建期仅用 node 内置 `node:fs` 读 locale JSON）。
+
+## S3（item 1174）：运行时分发 index.html 时注入站点品牌
+
+背景：#176 的静态 head 是中性兜底（`common.siteName = "Online Store"`、泛化 `footer.description`），
+而站点真实品牌由后台配置 `brand.site_name` / `brand.site_description` 提供，不跑 JS 的抓取方看不到。
+本小节把原始 HTML 的 `<title>` 与 `<meta name="description">` 对齐站点配置。
+
+- 位置：`internal/web/handler.go` 的 `RegisterUser` 在每次分发 user SPA `index.html` 时调用
+  `internal/web/static_head.go` 的 `renderStaticHead`，把 `<title>` 与 description meta 替换为
+  `web.SiteHeadBrandProvider` 提供的 `SiteHeadBrand`（生产装配见 `internal/app/httpserver/router.go`，
+  适配器 `internal/bootstrap/sitehead` 调 `settingsapp.Service.GetSiteBrand()`）。
+- 取值口径：
+  - `title` ← `brand.site_name`
+  - `description` ← `brand.site_description` 的 `zh-CN`（其次 `zh-TW`、`en-US`，最后任意非空语言）
+- 缺省回落：provider 未配置 / 返回错误 / 两个字段都为空 → 原样返回 #176 构建期静态兜底，
+  不 500、不产生空标题。
+- 转义：注入值经 Go `html.EscapeString`（`<`、`>`、`&`、`'`、`"`），且用字面量拼接替换（不做 `$` 展开）。
+- 缓存语义：`internal/bootstrap/sitehead` 进程内 TTL 缓存 60s（与公开配置缓存 TTL 对齐），
+  避免每个 index 请求打库；后台改品牌设置后最迟 60s 生效；读取错误不缓存。
+- 边界：只动 user SPA 的 index 分发；admin SPA、API、`Cache-Control: no-cache` 与
+  `Content-Type: text/html; charset=utf-8` 语义不变；不改 `frontend/user` locale 值与 #176 兜底逻辑。
+
+### J3：分发层品牌注入用例
+
+命令（`scripts/spec-check.sh` 的 `S-STATICHEAD.J3`）：
+```sh
+go test -count=1 -v -run '^TestStaticHead_' ./internal/web/
+go test -count=1 -v -run '^TestReader_' ./internal/bootstrap/sitehead/
+```
+期望输出：退出码 0；用例名出现
+`TestStaticHead_ProductionBrand`（生产值 title=AISubs / description 原文）、
+`TestStaticHead_FollowsBrandSettingsChange`（改配置后注入值跟着变）、
+`TestStaticHead_FallsBackToStaticDefaults`（缺省回落静态兜底）、
+`TestStaticHead_EscapesHTML`（HTML 转义）、
+`TestStaticHead_DescriptionLocaleSelection`（语言选择）、
+`TestReader_CachesUntilTTL`（TTL 缓存）、`TestReader_DoesNotCacheErrors`、
+`TestReader_NilSettingsReturnsEmpty`、`TestReader_EmptySettingFallback`。
+失败判据：任一用例红，或 `router.go` 不再以 `web.WithSiteHeadBrand` 注册 user SPA。
