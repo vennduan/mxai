@@ -70,6 +70,17 @@ RUN apk --no-cache add ca-certificates tzdata \
 COPY --from=builder /out/mxai /app/mxai
 COPY config.yml.example /app/config.yml.example
 
+# 部署预检脚本随发布物上生产（item 1153）。
+# 目标机上没有仓库（镜像是唯一的交付物），脚本副本必须跟着镜像走，
+# 否则预检只能像 2026-12-31 那样靠 SSH stdin 管道临时喂进去、没有落文件、无法复核。
+# 取法与跑法见 docs/部署-生产.md §5.1「目标机预检」：
+#   docker cp <容器>:/app/release/deploy-preflight.sh /opt/mxai/scripts/
+# sha256 校验和在构建期生成，与脚本同在镜像里，落地后可自校验。
+COPY scripts/deploy-preflight.sh /app/release/deploy-preflight.sh
+RUN chmod +x /app/release/deploy-preflight.sh \
+    && cd /app/release \
+    && sha256sum deploy-preflight.sh > deploy-preflight.sh.sha256
+
 EXPOSE 8080
 
 CMD ["./mxai"]

@@ -1,24 +1,66 @@
-.git
-.github
-.idea
-.vscode
-.DS_Store
+# ============================================================================
+# 构建上下文（docker build context）白名单
+#
+# 为什么改成白名单：Dockerfile 的 builder 阶段是 `COPY . .`，**构建上下文里有什么
+# 就会进构建层**。开发机上长期挂着并行 worker 的临时目录（Orca worktree、临时
+# checkout、脚本产物），它们全是 untracked，旧版 .dockerignore 一条都没排掉
+# （见 docs/部署-生产.md §5.1「必须在干净的 git worktree 里构建」）。
+# 改成「先全排、再显式放行仓库真实内容」后：任何本地临时目录都进不了上下文，
+# 新开 worker 也不用再回来改这里。
+#
+# 维护规则：**新增顶层条目（目录或文件）必须在这里显式放行**，
+# 否则它不会进构建上下文。internal/architecture/dockerignore_context_test.go 会红。
+# ============================================================================
 
-# 运行时数据，不属于构建上下文
-db/
-uploads/
-logs/
-config.yml
-# 部署用环境变量文件可能含密钥，绝不带进构建上下文；模板保留
-.env
-.env.*
+# 1) 先排掉全部顶层条目
+*
+
+# 2) 放行仓库真实内容（目录与其内容、顶层文件）
+!assets/
+!assets/**
+!cmd/
+!cmd/**
+!docs/
+!docs/**
+!frontend/
+!frontend/**
+!internal/
+!internal/**
+!scripts/
+!scripts/**
+!go.mod
+!go.sum
+!Dockerfile
+!config.yml.example
+!docker-compose.yml
+!README.md
+!LICENSE
+!AGENTS.md
+!CLAUDE.md
 !.env.example
-*.db
-*.log
+!.gitattributes
+!.gitignore
+!.goreleaser.yaml
 
-# 构建产物：前端 dist 由镜像内的 frontend 阶段重新生成，
-# internal/web/dist 由 COPY --from=frontend 填充，都不能从宿主机带进来
+# 3) 放行的目录里仍然要排掉的构建产物
+#    （必须排在第 2 步的 !frontend/** !internal/** 之后，才能压过它们）
 dist/
 frontend/*/dist/
 frontend/*/node_modules/
 internal/web/dist/
+
+# 4) 运行时数据与密钥，不属于构建上下文
+db/
+uploads/
+logs/
+config.yml
+.env
+.env.*
+*.db
+*.log
+!.env.example
+
+# 5) 编辑器与系统垃圾
+.idea/
+.vscode/
+.DS_Store
