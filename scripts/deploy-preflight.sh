@@ -135,6 +135,22 @@ cfg_or_env() { # $1=config路径 $2=env名
   if [ -n "$v" ]; then printf '%s' "$v"; else yaml_scalar "$CONFIG" "$1"; fi
 }
 
+# 密钥取值：env 优先（无前缀名 → MXAI_ 前缀名回落），其次 config.yml
+# 只给三把运行时密钥用 —— 其它键（server.mode / database.* 等）保持 cfg_or_env 原语义，
+# 不加前缀回落，避免改动无关行为。
+# 结果写进全局 secret_val / secret_src（不用命令替换：子 shell 拿不到全局变量）。
+secret_val=""
+secret_src=""
+secret_or_env() { # $1=config.yml 键路径 $2=env 名（无前缀）
+  local v
+  v="$(printenv "$2" 2>/dev/null || true)"
+  if [ -n "$v" ]; then secret_val="$v"; secret_src="$2"; return; fi
+  v="$(printenv "MXAI_$2" 2>/dev/null || true)"
+  if [ -n "$v" ]; then secret_val="$v"; secret_src="MXAI_$2"; return; fi
+  secret_val="$(yaml_scalar "$CONFIG" "$1")"
+  if [ -n "$secret_val" ]; then secret_src="config.yml"; else secret_src="<未设置>"; fi
+}
+
 is_weak_secret() { # 与 cmd/server/main.go isWeakSecret 同口径
   local s="$1"
   [ "${#s}" -lt 32 ] && return 0
@@ -160,19 +176,22 @@ case "$mode" in
   *)       fail "server.mode=$mode 非法，只接受 debug / release" ;;
 esac
 
-app_secret="$(cfg_or_env 'app.secret_key' 'APP_SECRET_KEY')"
-jwt_secret="$(cfg_or_env 'jwt.secret' 'JWT_SECRET')"
-ujwt_secret="$(cfg_or_env 'user_jwt.secret' 'USER_JWT_SECRET')"
+secret_or_env 'app.secret_key' 'APP_SECRET_KEY'
+app_secret="$secret_val"; app_secret_src="$secret_src"
+secret_or_env 'jwt.secret' 'JWT_SECRET'
+jwt_secret="$secret_val"; jwt_secret_src="$secret_src"
+secret_or_env 'user_jwt.secret' 'USER_JWT_SECRET'
+ujwt_secret="$secret_val"; ujwt_secret_src="$secret_src"
 
-check_secret() { # $1=名称 $2=值
-  local name="$1" val="$2"
+check_secret() { # $1=名称 $2=值 $3=来源
+  local name="$1" val="$2" src="$3"
   if [ -z "$val" ]; then fail "$name 为空"; return; fi
   if is_weak_secret "$val"; then fail "$name 过弱（<32 字符，或仍是 change-me / change-in-production / your-secret-key 之类的默认值）"; return; fi
-  pass "$name 长度与默认值校验通过"
+  pass "$name 长度与默认值校验通过（取值来源：$src）"
 }
-check_secret "app.secret_key / APP_SECRET_KEY" "$app_secret"
-check_secret "jwt.secret / JWT_SECRET" "$jwt_secret"
-check_secret "user_jwt.secret / USER_JWT_SECRET" "$ujwt_secret"
+check_secret "app.secret_key / APP_SECRET_KEY / MXAI_APP_SECRET_KEY" "$app_secret" "$app_secret_src"
+check_secret "jwt.secret / JWT_SECRET / MXAI_JWT_SECRET" "$jwt_secret" "$jwt_secret_src"
+check_secret "user_jwt.secret / USER_JWT_SECRET / MXAI_USER_JWT_SECRET" "$ujwt_secret" "$ujwt_secret_src"
 # 三者互不相同（main.go 启动时会拦，这里提前挑出来）
 if [ -n "$app_secret" ] && [ -n "$jwt_secret" ] && [ -n "$ujwt_secret" ]; then
   if [ "$app_secret" = "$jwt_secret" ] || [ "$app_secret" = "$ujwt_secret" ] || [ "$jwt_secret" = "$ujwt_secret" ]; then
