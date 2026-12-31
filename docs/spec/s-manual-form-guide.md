@@ -91,7 +91,7 @@ BEFORE（origin/main）：
 ```sh
 go test ./internal/modules/catalog/product/manualform/
 ```
-期望输出：`ok  	github.com/dujiao-next/internal/modules/catalog/product/manualform	0.492s`。
+期望输出：`ok` 行（`ok  	github.com/dujiao-next/internal/modules/catalog/product/manualform`）+ 退出码 0（具体耗时随机器浮动，不写死）。
 后端把所有结构错误折叠成 `ErrSchemaInvalid`（见 `admin_handler.go:334` → `error.manual_form_schema_invalid`），
 这正是前端需要人话引导的原因；本 PR 不动它。
 失败判据：红 ⇒ 后端行为被误改（本 PR 不该碰）。
