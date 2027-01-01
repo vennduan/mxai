@@ -226,6 +226,7 @@ jobs:
         run: |
           bash scripts/tests/spec-check_test.sh
           bash scripts/tests/spec-check_vitest_ansi_test.sh
+          bash scripts/tests/spec-check_tool_fault_test.sh
 
   fullstack:
     name: Verify fullstack build
