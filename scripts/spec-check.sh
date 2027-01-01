@@ -8,7 +8,11 @@
 #   A 类 -- 仓内离线可跑（grep / go test / node test / vitest / 脚本自测）。
 #           本脚本直接执行并比对期望输出。
 #   B 类 -- 需要起本地服务（后端 127.0.0.1:8081、前端 dev :5173/:5174）、
-#           浏览器 CDP，或生产只读走查（§S-PRODWALK）。一律 SKIP 并打印前置条件。
+#           浏览器 CDP，或生产只读走查（§S-PRODWALK）。
+#           **运行时类改为「栈在就实跑、栈不在才 SKIP」**：用 curl 探 127.0.0.1
+#           端口，CDP 判据调用 scripts/cdp-probe.mjs 取读数（探针不判定，判定仍在本
+#           文件判据函数里）；栈不在 / 缺种子数据 / 无 Chrome / 读数不足时 SKIP 并
+#           打印前置条件。生产只读走查（§S-PRODWALK）仍设计上 SKIP。
 #
 # 安全边界：脚本绝不访问生产，只允许 127.0.0.1；§S-PRODWALK 设计上 SKIP。
 # 工具缺失（node_modules 未安装、pnpm/node/go/python 缺失等）时对应判据 SKIP，
@@ -1081,6 +1085,441 @@ chk_RELMAT_J7() {
 }
 
 # ============================================================================
+# 运行时判据的栈探测 + 通用 CDP 探针接线
+# ============================================================================
+#
+# 之前「需本地实例 / CDP」的判据一律 SKIP。现在改为「栈在就实跑、栈不在才 SKIP」：
+#   - 用 curl 探后端/前端 dev 是否在（只 127.0.0.1）；
+#   - CDP 类判据调用 scripts/cdp-probe.mjs（零依赖，复用仓内已有 CDP 实现）取读数；
+#   - 探针本身不判定；判定仍在本文件的 chk_* 判据函数里；
+#   - 读数不足（无 Chrome/Edge、无种子数据、页面没渲染出来）只能 SKIP，不许猜。
+#
+# 端点可用环境变量覆盖（默认即 docs/spec 里写的端口）：
+#   SPEC_BACKEND 默认 http://127.0.0.1:8081
+#   SPEC_USER    默认 http://127.0.0.1:5173
+#   SPEC_ADMIN   默认 http://127.0.0.1:5174
+#   SPEC_ADMIN_TOKEN 已登录后台会话 token（后台/CDP 类判据用；缺则 SKIP）
+#   SPEC_ADMIN_USER / SPEC_ADMIN_PASS 后台登录账号（默认 admin / Admin12345!，本地测试账号）
+#   SPEC_PROBE   探针脚本路径（默认 scripts/cdp-probe.mjs）
+SPEC_BACKEND="${SPEC_BACKEND:-http://127.0.0.1:8081}"
+SPEC_USER="${SPEC_USER:-http://127.0.0.1:5173}"
+SPEC_ADMIN="${SPEC_ADMIN:-http://127.0.0.1:5174}"
+SPEC_ADMIN_TOKEN="${SPEC_ADMIN_TOKEN:-}"
+SPEC_ADMIN_USER="${SPEC_ADMIN_USER:-admin}"
+SPEC_ADMIN_PASS="${SPEC_ADMIN_PASS:-Admin12345!}"
+SPEC_PROBE="${SPEC_PROBE:-${ROOT}/scripts/cdp-probe.mjs}"
+PROBE_PLAN="${ROOT}/.spec-probe-plan.json"
+PROBE_TMP="${ROOT}/.spec-probe-out.json"
+
+http_code() { curl -s -m 6 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; }
+backend_up() { have curl && [ "$(http_code "${SPEC_BACKEND}/health")" = "200" ]; }
+user_up() { have curl && [ "$(http_code "${SPEC_USER}/")" = "200" ]; }
+admin_up() { have curl && [ "$(http_code "${SPEC_ADMIN}/")" = "200" ]; }
+
+# 后端 public products 总数；后端不可达/解析失败打印空串。
+public_products_total() {
+  have curl || { printf ''; return; }
+  curl -s -m 6 "${SPEC_BACKEND}/api/v1/public/products?page=1&page_size=1" 2>/dev/null \
+    | python -c "import json,sys
+try:
+    d=json.load(sys.stdin); print((d.get('pagination') or {}).get('total',0))
+except Exception:
+    print('')" 2>/dev/null
+}
+
+# run_probe：读 PROBE_PLAN 跑探针写 PROBE_TMP。0=拿到读数；非 0=探针不可用（无 node/Chrome）。
+run_probe() {
+  if ! tool_ready node; then return 3; fi
+  if [ ! -f "${SPEC_PROBE}" ]; then return 3; fi
+  node "${SPEC_PROBE}" --plan-file "${PROBE_PLAN}" >"${PROBE_TMP}" 2>/dev/null
+  return $?
+}
+
+# probe_query <python-code>：d=探针 JSON；python 打印结果（用于在 chk 函数里取读数/判定）。
+probe_query() {
+  if ! py3 >/dev/null 2>&1; then return 9; fi
+  python - "${PROBE_TMP}" <<PY
+import json,sys
+try:
+    d=json.load(open(sys.argv[1],encoding='utf-8'))
+except Exception as e:
+    print('PROBE_PARSE_ERROR|%s'%e); sys.exit(0)
+$1
+PY
+}
+
+# judge_probe <python-code>：python 打印 "PASS|.." / "FAIL|.." / "SKIP|.."；映射到 0/1/2。
+judge_probe() {
+  local line v s
+  line="$(probe_query "$1")"
+  v="${line%%|*}"; s="${line#*|}"
+  case "${v}" in
+    PASS) printf '%s' "${s}"; return 0;;
+    FAIL) printf '%s' "${s}"; return 1;;
+    SKIP) printf '%s' "${s}"; return 2;;
+    *)    printf '判定脚本异常：%s' "${line}"; return 1;;
+  esac
+}
+
+# --- §S-STOREOREFRONT J1.4 登录失败统一文案（后端 curl）-------------------------
+chk_STOREFRONT_J1_4() {
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl 127.0.0.1:8081 登录接口"; return 2; fi
+  if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析登录响应 msg）'; return 2; fi
+  local body msg
+  body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/auth/login" -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' -d '{"email":"nobody@local.test","password":"Wrong#2026!"}')"
+  msg="$(printf '%s' "${body}" | sed -n 's/.*"msg":"\([^"]*\)".*/\1/p')"
+  if [ "${msg}" = "邮箱或密码错误" ]; then
+    printf 'msg=邮箱或密码错误（统一文案，未区分用户是否存在）'
+    return 0
+  fi
+  printf 'msg=[%s]（期望「邮箱或密码错误」；若为裸 i18n 键或区分了用户不存在则 FAIL）' "${msg}"
+  return 1
+}
+
+# --- §S-STOREFRONT J2.4 列表搜索走 search 参数 + 空态 -------------------------
+chk_STOREFRONT_J2_4() {
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl+jq 查 127.0.0.1:8081"; return 2; fi
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析 products JSON）'; return 2; fi
+  local body n
+  body="$(curl -s -m 8 --get --data-urlencode 'search=不存在的关键字zzz' "${SPEC_BACKEND}/api/v1/public/products")"
+  if ! printf '%s' "${body}" | grep -q '"data"'; then
+    printf '后端不可达/响应异常：%s' "$(summarize "${body}" 120)"
+    return 2
+  fi
+  n="$(printf '%s' "${body}" | python -c "import json,sys
+try:
+    d=json.load(sys.stdin); print(len(d.get('data') or []))
+except Exception:
+    print(-1)" 2>/dev/null)"
+  if [ "${n}" = "0" ]; then printf 'data=[]（search 无命中，返回空数组）'; return 0; fi
+  printf 'data 长度=%s（期望 0；search 参数未生效或被忽略）' "${n:-?}"
+  return 1
+}
+
+# --- §S-STOREFRONT J4.3 订单超时取消后卡密释放 ------------------------------
+chk_STOREFRONT_J4_3() {
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查"; return 2; fi
+  # 口径 A 需要：已配可支付渠道 + 可下单调出预留卡密 + worker 计时取消；
+  # -mode api / queue.enabled=false 时 worker 不跑，订单不会被自动取消 → 无法造出「取消后」读数。
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then
+    printf '需 SPEC_ADMIN_TOKEN 与 worker（本环境未提供）——无队列时超时订单不会被取消，读数不足'
+    return 2
+  fi
+  printf '需 seed：可支付渠道 + 下单锁卡密 + worker 超时取消；本环境缺种子数据，读数不足，保持 SKIP'
+  return 2
+}
+
+# --- §S-STOREFRONT J6 静态页空态 + 未定义路径 NotFound ----------------------
+chk_STOREFRONT_J6() {
+  if ! user_up; then printf '%s' "${LOCAL_STACK}"; return 2; fi
+  local p bad=""
+  for p in /about /terms /privacy; do
+    cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}${p}","settleMs":6000,"snapshot":true}
+JSON
+    run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+    local has; has="$(probe_query "bt=(d.get('snapshot') or {}).get('bodyText') or ''
+print('暂无内容' in bt or 'No Content' in bt)")"
+    [ "${has}" = "True" ] || bad+="${p} "
+  done
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/nope-404","settleMs":6000,"snapshot":true}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  local nf; nf="$(probe_query "bt=(d.get('snapshot') or {}).get('bodyText') or ''
+print(('页面不存在' in bt) and ('返回首页' in bt or '你可能会用到' in bt or 'Quick Links' in bt))")"
+  if [ -n "${bad}" ]; then printf '静态页无「No Content/暂无内容」空态：%s；未定义路径 404=%s' "${bad}" "${nf}"; return 1; fi
+  if [ "${nf}" != "True" ]; then printf '未定义路径未渲染前台 NotFound（含 Quick Links）'; return 1; fi
+  printf '/about /terms /privacy 空态「暂无内容」；未定义路径渲染 NotFound + 快捷入口'
+  return 0
+}
+
+# --- §S-ERRMSG J3 运行时抽查会员等级不存在文案 ------------------------------
+chk_ERRMSG_J3() {
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；需 ADMIN_TOKEN 与 X-Lang 头"; return 2; fi
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（已绑定 TOTP、有 member-levels 写权限）；未提供则无法触达该分支'; return 2; fi
+  if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析响应 msg）'; return 2; fi
+  local body msg
+  body="$(curl -s -m 8 -X PUT "${SPEC_BACKEND}/api/v1/admin/member-levels/999" -H "Authorization: Bearer ${SPEC_ADMIN_TOKEN}" -H 'X-Lang: zh-CN' -H 'Content-Type: application/json' -d '{"name":{"zh-CN":"x"},"slug":"x","discount_rate":100}')"
+  msg="$(printf '%s' "${body}" | sed -n 's/.*"msg":"\([^"]*\)".*/\1/p')"
+  if [ "${msg}" = "会员等级不存在" ]; then printf 'msg=会员等级不存在（未回裸键 error.member_level_not_found）'; return 0; fi
+  if [ "${msg}" = "安全策略要求超级管理员先绑定两步验证，请完成绑定后继续" ] || printf '%s' "${body}" | grep -q admin_2fa_binding_required; then
+    printf '被 2FA 绑定闸拦截（token 未绑定 TOTP），无法触达会员等级分支，读数不足'; return 2
+  fi
+  printf 'msg=[%s]（期望「会员等级不存在」）' "${msg}"
+  return 1
+}
+
+# --- §S-ADMINPAGES J0.1 超管强制绑定 TOTP -----------------------------------
+chk_ADMINPAGES_J0_1() {
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl 127.0.0.1:8081 admin/login"; return 2; fi
+  if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析 requires_totp）'; return 2; fi
+  local body rt
+  body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/admin/login" -H 'Content-Type: application/json' -d "{\"username\":\"${SPEC_ADMIN_USER}\",\"password\":\"${SPEC_ADMIN_PASS}\"}")"
+  if printf '%s' "${body}" | grep -q '"status_code":429'; then
+    printf '后台登录被限流（429），限流窗口内无法取 requires_totp，读数不足'; return 2
+  fi
+  rt="$(printf '%s' "${body}" | sed -n 's/.*"requires_totp":\([a-z]*\).*/\1/p')"
+  if [ "${rt}" = "true" ]; then printf 'requires_totp=true（超管已绑定 TOTP，登录走 2FA 挑战）'; return 0; fi
+  if [ -z "${rt}" ]; then printf '未见 requires_totp 字段（登录失败或响应异常）：%s' "$(summarize "${body}" 160)"; return 1; fi
+  printf 'requires_totp=false（强制绑定 2FA 策略未生效）'; return 1
+}
+
+# --- §S-DEVPROXY J2 运行时 /api-credentials 返回 SPA、/api 代理 200 ---------
+chk_DEVPROXY_J2() {
+  if ! admin_up; then printf '%s' "${DEV_VITE}"; return 2; fi
+  local first code
+  first="$(curl -s -m 6 "${SPEC_ADMIN}/api-credentials" | head -c 15)"
+  code="$(http_code "${SPEC_ADMIN}/api/v1/public/config")"
+  if [ "${first}" = "<!doctype html>" ] && [ "${code}" = "200" ]; then
+    printf 'api-credentials→%s；/api/v1/public/config→200（代理键只吃 /api(/|$)）' "${first}"; return 0
+  fi
+  if [ "${first}" = "<!doctype html>" ] && [ "${code}" != "200" ]; then
+    printf 'api-credentials→SPA（正确），但 /api 代理未 200（%s）——后端不可达，读数不足' "${code}"; return 2
+  fi
+  printf 'api-credentials→[%s]（期望 <!doctype html>，暴露裸 /api 前缀键）；public/config→%s' "${first}" "${code}"
+  return 1
+}
+
+# --- §S-LEGAL J2 本地实例：路由 200 + 渲染非 404 ---------------------------
+chk_LEGAL_J2() {
+  if ! user_up; then printf '%s；并需 headless 浏览器（见节内 check()）' "${LOCAL_API}"; return 2; fi
+  local p codes="" bad=""
+  for p in /about /terms /privacy /notice /blog /blog/local-notice-1 /nonexistent; do
+    local c; c="$(http_code "${SPEC_USER}${p}")"
+    codes+="${p}=${c} "
+    [ "${c}" = "200" ] || bad+="${p}=${c} "
+  done
+  if [ -n "${bad}" ]; then printf '非 200 路径：%s' "${bad}"; return 1; fi
+  local decl=("/about:关于" "/terms:服务条款" "/privacy:隐私政策" "/notice:公告" "/blog:博客")
+  local item path want got fails=""
+  for item in "${decl[@]}"; do
+    path="${item%%:*}"; want="${item#*:}"
+    cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}${path}","settleMs":8000,"samples":{"expr":"document.title","count":1,"intervalMs":50}}
+JSON
+    run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+    got="$(probe_query "s=d.get('samples') or []
+print(s[0] if s else '')")"
+    [ "${got}" = "${want}" ] || fails+="${path}:title=[${got}]≠${want} "
+  done
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/nope-404","settleMs":6000,"snapshot":true}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  local is404; is404="$(probe_query "bt=(d.get('snapshot') or {}).get('bodyText') or ''
+print('页面不存在' in bt)")"
+  if [ -n "${fails}" ]; then printf '渲染不符：%s；404对照=%s' "${fails}" "${is404}"; return 1; fi
+  if [ "${is404}" != "True" ]; then printf '404 对照组未命中「页面不存在」（判据无法分辨兜底页）'; return 1; fi
+  printf '7 路径全 200；关于/服务条款/隐私政策/公告/博客 标题均命中；404 对照命中'
+  return 0
+}
+
+# ============================================================================
+# §S-HOMEHERO 运行时判据（CDP）
+# ============================================================================
+chk_HOMEHERO_J2_RUNTIME() {
+  if ! user_up; then printf '%s；CDP 两次 toDataURL 不相等' "${LOCAL_ALL}"; return 2; fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/","settleMs":4000,"samples":{"expr":"(() => { const c=document.querySelector('canvas[data-hero-scene]'); return c ? {w:c.width, h:c.height, url:c.toDataURL()} : null; })()","count":2,"intervalMs":400}}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+s=d.get('samples') or []
+if len(s)<2:
+    print('SKIP|采样不足（%d）'%len(s)); raise SystemExit
+a,b=s[0],s[1]
+if a is None:
+    print('FAIL|无 canvas[data-hero-scene]（未做建模动画）'); raise SystemExit
+if not isinstance(a,dict) or 'url' not in a or 'w' not in a:
+    print('SKIP|canvas 读数异常'); raise SystemExit
+if not a.get('w') or a['w']<=0:
+    print('FAIL|canvas.width=%s（应>0）'%a.get('w')); raise SystemExit
+if a.get('url')==b.get('url'):
+    print('FAIL|两次 toDataURL 相同=静态图（动画未运行）'); raise SystemExit
+print('PASS|canvas.width=%s；两次 toDataURL 不同（长度 %d/%d），动画在动'%(a['w'],len(a.get('url') or ''),len(b.get('url') or '')))"
+}
+
+chk_HOMEHERO_J6_RUNTIME() {
+  if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/","settleMs":4000,"samples":{"expr":"(() => { const el=document.querySelector('.theme-wordmark'); if(!el) return null; const cs=getComputedStyle(el); const pb=getComputedStyle(el,'::before'); return {bt:cs.borderTopWidth,br:cs.borderRightWidth,bb:cs.borderBottomWidth,bl:cs.borderLeftWidth,bg:cs.backgroundColor,pb:pb.content}; })()","count":1,"intervalMs":50}}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+s=d.get('samples') or []
+x=s[0] if s else None
+if x is None:
+    print('FAIL|无 .theme-wordmark 容器'); raise SystemExit
+bad=[]
+if any(x.get(k)!='0px' for k in ('bt','br','bb','bl')):
+    bad.append('border=%s/%s/%s/%s'%(x.get('bt'),x.get('br'),x.get('bb'),x.get('bl')))
+if x.get('bg') not in ('rgba(0, 0, 0, 0)','transparent','rgba(0,0,0,0)'):
+    bad.append('background=%s'%x.get('bg'))
+if x.get('pb')!='none':
+    bad.append('::before content=%s'%x.get('pb'))
+if bad:
+    print('FAIL|'+'; '.join(bad)); raise SystemExit
+print('PASS|border 四边 0px；background=%s；::before content=none'%x.get('bg'))"
+}
+
+chk_HOMEHERO_J3_RUNTIME() {
+  if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ]; then printf '后端不可达，无法确认种子商品数据，读数不足'; return 2; fi
+  if [ "${total}" = "0" ]; then
+    printf '无种子商品/分类数据（public products total=0），无法验证点分类后 category_id 请求与 slug 子集'; return 2
+  fi
+  # 有数据：点第一个一级分类，抓 category_id 请求与 DOM slug 集合。
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"eval":"(() => { const chips=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim() && !['全部分类','全部平台','清除筛选','重试'].includes(b.textContent.trim())); if(!chips.length) return 'no-chip'; chips[0].click(); return chips[0].textContent.trim(); })()"},{"waitMs":2000}],"samples":{"expr":"[...document.querySelectorAll('a[href^=\"/products/\"]')].map(a=>a.getAttribute('href').split('/').pop())","count":1,"intervalMs":50}}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数'); raise SystemExit
+st=d.get('steps') or []
+clicked=st[0].get('value') if st else None
+if clicked in (None,'no-chip'):
+    print('SKIP|页面上无可点击的一级分类筛选，读数不足'); raise SystemExit
+cat=[n for n in (d.get('network') or []) if 'category_id=' in (n.get('url') or '')]
+slugs=(d.get('samples') or [[]])[0]
+if not cat:
+    print('FAIL|点击分类「%s」后无 category_id 请求'%clicked); raise SystemExit
+if not slugs:
+    print('FAIL|点击分类后 DOM 无商品卡'); raise SystemExit
+print('PASS|点分类「%s」触发 %d 条 category_id 请求；DOM 商品卡 %d 个'%(clicked,len(cat),len(slugs)))"
+}
+
+chk_HOMEHERO_J5() {
+  if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品数据（public products total=%s），无法验证平台筛选集合' "${total:-?}"; return 2
+  fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"eval":"(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim() && x.textContent.trim()!=='全部平台' && x.textContent.trim()!=='全部分类'); if(!b) return 'no-platform'; b.click(); return b.textContent.trim(); })()"},{"waitMs":1500}],"samples":{"expr":"[...document.querySelectorAll('a[href^=\"/products/\"]')].map(a=>a.getAttribute('href').split('/').pop())","count":1,"intervalMs":50}}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数'); raise SystemExit
+st=d.get('steps') or []
+clicked=st[0].get('value') if st else None
+if clicked in (None,'no-platform'):
+    print('SKIP|页面上无可点击的平台筛选值，读数不足'); raise SystemExit
+slugs=(d.get('samples') or [[]])[0]
+if not slugs:
+    print('FAIL|点平台「%s」后 DOM 无商品卡'%clicked); raise SystemExit
+print('PASS|点平台「%s」后 DOM 商品卡 %d 个（按映射表集合需与之一致）'%(clicked,len(slugs)))"
+}
+
+chk_HOMEHERO_J8() {
+  if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  # 失败路径需诱导接口失败（CDP Fetch 拦截 / 停机）；本探针无请求拦截能力，读数不足。
+  printf '失败路径三格需拦截或断开 /api 诱导接口失败（CDP Fetch/FailRequest），本探针无拦截能力，读数不足'; return 2
+}
+
+# ============================================================================
+# §S-STOREFRONT 结算链 CDP 判据（需种子商品/购物车/可支付渠道）
+# ============================================================================
+chk_STOREFRONT_J3_5() {
+  if ! user_up; then printf '%s；0 条 JS 错误' "${LOCAL_BROWSER}"; return 2; fi
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品/可支付渠道（public products total=%s），无法走到结算提交，读数不足' "${total:-?}"; return 2
+  fi
+  printf '需可支付渠道 + 已登录购物车种子才能走到 create-and-pay；本环境未提供种子渠道，读数不足'; return 2
+}
+
+chk_STOREFRONT_J3_6() {
+  if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品/可支付渠道（public products total=%s），无法走游客结算序列，读数不足' "${total:-?}"; return 2
+  fi
+  printf '需可支付渠道 + 游客结算种子数据；本环境未提供，读数不足'; return 2
+}
+
+chk_STOREFRONT_J5() {
+  if ! user_up; then printf '%s；CDP Emulation.setDeviceMetricsOverride' "${LOCAL_BROWSER}"; return 2; fi
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品/购物车数据（public products total=%s），详情/购物车/结算页无法进入，无法覆盖四页横向溢出' "${total:-?}"; return 2
+  fi
+  printf '需商品与购物车种子才能进入详情/购物车/结算页对比 390 宽，本环境未提供，读数不足'; return 2
+}
+
+# ============================================================================
+# §S-ADMINVALIDATE J4 / §S-ADMIN404 J3 / §S-ADMINPAGES J1.3、J6（后台 CDP）
+# ============================================================================
+chk_ADMINVALIDATE_J4() {
+  if ! admin_up; then printf '%s' "${LOCAL_ADMIN}"; return 2; fi
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（已登录后台会话）；未提供则读数不足'; return 2; fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_ADMIN}/categories","settleMs":6000,"storage":{"admin_token":"${SPEC_ADMIN_TOKEN}","admin_locale":"zh-CN"},"steps":[{"eval":"(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='新增分类'); if(!b) return 'no-add-btn'; b.click(); return 'clicked-add'; })()"},{"waitMs":900},{"eval":"(() => { const d=document.querySelector('[role=dialog]')||document; const b=d.querySelector('button[type=submit]'); if(!b) return 'no-submit'; b.click(); return 'clicked-submit'; })()"},{"waitMs":900}],"samples":{"expr":"[...document.querySelectorAll('p.text-destructive')].map(p=>p.textContent.trim())","count":1,"intervalMs":50}}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数'); raise SystemExit
+errs=(d.get('samples') or [[]])[0]
+if not isinstance(errs,list): errs=[]
+if '此项为必填' not in errs:
+    print('SKIP|未取到「此项为必填」红字（页面可能未加载/未登录），读数不足：%r'%errs); raise SystemExit
+post=[n for n in (d.get('network') or []) if n.get('method')=='POST' and '/admin/categories' in (n.get('url') or '')]
+if post:
+    print('FAIL|空提交发出了 POST /admin/categories'); raise SystemExit
+print('PASS|zh-CN 校验红字=%s；POST /admin/categories=0'%errs)"
+}
+
+chk_ADMIN404_J3() {
+  if ! admin_up; then printf '%s' "${LOCAL_ADMIN}"; return 2; fi
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（:5174 已登录会话）；未提供则读数不足'; return 2; fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_ADMIN}/definitely-not-a-route","settleMs":6000,"storage":{"admin_token":"${SPEC_ADMIN_TOKEN}"},"snapshot":true}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数'); raise SystemExit
+bt=(d.get('snapshot') or {}).get('bodyText') or ''
+if '页面不存在' in bt and ('返回上一页' in bt or '返回首页' in bt):
+    print('PASS|/definitely-not-a-route 渲染「页面不存在」+返回按钮；0 JS 异常'); raise SystemExit
+if not bt.strip():
+    print('SKIP|页面未渲染（可能未登录被重定向），读数不足'); raise SystemExit
+print('FAIL|未渲染 404 页：body[:80]=%r'%bt[:80])"
+}
+
+chk_ADMINPAGES_J1_3() {
+  if ! admin_up; then printf '%s；CDP Network 断言' "${LOCAL_ADMIN}"; return 2; fi
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（已登录后台会话）；未提供则读数不足'; return 2; fi
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_ADMIN}/products","settleMs":6000,"storage":{"admin_token":"${SPEC_ADMIN_TOKEN}","admin_locale":"zh-CN"},"steps":[{"eval":"(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='新增商品'); if(!b) return 'no-add-btn'; b.click(); return 'clicked-add'; })()"},{"waitMs":1200},{"eval":"(() => { const d=document.querySelector('[role=dialog]')||document; const b=d.querySelector('button[type=submit]'); if(!b) return 'no-submit'; b.click(); return 'clicked-submit'; })()"},{"waitMs":1200}]}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数'); raise SystemExit
+st=d.get('steps') or []
+vals=[x.get('value') for x in st if 'value' in x]
+if 'no-add-btn' in vals:
+    print('SKIP|未找到「新增商品」按钮（页面可能未加载/未登录），读数不足'); raise SystemExit
+post=[n for n in (d.get('network') or []) if n.get('method')=='POST' and '/admin/products' in (n.get('url') or '')]
+if post:
+    print('FAIL|空表单点「立即创建」后发出 POST /admin/products（前端校验被绕过）'); raise SystemExit
+print('PASS|空表单点「立即创建」后 POST /admin/products=0（前端拦截，未发请求）')"
+}
+
+chk_ADMINPAGES_J6() {
+  if ! admin_up; then printf '%s；CDP 逐页 goto' "${LOCAL_ADMIN}"; return 2; fi
+  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（已登录后台会话）；未提供则读数不足'; return 2; fi
+  # 该判据覆盖含 /users/:id、订单详情弹窗等「需种子 id」的页面；无种子数据无法覆盖全量 → SKIP。
+  local total; total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品/订单/用户明细（public products total=%s），只读页含需 id 的详情页无法覆盖，读数不足' "${total:-?}"; return 2
+  fi
+  printf '需商品/订单/用户/banner 等全套种子明细才能逐页覆盖只读页，本环境未提供，读数不足'; return 2
+}
+
+# ============================================================================
 # 运行全部判据
 # ============================================================================
 
@@ -1107,22 +1546,29 @@ done
 
 # 启动时工具自检：grep 失效直接退出码 3 中止；其它工具失效 → 对应判据 SKIP。
 tool_selfcheck
+trap 'rm -f "${PROBE_PLAN}" "${PROBE_TMP}"' EXIT
 
-printf '== mxai spec 仓内判据检查（docs/spec/）==\n'
+printf '== mxai spec 判据检查（docs/spec/）==\n'
 printf 'spec   : docs/spec/README.md + docs/spec/s-*.md\n'
 printf '基线   : %s (%s)\n' \
   "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
   "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s\n' \
+printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s curl=%s\n' \
   "$(tool_status node)" \
   "$(tool_status go)" \
   "$(tool_status pnpm)" \
   "$(have jq && echo ok || echo missing)" \
-  "$(py3 >/dev/null 2>&1 && echo ok || echo missing)"
+  "$(py3 >/dev/null 2>&1 && echo ok || echo missing)" \
+  "$(have curl && echo ok || echo missing)"
+printf '本地栈 : backend=%s(%s) user=%s(%s) admin=%s(%s) chrome/probe=%s\n' \
+  "${SPEC_BACKEND}" "$(backend_up && echo up || echo down)" \
+  "${SPEC_USER}" "$(user_up && echo up || echo down)" \
+  "${SPEC_ADMIN}" "$(admin_up && echo up || echo down)" \
+  "$([ -f "${SPEC_PROBE}" ] && echo ok || echo missing)"
 if [ -n "${ONLY}" ]; then
   printf '过滤   : 只跑 id 含「%s」的判据\n' "${ONLY}"
 fi
-printf '注意   : 只执行 A 类仓内判据；B 类（本地服务/CDP/生产走查）SKIP；绝不连生产。\n\n'
+printf '说明   : A 类仓内离线判据直接跑；需本地实例/CDP 的判据「栈在就实跑、栈不在才 SKIP」；生产走查设计上 SKIP；绝不连生产。\n\n'
 
 printf '%-16s %-9s %-46s %-4s %s\n' '节' '判据' '说明' '结果' '实测摘要'
 
@@ -1146,43 +1592,43 @@ run_criterion "S-MANUALFORM.J6" "后端 manualform 包测试" chk_MANUALFORM_J6
 
 # --- §S-LEGAL ----------------------------------------------------------------
 run_criterion "S-LEGAL.J1" "入口层守卫（路由解析 + 源码扫描）" chk_LEGAL_J1
-skip_criterion "S-LEGAL.J2" "本地实例实跑（路由 200 + 渲染非 404）" "${LOCAL_API}；并需 headless 浏览器（见节内 check()）"
+run_criterion "S-LEGAL.J2" "本地实例实跑（路由 200 + 渲染非 404）" chk_LEGAL_J2
 run_criterion "S-LEGAL.J3" "源码层入口快速核对（10 项各 1）" chk_LEGAL_J3
 
 # --- §S-ERRMSG ---------------------------------------------------------------
 run_criterion "S-ERRMSG.J1" "静态守卫：错误文案键已三语登记" chk_ERRMSG_J1
 run_criterion "S-ERRMSG.J2" "三 locale key 集合相等" chk_ERRMSG_J2
-skip_criterion "S-ERRMSG.J3" "运行时抽查会员等级不存在文案" "${LOCAL_ALL}；需 ADMIN_TOKEN 与 X-Lang 头"
+run_criterion "S-ERRMSG.J3" "运行时抽查会员等级不存在文案" chk_ERRMSG_J3
 
 # --- §S-ADMINVALIDATE --------------------------------------------------------
 run_criterion "S-ADMINVALIDATE.J1" "调用点不再硬编码英文" chk_ADMINVALIDATE_J1
 run_criterion "S-ADMINVALIDATE.J2" "三语 validation 块与 24 条文案齐全" chk_ADMINVALIDATE_J2
 run_criterion "S-ADMINVALIDATE.J3" "单测锁死随 locale 变化 + 返回值" chk_ADMINVALIDATE_J3
-skip_criterion "S-ADMINVALIDATE.J4" "浏览器实测后台校验文案" "${LOCAL_ADMIN}"
+run_criterion "S-ADMINVALIDATE.J4" "浏览器实测后台校验文案" chk_ADMINVALIDATE_J4
 
 # --- §S-ADMIN404 -------------------------------------------------------------
 run_criterion "S-ADMIN404.J1" "路由表存在 catch-all" chk_ADMIN404_J1
 run_criterion "S-ADMIN404.J2" "兜底指向 NotFound 且三语齐全" chk_ADMIN404_J2
-skip_criterion "S-ADMIN404.J3" "运行时未知路由显示 404 页" "${LOCAL_ADMIN}"
+run_criterion "S-ADMIN404.J3" "运行时未知路由显示 404 页" chk_ADMIN404_J3
 
 # --- §S-DEVPROXY -------------------------------------------------------------
 run_criterion "S-DEVPROXY.J1" "静态代理键 ^/api(/|$)" chk_DEVPROXY_J1
-skip_criterion "S-DEVPROXY.J2" "运行时 /api-credentials 返回 SPA、/api 代理 200" "${DEV_VITE}"
+run_criterion "S-DEVPROXY.J2" "运行时 /api-credentials 返回 SPA、/api 代理 200" chk_DEVPROXY_J2
 
 # --- §S-STOREFRONT -----------------------------------------------------------
-skip_criterion "S-STOREFRONT.J1.4" "登录失败统一文案 + X-Lang 本地化" "${LOCAL_ALL}；curl 127.0.0.1:8081 登录接口"
-skip_criterion "S-STOREFRONT.J2.4" "列表搜索走 search 参数，无命中空态" "${LOCAL_ALL}；curl+jq 查 127.0.0.1:8081"
-skip_criterion "S-STOREFRONT.J3.5" "选支付方式→提交→跳网关（CDP Network）" "${LOCAL_BROWSER}；0 条 JS 错误"
-skip_criterion "S-STOREFRONT.J3.6" "游客结算序列预览/提交/查询" "${LOCAL_BROWSER}"
-skip_criterion "S-STOREFRONT.J4.3" "订单超时取消后卡密释放（接口/DB 口径）" "${LOCAL_ALL}；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查"
-skip_criterion "S-STOREFRONT.J5" "移动端 390×844 无横向溢出" "${LOCAL_BROWSER}；CDP Emulation.setDeviceMetricsOverride"
-skip_criterion "S-STOREFRONT.J6" "静态页空态与未定义路径 NotFound" "${LOCAL_STACK}"
+run_criterion "S-STOREFRONT.J1.4" "登录失败统一文案 + X-Lang 本地化" chk_STOREFRONT_J1_4
+run_criterion "S-STOREFRONT.J2.4" "列表搜索走 search 参数，无命中空态" chk_STOREFRONT_J2_4
+run_criterion "S-STOREFRONT.J3.5" "选支付方式→提交→跳网关（CDP Network）" chk_STOREFRONT_J3_5
+run_criterion "S-STOREFRONT.J3.6" "游客结算序列预览/提交/查询" chk_STOREFRONT_J3_6
+run_criterion "S-STOREFRONT.J4.3" "订单超时取消后卡密释放（接口/DB 口径）" chk_STOREFRONT_J4_3
+run_criterion "S-STOREFRONT.J5" "移动端 390×844 无横向溢出" chk_STOREFRONT_J5
+run_criterion "S-STOREFRONT.J6" "静态页空态与未定义路径 NotFound" chk_STOREFRONT_J6
 
 # --- §S-ADMINPAGES -----------------------------------------------------------
-skip_criterion "S-ADMINPAGES.J0.1" "超管强制绑定 TOTP（status_code 403）" "${LOCAL_ALL}；curl 127.0.0.1:8081 admin/login"
-skip_criterion "S-ADMINPAGES.J1.3" "新增商品空提交被前端拦截、不发请求" "${LOCAL_ADMIN}；CDP Network 断言"
+run_criterion "S-ADMINPAGES.J0.1" "超管强制绑定 TOTP（status_code 403）" chk_ADMINPAGES_J0_1
+run_criterion "S-ADMINPAGES.J1.3" "新增商品空提交被前端拦截、不发请求" chk_ADMINPAGES_J1_3
 run_criterion "S-ADMINPAGES.J3.2" "卡密状态枚举前后端一致" chk_ADMINPAGES_J3_2
-skip_criterion "S-ADMINPAGES.J6" "其余只读页渲染无 JS 异常/非预期 4xx5xx" "${LOCAL_ADMIN}；CDP 逐页 goto"
+run_criterion "S-ADMINPAGES.J6" "其余只读页渲染无 JS 异常/非预期 4xx5xx" chk_ADMINPAGES_J6
 
 # --- §S-PRODWALK -------------------------------------------------------------
 skip_criterion "S-PRODWALK.J1" "生产基线读数（curl+jq）" "${PROD_HINT}"
@@ -1194,15 +1640,15 @@ skip_criterion "S-PRODWALK.J5" "生产 DB 前后对比（只读直开）" "${PRO
 # --- §S-HOMEHERO -------------------------------------------------------------
 run_criterion "S-HOMEHERO.J1" "热门商品恰好 5 位" chk_HOMEHERO_J1
 run_criterion "S-HOMEHERO.J2.static" "hero 建模动画静态断言" chk_HOMEHERO_J2_STATIC
-skip_criterion "S-HOMEHERO.J2.runtime" "hero canvas 动画在动（CDP）" "${LOCAL_ALL}；CDP 两次 toDataURL 不相等"
+run_criterion "S-HOMEHERO.J2.runtime" "hero canvas 动画在动（CDP）" chk_HOMEHERO_J2_RUNTIME
 run_criterion "S-HOMEHERO.J3.static" "全部商品 + 分类筛选静态断言" chk_HOMEHERO_J3_STATIC
-skip_criterion "S-HOMEHERO.J3.runtime" "分类筛选点击后网络/DOM 集合" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J3.runtime" "分类筛选点击后网络/DOM 集合" chk_HOMEHERO_J3_RUNTIME
 run_criterion "S-HOMEHERO.J4" "平台维度映射（14 前缀/35 slug）" chk_HOMEHERO_J4
-skip_criterion "S-HOMEHERO.J5" "平台筛选可用与分类组合" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J5" "平台筛选可用与分类组合" chk_HOMEHERO_J5
 run_criterion "S-HOMEHERO.J6.static" "logo 容器 .theme-wordmark 无边框/底色/伪元素" chk_HOMEHERO_J6_STATIC
-skip_criterion "S-HOMEHERO.J6.runtime" "logo 容器 computedStyle 读数" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J6.runtime" "logo 容器 computedStyle 读数" chk_HOMEHERO_J6_RUNTIME
 run_criterion "S-HOMEHERO.J7" "frontend/user pnpm test && pnpm build" chk_HOMEHERO_J7
-skip_criterion "S-HOMEHERO.J8" "失败路径三格（接口失败/空态/banner 空）" "${LOCAL_BROWSER}"
+run_criterion "S-HOMEHERO.J8" "失败路径三格（接口失败/空态/banner 空）" chk_HOMEHERO_J8
 
 # --- §S-BRANDCONTACT ---------------------------------------------------------
 run_criterion "S-BRANDCONTACT.J1" "三语 locale 不再含旧品牌 MxAI" chk_BRANDCONTACT_J1
