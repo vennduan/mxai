@@ -117,5 +117,64 @@ OUT="$(PATH="$TMP/fake-sed:$PATH" bash "$SCRIPT" --only S-HOMEHERO.J6.static 2>&
 [ "$RC" -eq 0 ] && ok "sed 失效时退出码 0" || bad "sed 失效时期望退出码 0，实际 $RC"
 printf '%s\n' "$OUT" | grep -qE 'J6\.static .*SKIP' && ok "sed 失效时 J6.static 判 SKIP" || bad "sed 失效时 J6.static 未判 SKIP：$OUT"
 
+# 9) go 缺失：§S-STATICHEAD J3 判 SKIP（不得被 `|| return 1` 压成 FAIL）
+mkdir -p "$TMP/fake-go"
+printf '#!/bin/sh\nexit 127\n' > "$TMP/fake-go/go"
+chmod +x "$TMP/fake-go/go"
+OUT="$(PATH="$TMP/fake-go:$PATH" bash "$SCRIPT" --only S-STATICHEAD.J3 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && ok "go 缺失时 STATICHEAD J3 退出码 0（无 FAIL）" || bad "go 缺失时期望退出码 0，实际 $RC"
+printf '%s\n' "$OUT" | grep -qE 'J3 .*SKIP' && ok "go 缺失时 STATICHEAD J3 判 SKIP" || bad "go 缺失时 STATICHEAD J3 未判 SKIP：$OUT"
+printf '%s\n' "$OUT" | grep -q 'go 缺失或不可用' && ok "SKIP 原因点名 go 缺失或不可用" || bad "SKIP 原因未点名 go"
+printf '%s\n' "$OUT" | grep -qE 'J3 .*FAIL' && bad "go 缺失时 STATICHEAD J3 冒充 FAIL" || ok "go 缺失时 STATICHEAD J3 未冒充 FAIL"
+printf '%s\n' "$OUT" | grep -q 'FAIL 0' && ok "go 缺失时汇总 FAIL 0" || bad "go 缺失时汇总不是 FAIL 0：$OUT"
+
+# 10) python3 缺失：§S-RELMAT J7 判 SKIP（不得把自测脚本找不到 python3 报成 FAIL）
+mkdir -p "$TMP/fake-py"
+printf '#!/bin/sh\nexit 127\n' > "$TMP/fake-py/python"
+printf '#!/bin/sh\nexit 127\n' > "$TMP/fake-py/python3"
+chmod +x "$TMP/fake-py/python" "$TMP/fake-py/python3"
+OUT="$(PATH="$TMP/fake-py:$PATH" bash "$SCRIPT" --only S-RELMAT.J7 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && ok "python3 缺失时 RELMAT J7 退出码 0（无 FAIL）" || bad "python3 缺失时期望退出码 0，实际 $RC"
+printf '%s\n' "$OUT" | grep -qE 'J7 .*SKIP' && ok "python3 缺失时 RELMAT J7 判 SKIP" || bad "python3 缺失时 RELMAT J7 未判 SKIP：$OUT"
+printf '%s\n' "$OUT" | grep -q 'python3 缺失或不可用' && ok "SKIP 原因点名 python3 缺失或不可用" || bad "SKIP 原因未点名 python3"
+printf '%s\n' "$OUT" | grep -qE 'J7 .*FAIL' && bad "python3 缺失时 RELMAT J7 冒充 FAIL" || ok "python3 缺失时 RELMAT J7 未冒充 FAIL"
+printf '%s\n' "$OUT" | grep -q 'deploy-preflight_test 退出码' && bad "python3 缺失时仍把自测脚本退出码当判据 FAIL" || ok "python3 缺失时未冒充 deploy-preflight_test FAIL"
+printf '%s\n' "$OUT" | grep -q 'FAIL 0' && ok "python3 缺失时汇总 FAIL 0" || bad "python3 缺失时汇总不是 FAIL 0：$OUT"
+
+# 11) PATH 收紧到无 node/go/pnpm/python：全量跑 FAIL 0，退出码 0
+make_thin_path() {
+  local out="" d oldifs="$IFS"
+  IFS=':'
+  for d in $PATH; do
+    [ -n "$d" ] || continue
+    if [ -e "$d/node" ] || [ -e "$d/node.exe" ] || [ -e "$d/go" ] || [ -e "$d/go.exe" ] \
+      || [ -e "$d/pnpm" ] || [ -e "$d/pnpm.exe" ] || [ -e "$d/npx" ] || [ -e "$d/npx.exe" ] \
+      || [ -e "$d/python" ] || [ -e "$d/python.exe" ] || [ -e "$d/python3" ] || [ -e "$d/python3.exe" ]; then
+      continue
+    fi
+    out="${out:+$out:}$d"
+  done
+  IFS="$oldifs"
+  if PATH="$out" bash -c 'command -v grep >/dev/null && command -v sed >/dev/null && command -v awk >/dev/null' 2>/dev/null \
+    && ! PATH="$out" bash -c 'command -v node >/dev/null || command -v go >/dev/null || command -v pnpm >/dev/null || command -v python >/dev/null || command -v python3 >/dev/null'; then
+    printf '%s' "$out"
+    return 0
+  fi
+  mkdir -p "$TMP/thin-bin"
+  local t
+  for t in node go pnpm npx python python3; do
+    printf '#!/bin/sh\nexit 127\n' > "$TMP/thin-bin/$t"
+    chmod +x "$TMP/thin-bin/$t"
+  done
+  printf '%s:%s' "$TMP/thin-bin" "$PATH"
+}
+THIN_PATH="$(make_thin_path)"
+OUT="$(PATH="$THIN_PATH" bash "$SCRIPT" 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && ok "无 node/go/pnpm/python 全量跑退出码 0" || bad "无 node/go/pnpm/python 全量跑期望退出码 0，实际 $RC"
+printf '%s\n' "$OUT" | grep -q 'FAIL 0' && ok "无 node/go/pnpm/python 全量跑汇总 FAIL 0" || bad "无 node/go/pnpm/python 全量跑汇总不是 FAIL 0：$(printf '%s\n' "$OUT" | tail -n 4 | tr '\n' '|')"
+printf '%s\n' "$OUT" | grep -qE 'J3 .*STATICHEAD|S-STATICHEAD.*J3 .*SKIP' && ok "无 node/go/pnpm/python 时 STATICHEAD J3 判 SKIP" || bad "无 node/go/pnpm/python 时 STATICHEAD J3 未判 SKIP"
+printf '%s\n' "$OUT" | grep -qE 'J7 .*deploy-preflight 回归自测 +SKIP' && ok "无 node/go/pnpm/python 时 RELMAT J7 判 SKIP" || bad "无 node/go/pnpm/python 时 RELMAT J7 未判 SKIP：$(printf '%s\n' "$OUT" | grep 'RELMAT' | tr '\n' '|')"
+printf '%s\n' "$OUT" | grep -q '工具故障' && bad "无 node/go/pnpm/python 时误报工具故障（grep 尚在）" || ok "无 node/go/pnpm/python 时未误报工具故障"
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi

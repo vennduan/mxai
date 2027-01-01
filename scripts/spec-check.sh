@@ -933,8 +933,12 @@ chk_STATICHEAD_J2() {
 }
 
 chk_STATICHEAD_J3() {
+  # go_test_expect 约定 0=PASS、2=SKIP、其它=FAIL；不能写成 `|| return 1`，
+  # 否则 go/sed 缺失时的 SKIP 会被压成 FAIL（工具缺失误报）。
+  local rc=0
   go_test_expect ./internal/web/ '^TestStaticHead_' \
-    "TestStaticHead_ProductionBrand;TestStaticHead_FollowsBrandSettingsChange;TestStaticHead_FallsBackToStaticDefaults;TestStaticHead_EscapesHTML;TestStaticHead_DescriptionLocaleSelection" verbose || return 1
+    "TestStaticHead_ProductionBrand;TestStaticHead_FollowsBrandSettingsChange;TestStaticHead_FallsBackToStaticDefaults;TestStaticHead_EscapesHTML;TestStaticHead_DescriptionLocaleSelection" verbose || rc=$?
+  [ "${rc}" -eq 0 ] || return "${rc}"
   go_test_expect ./internal/bootstrap/sitehead/ '^TestReader_' \
     "TestReader_CachesUntilTTL;TestReader_DoesNotCacheErrors;TestReader_NilSettingsReturnsEmpty;TestReader_EmptySettingFallback" verbose
 }
@@ -1051,6 +1055,16 @@ chk_RELMAT_J7() {
   if [ ! -f scripts/tests/deploy-preflight_test.sh ]; then
     printf '缺少 scripts/tests/deploy-preflight_test.sh'
     return 1
+  fi
+  # 自测脚本本身启动时要求 python3（计算期望值）并用 sed 改临时配置；
+  # 工具缺失时判据无法运行，按契约判 SKIP 而不是把缺失报成 FAIL。
+  if ! py3 >/dev/null 2>&1; then
+    printf 'python3 缺失或不可用（无法运行 deploy-preflight_test.sh）'
+    return 2
+  fi
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法运行 deploy-preflight_test.sh）'
+    return 2
   fi
   local out rc=0
   out="$(bash scripts/tests/deploy-preflight_test.sh 2>&1)" || rc=$?
