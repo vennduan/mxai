@@ -53,7 +53,7 @@ PY
 
 命令：
 ```sh
-curl -s -X PUT http://127.0.0.1:8081/api/v1/admin/member-levels/999 \
+curl -s -X PUT http://127.0.0.1:8080/api/v1/admin/member-levels/999 \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'X-Lang: zh-CN' \
   -H 'Content-Type: application/json' -d '{"name":{"zh-CN":"x"},"slug":"x","discount_rate":100}'
 ```
@@ -90,7 +90,7 @@ exit=1
 
 ## 验证环境
 
-本地实例（非生产）：`go build ./cmd/server` + `-mode all` :8081、SQLite 全新空库、
+本地实例（非生产）：`go build ./cmd/server` + `-mode all` :8080、SQLite 全新空库、
 Redis 5.0.14.1 @6380、`X-Lang` 头控制语言。判据 J1/J2 不依赖实例，只有 J3 需要。
 
 ## 明确不做

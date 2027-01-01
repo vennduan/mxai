@@ -184,7 +184,7 @@ cd frontend/user && pnpm test && pnpm build
 
 ## 验证环境
 
-本地实例（非生产）：`go build ./cmd/server` + `-mode all` :8081、SQLite 新库、Redis 5+、
+本地实例（非生产）：`go build ./cmd/server` + `-mode all` :8080、SQLite 新库、Redis 5+、
 `frontend/user` vite dev；CDP（ego-lite / chrome --remote-debugging）在首页取读数。
 J1 / J4 / J7 不依赖实例。
 
