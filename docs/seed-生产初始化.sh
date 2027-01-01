@@ -5,10 +5,12 @@
 # 真实卡密由运营在后台单独导入。
 #
 # 用法：
-#   BASE_URL=https://ai.mxai.site \
+#   BASE_URL=https://aisubs.xyz \
 #   ADMIN_TOKEN=<管理员登录拿到的 JWT> \
 #   CONFIRM_PROD_SEED=yes \
 #   bash docs/seed-生产初始化.sh
+#
+#   上面的 BASE_URL 示例按现主域 aisubs.xyz 写（旧主域已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`）。
 #
 # 可选环境变量：
 #   ACTIVATE=1        建完商品直接上架（默认 false，便于先验卡密再启用）
