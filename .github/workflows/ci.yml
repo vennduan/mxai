@@ -178,6 +178,55 @@ jobs:
           version: latest
           args: check
 
+  # docs/spec/ 是唯一事实源：规格写了没人守，改实现时不会变红。
+  # 这里让 CI 实跑 scripts/spec-check.sh。判定以退出码为准：
+  # 脚本语义是「0 = 没有 FAIL（可含 PASS/SKIP）；1 = 至少一条 FAIL」，不因接入 CI 而改。
+  # SKIP 大量存在是设计如此（需本地服务 / CDP / 生产走查的 B 类判据），不阻断 CI。
+  spec-check:
+    name: Verify spec criteria
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.11.1'
+
+      # 一部分判据要真跑 vitest（frontend/admin）与 node --test（frontend/user）。
+      # 依赖没装的话这些判据会按设计判 SKIP——那等于新加的 CI 什么也没守，
+      # 所以这里必须先把两个前端的依赖装上。
+      - name: Install frontend dependencies
+        run: |
+          (cd frontend/admin && pnpm install --frozen-lockfile)
+          (cd frontend/user  && pnpm install --frozen-lockfile)
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run spec criteria
+        run: bash scripts/spec-check.sh
+
+      # 判据脚本自身的回归自测（含 ANSI 颜色码的变异式自测）
+      - name: Run spec-check self-tests
+        run: |
+          bash scripts/tests/spec-check_test.sh
+          bash scripts/tests/spec-check_vitest_ansi_test.sh
+
   fullstack:
     name: Verify fullstack build
     runs-on: ubuntu-latest

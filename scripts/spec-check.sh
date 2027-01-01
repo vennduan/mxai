@@ -24,6 +24,7 @@
 #
 # 环境变量：
 #   SPEC_CHECK_FORCE_FAIL="S-ADMIN404.J1"  把指定判据强制判 FAIL（自测用）
+#   SPEC_CHECK_VITEST_STUB=<file>          用文件里的 vitest 输出代替真跑 vitest（自测用）
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -57,6 +58,30 @@ FORCE_FAIL="${SPEC_CHECK_FORCE_FAIL:-}"
 # --- 小工具 ------------------------------------------------------------------
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# --- ANSI 处理 ---------------------------------------------------------------
+#
+# vitest / node --test 在 TTY 或 CI=true 环境下会给输出加 ANSI 颜色码，
+# 而下面所有匹配都是裸文本匹配（"Test Files 1 passed"、用例名、✔ 计数）。
+# 不剥码就会把「用例其实全过」误判成 FAIL，所以判定前一律先剥码。
+#
+# 只删转义序列本身（CSI / OSC / 字符集切换），不动 UTF-8 正文。
+strip_ansi() {
+  printf '%s' "$1" | sed \
+    -e $'s/\x1b\\[[0-9;:<=>?]*[!-~]//g' \
+    -e $'s/\x1b\\][^\x07]*\x07//g' \
+    -e $'s/\x1b\\][^\x1b]*\x1b\\\\//g' \
+    -e $'s/\x1b[()][0-9A-Za-z]//g'
+}
+
+# 对勾（✔ / ✓）出现次数。剥码前后必须一致——剥码只该删转义序列，
+# 不该删掉任何用例标记；不一致说明剥码逻辑坏了，判据不能继续往下走。
+count_check_marks() {
+  local t="$1" a b
+  a="$(printf '%s' "${t}" | grep -oF '✔' | wc -l | tr -d ' ')"
+  b="$(printf '%s' "${t}" | grep -oF '✓' | wc -l | tr -d ' ')"
+  printf '%s' "$((a + b))"
+}
 
 summarize() {
   local text="$1" limit="${2:-220}"
@@ -127,19 +152,27 @@ node_test_expect() {  # subdir testfile "case1;case2;..."
   fi
   local out rc=0
   out="$(cd "${sub}" && node --experimental-strip-types --test "${tf}" 2>&1)" || rc=$?
-  if [ "${rc}" -ne 0 ]; then
-    printf 'node test 退出码 %s：%s' "${rc}" "$(printf '%s' "${out}" | grep -E '✖|fail |Error' | head -n 4 | tr '\n' '|')"
+  local plain raw_marks plain_marks
+  plain="$(strip_ansi "${out}")"
+  raw_marks="$(count_check_marks "${out}")"
+  plain_marks="$(count_check_marks "${plain}")"
+  if [ "${raw_marks}" != "${plain_marks}" ]; then
+    printf '剥 ANSI 前后对勾数不一致（%s vs %s）' "${raw_marks}" "${plain_marks}"
     return 1
   fi
-  if ! printf '%s\n' "${out}" | grep -qE '(^|[[:space:]])fail 0([[:space:]]|$)'; then
-    printf '输出缺少 fail 0：%s' "$(summarize "${out}" 160)"
+  if [ "${rc}" -ne 0 ]; then
+    printf 'node test 退出码 %s：%s' "${rc}" "$(printf '%s' "${plain}" | grep -E '✖|fail |Error' | head -n 4 | tr '\n' '|')"
+    return 1
+  fi
+  if ! printf '%s\n' "${plain}" | grep -qE '(^|[[:space:]])fail 0([[:space:]]|$)'; then
+    printf '输出缺少 fail 0：%s' "$(summarize "${plain}" 160)"
     return 1
   fi
   local want name missing=()
   IFS=';' read -r -a want <<< "${cases}"
   for name in "${want[@]}"; do
     [ -n "${name}" ] || continue
-    if ! printf '%s\n' "${out}" | grep -qF -- "${name}"; then
+    if ! printf '%s\n' "${plain}" | grep -qF -- "${name}"; then
       missing+=("${name}")
     fi
   done
@@ -147,42 +180,27 @@ node_test_expect() {  # subdir testfile "case1;case2;..."
     printf '用例名没对上：%s' "${missing[*]}"
     return 1
   fi
-  printf 'fail 0；用例名对上（%s 条）；退出码 0' "$(printf '%s\n' "${out}" | grep -c '✔')"
+  printf 'fail 0；用例名对上（%s 条）；退出码 0' "$(printf '%s\n' "${plain}" | grep -c '✔')"
   return 0
 }
 
-# vitest：要求 pnpm 与 node_modules 可用；退出码 0、Test Files 1 passed、用例名出现。
-vitest_expect() {  # subdir testfile "case1;case2;..."
-  local sub="$1" tf="$2" cases="${3:-}"
-  if ! have pnpm; then
-    printf 'pnpm 缺失（无法运行 vitest）'
-    return 2
-  fi
-  if [ ! -d "${sub}/node_modules" ]; then
-    if [ "${sub}" = "frontend/admin" ]; then printf '%s' "${NM_ADMIN}"; else printf '%s' "${NM_USER}"; fi
-    return 2
-  fi
-  if [ ! -f "${sub}/${tf}" ]; then
-    printf '测试文件不存在：%s/%s' "${sub}" "${tf}"
+# 判定一份 vitest 输出：Test Files 1 passed 且用例名逐个出现。
+# 入参：$1 = vitest 输出（可带 ANSI），$2 = 分号分隔的用例名列表。
+# 返回：0 = PASS（打印摘要），1 = FAIL（打印原因）。判定强度不因剥码而降低：
+#       仍然要求「该测试文件里所有用例都过」，而不是「跑起来了就算过」。
+vitest_judge() {
+  local raw="$1" cases="${2:-}"
+  local plain files_line want name missing=()
+  plain="$(strip_ansi "${raw}")"
+  files_line="$(printf '%s\n' "${plain}" | grep -E 'Test Files' | head -n1 | sed 's/^[[:space:]]*//')"
+  if ! printf '%s\n' "${plain}" | grep -qE 'Test Files[[:space:]]+1 passed'; then
+    printf 'Test Files 不是 1 passed：%s' "$(summarize "${plain}" 160)"
     return 1
   fi
-  local out rc=0
-  out="$(cd "${sub}" && pnpm exec vitest run --reporter=verbose "${tf}" 2>&1)" || rc=$?
-  if [ "${rc}" -ne 0 ]; then
-    printf 'vitest 退出码 %s：%s' "${rc}" "$(printf '%s' "${out}" | grep -E 'FAIL|×|AssertionError|Error' | head -n 4 | tr '\n' '|')"
-    return 1
-  fi
-  local files_line
-  files_line="$(printf '%s\n' "${out}" | grep -E 'Test Files' | head -n1 | sed 's/^[[:space:]]*//')"
-  if ! printf '%s\n' "${out}" | grep -qE 'Test Files[[:space:]]+1 passed'; then
-    printf 'Test Files 不是 1 passed：%s' "$(summarize "${out}" 160)"
-    return 1
-  fi
-  local want name missing=()
   IFS=';' read -r -a want <<< "${cases}"
   for name in "${want[@]}"; do
     [ -n "${name}" ] || continue
-    if ! printf '%s\n' "${out}" | grep -qF -- "${name}"; then
+    if ! printf '%s\n' "${plain}" | grep -qF -- "${name}"; then
       missing+=("${name}")
     fi
   done
@@ -192,6 +210,49 @@ vitest_expect() {  # subdir testfile "case1;case2;..."
   fi
   printf '%s；退出码 0' "${files_line:-Test Files 1 passed}"
   return 0
+}
+
+# vitest：要求 pnpm 与 node_modules 可用；退出码 0、Test Files 1 passed、用例名出现。
+vitest_expect() {  # subdir testfile "case1;case2;..."
+  local sub="$1" tf="$2" cases="${3:-}"
+  local out rc=0 plain
+  if [ -n "${SPEC_CHECK_VITEST_STUB:-}" ]; then
+    # 自测钩子：用文件里的 vitest 输出代替真跑 vitest（不改变判据语义）
+    if [ ! -f "${SPEC_CHECK_VITEST_STUB}" ]; then
+      printf 'SPEC_CHECK_VITEST_STUB 指向的文件不存在：%s' "${SPEC_CHECK_VITEST_STUB}"
+      return 1
+    fi
+    out="$(cat "${SPEC_CHECK_VITEST_STUB}")"
+  else
+    if ! have pnpm; then
+      printf 'pnpm 缺失（无法运行 vitest）'
+      return 2
+    fi
+    if [ ! -d "${sub}/node_modules" ]; then
+      if [ "${sub}" = "frontend/admin" ]; then printf '%s' "${NM_ADMIN}"; else printf '%s' "${NM_USER}"; fi
+      return 2
+    fi
+    if [ ! -f "${sub}/${tf}" ]; then
+      printf '测试文件不存在：%s/%s' "${sub}" "${tf}"
+      return 1
+    fi
+    out="$(cd "${sub}" && pnpm exec vitest run --reporter=verbose "${tf}" 2>&1)" || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+      plain="$(strip_ansi "${out}")"
+      printf 'vitest 退出码 %s：%s' "${rc}" "$(printf '%s' "${plain}" | grep -E 'FAIL|×|AssertionError|Error' | head -n 4 | tr '\n' '|')"
+      return 1
+    fi
+  fi
+  # 剥码后再判：对勾数剥码前后必须一致（自检），不一致说明剥码逻辑坏了。
+  local raw_marks plain_marks
+  raw_marks="$(count_check_marks "${out}")"
+  plain="$(strip_ansi "${out}")"
+  plain_marks="$(count_check_marks "${plain}")"
+  if [ "${raw_marks}" != "${plain_marks}" ]; then
+    printf '剥 ANSI 前后对勾数不一致（%s vs %s）' "${raw_marks}" "${plain_marks}"
+    return 1
+  fi
+  vitest_judge "${plain}" "${cases}"
 }
 
 # go test：要求 go 可用；退出码 0，输出含 ok 行（-v 时还要求指定 --- PASS 行）。
@@ -843,9 +904,10 @@ chk_RELMAT_J7() {
 # ============================================================================
 
 usage() {
-  sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
+main() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --only)
@@ -986,3 +1048,9 @@ if [ "${FAILED}" -gt 0 ]; then
 fi
 printf '总退出码：0（无 FAIL）\n'
 exit 0
+}
+
+# 直接执行才跑判据；被 source 时只提供函数（自测用来单测判定逻辑）。
+if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
+  main "$@"
+fi
