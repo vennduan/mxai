@@ -102,5 +102,19 @@ out="$(SPEC_BACKEND="http://127.0.0.1:9999" bash -c '
 ' _ "$SCRIPT")"
 [ "${out%%|*}" = "http://127.0.0.1:9999" ] && ok "探测：显式 SPEC_BACKEND 原样保留" || bad "探测：显式 SPEC_BACKEND 被覆盖，实际 $out"
 
+# 8) 前置缺失 → SKIP 契约自测（item 1224；独立脚本，这里再跑一遍让 CI 覆盖到）
+# CI 的 "Run spec-check self-tests" 步骤只列了本文件与其余两个自测，
+# 故由本文件转调新自测，避免新回归只在本地跑。
+PREREQ_TEST="$REPO_ROOT/scripts/tests/spec-check_prereq_test.sh"
+if [ -f "$PREREQ_TEST" ]; then
+  OUT="$(bash "$PREREQ_TEST" 2>&1)"; RC=$?
+  [ "$RC" -eq 0 ] && ok "前置缺失 → SKIP 契约自测通过（spec-check_prereq_test.sh）" \
+    || bad "spec-check_prereq_test.sh 退出码 $RC：$(printf '%s\n' "$OUT" | tail -n 5 | tr '\n' '|')"
+  printf '%s\n' "$OUT" | grep -q 'ALL PASSED' && ok "前置缺失 → SKIP 契约自测输出 ALL PASSED" \
+    || bad "spec-check_prereq_test.sh 未输出 ALL PASSED"
+else
+  bad "缺少 scripts/tests/spec-check_prereq_test.sh"
+fi
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi
