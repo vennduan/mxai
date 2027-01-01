@@ -14,12 +14,14 @@
 #   * 回退：写入前把原值快照成一份可直接 PUT 的回退载荷，并打印回退命令。
 #
 # 用法：
-#   scripts/apply-site-remediation.sh --base-url https://ai.mxai.site \
+#   scripts/apply-site-remediation.sh --base-url https://aisubs.xyz \
 #       --token "$ADMIN_TOKEN" --values scripts/site-remediation.values.json
 #   scripts/apply-site-remediation.sh --base-url ... --token ... --values ... --apply --yes
 #
+#   下面的 --base-url 示例按现主域 aisubs.xyz 写（旧主域已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`）。
+#
 # 参数：
-#   --base-url URL        站点根地址（必填），例：https://ai.mxai.site
+#   --base-url URL        站点根地址（必填），例：https://aisubs.xyz
 #   --token TOKEN         管理员 JWT（必填），建议用环境变量传入，别写进命令行历史
 #   --values FILE         目标值 JSON（必填），结构见 scripts/site-remediation.values.example.json
 #                         （可选顶层键 about：放联系邮箱等关于页文案，如 about.contact.text.zh-CN）

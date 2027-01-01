@@ -6,7 +6,7 @@
 
 ## 0. 为什么需要这份文件
 
-线上 `https://ai.mxai.site` 当前 `GET /api/v1/public/config` 返回 `payment_channels: []`、`GET /api/v1/public/products` 返回 `total: 0`（2026-12-10 实测）。
+线上 `https://ai.mxai.site` 当前 `GET /api/v1/public/config` 返回 `payment_channels: []`、`GET /api/v1/public/products` 返回 `total: 0`（2026-12-10 实测）。（历史口径：旧主域 `ai.mxai.site` 域名已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`；本条是 2026-12-10 的实测记录，保留原值作历史）
 商品和支付渠道都是 0，客户打开就是空店——功能都在也用不了。这份文件把「要建什么、每个字段填什么」列清楚。
 
 ## 1. 执行顺序（必须按序）
@@ -70,9 +70,11 @@ DEMO-AUTO-0003-XXXXXXXX
 | `config_json.epay_version` | `v1`（MD5，用 `merchant_key`）或 `v2`（RSA，用 `private_key` + `platform_public_key`） |
 | `config_json.merchant_id` | 易支付商户号（PID） |
 | `config_json.merchant_key` | v1 商户密钥（KEY）；v2 改填 `private_key` 与 `platform_public_key` |
-| `config_json.notify_url` | **`https://ai.mxai.site/api/v1/payments/callback`** |
-| `config_json.return_url` | **`https://ai.mxai.site/pay`** |
+| `config_json.notify_url` | **`https://aisubs.xyz/api/v1/payments/callback`** |
+| `config_json.return_url` | **`https://aisubs.xyz/pay`** |
 | `is_active` | `true` |
+
+> 上面两个回调地址按现主域 `aisubs.xyz` 写（旧主域已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`）；照旧主域填会把回调写进已死的域名，订单永远停在「待支付」。
 
 > `notify_url` 填错 = 回调收不到，订单永远停在「待支付」；`return_url` 填错 = 客户付完跳回 404。
 > 两者都是必填，缺一个保存时会返回 `400 支付渠道配置不完整`（不指明缺哪个字段，建议两行一起填）。
@@ -84,20 +86,21 @@ DEMO-AUTO-0003-XXXXXXXX
 ## 6. 验收命令（只读）
 
 ```bash
+# 下面验收命令按现主域 aisubs.xyz 写（旧主域已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`）。
 # 1) 商品可见
-curl -s "https://ai.mxai.site/api/v1/public/products?page=1&page_size=20" | jq '.pagination.total, [.data[].slug]'
+curl -s "https://aisubs.xyz/api/v1/public/products?page=1&page_size=20" | jq '.pagination.total, [.data[].slug]'
 # 期望：total >= 3，slug 含 demo-auto-card / demo-manual-service
 
 # 2) 支付渠道可见
-curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.payment_channels'
+curl -s https://aisubs.xyz/api/v1/public/config | jq '.data.payment_channels'
 # 期望：非空，且每项 provider_type=epay
 
 # 3) 自动发货商品有库存
-curl -s https://ai.mxai.site/api/v1/public/products/demo-auto-card | jq '.data.auto_stock_available, .data.is_sold_out'
+curl -s https://aisubs.xyz/api/v1/public/products/demo-auto-card | jq '.data.auto_stock_available, .data.is_sold_out'
 # 期望：> 0，false
 
 # 4) 注册入口可用（B1 修复后）
-curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.email_verification_enabled, .data.registration_enabled'
+curl -s https://aisubs.xyz/api/v1/public/config | jq '.data.email_verification_enabled, .data.registration_enabled'
 # 期望：false, true
 ```
 
@@ -117,13 +120,14 @@ curl -s https://ai.mxai.site/api/v1/public/config | jq '.data.email_verification
 > 自己复核（两条命令，输出可与下方「当前实测输出」对照）：
 
 ```bash
-curl -s "https://ai.mxai.site/api/v1/public/products?page=1&page_size=20" \
+# 复核命令按现主域 aisubs.xyz 写（旧主域已过期，2027-01-01 现读公网 DNS 解析失败；商城主域 2026-12-25 起为 `aisubs.xyz`）；下方「当前实测输出」仍是 2026-12-10 的历史快照。
+curl -s "https://aisubs.xyz/api/v1/public/products?page=1&page_size=20" \
   | jq -c '.pagination.total,
            [.data[] | {slug, price_amount, stock_status, is_sold_out}],
            [.data[].skus[] | {sku_code, is_active, stock_status, is_sold_out,
                               auto_stock_available, manual_stock_total, manual_stock_sold}]'
 
-curl -s https://ai.mxai.site/api/v1/public/config | jq -c '.data.payment_channels'
+curl -s https://aisubs.xyz/api/v1/public/config | jq -c '.data.payment_channels'
 ```
 
 当前实测输出（2026-12-10，可直接对照）：
