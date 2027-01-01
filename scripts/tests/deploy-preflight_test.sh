@@ -10,6 +10,14 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 SCRIPT="$REPO_ROOT/scripts/deploy-preflight.sh"
 [ -f "$SCRIPT" ] || { echo "找不到 $SCRIPT" >&2; exit 1; }
 
+PY_BIN=""
+for cand in python python3; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(0 if sys.version_info[0]==3 else 1)' >/dev/null 2>&1; then
+    PY_BIN="$cand"; break
+  fi
+done
+[ -n "$PY_BIN" ] || { echo "找不到 python3（无法运行）" >&2; exit 1; }
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 fails=0
@@ -59,18 +67,18 @@ YAML
 }
 
 # 1) 缺 --config ⇒ 退出码 2
-if "$SCRIPT" >/dev/null 2>&1; then bad "缺 --config 应退出 2"; else
+if bash "$SCRIPT" >/dev/null 2>&1; then bad "缺 --config 应退出 2"; else
   rc=$?; [ "$rc" -eq 2 ] && ok "缺 --config 返回 2" || bad "缺 --config 退出码=$rc（期望 2）"
 fi
 
 # 2) 读不到的 config ⇒ 退出码 2
-if "$SCRIPT" --config "$TMP/nope.yml" >/dev/null 2>&1; then bad "读不到 config 应退出 2"; else
+if bash "$SCRIPT" --config "$TMP/nope.yml" >/dev/null 2>&1; then bad "读不到 config 应退出 2"; else
   rc=$?; [ "$rc" -eq 2 ] && ok "读不到 config 返回 2" || bad "读不到 config 退出码=$rc（期望 2）"
 fi
 
 # 3) 齐全配置 ⇒ 退出码 0
 mkcopy "$TMP/good.yml"
-if "$SCRIPT" --config "$TMP/good.yml" --offline >"$TMP/good.out" 2>&1; then
+if bash "$SCRIPT" --config "$TMP/good.yml" --offline >"$TMP/good.out" 2>&1; then
   ok "齐全配置通过（退出 0）"
 else
   bad "齐全配置应通过；实际退出 $?"
@@ -80,14 +88,14 @@ grep -q '结果: 通过' "$TMP/good.out" && ok "齐全配置输出「通过」" 
 # 4) upload 白名单显式置空 ⇒ FAIL 且退出 1
 mkcopy "$TMP/emptyround.yml"
 # 把 allowed_types/allowed_extensions 换成空列表
-python - "$TMP/emptyround.yml" <<'PY'
+"$PY_BIN" - "$TMP/emptyround.yml" <<'PY'
 import sys,re
 p=sys.argv[1]; s=open(p,encoding='utf-8').read()
 s=re.sub(r"  allowed_types:\n(?:    - .*\n)+","  allowed_types: []\n",s)
 s=re.sub(r"  allowed_extensions:\n(?:    - .*\n)+","  allowed_extensions: []\n",s)
 open(p,'w',encoding='utf-8').write(s)
 PY
-if "$SCRIPT" --config "$TMP/emptyround.yml" --offline >"$TMP/empty.out" 2>&1; then
+if bash "$SCRIPT" --config "$TMP/emptyround.yml" --offline >"$TMP/empty.out" 2>&1; then
   bad "白名单置空应阻断（退出 1）"
 else
   rc=$?; [ "$rc" -eq 1 ] && ok "白名单置空阻断并返回 1" || bad "白名单置空退出码=$rc（期望 1）"
@@ -97,7 +105,7 @@ grep -q '显式置空' "$TMP/empty.out" && ok "白名单置空输出指明原因
 # 5) debug 模式 ⇒ FAIL 且退出 1
 mkcopy "$TMP/debug.yml"
 sed -i 's/^  mode: release$/  mode: debug/' "$TMP/debug.yml"
-if "$SCRIPT" --config "$TMP/debug.yml" --offline >/dev/null 2>&1; then
+if bash "$SCRIPT" --config "$TMP/debug.yml" --offline >/dev/null 2>&1; then
   bad "debug 模式应阻断"
 else
   rc=$?; [ "$rc" -eq 1 ] && ok "debug 模式阻断并返回 1" || bad "debug 模式退出码=$rc（期望 1）"
@@ -106,7 +114,7 @@ fi
 # 6) 未知顶层键 ⇒ WARN（不阻断）
 mkcopy "$TMP/unknown.yml"
 printf 'totally_unknown_section:\n  foo: 1\n' >> "$TMP/unknown.yml"
-if "$SCRIPT" --config "$TMP/unknown.yml" --offline >"$TMP/unknown.out" 2>&1; then
+if bash "$SCRIPT" --config "$TMP/unknown.yml" --offline >"$TMP/unknown.out" 2>&1; then
   grep -q '不认识的顶层键' "$TMP/unknown.out" && ok "未知顶层键产出 WARN 且不阻断" || bad "未知顶层键应有 WARN"
 else
   bad "未知顶层键不应阻断"
@@ -116,13 +124,13 @@ fi
 #    注意：Git Bash(MSYS) 的 awk 读文件时会把 \r 当行尾吃掉，所以这条用例在
 #    Windows 上恒绿；真正卡住回归的是 Linux（gawk 保留 \r）。
 mkcopy "$TMP/crlf.yml"
-python - "$TMP/crlf.yml" <<'PY'
+"$PY_BIN" - "$TMP/crlf.yml" <<'PY'
 import sys
 p=sys.argv[1]
 s=open(p,encoding='utf-8',newline=None).read()
 open(p,'w',encoding='utf-8',newline='\r\n').write(s)
 PY
-if "$SCRIPT" --config "$TMP/crlf.yml" --offline >"$TMP/crlf.out" 2>&1; then
+if bash "$SCRIPT" --config "$TMP/crlf.yml" --offline >"$TMP/crlf.out" 2>&1; then
   ok "CRLF 配置通过（退出 0）"
 else
   bad "CRLF 配置应通过；实际退出 $?"
@@ -146,7 +154,7 @@ run_clean() { # 用 env -u 清掉可能污染的环境变量后再跑脚本
   local args=()
   local v
   for v in $SECRET_ENV_CLEAR; do args+=(-u "$v"); done
-  env "${args[@]}" "$SCRIPT" "$@"
+  env "${args[@]}" bash "$SCRIPT" "$@"
 }
 mkcopy_blank_secrets() { # $1=目标文件：把三把密钥的 config.yml 取值置空
   mkcopy "$1"
