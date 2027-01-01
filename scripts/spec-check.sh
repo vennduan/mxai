@@ -20,7 +20,8 @@
 #   bash scripts/spec-check.sh --only S-D9.J1
 #   bash scripts/spec-check.sh --help
 #
-# 退出码：0 = 没有 FAIL（可含 PASS/SKIP）；1 = 至少一条 FAIL；2 = 用法错误。
+# 退出码：0 = 没有 FAIL（可含 PASS/SKIP）；1 = 至少一条 FAIL；2 = 用法错误；
+#         3 = 工具故障（grep 自检失败，未执行任何判据）。
 #
 # 环境变量：
 #   SPEC_CHECK_FORCE_FAIL="S-ADMIN404.J1"  把指定判据强制判 FAIL（自测用）
@@ -52,12 +53,129 @@ NM_ADMIN="frontend/admin/node_modules 缺失（vitest 未安装；先 cd fronten
 PASSED=0
 FAILED=0
 SKIPPED=0
+A_TOTAL=0   # 本轮实际登记的 A 类判据数（受 --only 过滤影响）
+B_TOTAL=0   # 本轮实际登记的 B 类判据数（受 --only 过滤影响）
 ONLY="${SPEC_CHECK_ONLY:-}"
 FORCE_FAIL="${SPEC_CHECK_FORCE_FAIL:-}"
 
 # --- 小工具 ------------------------------------------------------------------
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# --- 工具自检 ----------------------------------------------------------------
+#
+# 头注释契约：工具缺失时对应判据 SKIP，不误报 FAIL。grep 是全部判定器的
+# 判定地基：它缺失或坏掉时继续执行会把工具故障判成一屏「判据不成立」的
+# FAIL，所以 grep 在启动时做功能自检，探测不过直接报工具故障并以退出码 3
+# 中止，不进入判据执行。
+# sed / awk / node / go / pnpm 同样在启动时做存在性 + 功能探测；失效时对应
+# 判据判 SKIP（fail-soft），不冒充 FAIL。
+
+TOOL_GREP_OK=""
+TOOL_SED_OK=""
+TOOL_AWK_OK=""
+TOOL_NODE_OK=""
+TOOL_GO_OK=""
+TOOL_PNPM_OK=""
+
+# main 启动时自检并写入 TOOL_*；被 source 时（自测只调用判定函数）回落到 have。
+tool_ready() {  # tool
+  local flag=""
+  case "$1" in
+    grep) flag="${TOOL_GREP_OK}" ;;
+    sed)  flag="${TOOL_SED_OK}" ;;
+    awk)  flag="${TOOL_AWK_OK}" ;;
+    node) flag="${TOOL_NODE_OK}" ;;
+    go)   flag="${TOOL_GO_OK}" ;;
+    pnpm) flag="${TOOL_PNPM_OK}" ;;
+  esac
+  if [ -n "${flag}" ]; then
+    [ "${flag}" = "1" ]
+  else
+    have "$1"
+  fi
+}
+
+tool_status() {  # tool
+  if tool_ready "$1"; then printf 'ok'; else printf 'missing'; fi
+}
+
+# grep 功能探针：匹配必须输出哨兵；无匹配必须返回 1 且无输出（真实 grep 的
+# 正常语义，不是故障）；grep -cF 计数必须对。任一不符 = 缺失或不可用。
+tool_probe_grep() {
+  local out rc=0 n
+  out="$(printf 'a\nb\n' | grep -E '^a$' 2>/dev/null)" || rc=$?
+  if [ "${rc}" -ne 0 ] || [ "${out}" != "a" ]; then
+    printf '匹配探针 printf "a\\nb\\n" | grep -E "^a$" 期望输出 a/rc=0，实际 out=[%s]/rc=%s' "${out}" "${rc}"
+    return 1
+  fi
+  rc=0
+  out="$(printf 'a\nb\n' | grep -E '^z$' 2>/dev/null)" || rc=$?
+  if [ "${rc}" -ne 1 ] || [ -n "${out}" ]; then
+    printf '无匹配探针 printf "a\\nb\\n" | grep -E "^z$" 期望输出空/rc=1，实际 out=[%s]/rc=%s' "${out}" "${rc}"
+    return 1
+  fi
+  rc=0
+  n="$(printf 'a\nab\n' | grep -cF 'a' 2>/dev/null)" || rc=$?
+  if [ "${rc}" -ne 0 ] || [ "${n}" != "2" ]; then
+    printf '计数探针 grep -cF 期望输出 2/rc=0，实际 out=[%s]/rc=%s' "${n}" "${rc}"
+    return 1
+  fi
+  rc=0
+  printf 'a\nb\n' | grep -qF 'b' 2>/dev/null || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    printf '匹配探针 grep -qF 期望 rc=0，实际 rc=%s' "${rc}"
+    return 1
+  fi
+  return 0
+}
+
+tool_selfcheck() {
+  local diag
+  if ! diag="$(tool_probe_grep)"; then
+    printf '[工具故障] grep 自检失败：%s\n' "${diag}"
+    printf '[工具故障] grep 缺失或不可用，脚本无法可靠判定任何判据；中止执行（退出码 3），不产出假红。\n'
+    exit 3
+  fi
+  TOOL_GREP_OK=1
+
+  if [ "$(printf 'a b\n' | sed 's/ /_/g' 2>/dev/null)" = "a_b" ]; then
+    TOOL_SED_OK=1
+  else
+    TOOL_SED_OK=0
+  fi
+  if [ "$(printf 'a\nb\n' | awk '/^b$/{print}' 2>/dev/null)" = "b" ]; then
+    TOOL_AWK_OK=1
+  else
+    TOOL_AWK_OK=0
+  fi
+  if have node && node --version >/dev/null 2>&1; then
+    TOOL_NODE_OK=1
+  else
+    TOOL_NODE_OK=0
+  fi
+  if have go && go version >/dev/null 2>&1; then
+    TOOL_GO_OK=1
+  else
+    TOOL_GO_OK=0
+  fi
+  if have pnpm && pnpm --version >/dev/null 2>&1; then
+    TOOL_PNPM_OK=1
+  else
+    TOOL_PNPM_OK=0
+  fi
+
+  printf '工具自检: grep=%s sed=%s awk=%s node=%s go=%s pnpm=%s\n' \
+    "$(tool_status grep)" "$(tool_status sed)" "$(tool_status awk)" \
+    "$(tool_status node)" "$(tool_status go)" "$(tool_status pnpm)"
+  local missing=() t
+  for t in sed awk node go pnpm; do
+    tool_ready "${t}" || missing+=("${t}")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf '工具提示: 缺失/失效工具 %s 对应的判据判 SKIP（不误报 FAIL）\n' "${missing[*]}"
+  fi
+}
 
 # --- ANSI 处理 ---------------------------------------------------------------
 #
@@ -103,6 +221,7 @@ run_criterion() {  # id name fn
   if [ -n "${ONLY}" ] && [[ "${id}" != *"${ONLY}"* ]]; then
     return 0
   fi
+  A_TOTAL=$((A_TOTAL + 1))
   if [ -n "${FORCE_FAIL}" ] && [[ " ${FORCE_FAIL} " == *" ${id} "* ]]; then
     emit "${id}" "${name}" "FAIL" "注入的失败（SPEC_CHECK_FORCE_FAIL，供自测用）"
     FAILED=$((FAILED + 1))
@@ -132,6 +251,7 @@ skip_criterion() {  # id name reason
   if [ -n "${ONLY}" ] && [[ "${id}" != *"${ONLY}"* ]]; then
     return 0
   fi
+  B_TOTAL=$((B_TOTAL + 1))
   emit "${id}" "${name}" "SKIP" "${reason}"
   SKIPPED=$((SKIPPED + 1))
   return 0
@@ -142,8 +262,12 @@ skip_criterion() {  # id name reason
 # node --experimental-strip-types --test <file>：要求退出码 0、fail 0、用例名逐个出现。
 node_test_expect() {  # subdir testfile "case1;case2;..."
   local sub="$1" tf="$2" cases="$3"
-  if ! have node; then
-    printf 'node 缺失（无法运行 %s）' "${tf}"
+  if ! tool_ready node; then
+    printf 'node 缺失或不可用（无法运行 %s）' "${tf}"
+    return 2
+  fi
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法剥 ANSI / 解析 node test 输出）'
     return 2
   fi
   if [ ! -f "${sub}/${tf}" ]; then
@@ -216,6 +340,10 @@ vitest_judge() {
 vitest_expect() {  # subdir testfile "case1;case2;..."
   local sub="$1" tf="$2" cases="${3:-}"
   local out rc=0 plain
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法剥 ANSI / 解析 vitest 输出）'
+    return 2
+  fi
   if [ -n "${SPEC_CHECK_VITEST_STUB:-}" ]; then
     # 自测钩子：用文件里的 vitest 输出代替真跑 vitest（不改变判据语义）
     if [ ! -f "${SPEC_CHECK_VITEST_STUB}" ]; then
@@ -224,8 +352,8 @@ vitest_expect() {  # subdir testfile "case1;case2;..."
     fi
     out="$(cat "${SPEC_CHECK_VITEST_STUB}")"
   else
-    if ! have pnpm; then
-      printf 'pnpm 缺失（无法运行 vitest）'
+    if ! tool_ready pnpm; then
+      printf 'pnpm 缺失或不可用（无法运行 vitest）'
       return 2
     fi
     if [ ! -d "${sub}/node_modules" ]; then
@@ -258,8 +386,12 @@ vitest_expect() {  # subdir testfile "case1;case2;..."
 # go test：要求 go 可用；退出码 0，输出含 ok 行（-v 时还要求指定 --- PASS 行）。
 go_test_expect() {  # pkg run-regex "--- PASS 名1;名2" [verbose]
   local pkg="$1" run="$2" cases="${3:-}" verbose="${4:-}"
-  if ! have go; then
-    printf 'go 缺失（无法运行 go test）'
+  if ! tool_ready go; then
+    printf 'go 缺失或不可用（无法运行 go test）'
+    return 2
+  fi
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法解析 go test 输出）'
     return 2
   fi
   local args=(-count=1)
@@ -436,6 +568,10 @@ chk_ERRMSG_J1() {
 
 chk_ERRMSG_J2() {
   local py
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法解析 python 输出）'
+    return 2
+  fi
   if ! py="$(py3)"; then
     printf 'python3 缺失（无法解析 messages.go）'
     return 2
@@ -595,6 +731,10 @@ chk_DEVPROXY_J1() {
 
 chk_ADMINPAGES_J3_2() {
   local be fe
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法解析枚举输出）'
+    return 2
+  fi
   be="$(grep -oE 'Status[A-Za-z]+ +?= +?"[a-z]+"' internal/modules/cardsecret/domain/secret.go 2>/dev/null | grep -oE '"[a-z]+"' | tr -d '"' | sort | tr '\n' ' ' | sed 's/ $//')"
   fe="$(grep -E 'cardSecrets\.status\.' frontend/admin/src/views/admin/CardSecrets.vue 2>/dev/null | grep -oE 'value="[a-z]+"' | sed 's/value="//; s/"//' | sort -u | tr '\n' ' ' | sed 's/ $//')"
   if [ -z "${be}" ] || [ -z "${fe}" ]; then
@@ -646,6 +786,10 @@ chk_HOMEHERO_J4() {
 }
 
 chk_HOMEHERO_J6_STATIC() {
+  if ! tool_ready awk; then
+    printf 'awk 缺失或不可用（无法提取 .theme-wordmark 规则块）'
+    return 2
+  fi
   local hits
   hits="$(grep -n "theme-wordmark" frontend/user/src/style.css 2>/dev/null || true)"
   if [ -z "${hits}" ]; then
@@ -664,17 +808,28 @@ chk_HOMEHERO_J6_STATIC() {
     printf '.theme-wordmark 规则块出现禁用项：%s' "$(summarize "${bad}" 160)"
     return 1
   fi
-  if ! node_test_expect frontend/user tests/homeHero.test.ts "J6 logo 容器" >/dev/null 2>&1; then
-    printf 'homeHero.test.ts 的 J6 静态用例未通过'
-    return 1
-  fi
+  # node_test_expect 约定 0=PASS、2=SKIP、其它=FAIL；不能用 ! 取反，
+  # 否则 SKIP（node 缺失 / node_modules 未装）会被冒充成 FAIL。
+  local j6_out j6_rc=0
+  j6_out="$(node_test_expect frontend/user tests/homeHero.test.ts "J6 logo 容器" 2>&1)" || j6_rc=$?
+  case "${j6_rc}" in
+    0) ;;
+    2)
+      printf '静态断言通过；%s' "$(summarize "${j6_out}" 160)"
+      return 2
+      ;;
+    *)
+      printf 'homeHero.test.ts 的 J6 静态用例未通过：%s' "$(summarize "${j6_out}" 160)"
+      return 1
+      ;;
+  esac
   printf '.theme-wordmark 规则块无 border/background-color/::before/box-shadow；J6 静态用例通过'
   return 0
 }
 
 chk_HOMEHERO_J7() {
-  if ! have pnpm; then
-    printf 'pnpm 缺失（无法运行 pnpm test && pnpm build）'
+  if ! tool_ready pnpm; then
+    printf 'pnpm 缺失或不可用（无法运行 pnpm test && pnpm build）'
     return 2
   fi
   if [ ! -d frontend/user/node_modules ]; then
@@ -736,9 +891,13 @@ chk_STATICHEAD_J1() {
 
 chk_STATICHEAD_J2() {
   local dist=frontend/user/dist/index.html
+  if ! tool_ready sed; then
+    printf 'sed 缺失或不可用（无法解析 dist/index.html）'
+    return 2
+  fi
   if [ ! -f "${dist}" ]; then
-    if ! have pnpm; then
-      printf 'dist/index.html 未构建且 pnpm 缺失（先 cd frontend/user && pnpm run build）'
+    if ! tool_ready pnpm; then
+      printf 'dist/index.html 未构建且 pnpm 缺失或不可用（先 cd frontend/user && pnpm run build）'
       return 2
     fi
     if [ ! -d frontend/user/node_modules ]; then
@@ -820,6 +979,10 @@ chk_RELMAT_J3() {
 chk_RELMAT_J4() {
   local docs=docs/部署-生产.md
   local pre_line pre up
+  if ! tool_ready awk; then
+    printf 'awk 缺失或不可用（无法定位「目标机升级」小节）'
+    return 2
+  fi
   if [ ! -f "${docs}" ]; then
     printf '缺少 %s' "${docs}"
     return 1
@@ -850,8 +1013,12 @@ chk_RELMAT_J5() {
 }
 
 chk_RELMAT_J6() {
-  if ! have go; then
-    printf 'go 缺失（无法运行 docker-context-size.go）'
+  if ! tool_ready go; then
+    printf 'go 缺失或不可用（无法运行 docker-context-size.go）'
+    return 2
+  fi
+  if ! tool_ready sed || ! tool_ready awk; then
+    printf 'sed / awk 缺失或不可用（无法解析 docker-context-size.go 输出）'
     return 2
   fi
   local out rc=0
@@ -904,7 +1071,7 @@ chk_RELMAT_J7() {
 # ============================================================================
 
 usage() {
-  sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
@@ -924,15 +1091,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# 启动时工具自检：grep 失效直接退出码 3 中止；其它工具失效 → 对应判据 SKIP。
+tool_selfcheck
+
 printf '== mxai spec 仓内判据检查（docs/spec/）==\n'
 printf 'spec   : docs/spec/README.md + docs/spec/s-*.md\n'
 printf '基线   : %s (%s)\n' \
   "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
   "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s\n' \
-  "$(have node && echo ok || echo missing)" \
-  "$(have go && echo ok || echo missing)" \
-  "$(have pnpm && echo ok || echo missing)" \
+  "$(tool_status node)" \
+  "$(tool_status go)" \
+  "$(tool_status pnpm)" \
   "$(have jq && echo ok || echo missing)" \
   "$(py3 >/dev/null 2>&1 && echo ok || echo missing)"
 if [ -n "${ONLY}" ]; then
@@ -1042,6 +1212,20 @@ run_criterion "S-RELMAT.J7" "deploy-preflight 回归自测" chk_RELMAT_J7
 
 printf '\n---- 汇总 ----\n'
 printf 'PASS %s   FAIL %s   SKIP %s\n' "${PASSED}" "${FAILED}" "${SKIPPED}"
+# 覆盖率塌陷提示：SKIP 占比 ≥ 50%，或 A 类实际跑出结论（PASS+FAIL）的条数
+# 不到实际登记的 A 类判据数的一半。只追加提示，不改变退出码语义。
+local total=$((PASSED + FAILED + SKIPPED))
+local a_run=$((PASSED + FAILED))
+if [ "${A_TOTAL}" -gt 0 ] && { [ $((SKIPPED * 2)) -ge "${total}" ] || [ $((a_run * 2)) -lt "${A_TOTAL}" ]; }; then
+  local a_skip=$((A_TOTAL - a_run))
+  if [ "${FAILED}" -eq 0 ]; then
+    printf '⚠ 覆盖率塌陷：A 类只跑了 %s 条（共 %s 条，%s 条因工具缺失/未安装 SKIP）；本轮总 SKIP %s/%s —— 本轮退出码 0 不代表判据成立\n' \
+      "${a_run}" "${A_TOTAL}" "${a_skip}" "${SKIPPED}" "${total}"
+  else
+    printf '⚠ 覆盖率塌陷：A 类只跑了 %s 条（共 %s 条，%s 条因工具缺失/未安装 SKIP）；本轮总 SKIP %s/%s —— 本轮有 FAIL，且覆盖不完整\n' \
+      "${a_run}" "${A_TOTAL}" "${a_skip}" "${SKIPPED}" "${total}"
+  fi
+fi
 if [ "${FAILED}" -gt 0 ]; then
   printf '总退出码：1（有 FAIL）\n'
   exit 1
