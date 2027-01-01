@@ -20,7 +20,7 @@
 
 判据 1.4：
 ```sh
-curl -s -X POST http://127.0.0.1:8081/api/v1/auth/login -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' \
+curl -s -X POST http://127.0.0.1:8080/api/v1/auth/login -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' \
   -d '{"email":"nobody@local.test","password":"Wrong#2026!"}' | grep -o '"msg":"[^"]*"'
 ```
 期望输出：`"msg":"邮箱或密码错误"`。
@@ -37,7 +37,7 @@ curl -s -X POST http://127.0.0.1:8081/api/v1/auth/login -H 'Content-Type: applic
 
 判据 2.4：
 ```sh
-BASE=${BASE:-http://127.0.0.1:8081}
+BASE=${BASE:-http://127.0.0.1:8080}
 code=$(curl -s -o /tmp/p.json -w '%{http_code}' "$BASE/api/v1/public/products?search=不存在的关键字zzz")
 test "$code" = 200 || { echo "后端不可达/非200，判据无效"; exit 2; }
 jq -e '.data | length == 0' /tmp/p.json >/dev/null
@@ -88,7 +88,7 @@ jq -e '.data | length == 0' /tmp/p.json >/dev/null
 判据 4.3（需 worker + 订单过期；`PID` 换成测试商品 id）：
 ```sh
 # 口径 A：接口 + jq 精确计数（对单商品；ADMIN_TOKEN 为有 card-secrets 读权限的管理员 token）
-BASE=${BASE:-http://127.0.0.1:8081}; PID=<商品 id>
+BASE=${BASE:-http://127.0.0.1:8080}; PID=<商品 id>
 resp=$(curl -s "$BASE/api/v1/admin/card-secrets?page=1&page_size=500&product_id=$PID" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 total=$(echo "$resp" | jq --argjson pid "$PID" '[.data[] | select(.product_id==$pid)] | length')

@@ -31,6 +31,7 @@ printf '%s\n' "$OUT" | grep -q '§S-ADMIN404' && ok "输出包含节号 §S-ADMI
 printf '%s\n' "$OUT" | grep -qE 'J1 +路由表存在 catch-all +PASS' && ok "J1 判定为 PASS" || bad "J1 未判定为 PASS"
 printf '%s\n' "$OUT" | grep -q 'PASS 1   FAIL 0   SKIP 0' && ok "汇总为 PASS 1 / FAIL 0 / SKIP 0" || bad "汇总数字不符：$(printf '%s\n' "$OUT" | tail -n 3 | tr '\n' '|')"
 printf '%s\n' "$OUT" | grep -q '总退出码：0' && ok "输出总退出码 0" || bad "输出未写总退出码 0"
+printf '%s\n' "$OUT" | grep -q '后端端口: 选定=http://127.0.0.1:[0-9]*' && ok "启动提示打印后端端口选定结果" || bad "启动提示未打印后端端口选定结果"
 
 # 3) 故意破坏的判据判 FAIL，总退出码非 0（真实判据自身失败，无注入钩子）
 BROKEN="$TMP/broken-repo"
@@ -64,6 +65,42 @@ run bash "$BROKEN/scripts/spec-check.sh" --only S-ADMINVALIDATE.J3
 [ "$RC" -eq 0 ] && ok "缺 node_modules 时退出码为 0（不误报 FAIL）" || bad "缺 node_modules 时退出 $RC（期望 0）"
 printf '%s\n' "$OUT" | grep -qE 'J3 +单测锁死.*SKIP' && ok "缺 node_modules 的 vitest 判据判 SKIP" || bad "缺 node_modules 的 vitest 判据未判 SKIP"
 printf '%s\n' "$OUT" | grep -q 'node_modules' && ok "SKIP 原因点名 node_modules" || bad "SKIP 原因未点名 node_modules"
+
+# 7) SPEC_BACKEND 探测逻辑（不联网：stub http_code + curl）
+# 7a) 8080 可达：优先选 8080（仓库口径）
+out="$(env -u SPEC_BACKEND RESULT_PORT="http://127.0.0.1:8080" bash -c '
+  source "$1"; PORT="$2"
+  have() { [ "$1" = curl ]; }
+  curl() { local last=""; for a in "$@"; do last="$a"; done
+    case "${last}" in "http://127.0.0.1:8080/health"|"http://127.0.0.1:8081/health") printf 200 ;; *) printf 000 ;; esac; }
+  resolve_backend; printf "%s|%s\n" "$SPEC_BACKEND" "$SPEC_BACKEND_SOURCE"
+' _ "$SCRIPT" "http://127.0.0.1:8080")"
+[ "${out%%|*}" = "http://127.0.0.1:8080" ] && ok "探测：8080/8081 都可达时优先 8080" || bad "探测：应优先 8080，实际 $out"
+# 7b) 仅 8081 可达：选 8081（兼容历史端口）
+out="$(env -u SPEC_BACKEND bash -c '
+  source "$1"
+  have() { [ "$1" = curl ]; }
+  curl() { local last=""; for a in "$@"; do last="$a"; done
+    case "${last}" in "http://127.0.0.1:8081/health") printf 200 ;; *) printf 000 ;; esac; }
+  resolve_backend; printf "%s|%s\n" "$SPEC_BACKEND" "$SPEC_BACKEND_SOURCE"
+' _ "$SCRIPT")"
+[ "${out%%|*}" = "http://127.0.0.1:8081" ] && ok "探测：仅 8081 可达时选 8081" || bad "探测：仅 8081 可达时应选 8081，实际 $out"
+# 7c) 都不可达：回落默认 8080
+out="$(env -u SPEC_BACKEND bash -c '
+  source "$1"
+  have() { [ "$1" = curl ]; }
+  curl() { printf 000; }
+  resolve_backend; printf "%s|%s\n" "$SPEC_BACKEND" "$SPEC_BACKEND_SOURCE"
+' _ "$SCRIPT")"
+[ "${out%%|*}" = "http://127.0.0.1:8080" ] && ok "探测：都不可达时回落默认 8080" || bad "探测：都不可达时应回落 8080，实际 $out"
+# 7d) 显式 SPEC_BACKEND 优先，不被探测覆盖
+out="$(SPEC_BACKEND="http://127.0.0.1:9999" bash -c '
+  source "$1"
+  have() { [ "$1" = curl ]; }
+  curl() { printf 200; }
+  resolve_backend; printf "%s|%s\n" "$SPEC_BACKEND" "$SPEC_BACKEND_SOURCE"
+' _ "$SCRIPT")"
+[ "${out%%|*}" = "http://127.0.0.1:9999" ] && ok "探测：显式 SPEC_BACKEND 原样保留" || bad "探测：显式 SPEC_BACKEND 被覆盖，实际 $out"
 
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi

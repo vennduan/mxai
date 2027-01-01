@@ -53,7 +53,7 @@ grep -oE '<title>[^<]*</title>|<meta[^>]*name="description"[^>]*>|rel="canonical
 `rel="canonical"` 出现 0 次（canonical 方案 B）。
 失败判据：title 为空、description 缺失/为空、或产物出现 `rel="canonical"`。
 
-运行时（本地实例可选）：`curl -s http://127.0.0.1:8081/`（生产单二进制）或 vite preview 原始 HTML
+运行时（本地实例可选）：`curl -s http://127.0.0.1:8080/`（生产单二进制）或 vite preview 原始 HTML
 含上述 title/description，浏览器跑 JS 后 title / canonical 仍由 `usePageSeo` 按路由接管。
 
 ## 明确不做

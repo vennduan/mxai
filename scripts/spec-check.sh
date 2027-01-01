@@ -7,7 +7,7 @@
 # 判据分两类：
 #   A 类 -- 仓内离线可跑（grep / go test / node test / vitest / 脚本自测）。
 #           本脚本直接执行并比对期望输出。
-#   B 类 -- 需要起本地服务（后端 127.0.0.1:8081、前端 dev :5173/:5174）、
+#   B 类 -- 需要起本地服务（后端 127.0.0.1:8080、前端 dev :5173/:5174）、
 #           浏览器 CDP，或生产只读走查（§S-PRODWALK）。
 #           **运行时类改为「栈在就实跑、栈不在才 SKIP」**：用 curl 探 127.0.0.1
 #           端口，CDP 判据调用 scripts/cdp-probe.mjs 取读数（探针不判定，判定仍在本
@@ -37,11 +37,11 @@ cd "${ROOT}" || exit 2
 
 # --- 前置条件提示（B 类 SKIP 原因）------------------------------------------
 
-LOCAL_ALL="需本地实例：go build ./cmd/server + -mode all 127.0.0.1:8081、SQLite 新库、Redis 5+、frontend/user vite dev :5173（数据自造，不连生产）"
+LOCAL_ALL="需本地实例：go build ./cmd/server + -mode all 127.0.0.1:8080、SQLite 新库、Redis 5+、frontend/user vite dev :5173（数据自造，不连生产）"
 LOCAL_API="需本地实例：后端 -mode api 127.0.0.1:18080 + 前端 dev 127.0.0.1:15173（见 s-legal-entries.md「本地实例怎么起」）"
 LOCAL_ADMIN="需本地实例：后台 vite dev 127.0.0.1:5174 + 已登录会话 + CDP 浏览器探针"
-LOCAL_BROWSER="需本地实例 127.0.0.1:8081/:5173 + CDP（Runtime/Network 事件）浏览器"
-LOCAL_STACK="需本地实例：后端 127.0.0.1:8081 + frontend/user vite dev :5173 + 种子数据 + CDP 浏览器"
+LOCAL_BROWSER="需本地实例 127.0.0.1:8080/:5173 + CDP（Runtime/Network 事件）浏览器"
+LOCAL_STACK="需本地实例：后端 127.0.0.1:8080 + frontend/user vite dev :5173 + 种子数据 + CDP 浏览器"
 DEV_VITE="需起 dev 服务：cd frontend/admin && pnpm run dev 起 127.0.0.1:5174（后端在 :8080）"
 PROD_HINT="生产只读走查：BASE=https://<your-store-domain>；本脚本只允许 127.0.0.1，设计上 SKIP"
 DOCKER_IMAGE_HINT="需已构建镜像与 docker daemon：docker run --rm --entrypoint sh <image> -c 'cd /app/release && sha256sum -c deploy-preflight.sh.sha256'"
@@ -1095,13 +1095,17 @@ chk_RELMAT_J7() {
 #   - 读数不足（无 Chrome/Edge、无种子数据、页面没渲染出来）只能 SKIP，不许猜。
 #
 # 端点可用环境变量覆盖（默认即 docs/spec 里写的端口）：
-#   SPEC_BACKEND 默认 http://127.0.0.1:8081
+#   SPEC_BACKEND 默认 http://127.0.0.1:8080（未显式设置时自动探测 8080 → 8081，取首个 /health=200 的）
 #   SPEC_USER    默认 http://127.0.0.1:5173
 #   SPEC_ADMIN   默认 http://127.0.0.1:5174
 #   SPEC_ADMIN_TOKEN 已登录后台会话 token（后台/CDP 类判据用；缺则 SKIP）
 #   SPEC_ADMIN_USER / SPEC_ADMIN_PASS 后台登录账号（默认 admin / Admin12345!，本地测试账号）
 #   SPEC_PROBE   探针脚本路径（默认 scripts/cdp-probe.mjs）
-SPEC_BACKEND="${SPEC_BACKEND:-http://127.0.0.1:8081}"
+SPEC_BACKEND_DEFAULT="http://127.0.0.1:8080"
+SPEC_BACKEND_CANDIDATES="http://127.0.0.1:8080 http://127.0.0.1:8081"
+SPEC_BACKEND_EXPLICIT="${SPEC_BACKEND:-}"
+SPEC_BACKEND="${SPEC_BACKEND:-${SPEC_BACKEND_DEFAULT}}"
+SPEC_BACKEND_SOURCE="默认值"
 SPEC_USER="${SPEC_USER:-http://127.0.0.1:5173}"
 SPEC_ADMIN="${SPEC_ADMIN:-http://127.0.0.1:5174}"
 SPEC_ADMIN_TOKEN="${SPEC_ADMIN_TOKEN:-}"
@@ -1113,6 +1117,33 @@ PROBE_TMP="${ROOT}/.spec-probe-out.json"
 
 http_code() { curl -s -m 6 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; }
 backend_up() { have curl && [ "$(http_code "${SPEC_BACKEND}/health")" = "200" ]; }
+
+# resolve_backend：未显式设置 SPEC_BACKEND 时，自动探测本机后端端口并记录所选来源，
+# 结果由 main 打印到启动提示（避免静默用错端口）。
+# 候选顺序：8080（仓库口径：config.yml.example server.port / config.go 默认 / vite proxy target）
+# → 8081（历史 spec 写法）；都不可达则回落 8080 并照常 SKIP。
+resolve_backend() {
+  if [ -n "${SPEC_BACKEND_EXPLICIT}" ]; then
+    SPEC_BACKEND="${SPEC_BACKEND_EXPLICIT}"
+    SPEC_BACKEND_SOURCE="显式指定 SPEC_BACKEND"
+    return 0
+  fi
+  if ! have curl; then
+    SPEC_BACKEND="${SPEC_BACKEND_DEFAULT}"
+    SPEC_BACKEND_SOURCE="curl 缺失，回落默认"
+    return 0
+  fi
+  local cand
+  for cand in ${SPEC_BACKEND_CANDIDATES}; do
+    if [ "$(curl -s --connect-timeout 1 -m 1 -o /dev/null -w '%{http_code}' "${cand}/health" 2>/dev/null)" = "200" ]; then
+      SPEC_BACKEND="${cand}"
+      SPEC_BACKEND_SOURCE="自动探测 /health 可达"
+      return 0
+    fi
+  done
+  SPEC_BACKEND="${SPEC_BACKEND_DEFAULT}"
+  SPEC_BACKEND_SOURCE="候选均不可达，回落默认"
+}
 user_up() { have curl && [ "$(http_code "${SPEC_USER}/")" = "200" ]; }
 admin_up() { have curl && [ "$(http_code "${SPEC_ADMIN}/")" = "200" ]; }
 
@@ -1163,7 +1194,7 @@ judge_probe() {
 
 # --- §S-STOREOREFRONT J1.4 登录失败统一文案（后端 curl）-------------------------
 chk_STOREFRONT_J1_4() {
-  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl 127.0.0.1:8081 登录接口"; return 2; fi
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl ${SPEC_BACKEND} 登录接口"; return 2; fi
   if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析登录响应 msg）'; return 2; fi
   local body msg
   body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/auth/login" -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' -d '{"email":"nobody@local.test","password":"Wrong#2026!"}')"
@@ -1178,7 +1209,7 @@ chk_STOREFRONT_J1_4() {
 
 # --- §S-STOREFRONT J2.4 列表搜索走 search 参数 + 空态 -------------------------
 chk_STOREFRONT_J2_4() {
-  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl+jq 查 127.0.0.1:8081"; return 2; fi
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl+jq 查 ${SPEC_BACKEND}"; return 2; fi
   if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析 products JSON）'; return 2; fi
   local body n
   body="$(curl -s -m 8 --get --data-urlencode 'search=不存在的关键字zzz' "${SPEC_BACKEND}/api/v1/public/products")"
@@ -1252,7 +1283,7 @@ chk_ERRMSG_J3() {
 
 # --- §S-ADMINPAGES J0.1 超管强制绑定 TOTP -----------------------------------
 chk_ADMINPAGES_J0_1() {
-  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl 127.0.0.1:8081 admin/login"; return 2; fi
+  if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl ${SPEC_BACKEND} admin/login"; return 2; fi
   if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析 requires_totp）'; return 2; fi
   local body rt
   body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/admin/login" -H 'Content-Type: application/json' -d "{\"username\":\"${SPEC_ADMIN_USER}\",\"password\":\"${SPEC_ADMIN_PASS}\"}")"
@@ -1546,6 +1577,7 @@ done
 
 # 启动时工具自检：grep 失效直接退出码 3 中止；其它工具失效 → 对应判据 SKIP。
 tool_selfcheck
+resolve_backend
 trap 'rm -f "${PROBE_PLAN}" "${PROBE_TMP}"' EXIT
 
 printf '== mxai spec 判据检查（docs/spec/）==\n'
@@ -1560,6 +1592,8 @@ printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s curl=%s\n' \
   "$(have jq && echo ok || echo missing)" \
   "$(py3 >/dev/null 2>&1 && echo ok || echo missing)" \
   "$(have curl && echo ok || echo missing)"
+printf '后端端口: 选定=%s（%s；候选 %s）\n' \
+  "${SPEC_BACKEND}" "${SPEC_BACKEND_SOURCE}" "${SPEC_BACKEND_CANDIDATES}"
 printf '本地栈 : backend=%s(%s) user=%s(%s) admin=%s(%s) chrome/probe=%s\n' \
   "${SPEC_BACKEND}" "$(backend_up && echo up || echo down)" \
   "${SPEC_USER}" "$(user_up && echo up || echo down)" \

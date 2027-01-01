@@ -16,7 +16,7 @@
 
 判据 0.1：
 ```sh
-curl -s -X POST http://127.0.0.1:8081/api/v1/admin/login -H 'Content-Type: application/json' \
+curl -s -X POST http://127.0.0.1:8080/api/v1/admin/login -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"<pw>"}' | grep -o '"requires_totp":[a-z]*'
 ```
 期望输出：绑定后重新登录返回 `"requires_totp":true`（走 2FA 挑战）。
