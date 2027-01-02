@@ -255,6 +255,17 @@ OUT="$(PATH="$TMP/bin:$PATH" \
 [ "$RC" -eq 0 ] && ok "有种子商品时 STOREFRONT J2.4 退出码 0" || bad "有种子商品时 J2.4 期望退出码 0，实际 $RC"
 printf '%s\n' "$OUT" | grep -qE 'J2\.4 .*PASS' && ok "有种子商品时 STOREFRONT J2.4 判 PASS（判据未降）" || bad "有种子商品时 J2.4 未判 PASS：$OUT"
 
+# 17) 无 auto 交付商品 → §S-STOREFRONT J4.3 判 SKIP（不把种子缺 auto 商品当成实现缺陷）
+OUT="$(PATH="$TMP/bin:$PATH" \
+  FAKE_LOGIN_BODY="$LOGIN_UNBOUND" FAKE_STATUS_BODY="$STATUS_UNBOUND" \
+  FAKE_SETTINGS_BODY="$SETTINGS_ON" FAKE_USER_LOGIN_BODY="$USER_LOGIN_OK" \
+  FAKE_MEMBER_BODY="$MEMBER_OK" FAKE_CONFIG_BODY="$CONFIG_EMPTY" \
+  FAKE_PRODUCTS_BODY="$PRODUCTS_SEEDED" FAKE_SEARCH_BODY="$SEARCH_EMPTY" \
+  bash "$SCRIPT" --only S-STOREFRONT.J4.3 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && ok "无 auto 商品时 STOREFRONT J4.3 退出码 0" || bad "无 auto 商品时 J4.3 期望退出码 0，实际 $RC"
+printf '%s\n' "$OUT" | grep -qE 'J4\.3 .*SKIP' && ok "无 auto 商品时 STOREFRONT J4.3 判 SKIP" || bad "无 auto 商品时 J4.3 未判 SKIP：$OUT"
+printf '%s\n' "$OUT" | grep -q '无 fulfillment_type=auto' && ok "SKIP 原因点名缺 auto 交付商品" || bad "SKIP 原因未点名缺 auto 商品：$OUT"
+
 # 14) 后台会话失效被重定向到登录页 → §S-ADMIN404 J3 判 SKIP（静态守卫：判据含该分支）
 if grep -q "'/login' in path" "$SCRIPT" && grep -q "'/forbidden' in path" "$SCRIPT"; then
   ok "ADMIN404 J3 含登录页/无权限页 → SKIP 分支"
