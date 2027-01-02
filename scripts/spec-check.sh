@@ -1477,7 +1477,7 @@ chk_STOREFRONT_J4_3() {
     printf '需 SPEC_ADMIN_TOKEN 与 worker（本环境未提供）——无队列时超时订单不会被取消，读数不足'
     return 2
   fi
-  printf '需 seed：可支付渠道 + 下单锁卡密 + worker 超时取消；本环境缺种子数据，读数不足，保持 SKIP'
+  printf '判据驱动未接线：需 auto 交付商品+卡密、下单锁卡密后等待 worker 超时取消再核对释放；本地已起 -mode all worker 与可支付渠道，缺口在判据驱动而非种子'
   return 2
 }
 
@@ -1700,13 +1700,13 @@ chk_HOMEHERO_J3_RUNTIME() {
   fi
   # 有数据：点第一个一级分类，抓 category_id 请求与 DOM slug 集合。
   cat > "${PROBE_PLAN}" <<JSON
-{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"eval":"(() => { const chips=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim() && !['全部分类','全部平台','清除筛选','重试'].includes(b.textContent.trim())); if(!chips.length) return 'no-chip'; chips[0].click(); return chips[0].textContent.trim(); })()"},{"waitMs":2000}],"samples":{"expr":"[...document.querySelectorAll('a[href^=\"/products/\"]')].map(a=>a.getAttribute('href').split('/').pop())","count":1,"intervalMs":50}}
+{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"waitFor":"button[data-category-option]:not([data-category-option=\"all\"])"},{"eval":"(() => { const b=document.querySelector('button[data-category-option]:not([data-category-option=\"all\"])'); if(!b) return 'no-chip'; b.click(); return b.textContent.trim(); })()"},{"waitMs":2000}],"samples":{"expr":"[...document.querySelectorAll('[data-all-products-grid] [data-product-slug]')].map(e=>e.getAttribute('data-product-slug'))","count":1,"intervalMs":50}}
 JSON
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   judge_probe "if not d.get('probe_ok'):
     print('SKIP|探针未取到读数'); raise SystemExit
 st=d.get('steps') or []
-clicked=st[0].get('value') if st else None
+clicked=next((x.get('value') for x in st if 'value' in x), None)
 if clicked in (None,'no-chip'):
     print('SKIP|页面上无可点击的一级分类筛选，读数不足'); raise SystemExit
 cat=[n for n in (d.get('network') or []) if 'category_id=' in (n.get('url') or '')]
@@ -1725,13 +1725,13 @@ chk_HOMEHERO_J5() {
     printf '无种子商品数据（public products total=%s），无法验证平台筛选集合' "${total:-?}"; return 2
   fi
   cat > "${PROBE_PLAN}" <<JSON
-{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"eval":"(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim() && x.textContent.trim()!=='全部平台' && x.textContent.trim()!=='全部分类'); if(!b) return 'no-platform'; b.click(); return b.textContent.trim(); })()"},{"waitMs":1500}],"samples":{"expr":"[...document.querySelectorAll('a[href^=\"/products/\"]')].map(a=>a.getAttribute('href').split('/').pop())","count":1,"intervalMs":50}}
+{"url":"${SPEC_USER}/","settleMs":4500,"steps":[{"waitFor":"button[data-platform-option]:not([data-platform-option=\"all\"])"},{"eval":"(() => { const b=document.querySelector('button[data-platform-option]:not([data-platform-option=\"all\"])'); if(!b) return 'no-platform'; b.click(); return b.textContent.trim(); })()"},{"waitMs":1500}],"samples":{"expr":"[...document.querySelectorAll('[data-all-products-grid] [data-product-slug]')].map(e=>e.getAttribute('data-product-slug'))","count":1,"intervalMs":50}}
 JSON
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   judge_probe "if not d.get('probe_ok'):
     print('SKIP|探针未取到读数'); raise SystemExit
 st=d.get('steps') or []
-clicked=st[0].get('value') if st else None
+clicked=next((x.get('value') for x in st if 'value' in x), None)
 if clicked in (None,'no-platform'):
     print('SKIP|页面上无可点击的平台筛选值，读数不足'); raise SystemExit
 slugs=(d.get('samples') or [[]])[0]
@@ -1755,7 +1755,7 @@ chk_STOREFRONT_J3_5() {
   if [ -z "${total}" ] || [ "${total}" = "0" ]; then
     printf '无种子商品/可支付渠道（public products total=%s），无法走到结算提交，读数不足' "${total:-?}"; return 2
   fi
-  printf '需可支付渠道 + 已登录购物车种子才能走到 create-and-pay；本环境未提供种子渠道，读数不足'; return 2
+  printf '判据驱动未接线：需「详情→加购→结算→选支付→提交」多页 CDP 场景（当前探针仅单页 eval/click/sample）；本地已播种商品与可支付渠道，缺口在判据驱动而非种子'; return 2
 }
 
 chk_STOREFRONT_J3_6() {
@@ -1764,7 +1764,7 @@ chk_STOREFRONT_J3_6() {
   if [ -z "${total}" ] || [ "${total}" = "0" ]; then
     printf '无种子商品/可支付渠道（public products total=%s），无法走游客结算序列，读数不足' "${total:-?}"; return 2
   fi
-  printf '需可支付渠道 + 游客结算种子数据；本环境未提供，读数不足'; return 2
+  printf '判据驱动未接线：需游客结算多页 CDP 场景（预览→提交→查询→支付结果）；本地已播种商品与渠道，缺口在判据驱动而非种子'; return 2
 }
 
 chk_STOREFRONT_J5() {
@@ -1773,7 +1773,7 @@ chk_STOREFRONT_J5() {
   if [ -z "${total}" ] || [ "${total}" = "0" ]; then
     printf '无种子商品/购物车数据（public products total=%s），详情/购物车/结算页无法进入，无法覆盖四页横向溢出' "${total:-?}"; return 2
   fi
-  printf '需商品与购物车种子才能进入详情/购物车/结算页对比 390 宽，本环境未提供，读数不足'; return 2
+  printf '判据驱动未接线：需对首页/详情/购物车/结算四页逐一 Emulation 390×844 采样（当前探针单页）；本地已播种商品，缺口在判据驱动而非种子'; return 2
 }
 
 # ============================================================================
@@ -1845,7 +1845,7 @@ chk_ADMINPAGES_J6() {
   if [ -z "${total}" ] || [ "${total}" = "0" ]; then
     printf '无种子商品/订单/用户明细（public products total=%s），只读页含需 id 的详情页无法覆盖，读数不足' "${total:-?}"; return 2
   fi
-  printf '需商品/订单/用户/banner 等全套种子明细才能逐页覆盖只读页，本环境未提供，读数不足'; return 2
+  printf '判据驱动未接线：需对约 40 个只读页逐页 goto 抓异常（当前探针单页）；本地已播种分类/商品/用户，缺口在判据驱动而非种子'; return 2
 }
 
 # ============================================================================
