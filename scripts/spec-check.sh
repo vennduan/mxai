@@ -1250,6 +1250,9 @@ SPEC_BACKEND_SOURCE="默认值"
 SPEC_USER="${SPEC_USER:-http://127.0.0.1:5173}"
 SPEC_ADMIN="${SPEC_ADMIN:-http://127.0.0.1:5174}"
 SPEC_ADMIN_TOKEN="${SPEC_ADMIN_TOKEN:-}"
+SPEC_USER_TOKEN="${SPEC_USER_TOKEN:-}"
+SPEC_USER_EMAIL="${SPEC_USER_EMAIL:-test-user@local.test}"
+SPEC_USER_PASSWORD="${SPEC_USER_PASSWORD:-User12345!}"
 SPEC_ADMIN_USER="${SPEC_ADMIN_USER:-admin}"
 SPEC_ADMIN_PASS="${SPEC_ADMIN_PASS:-Admin12345!}"
 SPEC_PROBE="${SPEC_PROBE:-${ROOT}/scripts/cdp-probe.mjs}"
@@ -1297,6 +1300,66 @@ try:
     d=json.load(sys.stdin); print((d.get('pagination') or {}).get('total',0))
 except Exception:
     print('')" 2>/dev/null
+}
+
+# pick_public_product <guest|member>：从 public products 里挑一个可购商品，打印 "id slug"；无则空。
+# guest 需 purchase_type=guest 的商品（其余 member 商品会员可购、游客被「仅限会员购买」拒）。
+pick_public_product() {
+  have curl || { printf ''; return; }
+  curl -s -m 8 "${SPEC_BACKEND}/api/v1/public/products?page=1&page_size=200" 2>/dev/null \
+    | python -c "import json,sys
+mode=sys.argv[1]
+try:
+    d=json.load(sys.stdin)
+except Exception:
+    print(''); raise SystemExit
+for p in (d.get('data') or []):
+    pt=(p.get('purchase_type') or 'member')
+    if mode=='guest' and pt=='guest':
+        print('%s %s'%(p.get('id'),p.get('slug'))); raise SystemExit
+    if mode!='guest' and pt!='guest':
+        print('%s %s'%(p.get('id'),p.get('slug'))); raise SystemExit
+print('')" "$1" 2>/dev/null
+}
+
+# build_guest_cart_plan <url> <slug> <steps_json> [extra_json]
+# 输出 plan JSON：storage 里预置游客购物车（游客购物车是 localStorage 驱动，登录用户才走
+# 服务端 /api/v1/cart）。预置比「页内脚本现搭购物车」稳：探针会在应用首次 boot 之前写入
+# localStorage，应用一启动就能读到条目（页内脚本可能因应用尚未就绪而失败）。
+# 商品数据由 python 直接取自 ${SPEC_BACKEND}（stdlib urllib，零新增依赖）。
+build_guest_cart_plan() {
+  local target="$1" slug="$2" steps="$3" extra="${4:-{\}}"
+  SPEC_PLAN_URL="${target}" SPEC_PLAN_SLUG="${slug}" SPEC_PLAN_STEPS="${steps}" SPEC_PLAN_EXTRA="${extra}" python - <<'PY'
+import json, os, urllib.request
+from datetime import datetime, timezone
+url = os.environ['SPEC_PLAN_URL']
+slug = os.environ['SPEC_PLAN_SLUG']
+steps = json.loads(os.environ['SPEC_PLAN_STEPS'])
+extra = json.loads(os.environ['SPEC_PLAN_EXTRA'] or '{}')
+base = os.environ['SPEC_BACKEND'].rstrip('/')
+with urllib.request.urlopen(base + '/api/v1/public/products/' + slug, timeout=15) as resp:
+    p = json.loads(resp.read().decode('utf-8')).get('data') or {}
+sku = (p.get('skus') or [{}])[0]
+item = {
+    'productId': p.get('id'), 'skuId': (sku.get('id') or p.get('id')), 'quantity': 1,
+    'slug': p.get('slug'), 'title': p.get('title'), 'priceAmount': p.get('price_amount'),
+    'purchaseType': p.get('purchase_type'), 'fulfillmentType': p.get('fulfillment_type'),
+    'skuCode': sku.get('sku_code'), 'skuSpecValues': sku.get('spec_values') or {},
+    'skuManualStockTotal': sku.get('manual_stock_total'), 'skuManualStockSold': sku.get('manual_stock_sold'),
+    'skuManualStockLocked': 0, 'skuAutoStockAvailable': sku.get('auto_stock_available'),
+    'skuUpstreamStock': sku.get('upstream_stock'), 'skuStockStatus': sku.get('stock_status'),
+    'skuStockDisplayMode': sku.get('stock_display_mode'), 'skuStockDisplay': sku.get('stock_display'),
+    'skuStockQuantityHidden': sku.get('stock_quantity_hidden'),
+    'skuStockSnapshotAt': datetime.now(timezone.utc).isoformat(),
+}
+plan = {
+    'url': url, 'settleMs': 4500,
+    'storage': {'cart_items': json.dumps([item], ensure_ascii=False)},
+    'steps': steps, 'snapshot': True,
+}
+plan.update(extra)
+print(json.dumps(plan, ensure_ascii=False))
+PY
 }
 
 # --- 后台 2FA 前置自查 -------------------------------------------------------
@@ -1469,15 +1532,43 @@ except Exception:
 }
 
 # --- §S-STOREFRONT J4.3 订单超时取消后卡密释放 ------------------------------
+# 判据（docs/spec/s-storefront-chain.md 原文）：下单锁卡密 → 超时未支付被 worker 置
+# canceled → 预留卡密回到 available、锁定库存归零；口径 A 查 admin/card-secrets 计数，
+# 期望 total=<N> available=<N> reserved=0；total=0 = 该商品无卡密，判据无效（换商品）。
+# 本判据的实跑前置：① 有 auto 交付 + 已导入卡密的商品；② worker 在跑且能按订单过期
+# 窗口超时取消。二者缺一即读数不足 → SKIP 并点名缺什么（不把环境未备判成实现缺陷）。
 chk_STOREFRONT_J4_3() {
-  if ! backend_up; then printf '%s' "${LOCAL_ALL}；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查"; return 2; fi
-  # 口径 A 需要：已配可支付渠道 + 可下单调出预留卡密 + worker 计时取消；
-  # -mode api / queue.enabled=false 时 worker 不跑，订单不会被自动取消 → 无法造出「取消后」读数。
+  if ! backend_up; then printf '%s；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查' "${LOCAL_ALL}"; return 2; fi
   if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then
-    printf '需 SPEC_ADMIN_TOKEN 与 worker（本环境未提供）——无队列时超时订单不会被取消，读数不足'
+    printf '需 SPEC_ADMIN_TOKEN（有 card-secrets 读权限）以查卡密计数；未提供则读数不足'
     return 2
   fi
-  printf '判据驱动未接线：需 auto 交付商品+卡密、下单锁卡密后等待 worker 超时取消再核对释放；本地已起 -mode all worker 与可支付渠道，缺口在判据驱动而非种子'
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析卡密计数）'; return 2; fi
+  # 前置①：是否存在「有卡密」的商品。seed 目前只造 manual 交付商品、未导入卡密 → total=0。
+  local pid pick total
+  pick="$(pick_public_product member)"
+  pid="${pick%% *}"
+  if [ -z "${pid}" ] || [ "${pid}" = "${pick}" ]; then
+    printf '无种子商品（public products 缺数据），无法核对卡密释放，读数不足'; return 2
+  fi
+  total="$(curl -s -m 8 "${SPEC_BACKEND}/api/v1/admin/card-secrets?page=1&page_size=500&product_id=${pid}" \
+    -H "Authorization: Bearer ${SPEC_ADMIN_TOKEN}" 2>/dev/null \
+    | python -c "import json,sys
+try:
+    d=json.load(sys.stdin)
+    print(len([r for r in (d.get('data') or []) if str(r.get('product_id'))=='${pid}']))
+except Exception:
+    print('')" 2>/dev/null)"
+  if [ -z "${total}" ]; then
+    printf '读不到 admin/card-secrets（token 失效/无权限/响应异常），无法核对卡密释放，读数不足'; return 2
+  fi
+  if [ "${total}" = "0" ]; then
+    printf '前置①不满足：商品 %s 无卡密（total=0），且 seed 仅造 manual 交付商品；需 auto 交付+已导入卡密的商品才能造「锁卡密→超时释放」闭环' "${pid}"
+    return 2
+  fi
+  # 前置②：worker 超时取消。需 Redis>=5 的队列（本机 Redis 3.0.504 令 asynq 入队 Lua 报错，
+  # worker 无法调度 → 订单不会自动取消），且需等一个订单过期窗口（默认数分钟）。
+  printf '前置②不满足：需 worker 按订单过期窗口超时取消（本机 Redis 3.0.504 asynq 入队失败，worker 无法调度；且需等过期窗口），订单不会被自动取消，无法读到「取消后」释放读数'
   return 2
 }
 
@@ -1742,38 +1833,245 @@ print('PASS|点平台「%s」后 DOM 商品卡 %d 个（按映射表集合需与
 
 chk_HOMEHERO_J8() {
   if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
-  # 失败路径需诱导接口失败（CDP Fetch 拦截 / 停机）；本探针无请求拦截能力，读数不足。
-  printf '失败路径三格需拦截或断开 /api 诱导接口失败（CDP Fetch/FailRequest），本探针无拦截能力，读数不足'; return 2
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析探针读数）'; return 2; fi
+  local o1 o2 o3 r1=0 r2=0 r3=0
+
+  # 格1：接口失败（CDP Fetch failRequest）→ 必须显示「加载失败 + 重试」，不得显示成「暂无商品」。
+  python - "${SPEC_USER}" > "${PROBE_PLAN}" <<'PY'
+import json,sys
+u=sys.argv[1]
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')})"
+print(json.dumps({"url":u+"/","settleMs":5000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":"fail"}],"steps":[{"waitMs":1800},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+PY
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  o1="$(judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+v=None
+for s in (d.get('steps') or []):
+    if isinstance(s.get('value'),dict) and 'loadFailed' in s.get('value'): v=s['value']; break
+if v is None:
+    print('SKIP|未取到失败态读数'); raise SystemExit
+if not v.get('loadFailed'):
+    print('FAIL|接口失败未显示「商品加载失败，请稍后重试」（empty=%s canvas=%s）'%(v.get('empty'),v.get('canvas'))); raise SystemExit
+if v.get('empty'):
+    print('FAIL|接口失败被显示成空态「暂无商品」'); raise SystemExit
+print('PASS|接口失败 → 显示「商品加载失败，请稍后重试」，未显示成「暂无商品」')")"; r1=$?
+
+  # 格2：无商品（拦截 products 返回空 data）→ 显示空态，且不显示成「加载失败」。
+  python - "${SPEC_USER}" > "${PROBE_PLAN}" <<'PY'
+import json,sys
+u=sys.argv[1]
+empty_body=json.dumps({"status_code":0,"msg":"success","data":[],"pagination":{"total":0,"page":1,"page_size":5,"total_pages":0}},ensure_ascii=False)
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')||(document.body.innerText||'').includes('未找到匹配的商品')})"
+print(json.dumps({"url":u+"/","settleMs":5000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":{"status":200,"body":empty_body}}],"steps":[{"waitMs":1800},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+PY
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  o2="$(judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+v=None
+for s in (d.get('steps') or []):
+    if isinstance(s.get('value'),dict) and 'empty' in s.get('value'): v=s['value']; break
+if v is None:
+    print('SKIP|未取到空态读数'); raise SystemExit
+if not v.get('empty'):
+    print('FAIL|无商品时未显示空态（loadFailed=%s canvas=%s）'%(v.get('loadFailed'),v.get('canvas'))); raise SystemExit
+if v.get('loadFailed'):
+    print('FAIL|空态被显示成「加载失败」'); raise SystemExit
+print('PASS|无商品 → 显示空态「暂无商品」，未显示成「加载失败」')")"; r2=$?
+
+  # 格3：banner 为空（本地栈不播 banner）→ hero 仍渲染（canvas[data-hero-scene] 在）。
+  python - "${SPEC_USER}" > "${PROBE_PLAN}" <<'PY'
+import json,sys
+u=sys.argv[1]
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),heroText:(document.body.innerText||'').includes('热门商品')})"
+print(json.dumps({"url":u+"/","settleMs":5000,"steps":[{"waitMs":1500},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+PY
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  o3="$(judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+v=None
+for s in (d.get('steps') or []):
+    if isinstance(s.get('value'),dict) and 'canvas' in s.get('value'): v=s['value']; break
+if v is None:
+    print('SKIP|未取到 hero 读数'); raise SystemExit
+if not v.get('canvas'):
+    print('FAIL|banner 为空时 hero 未渲染（无 canvas[data-hero-scene]）'); raise SystemExit
+print('PASS|banner 为空时 hero 仍渲染（canvas[data-hero-scene] 在）')")"; r3=$?
+
+  if [ "${r1}" = "1" ] || [ "${r2}" = "1" ] || [ "${r3}" = "1" ]; then
+    printf '失败路径三格未成立：格1=%s；格2=%s；格3=%s' "${o1}" "${o2}" "${o3}"
+    return 1
+  fi
+  if [ "${r1}" = "2" ] || [ "${r2}" = "2" ] || [ "${r3}" = "2" ]; then
+    printf '失败路径三格读数不足：格1=%s；格2=%s；格3=%s' "${o1}" "${o2}" "${o3}"
+    return 2
+  fi
+  printf '三格全成立：接口失败→「加载失败+重试」；无商品→空态；banner 空→hero 仍渲染（canvas 在）'
+  return 0
 }
 
 # ============================================================================
 # §S-STOREFRONT 结算链 CDP 判据（需种子商品/购物车/可支付渠道）
 # ============================================================================
 chk_STOREFRONT_J3_5() {
-  if ! user_up; then printf '%s；0 条 JS 错误' "${LOCAL_BROWSER}"; return 2; fi
-  local total; total="$(public_products_total)"
-  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
-    printf '无种子商品/可支付渠道（public products total=%s），无法走到结算提交，读数不足' "${total:-?}"; return 2
+  if ! user_up; then printf '%s；CDP Network 0 条 JS 错误' "${LOCAL_BROWSER}"; return 2; fi
+  if ! backend_up; then printf '%s；curl %s' "${LOCAL_BROWSER}" "${SPEC_BACKEND}"; return 2; fi
+  if [ -z "${SPEC_USER_TOKEN:-}" ]; then
+    printf '需 SPEC_USER_TOKEN（seed 播种的测试用户会话 token）；未提供则无法造会员结算，读数不足'; return 2
   fi
-  printf '判据驱动未接线：需「详情→加购→结算→选支付→提交」多页 CDP 场景（当前探针仅单页 eval/click/sample）；本地已播种商品与可支付渠道，缺口在判据驱动而非种子'; return 2
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析探针读数）'; return 2; fi
+  local pick pid
+  pick="$(pick_public_product member)"; pid="${pick%% *}"
+  if [ -z "${pid}" ] || [ "${pid}" = "${pick}" ]; then
+    printf '无 member 可购种子商品（public products 缺数据），无法造购物车，读数不足'; return 2
+  fi
+  # 造会员服务端购物车（幂等 upsert），使 /checkout 直接进「详情→加购」后的结算态。
+  curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/cart/items" -H "Authorization: Bearer ${SPEC_USER_TOKEN}" \
+    -H 'Content-Type: application/json' -d "{\"product_id\":${pid},\"quantity\":1}" >/dev/null 2>&1
+  cat > "${PROBE_PLAN}" <<JSON
+{"url":"${SPEC_USER}/checkout","settleMs":6000,"storage":{"user_token":"${SPEC_USER_TOKEN}"},"captureBodies":["/api/v1/orders/preview","/api/v1/orders/create-and-pay"],"steps":[{"waitFor":".mx-press"},{"waitMs":800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":6000},{"eval":"location.pathname+location.search"}],"snapshot":true}
+JSON
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+net=d.get('network') or []
+def hit(sub): return [n for n in net if sub in (n.get('url') or '')]
+prev=hit('/api/v1/orders/preview'); chan=hit('/api/v1/order/payment-channels'); cap=hit('/api/v1/orders/create-and-pay'); cart=hit('/api/v1/cart')
+seq='preview=%d/payment-channels=%d/create-and-pay=%d/cart=%d'%(len(prev),len(chan),len(cap),len(cart))
+bodies=d.get('responseBodies') or []
+def body_of(sub):
+    for b in bodies:
+        if sub in (b.get('url') or ''):
+            try: return json.loads(b.get('body'))
+            except Exception: return None
+    return None
+capb=body_of('create-and-pay'); prevb=body_of('/orders/preview')
+cb=capb.get('status_code') if isinstance(capb,dict) else None
+cm=(capb.get('msg') if isinstance(capb,dict) else '') or ''
+# 先认环境阻断：队列不可用时 create-and-pay 业务 503（其 console.error 是后果不是缺陷）→ SKIP。
+if isinstance(cb,int) and cb>=500 and ('队列' in cm or 'queue' in cm.lower()):
+    print('SKIP|本机队列不可用（Redis 3.0.504 令 asynq 入队失败；order createOrder 要求 queueClient.Enabled()）：create-and-pay 业务 status_code=%s msg=%s；已到提交步；需 Redis>=5 复跑'%(cb,cm)); raise SystemExit
+within=d.get('withinDoc') or []
+pay=None
+for w in within:
+    u=str(w.get('url') or '')
+    if '/pay' in u and 'order_no=' in u:
+        pay=w; break
+chain_exc=(pay.get('exc') if pay else len(d.get('exceptions') or []))
+chain_cerr=(pay.get('cerr') if pay else len(d.get('consoleErrors') or []))
+if chain_exc or chain_cerr:
+    print('FAIL|结算链出现 JS 错误（exceptionThrown=%s console.error=%s）：%s'%(chain_exc,chain_cerr,(d.get('exceptions') or d.get('consoleErrors') or [])[:2])); raise SystemExit
+if not cap:
+    pm=(prevb or {}).get('msg') if isinstance(prevb,dict) else ''
+    print('SKIP|未走到提交步（无 create-and-pay 请求）；preview msg=%s；序列 %s'%(pm,seq)); raise SystemExit
+if cb==0:
+    if pay is None:
+        print('FAIL|create-and-pay status_code=0 但未跳 /pay?order_no=...（withinDoc 轨迹 %s）'%[w.get('url') for w in within][-3:]); raise SystemExit
+    ok4=all((n.get('status') or 0)//100==2 for n in prev+chan+cap+cart)
+    if not ok4:
+        print('FAIL|下单成功但四接口非全 2xx：%s；状态 %s'%(seq,[(n.get('url','').split('?')[0][-24:],n.get('status')) for n in prev+chan+cap+cart])); raise SystemExit
+    origin=str(pay.get('url') or '').split('/pay')[0]
+    gw=[n.get('url') for n in (d.get('navigations') or []) if n.get('url') and not str(n.get('url')).startswith(origin)]
+    print('PASS|%s 均 2xx；create-and-pay status_code=0；跳 %s；0 JS 错误（exceptionThrown=%s console.error=%s）；网关跳转=%s'%(seq,pay.get('url'),chain_exc,chain_cerr,gw[:1] or '未见（网关不可达时可能停在 /pay）')); raise SystemExit
+print('FAIL|create-and-pay 未成功：status_code=%s msg=%s；序列 %s'%(cb,cm,seq))"
 }
 
 chk_STOREFRONT_J3_6() {
   if ! user_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
-  local total; total="$(public_products_total)"
-  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
-    printf '无种子商品/可支付渠道（public products total=%s），无法走游客结算序列，读数不足' "${total:-?}"; return 2
+  if ! backend_up; then printf '%s' "${LOCAL_BROWSER}"; return 2; fi
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析探针读数）'; return 2; fi
+  local pick gslug steps_json
+  pick="$(pick_public_product guest)"; gslug="${pick#* }"
+  if [ -z "${gslug}" ] || [ "${gslug}" = "${pick}" ]; then
+    printf '无 guest 可购种子商品（需 purchase_type=guest；member-only 商品游客结算被「仅限会员购买」拒），无法造游客结算，读数不足'; return 2
   fi
-  printf '判据驱动未接线：需游客结算多页 CDP 场景（预览→提交→查询→支付结果）；本地已播种商品与渠道，缺口在判据驱动而非种子'; return 2
+  steps_json='[{"waitFor":"input[type=email]"},{"waitMs":500},{"fill":{"selector":"input[type=email]","value":"guest@local.test"}},{"fill":{"selector":"input[type=password]","value":"Guest12345!"}},{"waitMs":2800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":8000},{"eval":"location.pathname+location.search"}]'
+  build_guest_cart_plan "${SPEC_USER}/checkout" "${gslug}" "${steps_json}" \
+    '{"captureBodies":["/api/v1/guest/orders/preview","/api/v1/guest/orders/create-and-pay"]}' > "${PROBE_PLAN}" \
+    || { printf '构造游客购物车 plan 失败（取商品失败），读数不足'; return 2; }
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+net=d.get('network') or []
+def hit(sub): return [n for n in net if sub in (n.get('url') or '')]
+prev=hit('/api/v1/guest/orders/preview'); cap=hit('/api/v1/guest/orders/create-and-pay')
+detail=hit('/api/v1/guest/orders/DJ'); latest=hit('/api/v1/guest/payments/latest')
+seq='preview=%d/create-and-pay=%d/order-detail=%d/payments/latest=%d'%(len(prev),len(cap),len(detail),len(latest))
+bodies=d.get('responseBodies') or []
+def body_of(sub):
+    for b in bodies:
+        if sub in (b.get('url') or ''):
+            try: return json.loads(b.get('body'))
+            except Exception: return None
+    return None
+capb=body_of('create-and-pay'); prevb=body_of('/guest/orders/preview')
+cb=capb.get('status_code') if isinstance(capb,dict) else None
+cm=(capb.get('msg') if isinstance(capb,dict) else '') or ''
+if isinstance(cb,int) and cb>=500 and ('队列' in cm or 'queue' in cm.lower()):
+    print('SKIP|本机队列不可用（Redis 3.0.504 令 asynq 入队失败；order createOrder 要求 queueClient.Enabled()）：游客 create-and-pay 业务 status_code=%s msg=%s；已到提交步；需 Redis>=5 复跑'%(cb,cm)); raise SystemExit
+within=d.get('withinDoc') or []
+pay=None
+for w in within:
+    u=str(w.get('url') or '')
+    if '/pay' in u and 'order_no=' in u:
+        pay=w; break
+chain_exc=(pay.get('exc') if pay else len(d.get('exceptions') or []))
+chain_cerr=(pay.get('cerr') if pay else len(d.get('consoleErrors') or []))
+if chain_exc or chain_cerr:
+    print('FAIL|游客结算链出现 JS 错误（exceptionThrown=%s console.error=%s）：%s'%(chain_exc,chain_cerr,(d.get('exceptions') or d.get('consoleErrors') or [])[:2])); raise SystemExit
+if not cap:
+    pm=(prevb or {}).get('msg') if isinstance(prevb,dict) else ''
+    print('SKIP|未走到游客提交步（无 create-and-pay 请求）；preview msg=%s；序列 %s'%(pm,seq)); raise SystemExit
+if cb==0:
+    if pay is None:
+        print('FAIL|游客 create-and-pay status_code=0 但未跳 /pay?order_no=...（withinDoc 轨迹 %s）'%[w.get('url') for w in within][-3:]); raise SystemExit
+    ok2=all((n.get('status') or 0)//100==2 for n in prev+cap)
+    if not ok2:
+        print('FAIL|游客下单成功但 preview/create-and-pay 非全 2xx：%s'%seq); raise SystemExit
+    origin=str(pay.get('url') or '').split('/pay')[0]
+    gw=[n.get('url') for n in (d.get('navigations') or []) if n.get('url') and not str(n.get('url')).startswith(origin)]
+    print('PASS|%s；create-and-pay status_code=0；跳 %s；0 JS 错误（exceptionThrown=%s console.error=%s）；网关跳转=%s'%(seq,pay.get('url'),chain_exc,chain_cerr,gw[:1] or '未见（网关不可达时可能停在 /pay）')); raise SystemExit
+print('FAIL|游客 create-and-pay 未成功：status_code=%s msg=%s；序列 %s'%(cb,cm,seq))"
 }
 
 chk_STOREFRONT_J5() {
-  if ! user_up; then printf '%s；CDP Emulation.setDeviceMetricsOverride' "${LOCAL_BROWSER}"; return 2; fi
-  local total; total="$(public_products_total)"
-  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
-    printf '无种子商品/购物车数据（public products total=%s），详情/购物车/结算页无法进入，无法覆盖四页横向溢出' "${total:-?}"; return 2
+  if ! user_up; then printf '%s；CDP Emulation.setDeviceMetricsOverride 390x844' "${LOCAL_BROWSER}"; return 2; fi
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析探针读数）'; return 2; fi
+  local pick slug steps_json mea extra
+  pick="$(pick_public_product member)"; slug="${pick#* }"
+  if [ -z "${slug}" ] || [ "${slug}" = "${pick}" ]; then
+    printf '无种子商品（public products 缺数据），详情页无法进入，无法覆盖四页横向溢出，读数不足'; return 2
   fi
-  printf '判据驱动未接线：需对首页/详情/购物车/结算四页逐一 Emulation 390×844 采样（当前探针单页）；本地已播种商品，缺口在判据驱动而非种子'; return 2
+  mea='({page:location.pathname,sw:document.documentElement.scrollWidth,iw:window.innerWidth})'
+  steps_json="$(printf '[{"goto":"%s/","settleMs":3500},{"eval":"%s"},{"goto":"%s/products/%s","settleMs":3500},{"eval":"%s"},{"goto":"%s/cart","settleMs":3500},{"eval":"%s"},{"goto":"%s/checkout","settleMs":5000},{"eval":"%s"}]' \
+    "${SPEC_USER}" "${mea}" "${SPEC_USER}" "${slug}" "${mea}" "${SPEC_USER}" "${mea}" "${SPEC_USER}" "${mea}")"
+  extra='{"viewport":{"width":390,"height":844,"deviceScaleFactor":2,"mobile":true},"settleMs":4000}'
+  build_guest_cart_plan "${SPEC_USER}/" "${slug}" "${steps_json}" "${extra}" > "${PROBE_PLAN}" \
+    || { printf '构造游客购物车 plan 失败（取商品失败），读数不足'; return 2; }
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+if d.get('exceptions') or d.get('consoleErrors'):
+    print('FAIL|移动端页面有 JS 错误：%s'%((d.get('exceptions') or d.get('consoleErrors'))[:2])); raise SystemExit
+meas=[]
+for s in (d.get('steps') or []):
+    v=s.get('value')
+    if isinstance(v,dict) and 'sw' in v and 'page' in v:
+        meas.append(v)
+pages=set(m.get('page') for m in meas)
+need=['/']
+missing=[]
+if '/' not in pages: missing.append('首页')
+if not any(p.startswith('/products/') for p in pages): missing.append('详情')
+if '/cart' not in pages: missing.append('购物车')
+if '/checkout' not in pages: missing.append('结算')
+meas=[m for m in meas if m.get('page') in ('/', '/cart', '/checkout') or str(m.get('page','')).startswith('/products/')]
+if len(meas)<4 or missing:
+    print('SKIP|四页未全部测到（缺 %s），读数不足：%s'%(','.join(missing) or '数量',meas)); raise SystemExit
+bad=[(m['page'],m['sw'],m['iw']) for m in meas if not (m['sw']==390 and m['iw']==390)]
+if bad:
+    print('FAIL|横向溢出/视口不符：%s'%bad); raise SystemExit
+print('PASS|首页/详情/购物车/结算四页 scrollWidth==innerWidth==390；0 JS 错误（读数 %s）'%[(m['page'],m['sw'],m['iw']) for m in meas])"
 }
 
 # ============================================================================
@@ -1840,12 +2138,72 @@ print('PASS|空表单点「立即创建」后 POST /admin/products=0（前端拦
 chk_ADMINPAGES_J6() {
   if ! admin_up; then printf '%s；CDP 逐页 goto' "${LOCAL_ADMIN}"; return 2; fi
   if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（已登录后台会话）；未提供则读数不足'; return 2; fi
-  # 该判据覆盖含 /users/:id、订单详情弹窗等「需种子 id」的页面；无种子数据无法覆盖全量 → SKIP。
-  local total; total="$(public_products_total)"
-  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
-    printf '无种子商品/订单/用户明细（public products total=%s），只读页含需 id 的详情页无法覆盖，读数不足' "${total:-?}"; return 2
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析探针读数）'; return 2; fi
+  # 该判据覆盖 §S-ADMINPAGES §6「其余只读页」清单（含 /users/:id 详情页；需种子 id）。
+  # 无种子数据无法覆盖详情页 → 该页读数不足即整体读数不足。
+  local uid
+  uid="$(curl -s -m 8 "${SPEC_BACKEND}/api/v1/admin/users?page=1&page_size=1" -H "Authorization: Bearer ${SPEC_ADMIN_TOKEN}" 2>/dev/null \
+    | python -c "import json,sys
+try:
+    d=json.load(sys.stdin); rows=d.get('data') or []
+    if isinstance(rows,dict): rows=rows.get('data') or rows.get('items') or []
+    print(rows[0].get('id') if rows else '')
+except Exception:
+    print('')" 2>/dev/null)"
+  if [ -z "${uid}" ]; then
+    printf '无种子用户 id（admin/users 为空），只读页清单里的 /users/:id 详情页无法覆盖，读数不足'; return 2
   fi
-  printf '判据驱动未接线：需对约 40 个只读页逐页 goto 抓异常（当前探针单页）；本地已播种分类/商品/用户，缺口在判据驱动而非种子'; return 2
+  # 先走一遍预热（vite 惰性编译各路由 chunk），再逐页测量 —— 否则冷编译会把
+  # 「首屏没渲染出来」误报成 JS 异常/4xx。
+  # 注意：页面前缀形如 /orders，在 Git Bash 下作为 argv 传给 Windows python 会被
+  # MSYS 路径转换成 C:/Program Files/... —— 故页表在 python 内构造，只把纯数字
+  # uid 作为 argv 传入。
+  python - "${SPEC_ADMIN}" "${SPEC_ADMIN_TOKEN}" "${uid}" > "${PROBE_PLAN}" <<'PY'
+import json,sys
+base=sys.argv[1]; token=sys.argv[2]; uid=sys.argv[3].strip()
+pages = ["/orders","/order-risk-control","/order-refunds","/payments","/payment-channels","/callback-routes",
+ "/users","/wallet-recharges","/wallet-config","/user-login-logs","/member-levels","/user-prices","/gift-cards",
+ "/coupons","/promotions","/wholesale-prices","/invite-codes","/banners","/media","/site-connections",
+ "/product-mappings","/procurement-orders","/reconciliation","/api-credentials","/authz","/authz-audit-logs",
+ "/data-access-audit-logs","/telegram-bot","/telegram-bot/settings","/telegram-bot/help-center","/telegram-bot/menu",
+ "/telegram-bot/status","/telegram-bot/channel-clients","/telegram-bot/broadcasts","/affiliates/settings",
+ "/affiliates/users","/affiliates/commissions","/affiliates/withdraws","/resellers/operations","/resellers/profiles",
+ "/resellers/domains","/resellers/site-configs","/resellers/product-settings","/resellers/ledger-entries",
+ "/resellers/balance-accounts","/resellers/withdraws"]
+if uid:
+    pages.append("/users/" + uid)
+steps=[]
+for p in pages:
+    steps.append({"goto":base+p,"settleMs":1200})
+for p in pages:
+    steps.append({"goto":base+p,"settleMs":2600})
+    steps.append({"capture":p})
+print(json.dumps({"url":base+"/products","settleMs":5000,"storage":{"admin_token":token,"admin_locale":"zh-CN"},"steps":steps,"snapshot":True},ensure_ascii=False))
+PY
+  run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
+  judge_probe "if not d.get('probe_ok'):
+    print('SKIP|探针未取到读数：%s'%d.get('error')); raise SystemExit
+caps=d.get('captures') or []
+if not caps:
+    print('SKIP|探针未产出逐页打点，读数不足'); raise SystemExit
+exc=[]; cerr=[]; bad=[]; skipped=[]
+for c in caps:
+    label=c.get('label') or c.get('url') or '?'
+    if c.get('exceptions'): exc.append('%s: %s'%(label,c['exceptions'][0][:80]))
+    if c.get('consoleErrors'): cerr.append('%s: %s'%(label,c['consoleErrors'][0][:80]))
+    for b in (c.get('badResponses') or []):
+        if '/api/v1/admin/' in (b.get('url') or ''):
+            bad.append('%s: %s %s'%(label,b.get('status'),(b.get('url') or '').split('/api/v1/admin/')[-1][:50]))
+    u=c.get('url') or ''
+    if '/login' in u or '/forbidden' in u:
+        skipped.append('%s→%s'%(label,u))
+if skipped:
+    print('SKIP|后台会话失效/无权限（%s），读数不足'%skipped[:3]); raise SystemExit
+if exc or cerr:
+    print('FAIL|只读页有 JS 异常/console.error：%s'%((exc+cerr)[:5])); raise SystemExit
+if bad:
+    print('FAIL|只读页 admin 接口出现非预期 4xx/5xx：%s'%bad[:5]); raise SystemExit
+print('PASS|逐页 goto %d 个只读页（含 /users/:id）：0 exceptionThrown、0 console.error、admin 接口无非预期 4xx/5xx'%(len(caps)))"
 }
 
 # ============================================================================
@@ -1892,11 +2250,12 @@ printf '工具   : node=%s go=%s pnpm=%s jq=%s python=%s curl=%s\n' \
   "$(have curl && echo ok || echo missing)"
 printf '后端端口: 选定=%s（%s；候选 %s）\n' \
   "${SPEC_BACKEND}" "${SPEC_BACKEND_SOURCE}" "${SPEC_BACKEND_CANDIDATES}"
-printf '本地栈 : backend=%s(%s) user=%s(%s) admin=%s(%s) chrome/probe=%s\n' \
+printf '本地栈 : backend=%s(%s) user=%s(%s) admin=%s(%s) chrome/probe=%s user_token=%s\n' \
   "${SPEC_BACKEND}" "$(backend_up && echo up || echo down)" \
   "${SPEC_USER}" "$(user_up && echo up || echo down)" \
   "${SPEC_ADMIN}" "$(admin_up && echo up || echo down)" \
-  "$([ -f "${SPEC_PROBE}" ] && echo ok || echo missing)"
+  "$([ -f "${SPEC_PROBE}" ] && echo ok || echo missing)" \
+  "$([ -n "${SPEC_USER_TOKEN}" ] && echo ok || echo missing)"
 if [ -n "${ONLY}" ]; then
   printf '过滤   : 只跑 id 含「%s」的判据\n' "${ONLY}"
 fi

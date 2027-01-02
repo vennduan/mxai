@@ -182,6 +182,13 @@ cmd_seed() {
   if [ -f "${RUN_DIR}/seed-state.json" ] && have python; then
     token="$(python -c "import json;print(json.load(open(r'${state}')).get('admin_token',''))" 2>/dev/null)"
   fi
+  # 测试用户 token（§S-STOREFRONT J3.5 会员结算用；播种时一次性取，避免判据运行时反复登录触发限流）。
+  local utoken="" uemail="" upass=""
+  if [ -f "${RUN_DIR}/seed-state.json" ] && have python; then
+    utoken="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_token',''))" 2>/dev/null)"
+    uemail="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_email',''))" 2>/dev/null)"
+    upass="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_password',''))" 2>/dev/null)"
+  fi
   cat > "${RUN_DIR}/spec-env.sh" <<EOF
 export SPEC_BACKEND='${base}'
 export SPEC_USER='http://127.0.0.1:${USER_PORT}'
@@ -189,6 +196,9 @@ export SPEC_ADMIN='http://127.0.0.1:${ADMIN_PORT}'
 export SPEC_ADMIN_TOKEN='${token}'
 export SPEC_ADMIN_USER='${ADMIN_USER}'
 export SPEC_ADMIN_PASS='${ADMIN_PASS}'
+export SPEC_USER_TOKEN='${utoken}'
+export SPEC_USER_EMAIL='${uemail}'
+export SPEC_USER_PASSWORD='${upass}'
 EOF
   if [ "${print_env_only}" -eq 1 ]; then
     cat "${RUN_DIR}/spec-env.sh"

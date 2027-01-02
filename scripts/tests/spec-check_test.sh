@@ -130,5 +130,19 @@ else
   bad "缺少 scripts/tests/spec-check_srcset_j4_test.sh"
 fi
 
+# 10) CDP 探针自测（item 1229：探针扩成多页场景）
+# CI 的 "Run spec-check self-tests" 步骤只列了本文件与其余两个自测，
+# 故由本文件转调新自测，避免新回归只在本地跑。
+PROBE_TEST="$REPO_ROOT/scripts/tests/cdp-probe_test.sh"
+if [ -f "$PROBE_TEST" ]; then
+  OUT="$(bash "$PROBE_TEST" 2>&1)"; RC=$?
+  [ "$RC" -eq 0 ] && ok "CDP 探针自测通过（cdp-probe_test.sh）" \
+    || bad "cdp-probe_test.sh 退出码 $RC：$(printf '%s\n' "$OUT" | tail -n 5 | tr '\n' '|')"
+  printf '%s\n' "$OUT" | grep -q 'ALL PASSED' && ok "CDP 探针自测输出 ALL PASSED" \
+    || bad "cdp-probe_test.sh 未输出 ALL PASSED"
+else
+  bad "缺少 scripts/tests/cdp-probe_test.sh"
+fi
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi

@@ -185,6 +185,9 @@ const PRODUCTS = [
   { slug: 'deepseek-api-50', cat: 'api-credit', price: 50, title: 'DeepSeek API 50 额度' },
   { slug: 'openai-api-20', cat: 'api-credit', price: 20, title: 'OpenAI API 20 额度' },
   { slug: 'codex-credit', cat: 'api-credit', price: 30, title: 'Codex 额度' },
+  // 游客可购商品（§S-STOREFRONT J3.6 游客结算需 purchase_type=guest 的商品；
+  // 其余 member 商品会员可购、游客被「仅限会员购买」拒绝）。slug 不命中平台前缀，平台筛选下不单列。
+  { slug: 'guest-trial-pack', cat: 'ai-topup', price: 9, title: '游客体验包', guest: true },
 ]
 
 async function ensureCategories(base, token) {
@@ -222,7 +225,7 @@ async function ensureProducts(base, token, catIds) {
       title: { 'zh-CN': p.title, 'zh-TW': p.title, 'en-US': p.title },
       description: { 'zh-CN': `${p.title}（本地测试数据）`, 'zh-TW': `${p.title}（本地測試資料）`, 'en-US': `${p.title} (local test data)` },
       price_amount: p.price,
-      purchase_type: 'member',
+      purchase_type: p.guest ? 'guest' : 'member',
       fulfillment_type: 'manual',
       manual_stock_total: 100,
       stock_display_mode: 'exact',
@@ -281,13 +284,18 @@ async function ensureTestUser(base) {
   const reg = await api(base, 'POST', '/api/v1/auth/register', {
     body: { email: TEST_USER_EMAIL, password: TEST_USER_PASS, agreement_accepted: true },
   })
-  if (reg.status_code === 0) return 'created'
-  // 已存在：尝试登录确认可用。
+  if (reg.status_code === 0) {
+    const token = (reg.data && reg.data.token) || ''
+    if (token) return { result: 'created', token }
+  }
+  // 已存在：登录确认可用并取 token（供 §S-STOREFRONT J3.5 会员结算免现登）。
   const login = await api(base, 'POST', '/api/v1/auth/login', {
     body: { email: TEST_USER_EMAIL, password: TEST_USER_PASS },
   })
-  if (login.status_code === 0) return 'exists'
-  return `skip(${reg.msg})`
+  if (login.status_code === 0) {
+    return { result: 'exists', token: (login.data && login.data.token) || '' }
+  }
+  return { result: `skip(${login.msg || reg.msg || 'unknown'})`, token: '' }
 }
 
 async function main() {
@@ -316,6 +324,11 @@ async function main() {
   const prodCreated = await ensureProducts(args.base, token, catIds)
   const chanCreated = await ensurePaymentChannels(args.base, token)
   const userResult = await ensureTestUser(args.base)
+  if (userResult.token) {
+    state.test_user_email = TEST_USER_EMAIL
+    state.test_user_password = TEST_USER_PASS
+    state.test_user_token = userResult.token
+  }
 
   if (args.stateFile) writeFileSync(args.stateFile, JSON.stringify(state, null, 2))
 
@@ -336,7 +349,8 @@ async function main() {
     products_public_total: publicTotal,
     payment_channels_created: chanCreated,
     test_user: TEST_USER_EMAIL,
-    test_user_result: userResult,
+    test_user_result: userResult.result,
+    test_user_token_set: !!userResult.token,
   }
   console.log(JSON.stringify(summary, null, 2))
 }
