@@ -13,6 +13,10 @@
 #           端口，CDP 判据调用 scripts/cdp-probe.mjs 取读数（探针不判定，判定仍在本
 #           文件判据函数里）；栈不在 / 缺种子数据 / 无 Chrome / 读数不足时 SKIP 并
 #           打印前置条件。生产只读走查（§S-PRODWALK）仍设计上 SKIP。
+#           **判据判定前先自查前置**：读数依赖本地栈播种/配置状态（超管 TOTP 绑定、
+#           强制绑定 2FA 策略、站内容、验证码开关、已登录会话等）时，前置缺失一律
+#           SKIP 并点名缺什么，不把「环境没准备好」判成实现缺陷；前置满足时的
+#           PASS 条件一字不改。
 #
 # 安全边界：脚本绝不访问生产，只允许 127.0.0.1；§S-PRODWALK 设计上 SKIP。
 # 工具缺失（node_modules 未安装、pnpm/node/go/python 缺失等）时对应判据 SKIP，
@@ -1158,6 +1162,91 @@ except Exception:
     print('')" 2>/dev/null
 }
 
+# --- 后台 2FA 前置自查 -------------------------------------------------------
+#
+# §S-ADMINPAGES J0.1 的读数依赖本地栈的播种状态（超管是否已绑定 TOTP、
+# 强制绑定 2FA 策略是否开启）。判据必须先自查前置再判定：前置缺失 → SKIP
+# 并点名缺什么，不把「环境没准备好」判成实现缺陷。
+#
+# admin_2fa_enabled <token>：读 GET /admin/2fa/status 的 enabled 字段。
+# 输出 true / false / unknown（读不到或结构异常）。
+admin_2fa_enabled() {
+  local token="$1" body enabled
+  body="$(curl -s -m 8 "${SPEC_BACKEND}/api/v1/admin/2fa/status" -H "Authorization: Bearer ${token}" -H 'X-Lang: zh-CN')"
+  enabled="$(printf '%s' "${body}" | sed -n 's/.*"enabled":\([a-z]*\).*/\1/p')"
+  case "${enabled}" in
+    true|false) printf '%s' "${enabled}" ;;
+    *) printf 'unknown' ;;
+  esac
+}
+
+# admin_2fa_policy <token>：读强制绑定 2FA 策略状态
+# （settings.admin_security_config.require_admin_2fa）。
+# 输出 on（策略开启）/ off（已显式关闭）/ unknown（读不到）。
+admin_2fa_policy() {
+  local token="$1" body field
+  body="$(curl -s -m 8 --get --data-urlencode 'key=admin_security_config' "${SPEC_BACKEND}/api/v1/admin/settings" -H "Authorization: Bearer ${token}" -H 'X-Lang: zh-CN')"
+  # 强制绑定闸已生效：未绑定超管访问非白名单业务接口会被 403 拦截。
+  if printf '%s' "${body}" | grep -q 'admin_2fa_binding_required'; then
+    printf 'on'
+    return 0
+  fi
+  if ! printf '%s' "${body}" | grep -q '"status_code":0'; then
+    printf 'unknown'
+    return 0
+  fi
+  field="$(printf '%s' "${body}" | sed -n 's/.*"require_admin_2fa":\([a-z]*\).*/\1/p')"
+  case "${field}" in
+    false) printf 'off' ;;
+    # 读得到但字段缺失 = 未显式配置；后端缺省强制绑定
+    # （settingssecurity.DefaultAdminSecuritySetting → require_admin_2fa=true）。
+    *) printf 'on' ;;
+  esac
+}
+
+# site_content_pages：前台「站内容」（about / terms / privacy）里哪些页已配置内容。
+# 与前端 useAbout / useLegal 的 hasContent 口径对齐：内容非空 → 该页不再显示
+# 「暂无内容」空态。输出页名列表（逗号分隔）/ none / unknown。
+site_content_pages() {
+  local out="" py
+  if py="$(py3)"; then
+    out="$(curl -s -m 8 "${SPEC_BACKEND}/api/v1/public/config" 2>/dev/null | "${py}" -c "
+import json,sys
+try:
+    d=json.load(sys.stdin)
+except Exception:
+    print('unknown'); raise SystemExit
+cfg=d.get('data') or {}
+def txt(v):
+    if isinstance(v,str): return v.strip()
+    if isinstance(v,dict):
+        for k in ('zh-CN','zh-TW','en-US'):
+            s=v.get(k)
+            if isinstance(s,str) and s.strip(): return s.strip()
+    return ''
+about=cfg.get('about') or {}
+contact=cfg.get('contact') or {}
+legal=cfg.get('legal') or {}
+services=about.get('services') or {}
+about_contact=about.get('contact') or {}
+links=any(txt(contact.get(k)) for k in ('telegram','whatsapp','email','support_url'))
+has_about=bool(txt(about.get('introduction')) or txt(services.get('title'))
+  or any(txt(i) for i in (services.get('items') or []))
+  or txt(about_contact.get('title')) or txt(about_contact.get('text')) or links)
+pages=[]
+if has_about: pages.append('about')
+if txt(legal.get('terms')): pages.append('terms')
+if txt(legal.get('privacy')): pages.append('privacy')
+print(','.join(pages) if pages else 'none')
+" 2>/dev/null)"
+  fi
+  case "${out}" in
+    none|about|terms|privacy|about,terms|about,privacy|terms,privacy|about,terms,privacy)
+      printf '%s' "${out}" ;;
+    *) printf 'unknown' ;;
+  esac
+}
+
 # run_probe：读 PROBE_PLAN 跑探针写 PROBE_TMP。0=拿到读数；非 0=探针不可用（无 node/Chrome）。
 run_probe() {
   if ! tool_ready node; then return 3; fi
@@ -1198,10 +1287,17 @@ chk_STOREFRONT_J1_4() {
   if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析登录响应 msg）'; return 2; fi
   local body msg
   body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/auth/login" -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' -d '{"email":"nobody@local.test","password":"Wrong#2026!"}')"
+  # 前置自查：登录启用验证码时取不到统一文案（环境配置差异，非实现缺陷）→ SKIP。
+  if printf '%s' "${body}" | grep -q '验证码'; then
+    printf '前台登录启用了验证码，未带验证码取不到统一文案，读数不足：%s' "$(summarize "${body}" 120)"; return 2
+  fi
   msg="$(printf '%s' "${body}" | sed -n 's/.*"msg":"\([^"]*\)".*/\1/p')"
   if [ "${msg}" = "邮箱或密码错误" ]; then
     printf 'msg=邮箱或密码错误（统一文案，未区分用户是否存在）'
     return 0
+  fi
+  if [ -z "${msg}" ]; then
+    printf '登录响应无 msg 字段（响应结构异常/非本服务），读数不足：%s' "$(summarize "${body}" 120)"; return 2
   fi
   printf 'msg=[%s]（期望「邮箱或密码错误」；若为裸 i18n 键或区分了用户不存在则 FAIL）' "${msg}"
   return 1
@@ -1211,6 +1307,14 @@ chk_STOREFRONT_J1_4() {
 chk_STOREFRONT_J2_4() {
   if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl+jq 查 ${SPEC_BACKEND}"; return 2; fi
   if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析 products JSON）'; return 2; fi
+  # 前置自查：无种子商品时任何 search 都会返回空数组（空集真值），无法区分
+  # 「search 生效」与「本来就没数据」→ 读数不足，判 SKIP（口径与 §S-STOREFRONT
+  # J3.5/J5、§S-HOMEHERO J3/J5 一致）。
+  local total
+  total="$(public_products_total)"
+  if [ -z "${total}" ] || [ "${total}" = "0" ]; then
+    printf '无种子商品数据（public products total=%s），无法验证 search 参数是否生效，读数不足' "${total:-?}"; return 2
+  fi
   local body n
   body="$(curl -s -m 8 --get --data-urlencode 'search=不存在的关键字zzz' "${SPEC_BACKEND}/api/v1/public/products")"
   if ! printf '%s' "${body}" | grep -q '"data"'; then
@@ -1243,6 +1347,16 @@ chk_STOREFRONT_J4_3() {
 # --- §S-STOREFRONT J6 静态页空态 + 未定义路径 NotFound ----------------------
 chk_STOREFRONT_J6() {
   if ! user_up; then printf '%s' "${LOCAL_STACK}"; return 2; fi
+  # 前置自查：空态「暂无内容」只在站内容未配置时出现；已配置站内容的本地栈
+  # 显示正文，属前置不满足（读数不适用），不判 FAIL。
+  local seeded
+  seeded="$(site_content_pages)"
+  if [ "${seeded}" = "unknown" ]; then
+    printf '读不到前台站内容配置，无法确认「暂无内容」空态是否适用，读数不足'; return 2
+  fi
+  if [ "${seeded}" != "none" ]; then
+    printf '本环境已配置站内容（%s），页面显示正文而非「暂无内容」空态，判据前置不满足，读数不足' "${seeded}"; return 2
+  fi
   local p bad=""
   for p in /about /terms /privacy; do
     cat > "${PROBE_PLAN}" <<JSON
@@ -1277,23 +1391,67 @@ chk_ERRMSG_J3() {
   if [ "${msg}" = "安全策略要求超级管理员先绑定两步验证，请完成绑定后继续" ] || printf '%s' "${body}" | grep -q admin_2fa_binding_required; then
     printf '被 2FA 绑定闸拦截（token 未绑定 TOTP），无法触达会员等级分支，读数不足'; return 2
   fi
+  # 前置自查：token 失效 / 缺 member-levels 写权限时触达不到该分支（环境问题，非实现缺陷）。
+  if printf '%s' "${body}" | grep -q '"status_code":401'; then
+    printf 'SPEC_ADMIN_TOKEN 已失效（401），无法触达会员等级分支，读数不足'; return 2
+  fi
+  if printf '%s' "${body}" | grep -q '"status_code":403'; then
+    printf 'SPEC_ADMIN_TOKEN 无 member-levels 写权限（403），无法触达会员等级分支，读数不足：%s' "$(summarize "${body}" 120)"; return 2
+  fi
   printf 'msg=[%s]（期望「会员等级不存在」）' "${msg}"
   return 1
 }
 
 # --- §S-ADMINPAGES J0.1 超管强制绑定 TOTP -----------------------------------
+#
+# 前置自查（item 1224）：本判据的 PASS 条件是「超管已绑定 TOTP 后重新登录
+# 返回 requires_totp=true」，读数依赖本地栈的播种/配置状态：
+#   - 超管账号必须存在且可登录（否则取不到 requires_totp）；
+#   - 强制绑定 2FA 策略（settings.admin_security_config.require_admin_2fa）须开启；
+#   - 超管必须已绑定 TOTP（否则 requires_totp=false 是「未绑定」的正当读数）。
+# 前置缺失时判 SKIP 并点名缺什么，不把「环境没准备好」判成实现缺陷。
+# 前置满足时 PASS 条件一字不改：true 才 PASS；false 只有在「超管已绑定 TOTP
+# （/admin/2fa/status enabled=true）却仍走非 2FA 登录」时才是真缺陷，判 FAIL。
 chk_ADMINPAGES_J0_1() {
   if ! backend_up; then printf '%s' "${LOCAL_ALL}；curl ${SPEC_BACKEND} admin/login"; return 2; fi
   if ! tool_ready sed; then printf 'sed 缺失或不可用（无法解析 requires_totp）'; return 2; fi
   local body rt
-  body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/admin/login" -H 'Content-Type: application/json' -d "{\"username\":\"${SPEC_ADMIN_USER}\",\"password\":\"${SPEC_ADMIN_PASS}\"}")"
+  body="$(curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/admin/login" -H 'Content-Type: application/json' -H 'X-Lang: zh-CN' -d "{\"username\":\"${SPEC_ADMIN_USER}\",\"password\":\"${SPEC_ADMIN_PASS}\"}")"
   if printf '%s' "${body}" | grep -q '"status_code":429'; then
     printf '后台登录被限流（429），限流窗口内无法取 requires_totp，读数不足'; return 2
   fi
+  # 登录启用了验证码：未带验证码取不到 requires_totp（环境配置差异，非实现缺陷）。
+  if printf '%s' "${body}" | grep -q '验证码'; then
+    printf '后台登录启用了验证码，未带验证码取不到 requires_totp，读数不足：%s' "$(summarize "${body}" 120)"; return 2
+  fi
   rt="$(printf '%s' "${body}" | sed -n 's/.*"requires_totp":\([a-z]*\).*/\1/p')"
   if [ "${rt}" = "true" ]; then printf 'requires_totp=true（超管已绑定 TOTP，登录走 2FA 挑战）'; return 0; fi
-  if [ -z "${rt}" ]; then printf '未见 requires_totp 字段（登录失败或响应异常）：%s' "$(summarize "${body}" 160)"; return 1; fi
-  printf 'requires_totp=false（强制绑定 2FA 策略未生效）'; return 1
+  if [ -z "${rt}" ]; then
+    # 登录失败（超管账号未播种 / 凭据不对）属环境未准备好；响应结构异常才算缺陷。
+    if printf '%s' "${body}" | grep -q '"status_code":401'; then
+      printf '超管登录失败（账号未播种或凭据不对），取不到 requires_totp，读数不足：%s' "$(summarize "${body}" 120)"; return 2
+    fi
+    printf '未见 requires_totp 字段（登录失败或响应异常）：%s' "$(summarize "${body}" 160)"; return 1
+  fi
+  # requires_totp=false：先自查前置，再决定 FAIL（缺陷）还是 SKIP（前置缺失）。
+  local token enabled policy
+  token="$(printf '%s' "${body}" | sed -n 's/.*[^a-z_]"token":"\([^"]*\)".*/\1/p')"
+  if [ -z "${token}" ]; then
+    printf 'requires_totp=false 但登录响应无 token，无法自查前置：%s' "$(summarize "${body}" 160)"; return 1
+  fi
+  enabled="$(admin_2fa_enabled "${token}")"
+  policy="$(admin_2fa_policy "${token}")"
+  if [ "${enabled}" = "true" ]; then
+    printf 'requires_totp=false 但 /admin/2fa/status 报 enabled=true（超管已绑定 TOTP 却不走 2FA 挑战）——强制绑定 2FA 策略未生效'; return 1
+  fi
+  if [ "${policy}" = "off" ]; then
+    printf 'requires_totp=false：本环境已关闭强制绑定 2FA 策略（require_admin_2fa=false），判据前置不满足，读数不足'; return 2
+  fi
+  if [ "${enabled}" = "unknown" ] || [ "${policy}" = "unknown" ]; then
+    printf 'requires_totp=false：读不到超管 2FA 绑定状态（enabled=%s）/ 强制绑定策略状态（policy=%s），读数不足' "${enabled}" "${policy}"; return 2
+  fi
+  printf 'requires_totp=false：本环境超管未绑定 TOTP（/admin/2fa/status enabled=false，强制绑定策略=%s），属未播种环境的正当读数，判据需在已绑定 TOTP 的栈上复跑' "${policy}"
+  return 2
 }
 
 # --- §S-DEVPROXY J2 运行时 /api-credentials 返回 SPA、/api 代理 200 ---------
@@ -1507,11 +1665,14 @@ chk_ADMIN404_J3() {
   if ! admin_up; then printf '%s' "${LOCAL_ADMIN}"; return 2; fi
   if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then printf '需 SPEC_ADMIN_TOKEN（:5174 已登录会话）；未提供则读数不足'; return 2; fi
   cat > "${PROBE_PLAN}" <<JSON
-{"url":"${SPEC_ADMIN}/definitely-not-a-route","settleMs":6000,"storage":{"admin_token":"${SPEC_ADMIN_TOKEN}"},"snapshot":true}
+{"url":"${SPEC_ADMIN}/definitely-not-a-route","settleMs":6000,"storage":{"admin_token":"${SPEC_ADMIN_TOKEN}"},"samples":{"expr":"location.pathname","count":1,"intervalMs":50},"snapshot":true}
 JSON
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   judge_probe "if not d.get('probe_ok'):
     print('SKIP|探针未取到读数'); raise SystemExit
+path=(d.get('samples') or [''])[0]
+if isinstance(path,str) and ('/login' in path or '/forbidden' in path):
+    print('SKIP|后台会话失效或无权限（已跳 %s），读数不足'%path); raise SystemExit
 bt=(d.get('snapshot') or {}).get('bodyText') or ''
 if '页面不存在' in bt and ('返回上一页' in bt or '返回首页' in bt):
     print('PASS|/definitely-not-a-route 渲染「页面不存在」+返回按钮；0 JS 异常'); raise SystemExit
