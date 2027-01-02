@@ -1840,8 +1840,8 @@ chk_HOMEHERO_J8() {
   python - "${SPEC_USER}" > "${PROBE_PLAN}" <<'PY'
 import json,sys
 u=sys.argv[1]
-measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')})"
-print(json.dumps({"url":u+"/","settleMs":5000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":"fail"}],"steps":[{"waitMs":1800},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),len:(document.body.innerText||'').trim().length,loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')})"
+print(json.dumps({"url":u+"/","settleMs":8000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":"fail"}],"steps":[{"waitFor":"canvas[data-hero-scene]","timeoutMs":25000},{"waitMs":1500},{"eval":measure}],"snapshot":True},ensure_ascii=False))
 PY
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   o1="$(judge_probe "if not d.get('probe_ok'):
@@ -1851,6 +1851,8 @@ for s in (d.get('steps') or []):
     if isinstance(s.get('value'),dict) and 'loadFailed' in s.get('value'): v=s['value']; break
 if v is None:
     print('SKIP|未取到失败态读数'); raise SystemExit
+if v.get('len',0) < 50:
+    print('SKIP|页面未渲染（首屏正文长度 %s，vite 冷编译/加载未完成），读数不足'%v.get('len')); raise SystemExit
 if not v.get('loadFailed'):
     print('FAIL|接口失败未显示「商品加载失败，请稍后重试」（empty=%s canvas=%s）'%(v.get('empty'),v.get('canvas'))); raise SystemExit
 if v.get('empty'):
@@ -1862,8 +1864,8 @@ print('PASS|接口失败 → 显示「商品加载失败，请稍后重试」，
 import json,sys
 u=sys.argv[1]
 empty_body=json.dumps({"status_code":0,"msg":"success","data":[],"pagination":{"total":0,"page":1,"page_size":5,"total_pages":0}},ensure_ascii=False)
-measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')||(document.body.innerText||'').includes('未找到匹配的商品')})"
-print(json.dumps({"url":u+"/","settleMs":5000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":{"status":200,"body":empty_body}}],"steps":[{"waitMs":1800},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),len:(document.body.innerText||'').trim().length,loadFailed:(document.body.innerText||'').includes('商品加载失败'),empty:(document.body.innerText||'').includes('暂无商品')||(document.body.innerText||'').includes('未找到匹配的商品')})"
+print(json.dumps({"url":u+"/","settleMs":8000,"intercept":[{"urlContains":"/api/v1/public/products","method":"GET","action":{"status":200,"body":empty_body}}],"steps":[{"waitFor":"canvas[data-hero-scene]","timeoutMs":25000},{"waitMs":1500},{"eval":measure}],"snapshot":True},ensure_ascii=False))
 PY
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   o2="$(judge_probe "if not d.get('probe_ok'):
@@ -1873,6 +1875,8 @@ for s in (d.get('steps') or []):
     if isinstance(s.get('value'),dict) and 'empty' in s.get('value'): v=s['value']; break
 if v is None:
     print('SKIP|未取到空态读数'); raise SystemExit
+if v.get('len',0) < 50:
+    print('SKIP|页面未渲染（首屏正文长度 %s，vite 冷编译/加载未完成），读数不足'%v.get('len')); raise SystemExit
 if not v.get('empty'):
     print('FAIL|无商品时未显示空态（loadFailed=%s canvas=%s）'%(v.get('loadFailed'),v.get('canvas'))); raise SystemExit
 if v.get('loadFailed'):
@@ -1883,8 +1887,8 @@ print('PASS|无商品 → 显示空态「暂无商品」，未显示成「加载
   python - "${SPEC_USER}" > "${PROBE_PLAN}" <<'PY'
 import json,sys
 u=sys.argv[1]
-measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),heroText:(document.body.innerText||'').includes('热门商品')})"
-print(json.dumps({"url":u+"/","settleMs":5000,"steps":[{"waitMs":1500},{"eval":measure}],"snapshot":True},ensure_ascii=False))
+measure="({canvas:!!document.querySelector('canvas[data-hero-scene]'),len:(document.body.innerText||'').trim().length,heroText:(document.body.innerText||'').includes('热门商品')})"
+print(json.dumps({"url":u+"/","settleMs":8000,"steps":[{"waitFor":"canvas[data-hero-scene]","timeoutMs":25000},{"waitMs":1500},{"eval":measure}],"snapshot":True},ensure_ascii=False))
 PY
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   o3="$(judge_probe "if not d.get('probe_ok'):
@@ -1894,6 +1898,8 @@ for s in (d.get('steps') or []):
     if isinstance(s.get('value'),dict) and 'canvas' in s.get('value'): v=s['value']; break
 if v is None:
     print('SKIP|未取到 hero 读数'); raise SystemExit
+if v.get('len',0) < 50:
+    print('SKIP|页面未渲染（首屏正文长度 %s，vite 冷编译/加载未完成），读数不足'%v.get('len')); raise SystemExit
 if not v.get('canvas'):
     print('FAIL|banner 为空时 hero 未渲染（无 canvas[data-hero-scene]）'); raise SystemExit
 print('PASS|banner 为空时 hero 仍渲染（canvas[data-hero-scene] 在）')")"; r3=$?

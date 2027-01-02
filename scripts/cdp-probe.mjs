@@ -244,6 +244,7 @@ async function run(plan) {
   const requests = new Map()
   const interceptedIds = new Set()
   const reportedBad = new Set()
+  let pendingRequests = 0
   let lastExcIdx = 0
   let lastConsoleIdx = 0
   try {
@@ -266,12 +267,21 @@ async function run(plan) {
     })
     cdp.on('Network.requestWillBeSent', (p, s) => {
       if (s !== sessionId) return
+      pendingRequests++
       requests.set(p.requestId, { method: p.request.method, url: p.request.url, status: null, type: p.type })
     })
     cdp.on('Network.responseReceived', (p, s) => {
       if (s !== sessionId) return
       const r = requests.get(p.requestId)
       if (r) { r.status = p.response.status; r.type = p.type }
+    })
+    cdp.on('Network.loadingFinished', (p, s) => {
+      if (s !== sessionId) return
+      if (pendingRequests > 0) pendingRequests--
+    })
+    cdp.on('Network.loadingFailed', (p, s) => {
+      if (s !== sessionId) return
+      if (pendingRequests > 0) pendingRequests--
     })
 
     // 导航轨迹：整页导航（frameNavigated）与 SPA 路由内跳（navigatedWithinDocument）。
@@ -342,10 +352,31 @@ async function run(plan) {
       return { ok: true, value: res.result ? res.result.value : undefined }
     }
 
+    // waitQuiet：等网络安静下来（在途请求归零连续两次）。SPA 的异步路由 chunk /
+    // 数据请求都算在途 —— 不等它落定就取数，会把「页面还没渲染好」误读成「页面没这内容」。
+    // 这是通用加固：不改任何判据的判定条件，只让读数落在页面真正就绪之后。
+    const waitQuiet = async (timeoutMs = 3000) => {
+      const cap = Number(timeoutMs || 0)
+      if (cap <= 0) return false
+      const deadline = Date.now() + cap
+      let zeroHits = 0
+      while (Date.now() < deadline) {
+        await sleep(200)
+        if (pendingRequests === 0) {
+          zeroHits++
+          if (zeroHits >= 2) return true
+        } else {
+          zeroHits = 0
+        }
+      }
+      return false
+    }
+
     // 页面加载：localStorage 预置必须在目标页首次导航「之前」完成。
     const navigate = async (url, settleMs) => {
       await cdp.send('Page.navigate', { url }, sessionId)
       await sleep(settleMs == null ? (plan.settleMs || 2500) : settleMs)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
     }
 
     if (plan.storage && typeof plan.storage === 'object') {
@@ -356,9 +387,11 @@ async function run(plan) {
       await cdp.send('Runtime.evaluate', { expression: `(() => { const o=${kv}; for (const k in o) localStorage.setItem(k, o[k]); return true; })()`, returnByValue: true }, sessionId)
       await cdp.send('Page.navigate', { url: plan.url }, sessionId)
       await sleep(plan.settleMs || 2500)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
     } else {
       await cdp.send('Page.navigate', { url: plan.url }, sessionId)
       await sleep(plan.settleMs || 2500)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
     }
 
     // captureNow：把「自上次打点以来的」exceptions / consoleErrors / admin 非 2xx 记进一条 capture。
