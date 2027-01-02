@@ -116,5 +116,19 @@ else
   bad "缺少 scripts/tests/spec-check_prereq_test.sh"
 fi
 
+# 9) §S-SRCSET J4 变异证据判据的契约自测（item 1226）
+# CI 的 "Run spec-check self-tests" 步骤只列了本文件与其余两个自测，
+# 故由本文件转调新自测，避免新回归只在本地跑。
+J4_TEST="$REPO_ROOT/scripts/tests/spec-check_srcset_j4_test.sh"
+if [ -f "$J4_TEST" ]; then
+  OUT="$(bash "$J4_TEST" 2>&1)"; RC=$?
+  [ "$RC" -eq 0 ] && ok "§S-SRCSET J4 变异证据契约自测通过（spec-check_srcset_j4_test.sh）" \
+    || bad "spec-check_srcset_j4_test.sh 退出码 $RC：$(printf '%s\n' "$OUT" | tail -n 5 | tr '\n' '|')"
+  printf '%s\n' "$OUT" | grep -q 'ALL PASSED' && ok "§S-SRCSET J4 自测输出 ALL PASSED" \
+    || bad "spec-check_srcset_j4_test.sh 未输出 ALL PASSED"
+else
+  bad "缺少 scripts/tests/spec-check_srcset_j4_test.sh"
+fi
+
 printf '\n'
 if [ "$fails" -eq 0 ]; then echo "ALL PASSED"; exit 0; else echo "$fails FAILED"; exit 1; fi

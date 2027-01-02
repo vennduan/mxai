@@ -50,7 +50,8 @@ SKIP 的节与原因：
 
 - **需本地实例 / 浏览器 CDP**：§S-STOREFRONT 全部、§S-LEGAL J2、§S-ERRMSG J3、§S-ADMINVALIDATE J4、§S-ADMIN404 J3、§S-DEVPROXY J2、§S-ADMINPAGES J0.1/J1.3/J6、§S-HOMEHERO 各 runtime 条（J2/J3/J5/J6.runtime/J8）→ 逐条打印前置条件（怎么起栈、127.0.0.1 端口、CDP 探针）。
 - **生产只读走查**：§S-PRODWALK J1/J3/J4/J5 → 设计上 SKIP（脚本绝不连生产，只允许 127.0.0.1）；该节仅仓内 grep 的 J2 执行。
-- **非自动判据 / 外部依赖**：§S-SRCSET J4 与 §S-MANUALFORM J5（变异 / 一次性 SSR 证据）、§S-RELMAT J2（镜像内 sha256 需已构建镜像 + docker daemon）。
+- **非自动判据 / 外部依赖**：§S-MANUALFORM J5（一次性 SSR 证据）、§S-RELMAT J2（镜像内 sha256 需已构建镜像 + docker daemon）。
+- **已自动化的变异类判据**：§S-SRCSET J4（一次性 git worktree 变异 → J1 转红且用例计数不变）由 `scripts/srcset-j4-mutation.sh` 跑变异、`scripts/spec-check.sh` 的 `chk_SRCSET_J4` 判定；harness 不可用时判 SKIP，不冒充 PASS/FAIL。
 - **工具缺失**：`frontend/admin/node_modules` / `frontend/user/node_modules` 未安装，或缺 pnpm / node / go / python 时，相关判据标 SKIP 并说明原因，不误报 FAIL。
 
 退出码语义：`0` = 无 FAIL（可含 PASS / SKIP）；`1` = 至少一条 FAIL；`2` = 用法错误。
