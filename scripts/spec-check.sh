@@ -34,6 +34,7 @@
 # 环境变量：
 #   SPEC_CHECK_FORCE_FAIL="S-ADMIN404.J1"  把指定判据强制判 FAIL（自测用）
 #   SPEC_CHECK_VITEST_STUB=<file>          用文件里的 vitest 输出代替真跑 vitest（自测用）
+#   SPEC_CHECK_J4_STUB=<file>              用文件里的变异 harness 输出代替真跑 §S-SRCSET J4（自测用）
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -493,6 +494,142 @@ chk_SRCSET_J2() {
 
 chk_SRCSET_J3() {
   go_test_expect ./internal/shared/imagevariant/ TestFrontendRequestsOnlyCatalogWidths
+}
+
+# 从 §S-SRCSET J4 的 harness 事实块里取一个 key（key=value 文本 → value）。
+j4_fact() {  # facts_text key
+  printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -n 1
+}
+
+# §S-SRCSET J4：变异证据（一次性 worktree 变异 → J1 转红且用例计数不变）。
+#
+# 判定照 docs/spec/s-srcset-no-table.md 的 J4（判据文本一字不改，期望读数逐项对齐）：
+#   PASS —— harness 跑成，且下列断言全中：
+#     ① 变异后输出出现 J4 指定的 ✖ 断言消息（具体断言消息，非文件级红）：
+#        用例行 `✖ srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）`、
+#        断言消息 `无表时 srcset 必须是空串，不能回落 IMAGE_VARIANT_WIDTHS 推导`、
+#        凭空推导出的档 `uuid-1280` / `uuid-1600`、期望空串差异行 `- ''`；
+#     ② `ℹ tests` 计数与变异前一致（用例计数不变 ⇒ 文件确实跑起来了）；
+#     ③ `ℹ fail ≥1` 且变异后退出码非 0；
+#     ④ 变异前基线里目标用例是绿的（证明「变红」由变异造成，不是本来就红）。
+#   FAIL —— harness 跑成，但断言不全中（输出写清缺哪一条）。
+#   SKIP —— harness 自身不可用（缺 node / 缺 git / worktree 建不出 / 命令跑不起来）：
+#           前置缺失不是判据不成立，绝不冒充 PASS、也不冒充 FAIL。
+#
+# harness：scripts/srcset-j4-mutation.sh（做变异 + 取读数；判定在本函数）。
+# SPEC_CHECK_J4_STUB=<file>：用文件里的 harness 输出代替真跑 harness（自测用）。
+chk_SRCSET_J4() {
+  if ! tool_ready node; then
+    printf 'node 缺失或不可用（无法运行 §S-SRCSET J4 变异 harness）'
+    return 2
+  fi
+  if ! have git; then
+    printf 'git 缺失或不可用（无法运行 §S-SRCSET J4 变异 harness）'
+    return 2
+  fi
+  if ! tool_ready sed || ! tool_ready awk; then
+    printf 'sed/awk 缺失或不可用（无法解析 §S-SRCSET J4 读数）'
+    return 2
+  fi
+  local stub="${SPEC_CHECK_J4_STUB:-}"
+  local out rc=0
+  if [ -n "${stub}" ]; then
+    if [ ! -f "${stub}" ]; then
+      printf 'SPEC_CHECK_J4_STUB 指向的文件不存在：%s' "${stub}"
+      return 2
+    fi
+    out="$(cat "${stub}")" || rc=$?
+  else
+    out="$(bash scripts/srcset-j4-mutation.sh 2>&1)" || rc=$?
+  fi
+
+  local facts base_out mut_out
+  facts="$(printf '%s\n' "${out}" | awk '/^=== FACTS ===$/{f=1;next} /^=== BASELINE OUTPUT ===$/{f=0} f')"
+  base_out="$(printf '%s\n' "${out}" | awk '/^=== BASELINE OUTPUT ===$/{f=1;next} /^=== MUTATED OUTPUT ===$/{f=0} f')"
+  mut_out="$(printf '%s\n' "${out}" | awk '/^=== MUTATED OUTPUT ===$/{f=1;next} /^=== END ===$/{f=0} f')"
+
+  local status reason
+  status="$(j4_fact "${facts}" STATUS)"
+  reason="$(j4_fact "${facts}" REASON)"
+  if [ "${status}" != "ok" ]; then
+    if [ -z "${reason}" ]; then
+      reason="harness 未产出读数（退出码 ${rc}）"
+    fi
+    printf '变异 harness 不可用：%s' "${reason}"
+    return 2
+  fi
+  if [ "${rc}" -ne 0 ]; then
+    printf '变异 harness 退出码 %s（非 0 但读数已产出，判定存疑）' "${rc}"
+    return 1
+  fi
+
+  local b_tests m_tests m_exit m_fail
+  b_tests="$(j4_fact "${facts}" BASELINE_TESTS)"
+  m_tests="$(j4_fact "${facts}" MUTATED_TESTS)"
+  m_exit="$(j4_fact "${facts}" MUTATED_EXIT)"
+  m_fail="$(j4_fact "${facts}" MUTATED_FAIL)"
+  if [ -z "${b_tests}" ] || [ -z "${m_tests}" ] || [ -z "${m_exit}" ]; then
+    printf '读数缺字段（baseline tests=%s mutated tests=%s mutated exit=%s）' \
+      "${b_tests:-?}" "${m_tests:-?}" "${m_exit:-?}"
+    return 1
+  fi
+
+  # 每条缺失记成「短码：说明」：短码先拼进摘要（详情会被 summarize 截断，
+  # 截断后仍要能看出缺的是哪几条断言）。
+  local codes=() details=()
+  # 变异前必须干净：目标用例在变异前是绿的（证明「变红」由变异造成，
+  # 而不是变异前就红、变异后碰巧还红）。
+  if printf '%s\n' "${base_out}" | grep -qF '✖ srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）'; then
+    codes+=("变异前已红")
+    details+=("变异前基线里目标用例已经红了，变异没把它打红（证据不成立）")
+  fi
+  # ① J4 指定的 ✖ 断言消息（具体断言消息 + 凭空推导出的档位 + 期望空串）。
+  if ! printf '%s\n' "${mut_out}" | grep -qF '✖ srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）'; then
+    codes+=("缺✖用例行")
+    details+=("未出现 J4 指定的 ✖ 用例「srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）」（可能只红了文件级）")
+  fi
+  if ! printf '%s\n' "${mut_out}" | grep -qF '无表时 srcset 必须是空串，不能回落 IMAGE_VARIANT_WIDTHS 推导'; then
+    codes+=("缺断言消息")
+    details+=("未出现 J4 指定的断言消息「无表时 srcset 必须是空串，不能回落 IMAGE_VARIANT_WIDTHS 推导」")
+  fi
+  if ! printf '%s\n' "${mut_out}" | grep -qF 'uuid-1280' || ! printf '%s\n' "${mut_out}" | grep -qF 'uuid-1600'; then
+    codes+=("缺推导档位")
+    details+=("未出现被凭空推导出的档位（uuid-1280 / uuid-1600）")
+  fi
+  if ! printf '%s\n' "${mut_out}" | grep -qE "^[[:space:]]*- ''"; then
+    codes+=("缺空串差异行")
+    details+=("未出现期望空串的差异行（- ''）")
+  fi
+  # ② 用例计数不变（文件确实跑起来了）。
+  if [ "${m_tests}" != "${b_tests}" ]; then
+    codes+=("计数变了")
+    details+=("用例计数变了（变异前 tests=${b_tests}，变异后 tests=${m_tests}）")
+  fi
+  # ③ 退出码非 0（spec 期望读数里的 `ℹ fail ≥1`）。
+  if [ "${m_exit}" = "0" ]; then
+    codes+=("退出码为0")
+    details+=("变异后退出码为 0（变异没把用例打红）")
+  fi
+  case "${m_fail}" in
+    ''|*[!0-9]*) : ;;   # 计数取不到时不额外判（前面已按缺字段处理）
+    *)
+      if [ "${m_fail}" -lt 1 ]; then
+        codes+=("fail<1")
+        details+=("变异后 fail 计数为 ${m_fail}（spec 期望 fail ≥1）")
+      fi
+      ;;
+  esac
+
+  if [ "${#codes[@]}" -gt 0 ]; then
+    printf '变异证据不成立（缺 %s 条）：%s' "${#codes[@]}" "$(printf '%s、' "${codes[@]}")"
+    printf ' —— %s' "$(printf '%s；' "${details[@]}")"
+    return 1
+  fi
+
+  printf '变异前 tests=%s pass=%s fail=%s → 变异后 tests=%s pass=%s fail=%s exit=%s；✖ srcset 每条 URL 都是表里档位；无表 ⇒ 空串（§S-SRCSET-2）：无表时 srcset 必须是空串，不能回落 IMAGE_VARIANT_WIDTHS 推导' \
+    "${b_tests}" "$(j4_fact "${facts}" BASELINE_PASS)" "$(j4_fact "${facts}" BASELINE_FAIL)" \
+    "${m_tests}" "$(j4_fact "${facts}" MUTATED_PASS)" "${m_fail}" "${m_exit}"
+  return 0
 }
 
 # ============================================================================
@@ -1775,7 +1912,7 @@ run_criterion "S-D9.J2" "源码层返回登录入口各 1 处" chk_D9_J2
 run_criterion "S-SRCSET.J1" "无表 ⇒ srcset 空串" chk_SRCSET_J1
 run_criterion "S-SRCSET.J2" "srcset ⊆ 表内档位、无 1280/1600 推导" chk_SRCSET_J2
 run_criterion "S-SRCSET.J3" "后端契约宽度目录未漂移" chk_SRCSET_J3
-skip_criterion "S-SRCSET.J4" "变异证据（改回落再还原）" "变异证据：需手工把 getImageSrcSet 改回旧推导并还原，非自动复跑判据"
+run_criterion "S-SRCSET.J4" "变异证据（一次性 worktree 变异打红 J1 且计数不变）" chk_SRCSET_J4
 
 # --- §S-MANUALFORM -----------------------------------------------------------
 run_criterion "S-MANUALFORM.J1" "校验器 / 示例单测" chk_MANUALFORM_J1
