@@ -275,9 +275,27 @@ async function run(plan) {
       const r = requests.get(p.requestId)
       if (r) { r.status = p.response.status; r.type = p.type }
     })
-    cdp.on('Network.loadingFinished', (p, s) => {
+    // captureBodies 的请求在 loadingFinished 当场取响应体：结算成功会从 /pay 跳走
+    // （甚至跨域跳网关），到 plan 结束时的 renderer 已换页/换进程，再 getResponseBody
+    // 会拿不到 body（只剩空串），判据就看不到业务 status_code。这里在响应完成时先存。
+    cdp.on('Network.loadingFinished', async (p, s) => {
       if (s !== sessionId) return
       if (pendingRequests > 0) pendingRequests--
+      const r = requests.get(p.requestId)
+      if (!r || r.bodyStored || r.capturePending) return
+      if (!Array.isArray(plan.captureBodies) || !plan.captureBodies.some((x) => r.url.includes(String(x)))) return
+      r.capturePending = true
+      try {
+        const body = await cdp.send('Network.getResponseBody', { requestId: p.requestId }, sessionId)
+        const text = body.base64Encoded ? Buffer.from(body.body, 'base64').toString('utf8') : body.body
+        r.body = String(text).slice(0, 4000)
+        r.bodyStored = true
+      } catch (e) {
+        r.bodyError = String(e.message).slice(0, 200)
+        r.bodyStored = true
+      } finally {
+        r.capturePending = false
+      }
     })
     cdp.on('Network.loadingFailed', (p, s) => {
       if (s !== sessionId) return
@@ -562,6 +580,14 @@ async function run(plan) {
       for (const [rid, r] of requests) {
         if (r.status == null) continue
         if (!plan.captureBodies.some((s) => r.url.includes(String(s)))) continue
+        if (r.bodyStored && r.body != null) {
+          out.responseBodies.push({ method: r.method, url: r.url, status: r.status, body: r.body })
+          continue
+        }
+        if (r.bodyStored && r.bodyError) {
+          out.responseBodies.push({ method: r.method, url: r.url, status: r.status, error: r.bodyError })
+          continue
+        }
         try {
           const body = await cdp.send('Network.getResponseBody', { requestId: rid }, sessionId)
           const text = body.base64Encoded ? Buffer.from(body.body, 'base64').toString('utf8') : body.body

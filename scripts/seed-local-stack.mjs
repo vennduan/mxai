@@ -5,10 +5,12 @@
 // 本身不做任何 PASS/FAIL 判定（判定在 scripts/spec-check.sh）。零依赖：只用 Node
 // 内置 fetch / crypto，复用 Vite/Node 运行时（与 scripts/cdp-probe.mjs 同风格）。
 //
-// 播种内容（足够覆盖 §S-HOMEHERO J3.runtime/J5、§S-STOREFRONT J2.4/J6、
+// 播种内容（足够覆盖 §S-HOMEHERO J3.runtime/J5、§S-STOREFRONT J2.4/J6/J4.3、
 // §S-ADMINPAGES J0.1/J1.3、§S-ADMINVALIDATE J4、§S-ADMIN404 J3、§S-ERRMSG J3 等）：
 //   - 超管 admin + 强制绑定 TOTP（拿到已绑定会话 token，供后台/CDP 判据用）；
-//   - 3 个一级分类 + 16 个商品（覆盖 14 个平台 slug 前缀，热门商品≥5）；
+//   - 3 个一级分类 + 17 个商品（覆盖 14 个平台 slug 前缀，热门商品≥5）；
+//   - 自动交付（auto）商品 + 卡密库存（§S-STOREFRONT J4.3 订单超时取消后卡密释放）；
+//   - 订单超时配置 order_config.payment_expire_minutes=1（J4.3 按可配置项等一个过期窗口）；
 //   - 可支付支付渠道（wallet 余额通道 + 假 epay 渠道 gateway_url=http://127.0.0.1:9）；
 //   - 一个测试用户账号。
 //
@@ -188,6 +190,9 @@ const PRODUCTS = [
   // 游客可购商品（§S-STOREFRONT J3.6 游客结算需 purchase_type=guest 的商品；
   // 其余 member 商品会员可购、游客被「仅限会员购买」拒绝）。slug 不命中平台前缀，平台筛选下不单列。
   { slug: 'guest-trial-pack', cat: 'ai-topup', price: 9, title: '游客体验包', guest: true },
+  // 自动交付卡密商品（§S-STOREFRONT J4.3 订单超时取消后卡密释放：auto 交付 + 卡密库存，
+  // seed 会为其导入卡密；member 测试用户下单即占用卡密、超时取消后释放回 available）。
+  { slug: 'auto-card-demo', cat: 'ai-topup', price: 12, title: '自动发货卡密体验', auto: true },
 ]
 
 async function ensureCategories(base, token) {
@@ -215,10 +220,12 @@ async function ensureProducts(base, token, catIds) {
   const res = await api(base, 'GET', '/api/v1/admin/products?page=1&page_size=200', { token })
   const list = (res.data && (res.data.data || res.data)) || []
   const arr = Array.isArray(list) ? list : []
-  const existing = new Set(arr.map((p) => p.slug))
+  const bySlug = new Map(arr.map((p) => [p.slug, p]))
+  const ids = {}
   let created = 0
   for (const p of PRODUCTS) {
-    if (existing.has(p.slug)) continue
+    const hit = bySlug.get(p.slug)
+    if (hit) { ids[p.slug] = hit.id; continue }
     const body = {
       category_id: catIds[p.cat],
       slug: p.slug,
@@ -226,18 +233,70 @@ async function ensureProducts(base, token, catIds) {
       description: { 'zh-CN': `${p.title}（本地测试数据）`, 'zh-TW': `${p.title}（本地測試資料）`, 'en-US': `${p.title} (local test data)` },
       price_amount: p.price,
       purchase_type: p.guest ? 'guest' : 'member',
-      fulfillment_type: 'manual',
-      manual_stock_total: 100,
+      fulfillment_type: p.auto ? 'auto' : 'manual',
       stock_display_mode: 'exact',
       is_active: true,
       sort_order: 0,
       tags: ['local-test'],
     }
+    if (!p.auto) body.manual_stock_total = 100
     const r = await api(base, 'POST', '/api/v1/admin/products', { token, body })
     if (r.status_code !== 0) throw new Error(`创建商品 ${p.slug} 失败：${r.msg}`)
+    ids[p.slug] = (r.data && r.data.id) || 0
     created++
   }
-  return created
+  return { created, ids }
+}
+
+// 为 auto 交付商品补卡密库存（§S-STOREFRONT J4.3）：已有卡密则幂等跳过，
+// 否则导入 5 条可用卡密并记下 product/sku id 供判据驱单。
+async function ensureAutoCardSecrets(base, token, productId, slug) {
+  if (!productId) throw new Error(`auto 商品 ${slug} 缺少 id`)
+  const detail = await api(base, 'GET', `/api/v1/public/products/${slug}`)
+  const pd = (detail && detail.data) || {}
+  const sku = (pd.skus || [])[0] || {}
+  const skuId = sku.id || 0
+  const listRes = await api(base, 'GET', `/api/v1/admin/card-secrets?page=1&page_size=500&product_id=${productId}`, { token })
+  if (listRes.status_code !== 0) throw new Error(`读取卡密列表失败：${listRes.msg || JSON.stringify(listRes)}`)
+  const rows = Array.isArray(listRes.data) ? listRes.data : ((listRes.data && listRes.data.data) || [])
+  const existing = rows.filter((r) => String(r.product_id) === String(productId))
+  if (existing.length > 0) {
+    const available = existing.filter((r) => r.status === 'available').length
+    return { product_id: productId, slug, sku_id: skuId, total: existing.length, available, imported: 0 }
+  }
+  const secrets = Array.from({ length: 5 }, (_, i) => `LOCAL-AUTO-${productId}-${String(i + 1).padStart(2, '0')}`)
+  const imp = await api(base, 'POST', '/api/v1/admin/card-secrets/batch', {
+    token,
+    body: {
+      product_id: productId,
+      sku_id: skuId || undefined,
+      secrets,
+      batch_no: 'local-seed-auto',
+      note: 'local stack seed for S-STOREFRONT J4.3',
+      deduplicate: true,
+    },
+  })
+  if (imp.status_code !== 0) throw new Error(`导入卡密失败：${imp.msg || JSON.stringify(imp)}`)
+  const created = (imp.data && imp.data.created) || 0
+  return { product_id: productId, slug, sku_id: skuId, total: created, available: created, imported: created }
+}
+
+// 订单超时窗口（可配置项 order_config.payment_expire_minutes）设为最小值 1 分钟，
+// 让 §S-STOREFRONT J4.3 能在合理时间内等到 worker 超时取消；其余项保持原值/默认。
+async function ensureOrderExpireConfig(base, token) {
+  const cur = await api(base, 'GET', '/api/v1/admin/settings?key=order_config', { token })
+  const data = (cur && cur.data) || {}
+  if (Number(data.payment_expire_minutes) === 1) return 1
+  const next = {
+    payment_expire_minutes: 1,
+    max_refund_days: Number(data.max_refund_days) > 0 ? Number(data.max_refund_days) : 30,
+  }
+  const upd = await api(base, 'PUT', '/api/v1/admin/settings', { token, body: { key: 'order_config', value: next } })
+  if (upd.status_code !== 0) {
+    log(`设置 order_config 失败（保留默认 ${data.payment_expire_minutes || '?'} 分钟）：${upd.msg || JSON.stringify(upd)}`)
+    return Number(data.payment_expire_minutes) || 0
+  }
+  return 1
 }
 
 async function ensurePaymentChannels(base, token) {
@@ -321,7 +380,11 @@ async function main() {
 
   const compliance = await ensureCompliance(args.base, token)
   const catIds = await ensureCategories(args.base, token)
-  const prodCreated = await ensureProducts(args.base, token, catIds)
+  const prodRes = await ensureProducts(args.base, token, catIds)
+  const prodCreated = prodRes.created
+  const autoSlug = 'auto-card-demo'
+  const autoSecrets = await ensureAutoCardSecrets(args.base, token, prodRes.ids[autoSlug], autoSlug)
+  const orderExpireMinutes = await ensureOrderExpireConfig(args.base, token)
   const chanCreated = await ensurePaymentChannels(args.base, token)
   const userResult = await ensureTestUser(args.base)
   if (userResult.token) {
@@ -330,6 +393,11 @@ async function main() {
     state.test_user_token = userResult.token
   }
 
+  state.auto_product_id = autoSecrets.product_id
+  state.auto_product_slug = autoSlug
+  state.auto_sku_id = autoSecrets.sku_id
+  state.card_secrets_total = autoSecrets.total
+  state.order_payment_expire_minutes = orderExpireMinutes
   if (args.stateFile) writeFileSync(args.stateFile, JSON.stringify(state, null, 2))
 
   // 汇总读数：供 scripts/spec-check.sh 的 status 子命令与人工核对用。
@@ -347,6 +415,8 @@ async function main() {
     compliance,
     products_created: prodCreated,
     products_public_total: publicTotal,
+    auto_product: { slug: autoSlug, id: autoSecrets.product_id, sku_id: autoSecrets.sku_id, card_secrets_total: autoSecrets.total, card_secrets_available: autoSecrets.available, card_secrets_imported: autoSecrets.imported },
+    order_payment_expire_minutes: orderExpireMinutes,
     payment_channels_created: chanCreated,
     test_user: TEST_USER_EMAIL,
     test_user_result: userResult.result,

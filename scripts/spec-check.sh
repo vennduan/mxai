@@ -1304,6 +1304,8 @@ except Exception:
 
 # pick_public_product <guest|member>：从 public products 里挑一个可购商品，打印 "id slug"；无则空。
 # guest 需 purchase_type=guest 的商品（其余 member 商品会员可购、游客被「仅限会员购买」拒）。
+# member 优先 manual 交付商品（auto 商品留给 §S-STOREFRONT J4.3 的卡密闭环，避免 J3.5 顺手
+# 占用卡密与 J4.3 互相干扰）；无 manual 时再回退 auto。
 pick_public_product() {
   have curl || { printf ''; return; }
   curl -s -m 8 "${SPEC_BACKEND}/api/v1/public/products?page=1&page_size=200" 2>/dev/null \
@@ -1313,13 +1315,46 @@ try:
     d=json.load(sys.stdin)
 except Exception:
     print(''); raise SystemExit
+auto_fb=None
 for p in (d.get('data') or []):
     pt=(p.get('purchase_type') or 'member')
     if mode=='guest' and pt=='guest':
         print('%s %s'%(p.get('id'),p.get('slug'))); raise SystemExit
     if mode!='guest' and pt!='guest':
-        print('%s %s'%(p.get('id'),p.get('slug'))); raise SystemExit
-print('')" "$1" 2>/dev/null
+        if (p.get('fulfillment_type') or 'manual')!='auto':
+            print('%s %s'%(p.get('id'),p.get('slug'))); raise SystemExit
+        if auto_fb is None: auto_fb=p
+if mode!='guest' and auto_fb is not None:
+    print('%s %s'%(auto_fb.get('id'),auto_fb.get('slug')))
+else:
+    print('')" "$1" 2>/dev/null
+}
+
+# pick_auto_product：从 public products 里挑一个 fulfillment_type=auto 的商品，打印 "id|sku_id|slug"；无则空。
+pick_auto_product() {
+  have curl || { printf ''; return; }
+  curl -s -m 8 "${SPEC_BACKEND}/api/v1/public/products?page=1&page_size=200" 2>/dev/null \
+    | python -c "import json,sys,urllib.request
+base=sys.argv[1].rstrip('/')
+try:
+    d=json.load(sys.stdin)
+except Exception:
+    print(''); raise SystemExit
+for p in (d.get('data') or []):
+    if (p.get('fulfillment_type') or '')!='auto':
+        continue
+    slug=p.get('slug') or ''
+    skus=p.get('skus') or []
+    if not skus and slug:
+        try:
+            with urllib.request.urlopen(base+'/api/v1/public/products/'+slug, timeout=10) as r:
+                det=json.loads(r.read().decode('utf-8')).get('data') or {}
+            skus=det.get('skus') or []
+        except Exception:
+            skus=[]
+    sku=(skus[0].get('id') if skus else '') or ''
+    print('%s|%s|%s'%(p.get('id'), sku, slug)); raise SystemExit
+print('')" "${SPEC_BACKEND}" 2>/dev/null
 }
 
 # build_guest_cart_plan <url> <slug> <steps_json> [extra_json]
@@ -1534,42 +1569,233 @@ except Exception:
 # --- §S-STOREFRONT J4.3 订单超时取消后卡密释放 ------------------------------
 # 判据（docs/spec/s-storefront-chain.md 原文）：下单锁卡密 → 超时未支付被 worker 置
 # canceled → 预留卡密回到 available、锁定库存归零；口径 A 查 admin/card-secrets 计数，
-# 期望 total=<N> available=<N> reserved=0；total=0 = 该商品无卡密，判据无效（换商品）。
-# 本判据的实跑前置：① 有 auto 交付 + 已导入卡密的商品；② worker 在跑且能按订单过期
-# 窗口超时取消。二者缺一即读数不足 → SKIP 并点名缺什么（不把环境未备判成实现缺陷）。
+# 期望 total=<N> available=<N> reserved=0；口径 B 直查 SQLite
+# `SELECT status, COUNT(*) FROM card_secrets WHERE product_id=<PID> GROUP BY status`
+# 期望只有一行 available|<N>；total=0 = 该商品无卡密，判据无效（换有卡密的商品）。
+# 本判据的实跑前置：① 有 auto 交付 + 已导入卡密的商品；② 测试用户会话；③ 队列/worker
+# 可用（Redis>=5；本机 Redis 3.0.504 时下单返回队列 503，worker 也无法调度）→ 缺一
+# 即读数不足判 SKIP 并点名缺什么，不把环境未备判成实现缺陷。
+# 订单过期窗口按可配置项 order_config.payment_expire_minutes（seed 设为 1 分钟，写入
+# SPEC_ORDER_EXPIRE_MINUTES；缺失时读 admin/settings）等待，不静默缩短。
 chk_STOREFRONT_J4_3() {
-  if ! backend_up; then printf '%s；需 worker 与过期订单、ADMIN_TOKEN 或 sqlite3 直查' "${LOCAL_ALL}"; return 2; fi
-  if [ -z "${SPEC_ADMIN_TOKEN:-}" ]; then
-    printf '需 SPEC_ADMIN_TOKEN（有 card-secrets 读权限）以查卡密计数；未提供则读数不足'
+  if ! backend_up; then printf '%s；需 auto 商品+卡密、worker 与过期订单、ADMIN_TOKEN/DB 口径' "${LOCAL_ALL}"; return 2; fi
+  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法驱动下单/超时取消判定）'; return 2; fi
+  local pick pid sku slug
+  pick="$(pick_auto_product)"
+  IFS='|' read -r pid sku slug <<< "${pick}"
+  if [ -z "${pid}" ] || [ -z "${slug}" ]; then
+    printf '前置①不满足：无 fulfillment_type=auto 的种子商品（seed 需播 auto 交付商品+卡密）；无法造「锁卡密→超时释放」闭环'
     return 2
   fi
-  if ! py3 >/dev/null 2>&1; then printf 'python3 缺失（无法解析卡密计数）'; return 2; fi
-  # 前置①：是否存在「有卡密」的商品。seed 目前只造 manual 交付商品、未导入卡密 → total=0。
-  local pid pick total
-  pick="$(pick_public_product member)"
-  pid="${pick%% *}"
-  if [ -z "${pid}" ] || [ "${pid}" = "${pick}" ]; then
-    printf '无种子商品（public products 缺数据），无法核对卡密释放，读数不足'; return 2
-  fi
-  total="$(curl -s -m 8 "${SPEC_BACKEND}/api/v1/admin/card-secrets?page=1&page_size=500&product_id=${pid}" \
-    -H "Authorization: Bearer ${SPEC_ADMIN_TOKEN}" 2>/dev/null \
-    | python -c "import json,sys
+  local same_cmd; same_cmd="$(py3)"
+  local line v s
+  line="$(J43_PID="${pid}" J43_SKU="${sku}" J43_SLUG="${slug}" \
+    SPEC_BACKEND="${SPEC_BACKEND}" SPEC_USER_TOKEN="${SPEC_USER_TOKEN:-}" \
+    SPEC_ADMIN_TOKEN="${SPEC_ADMIN_TOKEN:-}" SPEC_DB_PATH="${SPEC_DB_PATH:-}" \
+    SPEC_ORDER_EXPIRE_MINUTES="${SPEC_ORDER_EXPIRE_MINUTES:-}" \
+    "${same_cmd}" - <<'PY' 2>&1
+import json, os, sqlite3, sys, time, urllib.error, urllib.request
+from datetime import datetime
+
+BASE = os.environ.get('SPEC_BACKEND', '').rstrip('/')
+PID = int(os.environ.get('J43_PID') or 0)
+SKU = int(os.environ.get('J43_SKU') or 0)
+SLUG = os.environ.get('J43_SLUG') or ''
+USER_TOKEN = os.environ.get('SPEC_USER_TOKEN') or ''
+ADMIN_TOKEN = os.environ.get('SPEC_ADMIN_TOKEN') or ''
+DB_PATH = os.environ.get('SPEC_DB_PATH') or ''
+EXPIRE = (os.environ.get('SPEC_ORDER_EXPIRE_MINUTES') or '').strip()
+
+def emit(kind, msg):
+    print('%s|%s' % (kind, msg))
+    sys.exit(0)
+
+def http(method, path, body=None, token=None):
+    headers = {'X-Lang': 'zh-CN'}
+    if body is not None:
+        headers['Content-Type'] = 'application/json'
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    data = json.dumps(body).encode('utf-8') if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode('utf-8', 'ignore')
+            try:
+                return resp.getcode(), json.loads(raw)
+            except Exception:
+                return resp.getcode(), {'status_code': -1, 'msg': raw[:200]}
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode('utf-8', 'ignore')
+        try:
+            return e.code, json.loads(raw)
+        except Exception:
+            return e.code, {'status_code': e.code, 'msg': raw[:200]}
+    except Exception as e:
+        return 0, {'status_code': -1, 'msg': str(e)}
+
+def fmt_counts(c):
+    return 'total=%d available=%d reserved=%d' % (
+        sum(c.values()), c.get('available', 0), c.get('reserved', 0))
+
+def counts_db(pid):
+    if not DB_PATH or not os.path.isfile(DB_PATH):
+        return None
+    try:
+        con = sqlite3.connect(DB_PATH, timeout=5)
+        rows = con.execute(
+            'SELECT status, COUNT(*) FROM card_secrets WHERE product_id=? AND deleted_at IS NULL GROUP BY status',
+            (pid,)).fetchall()
+        con.close()
+    except Exception:
+        return None
+    return {str(st): int(n) for st, n in rows}
+
+def counts_api(pid):
+    if not ADMIN_TOKEN:
+        return None
+    _, d = http('GET', '/api/v1/admin/card-secrets?page=1&page_size=500&product_id=%d' % pid, token=ADMIN_TOKEN)
+    if not isinstance(d, dict) or d.get('status_code') != 0:
+        return None
+    rows = d.get('data')
+    if not isinstance(rows, list):
+        return None
+    out = {}
+    for r in rows:
+        if not isinstance(r, dict) or str(r.get('product_id')) != str(pid):
+            continue
+        st = str(r.get('status') or '')
+        out[st] = out.get(st, 0) + 1
+    return out
+
+def read_counts(pid):
+    db = counts_db(pid)
+    api = counts_api(pid)
+    if db is not None and api is not None:
+        if db != api:
+            emit('FAIL', '接口口径与 DB 口径卡密计数不一致：接口 %s / DB %s' % (fmt_counts(api), fmt_counts(db)))
+        return db, '接口+DB 口径'
+    if db is not None:
+        return db, 'DB 口径'
+    if api is not None:
+        return api, '接口口径 A'
+    return None, ''
+
+# 超时窗口：取可配置项 order_config.payment_expire_minutes（seed 写入 SPEC_ORDER_EXPIRE_MINUTES）。
+expire_min = None
 try:
-    d=json.load(sys.stdin)
-    print(len([r for r in (d.get('data') or []) if str(r.get('product_id'))=='${pid}']))
+    expire_min = int(EXPIRE)
 except Exception:
-    print('')" 2>/dev/null)"
-  if [ -z "${total}" ]; then
-    printf '读不到 admin/card-secrets（token 失效/无权限/响应异常），无法核对卡密释放，读数不足'; return 2
-  fi
-  if [ "${total}" = "0" ]; then
-    printf '前置①不满足：商品 %s 无卡密（total=0），且 seed 仅造 manual 交付商品；需 auto 交付+已导入卡密的商品才能造「锁卡密→超时释放」闭环' "${pid}"
-    return 2
-  fi
-  # 前置②：worker 超时取消。需 Redis>=5 的队列（本机 Redis 3.0.504 令 asynq 入队 Lua 报错，
-  # worker 无法调度 → 订单不会自动取消），且需等一个订单过期窗口（默认数分钟）。
-  printf '前置②不满足：需 worker 按订单过期窗口超时取消（本机 Redis 3.0.504 asynq 入队失败，worker 无法调度；且需等过期窗口），订单不会被自动取消，无法读到「取消后」释放读数'
-  return 2
+    expire_min = None
+if not expire_min:
+    if ADMIN_TOKEN:
+        _, sd = http('GET', '/api/v1/admin/settings?key=order_config', token=ADMIN_TOKEN)
+        if isinstance(sd, dict) and sd.get('status_code') == 0:
+            try:
+                expire_min = int((sd.get('data') or {}).get('payment_expire_minutes'))
+            except Exception:
+                expire_min = None
+if not expire_min or expire_min <= 0:
+    emit('SKIP', '读不到订单超时配置（SPEC_ORDER_EXPIRE_MINUTES 与 admin/settings order_config 均不可用），无法按超时窗口等待，读数不足')
+
+# 前置①：auto 商品有卡密（total>0）。
+before, src = read_counts(PID)
+if before is None:
+    emit('SKIP', '读不到卡密计数（SPEC_ADMIN_TOKEN 接口口径与 SPEC_DB_PATH 直查均不可用），读数不足')
+total_before = sum(before.values())
+if total_before <= 0:
+    emit('SKIP', '前置①不满足：auto 商品 %s(id=%s) 无卡密（card_secrets total=0），需 auto 交付+已导入卡密的商品' % (SLUG, PID))
+if not USER_TOKEN:
+    emit('SKIP', '需 SPEC_USER_TOKEN（seed 播种的测试用户会话 token）以下单占用卡密，读数不足')
+
+# 下单（auto 交付，占用 1 条卡密；不付款，等 worker 超时取消）。
+item = {'product_id': PID, 'quantity': 1, 'fulfillment_type': 'auto'}
+if SKU > 0:
+    item['sku_id'] = SKU
+code, od = http('POST', '/api/v1/orders', {'items': [item]}, token=USER_TOKEN)
+if not isinstance(od, dict):
+    emit('FAIL', '下单响应非 JSON：%s' % str(od)[:160])
+sc = od.get('status_code')
+msg = str(od.get('msg') or '')
+if sc != 0:
+    if sc in (401, 403):
+        emit('SKIP', 'SPEC_USER_TOKEN 失效/无权限（status_code=%s msg=%s），无法下单，读数不足' % (sc, msg))
+    if sc is None or sc == -1:
+        emit('SKIP', '下单未拿到有效业务应答（后端不可达/超时/响应异常：status_code=%s msg=%s），读数不足' % (sc, msg))
+    if isinstance(sc, int) and sc >= 500 and ('队列' in msg or 'queue' in msg.lower()):
+        emit('SKIP', '前置②不满足：本机队列不可用（Redis<5 令 asynq 入队失败；order createOrder 要求 queueEnabled）：下单业务 status_code=%s msg=%s；worker 亦无法调度超时取消，需 Redis>=5 复跑' % (sc, msg))
+    emit('FAIL', '下单失败：status_code=%s msg=%s' % (sc, msg))
+order = od.get('data') or {}
+order_no = str(order.get('order_no') or '')
+status = str(order.get('status') or '')
+if not order_no:
+    emit('FAIL', '下单 success 但响应缺 order_no：%s' % json.dumps(od, ensure_ascii=False)[:200])
+
+# 下单后：卡密应被占用（reserved>0），否则闭环未被触发。
+occ, src = read_counts(PID)
+avail_occ = occ.get('available', 0)
+res_occ = occ.get('reserved', 0)
+if res_occ < 1:
+    emit('FAIL', '下单 %s 成功（auto 交付）但卡密未被占用：%s（%s；下单前 %s）' % (
+        order_no, fmt_counts(occ), src, fmt_counts(before)))
+
+# 等 worker 按订单过期窗口超时取消（用 expires_at + 90s 余量；不静默缩短等待）。
+now = time.time()
+deadline = now + expire_min * 60 + 90
+exp = order.get('expires_at')
+if exp:
+    try:
+        dt = datetime.fromisoformat(str(exp).replace('Z', '+00:00'))
+        if dt.tzinfo is not None:
+            deadline = max(deadline, dt.timestamp() + 90)
+    except Exception:
+        pass
+cap = now + max(expire_min * 60 + 150, 180)
+if deadline > cap:
+    deadline = cap
+
+start = time.time()
+final_status = status
+while time.time() < deadline:
+    _, gd = http('GET', '/api/v1/orders/' + order_no, token=USER_TOKEN)
+    if isinstance(gd, dict) and gd.get('status_code') == 0:
+        odata = gd.get('data') or {}
+        st = str(odata.get('status') or '')
+        if st:
+            final_status = st
+        if st in ('canceled', 'cancelled'):
+            break
+        if st and st not in ('pending_payment',):
+            emit('FAIL', '订单 %s 在等待超时取消期间状态变为 %s（期望 pending_payment→canceled）' % (order_no, st))
+    time.sleep(3)
+waited = int(round(time.time() - start))
+if final_status not in ('canceled', 'cancelled'):
+    emit('FAIL', '等待 %ss（配置 %s 分钟过期，deadline 到点）后订单 %s 仍为 %s：worker 未按超时窗口置 canceled' % (
+        waited, expire_min, order_no, final_status or '?'))
+
+# 取消后按接口/DB 口径核对：total>0、available==total、reserved=0。
+after, src = read_counts(PID)
+if after is None:
+    emit('SKIP', '取消后读不到卡密计数（接口/DB 口径均不可用），读数不足')
+total_after = sum(after.values())
+avail_after = after.get('available', 0)
+res_after = after.get('reserved', 0)
+if total_after <= 0:
+    emit('SKIP', '取消后该商品 card_secrets total=0，判据无效（换有卡密的商品 id）')
+if res_after > 0 or avail_after != total_after:
+    emit('FAIL', '超时取消后卡密未全部释放：%s（期望 available=total、reserved=0）；下单占用 reserved=%d → 等待 %ss 订单 %s %s（%s）' % (
+        fmt_counts(after), res_occ, waited, order_no, final_status, src))
+emit('PASS', '下单 %s（auto 交付，占用卡密 reserved=%d）→ 等待 %ss worker 置 %s → 卡密 %s（%s；下单前 total=%d）' % (
+    order_no, res_occ, waited, final_status, fmt_counts(after), src, total_before))
+PY
+)"
+  v="${line%%|*}"; s="${line#*|}"
+  case "${v}" in
+    PASS) printf '%s' "${s}"; return 0;;
+    FAIL) printf '%s' "${s}"; return 1;;
+    SKIP) printf '%s' "${s}"; return 2;;
+    *)    printf '判定脚本异常：%s' "${line}"; return 1;;
+  esac
 }
 
 # --- §S-STOREFRONT J6 静态页空态 + 未定义路径 NotFound ----------------------

@@ -23,6 +23,10 @@
 # 环境变量（可选）：
 #   SPEC_STACK_DIR   一次性运行目录根（默认 ${HOME}/.cache/mxai-spec-local-stack）
 #   SPEC_BACKEND_PORT 后端端口（默认 8080；前端 vite 代理固定指向 localhost:8080，改动需同步 vite.config）
+#   SPEC_REDIS_HOST / SPEC_REDIS_PORT 后端与 asynq 队列使用的 Redis 地址/端口（默认 127.0.0.1:6379）
+#                     asynq 需 Redis>=5；本机只有 3.0.504 时可指向另一个端口的 Redis>=5 实例（如 6380）
+#   SPEC_REDIS_BIN   可选：Redis>=5 的 redis-server 可执行文件；REDIS_PORT 不可达时由本脚本在
+#                    REDIS_HOST:REDIS_PORT 拉起一个一次性实例，down 时一并停止（不改全局已装 Redis）
 #   DJ_DEFAULT_ADMIN_USERNAME / DJ_DEFAULT_ADMIN_PASSWORD  超管账号（默认 admin / Admin12345!）
 #
 # 退出码：0 成功；1 失败；2 用法错误。
@@ -31,6 +35,9 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 BACKEND_PORT="${SPEC_BACKEND_PORT:-8080}"
+REDIS_HOST="${SPEC_REDIS_HOST:-127.0.0.1}"
+REDIS_PORT="${SPEC_REDIS_PORT:-6379}"
+REDIS_BIN="${SPEC_REDIS_BIN:-}"
 USER_PORT=5173
 ADMIN_PORT=5174
 RUN_ROOT="${SPEC_STACK_DIR:-${HOME}/.cache/mxai-spec-local-stack}"
@@ -43,6 +50,12 @@ if [ -f "${ROOT}/go.mod" ]; then :; else
   echo "必须在仓库根运行（找不到 go.mod）：${ROOT}" >&2; exit 2
 fi
 
+# 安全边界：Redis 也只允许本机回环地址，绝不连生产。
+case "${REDIS_HOST}" in
+  127.0.0.1|localhost|::1) ;;
+  *) echo "SPEC_REDIS_HOST 只允许本机回环地址（127.0.0.1/localhost/::1），拒绝 ${REDIS_HOST}" >&2; exit 2;;
+esac
+
 is_windows() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0;; esac; case "${OSTYPE:-}" in msys*|cygwin*|win*) return 0;; esac; return 1; }
 
 exe_suffix() { if is_windows; then printf '.exe'; fi; }
@@ -53,6 +66,31 @@ winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pr
 
 have() { command -v "$1" >/dev/null 2>&1; }
 http_code() { curl -s -m 3 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; }
+
+# 探测 REDIS_HOST:REDIS_PORT 的 redis_version（不通/缺 python 时输出空）。
+redis_version() {
+  have python || return 0
+  python - "${REDIS_HOST}" "${REDIS_PORT}" <<'PY' 2>/dev/null
+import socket, sys
+host, port = sys.argv[1], int(sys.argv[2])
+try:
+    s = socket.create_connection((host, port), timeout=1)
+    s.sendall(b"INFO server\r\n")
+    data = b""
+    while b"redis_version:" not in data and len(data) < 16384:
+        chunk = s.recv(4096)
+        if not chunk:
+            break
+        data += chunk
+    s.close()
+    for line in data.decode("utf-8", "ignore").splitlines():
+        if line.startswith("redis_version:"):
+            print(line.split(":", 1)[1].strip())
+            break
+except Exception:
+    pass
+PY
+}
 
 # 等待某个 URL 返回 200（最多 $2 秒）。
 wait_http() {
@@ -104,7 +142,7 @@ ensure_node_modules() {
 
 cmd_up() {
   mkdir -p "${RUN_DIR}" "${BIN_DIR}"
-  echo "== 起本地栈：RUN_ROOT=${RUN_ROOT} 后端=127.0.0.1:${BACKEND_PORT} 前端=:${USER_PORT}/:${ADMIN_PORT} =="
+  echo "== 起本地栈：RUN_ROOT=${RUN_ROOT} 后端=127.0.0.1:${BACKEND_PORT} 前端=:${USER_PORT}/:${ADMIN_PORT} Redis=${REDIS_HOST}:${REDIS_PORT} =="
 
   # 已在跑则幂等返回。
   if [ "$(http_code "http://127.0.0.1:${BACKEND_PORT}/health")" = "200" ] \
@@ -113,6 +151,41 @@ cmd_up() {
     echo "  栈已在运行（幂等返回）。"
     cmd_status
     return 0
+  fi
+
+  # 0) Redis：可选由本脚本在另一端口拉起一个一次性 Redis>=5 实例（SPEC_REDIS_BIN）。
+  #    只动本脚本拉起的进程，不动全局已装 Redis；端口上已有实例则直接复用。
+  local rv; rv="$(redis_version)"
+  if [ -n "${REDIS_BIN}" ] && [ -z "${rv}" ]; then
+    if [ ! -f "${REDIS_BIN}" ]; then
+      echo "  SPEC_REDIS_BIN 不存在：${REDIS_BIN}" >&2; return 1
+    fi
+    mkdir -p "${RUN_DIR}/redis"
+    echo "  起 Redis：${REDIS_BIN} @ ${REDIS_HOST}:${REDIS_PORT}"
+    ( cd "${RUN_DIR}/redis" && exec "${REDIS_BIN}" --bind "${REDIS_HOST}" --port "${REDIS_PORT}" --save "" --appendonly no ) >"${RUN_DIR}/redis.log" 2>&1 &
+    echo "$!" > "${RUN_DIR}/redis.msyspid"
+    local ri=0
+    while [ "${ri}" -lt 15 ]; do
+      rv="$(redis_version)"
+      [ -n "${rv}" ] && break
+      sleep 1; ri=$((ri + 1))
+    done
+    if [ -z "${rv}" ]; then
+      echo "  Redis 未就绪；日志尾部：" >&2; tail -10 "${RUN_DIR}/redis.log" >&2; return 1
+    fi
+    port_winpid "${REDIS_PORT}" > "${RUN_DIR}/redis.winpid"
+  fi
+  if [ -n "${rv}" ]; then
+    echo "  Redis ${REDIS_HOST}:${REDIS_PORT} 版本=${rv}"
+    local rmaj="${rv%%.*}"
+    case "${rmaj}" in
+      ''|*[!0-9]*) ;;
+      *) if [ "${rmaj}" -lt 5 ]; then
+           echo "  ⚠ Redis 版本 ${rv} < 5：asynq 入队会失败，下单/create-and-pay 类判据将 SKIP（用 SPEC_REDIS_BIN + SPEC_REDIS_PORT 起 Redis≥5）"
+         fi;;
+    esac
+  else
+    echo "  ⚠ Redis ${REDIS_HOST}:${REDIS_PORT} 不可达：下单/create-and-pay 类判据会 SKIP"
   fi
 
   # 1) 构建后端二进制（增量，快）。
@@ -133,12 +206,16 @@ export SERVER_MODE=debug
 export DATABASE_DRIVER=sqlite
 export DATABASE_DSN='${dsn}'
 export REDIS_ENABLED=true
+export REDIS_HOST='${REDIS_HOST}'
+export REDIS_PORT=${REDIS_PORT}
 export QUEUE_ENABLED=true
+export QUEUE_HOST='${REDIS_HOST}'
+export QUEUE_PORT=${REDIS_PORT}
 export DJ_DEFAULT_ADMIN_USERNAME='${ADMIN_USER}'
 export DJ_DEFAULT_ADMIN_PASSWORD='${ADMIN_PASS}'
 EOF
 
-  # 3) 起后端（-mode all：HTTP + worker；Redis 127.0.0.1:6379 需在跑）。
+  # 3) 起后端（-mode all：HTTP + worker；Redis ${REDIS_HOST}:${REDIS_PORT} 需在跑且 >=5）。
   echo "  起后端 -mode all …"
   ( cd "${RUN_DIR}" && . ./env.sh && exec "${BIN}" -mode all ) >"${RUN_DIR}/server.log" 2>&1 &
   echo "$!" > "${RUN_DIR}/server.msyspid"
@@ -183,12 +260,17 @@ cmd_seed() {
     token="$(python -c "import json;print(json.load(open(r'${state}')).get('admin_token',''))" 2>/dev/null)"
   fi
   # 测试用户 token（§S-STOREFRONT J3.5 会员结算用；播种时一次性取，避免判据运行时反复登录触发限流）。
-  local utoken="" uemail="" upass=""
+  local utoken="" uemail="" upass="" auto_pid="" auto_slug="" auto_sku="" order_expire=""
   if [ -f "${RUN_DIR}/seed-state.json" ] && have python; then
     utoken="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_token',''))" 2>/dev/null)"
     uemail="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_email',''))" 2>/dev/null)"
     upass="$(python -c "import json;print(json.load(open(r'${state}')).get('test_user_password',''))" 2>/dev/null)"
+    auto_pid="$(python -c "import json;print(json.load(open(r'${state}')).get('auto_product_id',''))" 2>/dev/null)"
+    auto_slug="$(python -c "import json;print(json.load(open(r'${state}')).get('auto_product_slug',''))" 2>/dev/null)"
+    auto_sku="$(python -c "import json;print(json.load(open(r'${state}')).get('auto_sku_id',''))" 2>/dev/null)"
+    order_expire="$(python -c "import json;print(json.load(open(r'${state}')).get('order_payment_expire_minutes',''))" 2>/dev/null)"
   fi
+  local dbpath; dbpath="$(winpath "${RUN_DIR}")/db/mxai.db"
   cat > "${RUN_DIR}/spec-env.sh" <<EOF
 export SPEC_BACKEND='${base}'
 export SPEC_USER='http://127.0.0.1:${USER_PORT}'
@@ -199,6 +281,11 @@ export SPEC_ADMIN_PASS='${ADMIN_PASS}'
 export SPEC_USER_TOKEN='${utoken}'
 export SPEC_USER_EMAIL='${uemail}'
 export SPEC_USER_PASSWORD='${upass}'
+export SPEC_DB_PATH='${dbpath}'
+export SPEC_AUTO_PRODUCT_ID='${auto_pid}'
+export SPEC_AUTO_PRODUCT_SLUG='${auto_slug}'
+export SPEC_AUTO_SKU_ID='${auto_sku}'
+export SPEC_ORDER_EXPIRE_MINUTES='${order_expire}'
 EOF
   if [ "${print_env_only}" -eq 1 ]; then
     cat "${RUN_DIR}/spec-env.sh"
@@ -231,6 +318,12 @@ cmd_status() {
   printf '  backend 127.0.0.1:%s -> %s\n' "${BACKEND_PORT}" "$(http_code "http://127.0.0.1:${BACKEND_PORT}/health")"
   printf '  user    :%s -> %s\n' "${USER_PORT}" "$(http_code "http://127.0.0.1:${USER_PORT}/")"
   printf '  admin   :%s -> %s\n' "${ADMIN_PORT}" "$(http_code "http://127.0.0.1:${ADMIN_PORT}/")"
+  local rv; rv="$(redis_version)"
+  if [ -n "${rv}" ]; then
+    printf '  redis   :%s:%s -> %s\n' "${REDIS_HOST}" "${REDIS_PORT}" "${rv}"
+  else
+    printf '  redis   :%s:%s -> 不可达（asynq 需 Redis>=5；下单/create-and-pay 类判据会 SKIP）\n' "${REDIS_HOST}" "${REDIS_PORT}"
+  fi
   if have curl && [ "$(http_code "http://127.0.0.1:${BACKEND_PORT}/api/v1/public/products?page=1&page_size=1")" = "200" ]; then
     local total cats
     total="$(curl -s -m 5 "http://127.0.0.1:${BACKEND_PORT}/api/v1/public/products?page=1&page_size=1" | python -c "import sys,json;print((json.load(sys.stdin).get('pagination') or {}).get('total','?'))" 2>/dev/null)"
@@ -245,7 +338,7 @@ cmd_status() {
 cmd_down() {
   echo "== 停本地栈并清理一次性数据 =="
   local f
-  for f in server user-vite admin-vite; do
+  for f in redis server user-vite admin-vite; do
     stop_recorded "${RUN_DIR}/${f}.winpid"
     stop_recorded "${RUN_DIR}/${f}.msyspid"
   done
