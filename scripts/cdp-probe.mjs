@@ -385,8 +385,9 @@ async function run(plan) {
       })
     }
 
-    const waitForSelector = async (selector, attempts = 40) => {
-      for (let i = 0; i < attempts; i++) {
+    const waitForSelector = async (selector, timeoutMs = 6000) => {
+      const deadline = Date.now() + Number(timeoutMs)
+      while (Date.now() < deadline) {
         const r = await evalExpr(`!!document.querySelector(${JSON.stringify(selector)})`)
         if (r.ok && r.value) return true
         await sleep(150)
@@ -461,8 +462,8 @@ async function run(plan) {
         continue
       }
       if (step.waitFor) {
-        const found = await waitForSelector(step.waitFor)
-        out.steps.push({ waitFor: step.waitFor, ok: found })
+        const found = await waitForSelector(step.waitFor, step.timeoutMs || 6000)
+        out.steps.push({ waitFor: step.waitFor, timeoutMs: step.timeoutMs || 6000, ok: found })
         continue
       }
       if (step.click) {

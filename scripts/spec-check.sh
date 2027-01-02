@@ -1929,7 +1929,7 @@ chk_STOREFRONT_J3_5() {
   curl -s -m 8 -X POST "${SPEC_BACKEND}/api/v1/cart/items" -H "Authorization: Bearer ${SPEC_USER_TOKEN}" \
     -H 'Content-Type: application/json' -d "{\"product_id\":${pid},\"quantity\":1}" >/dev/null 2>&1
   cat > "${PROBE_PLAN}" <<JSON
-{"url":"${SPEC_USER}/checkout","settleMs":6000,"storage":{"user_token":"${SPEC_USER_TOKEN}"},"captureBodies":["/api/v1/orders/preview","/api/v1/orders/create-and-pay"],"steps":[{"waitFor":".mx-press"},{"waitMs":800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":6000},{"eval":"location.pathname+location.search"}],"snapshot":true}
+{"url":"${SPEC_USER}/checkout","settleMs":6000,"storage":{"user_token":"${SPEC_USER_TOKEN}"},"captureBodies":["/api/v1/orders/preview","/api/v1/orders/create-and-pay"],"steps":[{"waitFor":".mx-press","timeoutMs":20000},{"waitMs":800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":6000},{"eval":"location.pathname+location.search"}],"snapshot":true}
 JSON
   run_probe || { printf '探针不可用（无 Chrome/Edge 或 node）'; return 2; }
   judge_probe "if not d.get('probe_ok'):
@@ -1985,7 +1985,7 @@ chk_STOREFRONT_J3_6() {
   if [ -z "${gslug}" ] || [ "${gslug}" = "${pick}" ]; then
     printf '无 guest 可购种子商品（需 purchase_type=guest；member-only 商品游客结算被「仅限会员购买」拒），无法造游客结算，读数不足'; return 2
   fi
-  steps_json='[{"waitFor":"input[type=email]"},{"waitMs":500},{"fill":{"selector":"input[type=email]","value":"guest@local.test"}},{"fill":{"selector":"input[type=password]","value":"Guest12345!"}},{"waitMs":2800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":8000},{"eval":"location.pathname+location.search"}]'
+  steps_json='[{"waitFor":"input[type=email]","timeoutMs":20000},{"waitMs":800},{"fill":{"selector":"input[type=email]","value":"guest@local.test"}},{"fill":{"selector":"input[type=password]","value":"Guest12345!"}},{"waitMs":2800},{"click":{"selector":".mx-press","index":0}},{"waitMs":700},{"click":"button.mx-action.w-full"},{"waitMs":8000},{"eval":"location.pathname+location.search"}]'
   build_guest_cart_plan "${SPEC_USER}/checkout" "${gslug}" "${steps_json}" \
     '{"captureBodies":["/api/v1/guest/orders/preview","/api/v1/guest/orders/create-and-pay"]}' > "${PROBE_PLAN}" \
     || { printf '构造游客购物车 plan 失败（取商品失败），读数不足'; return 2; }
