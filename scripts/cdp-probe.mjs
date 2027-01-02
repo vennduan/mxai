@@ -372,11 +372,34 @@ async function run(plan) {
       return false
     }
 
+    // waitReady：等页面真正渲染出内容（document.body 非空）。固定 settle 之外再加一道：
+    // vite dev 冷编译某些路由 chunk 时，HTML 壳已到但应用还没挂载（body 为空），
+    // 此时取数会把「还没渲染好」读成「页面没这内容」。这是通用加固，不改判据判定条件。
+    const waitReady = async (timeoutMs = 8000) => {
+      const cap = Number(timeoutMs || 0)
+      if (cap <= 0) return false
+      const deadline = Date.now() + cap
+      while (Date.now() < deadline) {
+        const r = await evalExpr(`!!(document.body && (document.body.innerText || '').trim().length > 0)`)
+        if (r.ok && r.value) {
+          // 再隔 700ms 复核一次：vite dev 发现新依赖/路由 chunk 时会触发整页 reload，
+          // 「刚渲染出来」可能随即被 reload 清空 —— 要等渲染「稳住」再取数。
+          await sleep(700)
+          const again = await evalExpr(`!!(document.body && (document.body.innerText || '').trim().length > 0)`)
+          if (again.ok && again.value) return true
+          continue
+        }
+        await sleep(200)
+      }
+      return false
+    }
+
     // 页面加载：localStorage 预置必须在目标页首次导航「之前」完成。
     const navigate = async (url, settleMs) => {
       await cdp.send('Page.navigate', { url }, sessionId)
       await sleep(settleMs == null ? (plan.settleMs || 2500) : settleMs)
       await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
     }
 
     if (plan.storage && typeof plan.storage === 'object') {
@@ -388,10 +411,12 @@ async function run(plan) {
       await cdp.send('Page.navigate', { url: plan.url }, sessionId)
       await sleep(plan.settleMs || 2500)
       await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
     } else {
       await cdp.send('Page.navigate', { url: plan.url }, sessionId)
       await sleep(plan.settleMs || 2500)
       await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
     }
 
     // captureNow：把「自上次打点以来的」exceptions / consoleErrors / admin 非 2xx 记进一条 capture。
