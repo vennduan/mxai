@@ -5,17 +5,17 @@
 // 驱动 Chrome DevTools Protocol 的做法（同源实现，见该脚本第 81 行起）。
 //
 // 职责边界（重要）：本探针只负责「打开页面 → 抓 Runtime/Network 事件 →
-// Runtime.evaluate → Emulation.setDeviceMetricsOverride → 等待/重试」，把读数以
-// JSON 打到 stdout；**是否 PASS/FAIL 一律留给 scripts/spec-check.sh 的判据函数**。
-// 探针读数不足以判定时，判据函数只能 SKIP，不能猜。
+// Runtime.evaluate → Emulation.setDeviceMetricsOverride → 步骤序列（导航/点击/填值/
+// 等待/拦截）→ 把读数以 JSON 打到 stdout」；**是否 PASS/FAIL 一律留给
+// scripts/spec-check.sh 的判据函数**。探针读数不足以判定时，判据函数只能 SKIP，不能猜。
 //
 // 安全边界：只打 127.0.0.1 / localhost 的本地实例（spec-check 只允许 127.0.0.1）。
 //
-// 用法（最简）：
+// 用法（最简，向后兼容 #183）：
 //   node scripts/cdp-probe.mjs --url http://127.0.0.1:5173/
 //   node scripts/cdp-probe.mjs --url http://127.0.0.1:5173/ --viewport 390x844 --mobile --dpr 2 \
-//     --samples 2 --interval-ms 350 --sample-expr "document.querySelector('canvas[data-hero-scene]') && document.querySelector('canvas[data-hero-scene]').toDataURL()"
-//   node scripts/cdp-probe.mjs --plan-file plan.json     # 复杂交互（点击/等待/连续采样/locqlStorage）
+//     --samples 2 --interval-ms 350 --sample-expr "document.title"
+//   node scripts/cdp-probe.mjs --plan-file plan.json     # 复杂交互（点击/等待/连续采样/localStorage）
 //
 // plan JSON 结构（全部可选，缺省即只加载首页取快照）：
 //   {
@@ -23,7 +23,22 @@
 //     "viewport": {"width":390,"height":844,"deviceScaleFactor":2,"mobile":true},
 //     "storage": {"token":"..."},          // localStorage 预置后 reload（后台已登录会话）
 //     "settleMs": 2500,
-//     "steps": [ {"eval":"..."}, {"click":"selector"}, {"waitMs":800}, {"waitFor":"selector"} ],
+//     "intercept": [                        // 可选：请求拦截（CDP Fetch）
+//       {"urlContains":"/api/v1/public/products","method":"GET","action":"fail"},
+//       {"urlContains":"/api/v1/public/products","action":{"status":200,"body":"{\"data\":[]}"}}
+//     ],
+//     "steps": [
+//       {"goto":"http://127.0.0.1:5173/"},              // 同标签内导航
+//       {"waitFor":"selector"},                          // 等选择器出现
+//       {"fill":{"selector":"input[type=email]","value":"a@b.c"}},  // 填值 + 派发 input/change
+//       {"click":"selector"},                            // 点击（等价 el.click()）
+//       {"waitMs":800},                                  // 固定等待
+//       {"waitForRequest":{"urlContains":"/orders/create-and-pay","timeoutMs":8000}}, // 等某请求拿到响应
+//       {"emulate":{"width":390,"height":844,"deviceScaleFactor":2,"mobile":true}},   // 临时改设备尺寸
+//       {"eval":"..."},                                  // 任意取数（结果进 steps[].value）
+//       {"capture":true}                                 // 打点：记录自上次以来的 exceptions/consoleErrors/网络非2xx
+//     ],
+//     "captureBodies": ["/api/v1/orders/create-and-pay"],   // 结束时取这些请求的响应体（判业务 status_code）
 //     "samples": {"expr":"...", "count":2, "intervalMs":350},
 //     "snapshot": true
 //   }
@@ -35,6 +50,7 @@ import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH || '',
@@ -57,7 +73,7 @@ function resolveChrome() {
   return ''
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const a = { url: '', viewport: '', mobile: false, dpr: 0, planFile: '', planJson: '', settleMs: 2500, samples: 0, intervalMs: 350, sampleExpr: '', snapshot: false }
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i]
@@ -79,7 +95,7 @@ function parseArgs(argv) {
   return a
 }
 
-function buildPlan(args) {
+export function buildPlan(args) {
   let plan = {}
   if (args.planFile) plan = JSON.parse(readFileSync(args.planFile, 'utf8'))
   else if (args.planJson) plan = JSON.parse(args.planJson)
@@ -193,6 +209,29 @@ const SNAPSHOT_EXPR = `(() => {
   };
 })()`
 
+// normalizeIntercept：把 plan.intercept 统一成 [{urlContains, method?, action}]。
+export function normalizeIntercept(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw.map((r) => {
+    if (!r || typeof r !== 'object') return null
+    const urlContains = String(r.urlContains || r.url_pattern || '')
+    const method = r.method ? String(r.method).toUpperCase() : ''
+    let action = r.action
+    if (!action) action = r.fail ? 'fail' : r.fulfill ? r.fulfill : 'continue'
+    return { urlContains, method, action }
+  }).filter(Boolean)
+}
+
+// matchIntercept：返回命中的规则（url 子串 + 可选 method 精确匹配）。
+export function matchIntercept(rules, method, url) {
+  for (const rule of rules) {
+    if (rule.method && rule.method !== method) continue
+    if (rule.urlContains && !url.includes(rule.urlContains)) continue
+    return rule
+  }
+  return null
+}
+
 async function run(plan) {
   const chrome = resolveChrome()
   if (!chrome) {
@@ -201,8 +240,13 @@ async function run(plan) {
     throw err
   }
   const { cdp, close } = await launch(chrome, plan.viewport)
-  const out = { probe_ok: false, url: plan.url, title: '', exceptions: [], consoleErrors: [], network: [], steps: [], samples: [], snapshot: null }
+  const out = { probe_ok: false, url: plan.url, title: '', exceptions: [], consoleErrors: [], network: [], intercepts: [], steps: [], samples: [], captures: [], responseBodies: [], navigations: [], withinDoc: [], snapshot: null }
   const requests = new Map()
+  const interceptedIds = new Set()
+  const reportedBad = new Set()
+  let pendingRequests = 0
+  let lastExcIdx = 0
+  let lastConsoleIdx = 0
   try {
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' })
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
@@ -223,6 +267,7 @@ async function run(plan) {
     })
     cdp.on('Network.requestWillBeSent', (p, s) => {
       if (s !== sessionId) return
+      pendingRequests++
       requests.set(p.requestId, { method: p.request.method, url: p.request.url, status: null, type: p.type })
     })
     cdp.on('Network.responseReceived', (p, s) => {
@@ -230,6 +275,64 @@ async function run(plan) {
       const r = requests.get(p.requestId)
       if (r) { r.status = p.response.status; r.type = p.type }
     })
+    cdp.on('Network.loadingFinished', (p, s) => {
+      if (s !== sessionId) return
+      if (pendingRequests > 0) pendingRequests--
+    })
+    cdp.on('Network.loadingFailed', (p, s) => {
+      if (s !== sessionId) return
+      if (pendingRequests > 0) pendingRequests--
+    })
+
+    // 导航轨迹：整页导航（frameNavigated）与 SPA 路由内跳（navigatedWithinDocument）。
+    // 判据要看「结算提交后跳 /pay?order_no=... 再跳网关」这类跨页轨迹，必须靠它。
+    // 每个轨迹点带上当时的 exceptions/consoleErrors 计数：结算链「全程 0 JS 错误」要按
+    // 跳 /pay 那一刻的计数判（其后再跳网关时在途请求被中断不算结算链的 JS 错误）。
+    cdp.on('Page.frameNavigated', (p, s) => {
+      if (s !== sessionId) return
+      const fr = p.frame || {}
+      if (fr.parentId) return
+      out.navigations.push({ url: fr.url || '', exc: out.exceptions.length, cerr: out.consoleErrors.length })
+    })
+    cdp.on('Page.navigatedWithinDocument', (p, s) => {
+      if (s !== sessionId) return
+      out.withinDoc.push({ url: p.url || '', exc: out.exceptions.length, cerr: out.consoleErrors.length })
+    })
+
+    // 请求拦截：CDP Fetch 域。命中规则 → failRequest / fulfillRequest；否则 continueRequest。
+    const interceptRules = normalizeIntercept(plan.intercept)
+    if (interceptRules.length > 0) {
+      cdp.on('Fetch.requestPaused', async (p, s) => {
+        if (s !== sessionId) return
+        const { requestId, request } = p
+        const method = (request && request.method) || ''
+        const url = (request && request.url) || ''
+        const rule = matchIntercept(interceptRules, method, url)
+        try {
+          if (rule && rule.action === 'fail') {
+            interceptedIds.add(requestId)
+            out.intercepts.push({ method, url, action: 'fail' })
+            await cdp.send('Fetch.failRequest', { requestId, errorReason: 'Aborted' }, sessionId)
+          } else if (rule && rule.action && typeof rule.action === 'object') {
+            interceptedIds.add(requestId)
+            const bodyStr = String(rule.action.body ?? '')
+            const st = Number(rule.action.status || 200)
+            out.intercepts.push({ method, url, action: 'fulfill', status: st })
+            await cdp.send('Fetch.fulfillRequest', {
+              requestId,
+              responseCode: st,
+              responseHeaders: [{ name: 'Content-Type', value: String(rule.action.contentType || 'application/json; charset=utf-8') }],
+              body: Buffer.from(bodyStr, 'utf8').toString('base64'),
+            }, sessionId)
+          } else {
+            await cdp.send('Fetch.continueRequest', { requestId }, sessionId)
+          }
+        } catch {
+          // 请求可能已取消；忽略，避免拖垮整轮探针。
+        }
+      })
+      await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] }, sessionId)
+    }
 
     if (plan.viewport) {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -238,22 +341,6 @@ async function run(plan) {
         deviceScaleFactor: plan.viewport.deviceScaleFactor || 1,
         mobile: !!plan.viewport.mobile,
       }, sessionId)
-    }
-
-    // localStorage 预置：必须在目标页首次导航「之前」完成，否则前端鉴权守卫已
-    // 先把未登录访问重定向到 /login，再 reload 就落到首页而不是目标路由。
-    // 先到同源根建立存储作用域 → 写入 → 再导航到目标 URL。
-    if (plan.storage && typeof plan.storage === 'object') {
-      const origin = new URL(plan.url).origin + '/'
-      await cdp.send('Page.navigate', { url: origin }, sessionId)
-      await sleep(1200)
-      const kv = JSON.stringify(plan.storage)
-      await cdp.send('Runtime.evaluate', { expression: `(() => { const o=${kv}; for (const k in o) localStorage.setItem(k, o[k]); return true; })()`, returnByValue: true }, sessionId)
-      await cdp.send('Page.navigate', { url: plan.url }, sessionId)
-      await sleep(plan.settleMs || 2500)
-    } else {
-      await cdp.send('Page.navigate', { url: plan.url }, sessionId)
-      await sleep(plan.settleMs || 2500)
     }
 
     const evalExpr = async (expr) => {
@@ -265,21 +352,188 @@ async function run(plan) {
       return { ok: true, value: res.result ? res.result.value : undefined }
     }
 
+    // waitQuiet：等网络安静下来（在途请求归零连续两次）。SPA 的异步路由 chunk /
+    // 数据请求都算在途 —— 不等它落定就取数，会把「页面还没渲染好」误读成「页面没这内容」。
+    // 这是通用加固：不改任何判据的判定条件，只让读数落在页面真正就绪之后。
+    const waitQuiet = async (timeoutMs = 3000) => {
+      const cap = Number(timeoutMs || 0)
+      if (cap <= 0) return false
+      const deadline = Date.now() + cap
+      let zeroHits = 0
+      while (Date.now() < deadline) {
+        await sleep(200)
+        if (pendingRequests === 0) {
+          zeroHits++
+          if (zeroHits >= 2) return true
+        } else {
+          zeroHits = 0
+        }
+      }
+      return false
+    }
+
+    // waitReady：等页面真正渲染出内容（document.body 非空）。固定 settle 之外再加一道：
+    // vite dev 冷编译某些路由 chunk 时，HTML 壳已到但应用还没挂载（body 为空），
+    // 此时取数会把「还没渲染好」读成「页面没这内容」。这是通用加固，不改判据判定条件。
+    const waitReady = async (timeoutMs = 8000) => {
+      const cap = Number(timeoutMs || 0)
+      if (cap <= 0) return false
+      const deadline = Date.now() + cap
+      while (Date.now() < deadline) {
+        const r = await evalExpr(`!!(document.body && (document.body.innerText || '').trim().length > 0)`)
+        if (r.ok && r.value) {
+          // 再隔 700ms 复核一次：vite dev 发现新依赖/路由 chunk 时会触发整页 reload，
+          // 「刚渲染出来」可能随即被 reload 清空 —— 要等渲染「稳住」再取数。
+          await sleep(700)
+          const again = await evalExpr(`!!(document.body && (document.body.innerText || '').trim().length > 0)`)
+          if (again.ok && again.value) return true
+          continue
+        }
+        await sleep(200)
+      }
+      return false
+    }
+
+    // 页面加载：localStorage 预置必须在目标页首次导航「之前」完成。
+    const navigate = async (url, settleMs) => {
+      await cdp.send('Page.navigate', { url }, sessionId)
+      await sleep(settleMs == null ? (plan.settleMs || 2500) : settleMs)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
+    }
+
+    if (plan.storage && typeof plan.storage === 'object') {
+      const origin = new URL(plan.url).origin + '/'
+      await cdp.send('Page.navigate', { url: origin }, sessionId)
+      await sleep(1200)
+      const kv = JSON.stringify(plan.storage)
+      await cdp.send('Runtime.evaluate', { expression: `(() => { const o=${kv}; for (const k in o) localStorage.setItem(k, o[k]); return true; })()`, returnByValue: true }, sessionId)
+      await cdp.send('Page.navigate', { url: plan.url }, sessionId)
+      await sleep(plan.settleMs || 2500)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
+    } else {
+      await cdp.send('Page.navigate', { url: plan.url }, sessionId)
+      await sleep(plan.settleMs || 2500)
+      await waitQuiet(plan.quietWaitMs == null ? 3000 : plan.quietWaitMs)
+      await waitReady(plan.readyWaitMs == null ? 12000 : plan.readyWaitMs)
+    }
+
+    // captureNow：把「自上次打点以来的」exceptions / consoleErrors / admin 非 2xx 记进一条 capture。
+    const captureNow = async (label) => {
+      const loc = await evalExpr(`location.pathname + (location.search || '')`)
+      const newExc = out.exceptions.slice(lastExcIdx)
+      const newConsole = out.consoleErrors.slice(lastConsoleIdx)
+      lastExcIdx = out.exceptions.length
+      lastConsoleIdx = out.consoleErrors.length
+      const bad = []
+      for (const [id, r] of requests) {
+        if (reportedBad.has(id)) continue
+        if (r.status != null && r.status >= 400) {
+          reportedBad.add(id)
+          bad.push({ method: r.method, url: r.url, status: r.status })
+        }
+      }
+      out.captures.push({
+        label: label || (loc.ok ? loc.value : ''),
+        url: loc.ok ? loc.value : '',
+        exceptions: newExc.slice(),
+        consoleErrors: newConsole.slice(),
+        badResponses: bad,
+      })
+    }
+
+    const waitForSelector = async (selector, timeoutMs = 6000) => {
+      const deadline = Date.now() + Number(timeoutMs)
+      while (Date.now() < deadline) {
+        const r = await evalExpr(`!!document.querySelector(${JSON.stringify(selector)})`)
+        if (r.ok && r.value) return true
+        await sleep(150)
+      }
+      return false
+    }
+
+    const waitForRequest = async (spec) => {
+      const urlContains = String(spec.urlContains || spec.url || '')
+      const method = spec.method ? String(spec.method).toUpperCase() : ''
+      const timeoutMs = Number(spec.timeoutMs || 8000)
+      const deadline = Date.now() + timeoutMs
+      while (Date.now() < deadline) {
+        for (const r of requests.values()) {
+          if (r.status == null) continue
+          if (method && r.method !== method) continue
+          if (urlContains && !r.url.includes(urlContains)) continue
+          return { ok: true, status: r.status, url: r.url }
+        }
+        await sleep(120)
+      }
+      return { ok: false }
+    }
+
+    const fillSelector = async (spec) => {
+      const selector = spec.selector || spec.sel
+      const value = spec.value == null ? '' : String(spec.value)
+      return evalExpr(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) return { ok: false, error: 'selector not found' };
+        const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+        setter.call(el, ${JSON.stringify(value)});
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        el.dispatchEvent(new Event('blur', { bubbles: true }));
+        return { ok: true, value: el.value };
+      })()`)
+    }
+
+    const doEmulate = async (vp) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: Number(vp.width) || 1280,
+        height: Number(vp.height) || 900,
+        deviceScaleFactor: Number(vp.deviceScaleFactor || vp.dpr || 1),
+        mobile: !!vp.mobile,
+      }, sessionId)
+    }
+
     for (const step of plan.steps || []) {
       if (step.waitMs != null) { await sleep(step.waitMs); out.steps.push({ waitMs: step.waitMs, ok: true }); continue }
+      if (step.goto) {
+        await navigate(step.goto, step.settleMs)
+        const loc = await evalExpr(`location.pathname + (location.search || '')`)
+        out.steps.push({ goto: step.goto, ok: true, url: loc.ok ? loc.value : '' })
+        continue
+      }
+      if (step.emulate) {
+        await doEmulate(step.emulate)
+        out.steps.push({ emulate: step.emulate, ok: true })
+        continue
+      }
+      if (step.fill) {
+        const spec = typeof step.fill === 'object' ? step.fill : { selector: step.selector, value: step.value }
+        const r = await fillSelector(spec)
+        out.steps.push({ fill: spec.selector, ok: r.ok, value: r.value, error: r.error })
+        continue
+      }
+      if (step.waitForRequest) {
+        const r = await waitForRequest(step.waitForRequest)
+        out.steps.push({ waitForRequest: step.waitForRequest, ...r })
+        continue
+      }
       if (step.waitFor) {
-        let found = false
-        for (let i = 0; i < 40; i++) {
-          const r = await evalExpr(`!!document.querySelector(${JSON.stringify(step.waitFor)})`)
-          if (r.ok && r.value) { found = true; break }
-          await sleep(150)
-        }
-        out.steps.push({ waitFor: step.waitFor, ok: found })
+        const found = await waitForSelector(step.waitFor, step.timeoutMs || 6000)
+        out.steps.push({ waitFor: step.waitFor, timeoutMs: step.timeoutMs || 6000, ok: found })
         continue
       }
       if (step.click) {
-        const r = await evalExpr(`(() => { const el=document.querySelector(${JSON.stringify(step.click)}); if(!el) return {ok:false,error:'selector not found'}; el.click(); return {ok:true}; })()`)
-        out.steps.push({ click: step.click, ...(r.value || { ok: r.ok, error: r.error }) })
+        const sel = typeof step.click === 'object' ? step.click.selector : step.click
+        const idx = typeof step.click === 'object' && Number.isInteger(step.click.index) ? step.click.index : 0
+        const r = await evalExpr(`(() => { const els=document.querySelectorAll(${JSON.stringify(sel)}); const el=els[${idx}]; if(!el) return {ok:false,error:'selector not found ('+els.length+')'}; el.click(); return {ok:true,text:(el.textContent||'').trim().slice(0,60)}; })()`)
+        out.steps.push({ click: sel, ...(r.value || { ok: r.ok, error: r.error }) })
+        continue
+      }
+      if (step.capture) {
+        await captureNow(typeof step.capture === 'string' ? step.capture : (step.label || ''))
+        out.steps.push({ capture: step.label || '', ok: true })
         continue
       }
       if (step.eval) {
@@ -302,6 +556,22 @@ async function run(plan) {
       const r = await evalExpr(SNAPSHOT_EXPR)
       out.snapshot = r.ok ? r.value : { error: r.error }
     }
+
+    // captureBodies：对指定 url 子串的已完成请求取响应体（判业务 status_code，而非 HTTP 状态）。
+    if (Array.isArray(plan.captureBodies) && plan.captureBodies.length > 0) {
+      for (const [rid, r] of requests) {
+        if (r.status == null) continue
+        if (!plan.captureBodies.some((s) => r.url.includes(String(s)))) continue
+        try {
+          const body = await cdp.send('Network.getResponseBody', { requestId: rid }, sessionId)
+          const text = body.base64Encoded ? Buffer.from(body.body, 'base64').toString('utf8') : body.body
+          out.responseBodies.push({ method: r.method, url: r.url, status: r.status, body: String(text).slice(0, 4000) })
+        } catch (e) {
+          out.responseBodies.push({ method: r.method, url: r.url, status: r.status, error: String(e.message).slice(0, 200) })
+        }
+      }
+    }
+
     out.title = out.snapshot && out.snapshot.title ? out.snapshot.title : ''
     out.network = Array.from(requests.values()).map((r) => ({ method: r.method, url: r.url, status: r.status, type: r.type }))
     out.probe_ok = true
@@ -315,19 +585,25 @@ function emit(obj) {
   process.stdout.write(JSON.stringify(obj) + '\n')
 }
 
-const args = parseArgs(process.argv)
-let plan
-try {
-  plan = buildPlan(args)
-} catch (e) {
-  emit({ probe_ok: false, error: String(e.message) })
-  process.exit(3)
+// CLI 入口：仅在直接执行本文件时运行（被 import 时只导出纯函数，供自测驱动）。
+async function main() {
+  const args = parseArgs(process.argv)
+  let plan
+  try {
+    plan = buildPlan(args)
+  } catch (e) {
+    emit({ probe_ok: false, error: String(e.message) })
+    process.exit(3)
+  }
+  try {
+    const out = await run(plan)
+    emit(out)
+    process.exit(0)
+  } catch (e) {
+    emit({ probe_ok: false, error: String(e.message), unavailable: !!e.probeUnavailable })
+    process.exit(3)
+  }
 }
-try {
-  const out = await run(plan)
-  emit(out)
-  process.exit(0)
-} catch (e) {
-  emit({ probe_ok: false, error: String(e.message), unavailable: !!e.probeUnavailable })
-  process.exit(3)
-}
+
+const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (invokedDirectly) await main()
